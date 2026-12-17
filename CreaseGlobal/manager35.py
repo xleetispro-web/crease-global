@@ -243,6 +243,17 @@ def history():
     import training35,evolution35
     import auto37
     import owner38,relay38,offsite38
+    import control39
+    room=control39.report()
+    if room:
+        out.append('Master Supervisor · '+room['master']['stage']+' · daily league profiles '+str(room['latest'][0]))
+        for v in room['workers']:
+            out.append(f"{v['i']:02d} {v['label']:<22} {v['status']:<22} {v['processed']:,} {v['units']}  pending {v['pending']}  retries {v['retries']}")
+        out.append('20.19 League and venue corrections · historical, zero public weight')
+        for k,(old,new,*_) in zip((*f.NAMES,'Combined'),room['study']['metrics']):
+            out.append(f"  {k:<21} tested {room['study']['positions']:,}  {old:.8f} -> {new:.8f}")
+        for row in room['study']['jobs'][:12]:
+            out.append(row['group']+' / '+row['job']+' / '+(row['decision'] or 'In progress'))
     timeview=owner38.report()
     relay=relay38.report();safe=offsite38.report()
     out.extend(['72 h feed sync · '+relay.get('status','Pending')+' · pending '+str(relay['pending']),

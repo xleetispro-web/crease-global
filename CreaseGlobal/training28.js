@@ -12,8 +12,84 @@ export async function openTraining({esc,note,chip,panel,stat,title,table,login,w
  const details=(name,body)=>'<details><summary>'+esc(name)+'</summary>'+body+'</details>'
  const metrics=x=>table(['Wicket model','Scored','Brier ↓','Skill vs phase','Log loss ↓','Bias','ECE'],Object.entries(x||{}).map(([n,r])=>[n,r.n,dec(r.brier),pp(r.skill),dec(r.logloss),dec(r.bias),dec(r.ece)]))
  const ranges=x=>x.join('–'),ranks=r=>(r||[]).map(i=>i||'—').join(' / ')||'—'
+ const amount39=v=>Number.isFinite(v)?num(v,9):'—'
+ const names39=['Gradient Boosting','Bayesian','Sequential','State Bootstrap','Context Intelligence','Sixth Sense AI','Combined']
+ const api39=async q=>{
+  const r=await fetch('/api/beta',{method:'POST',cache:'no-store',credentials:'same-origin',headers:{'Content-Type':'application/json','X-Crease-Client':'web'},body:JSON.stringify({op:'control39',...q})})
+  if(!r.ok)throw Error()
+  return r.json()
+ }
+ function master39(v){
+  if(!v?.workers)return panel('Master Intelligence Control Room',note(v?.error||'Waiting for the laptop worker registry.'))
+  const {master:w,study:t,workers}=v
+  const state=!a.manager35?.automatic?'Manual':w.stale?'Heartbeat overdue':w.stage
+  const effects=e=>e?amount39(e[1])+(Number.isFinite(e[2])?' ± '+amount39(e[2]):''):'No separate estimate'
+  const q=v.queue,held=q.filter(x=>x.state==='Dead'||x.state==='Retry').reduce((s,r)=>s+r.n,0)
+  return panel('Master Intelligence Control Room',chip(state)+
+   stat('Last check',stamp(w.at))+stat('Next check · estimated',stamp(w.next))+
+   stat('Active logical workers',workers.length+' on one scheduler')+stat('Retries and dead letters',fmt(held))+
+   stat('Historical tests',fmt(t.positions)+' next-attempt wickets')+stat('Production weight','0% · research only')+
+   note('Each row counts its own inputs. Shared operations use the same CPU time. The training columns count nonzero feature values in the new correction, with older features retained in the parent models.')+
+   table(['ID','Worker','Status','Last success','New','Processed','Unit','Pending','Retries','Missing / error'],workers.map(r=>[String(r.i).padStart(2,'0'),r.label,r.status,stamp(r.last_ok),fmt(r.new),fmt(r.processed),r.units,r.pending,r.retries,r.error||r.missing||'—']))+
+   details('Timing, source modules and recovery',table(['ID','Mapped checks','Next due','Received','Failures','Dead','Shared queue','Elapsed s','CPU s','Direct API calls'],workers.map(r=>[r.i,r.modules,stamp(r.due),fmt(r.received),r.rejected,r.dead,r.lanes.join(', '),num(r.wall,2),num(r.cpu,2),r.api]))+
+    table(['Queue','State','Tasks','Retries','Last error'],q.map(r=>[r.lane,r.state,r.n,r.retries,r.error||'—']))+
+    table(['Queue','Record','Attempts','Reason','Held'],v.dead.map(([k,id,n,r,at])=>[k,id,n,r,stamp(at)]))+
+    note('Network requests come from shared collectors. See the provider counters below. Worker 16 also analyses completed prefixes. Technique proxies from scores do not prove shot type or delivery variation.'))+
+   details('Permanent memory rights',table(['Source','As of','Retention','Training','Expiry'],v.permissions.map(([src,ts,ok,train,until])=>[src,stamp(ts),ok?'Yes':'Restricted',train,until?stamp(until):'Not specified'])))+
+   details('Feature contributions by worker',note('Paired change in historical Brier ± approximate 95% half-width clustered by match day. Negative favours the added group. Overlapping inputs are not additive. Worker 14 compares league, ground and season against the global correction. Worker 18 includes disagreement and any supported evidence.')+
+    table(['ID','New features','Fit values','Δ Brier'],workers.map(r=>[r.i,r.fields.join(', ')||'No dedicated correction',fmt(r.training),effects(r.effect)]))))+
+   panel('League and venue · Worker 14',stat('Daily comparisons',fmt(v.latest[0]))+stat('Last refresh',stamp(v.latest[1]))+
+    '<div id="league39"><button id="load39">Explore leagues and grounds</button></div>')+
+   panel('Six-engine historical comparison',note('Same targets as 20.18. Selection uses earlier validation matches. The results below reuse the historical benchmark. Independent live evidence is still required.')+
+    stat('Combined Δ Brier',effects(t.paired[0]))+
+    table(['Engine','Brier 20.18','Brier 20.19','Log loss 20.18','Log loss 20.19'],t.metrics.map((r,i)=>[names39[i],...r.map(amount39)]))+
+    details('Actual model fits and decisions',t.jobs.map(j=>stat(j.group+' · '+j.job,j.decision||(j.frozen?'Frozen':'Queued'))+
+      (j.parts?note('Fit / calibrate / validate / test per engine · '+j.parts.map(fmt).join(' / '))+table(['Vote','Selected correction','ECE before','ECE after'],j.new.map((z,i)=>[names39[i],i===6?'Parent weights':j.mask[i]?'Yes':'Parent retained',dec(j.old[i].ece),dec(z.ece)])):'')).join(''))+
+    details('Rolling horizons and interval coverage',note('League Δ is the fixed season arm minus the global correction. MAE uses runs. Interval coverage uses a nominal 90% calibration band.')+
+      table(['Target','Fit','Test','Metric','20.18','20.19','Selected','Coverage','League Δ'],Object.entries(v.windows).map(([k,r])=>[k,r[0],r[1],r[2],dec(r[3]),dec(r[4]),r[5],r[6]==null?'—':pp(r[6]),dec(r[7])]))))
+ }
+ function league39(x){
+  const selected=x.selected,choose=(k,label,rows)=>'<label>'+esc(label)+' <select id="'+k+'39">'+rows.map(([id,name])=>'<option value="'+esc(id)+'"'+(id===selected[k]?' selected':'')+'>'+esc(name)+'</option>').join('')+'</select></label>'
+  const choices=a=>a.map(k=>[k,k]),run=v=>v==null?'—':num(v,2),rate=v=>v==null?'—':pp(v)
+  const {counts:b}=x
+  const pick='<div class="actions wrap">'+choose('format','Format',choices(x.formats))+choose('league','Competition',choices(x.leagues))+choose('season','Season',choices(x.seasons))+choose('site','Ground',[['','All grounds'],...x.sites])+'</div>'
+  return pick+note(fmt(b.eligible)+' comparable scorebooks · '+fmt(b.seasons)+' format and season combinations · '+fmt(b.profiles)+' venue profiles')+
+   (x.paired?note('Whole competition benchmark across test venues · '+fmt(x.paired[0])+' positions. Global correction '+amount39(x.paired[3])+' → season correction '+amount39(x.paired[4])):note('No paired holdout positions for this competition.'))+
+   table(['Period','Matches','First mean','Median','P10–P90','Second mean','Winning mean','Chase wins'],x.windows.map(r=>[r.label,r.games,run(r.first.mean),r.first.median,r.first.p10==null?'—':r.first.p10+'–'+r.first.p90,run(r.second.mean),run(r.winning.mean),rate(r.chaseRate)]))+
+   table(['First innings vs prior 2 years','Change','Lower','Upper','Evidence'],x.trends.map(z=>[z.metric,z.delta==null?'—':dec(z.delta),z.low==null?'—':dec(z.low),z.high==null?'—':dec(z.high),z.state]))+
+   details('Phases, chasing and recorded rules',table(['Innings','Phase','Attempts','Runs / legal ball','Wickets','Boundaries','Dots'],x.phases.map(r=>[r.inning,r.phase,fmt(r.attempts),run(r.runsPerBall),rate(r.wicketRate),rate(r.boundaryRate),rate(r.dotRate)]))+
+    table(['Target range','Matches','Chase wins'],x.targets.map(z=>[z.from+'–'+(z.to??'above'),z.games,rate(z.chaseRate)]))+
+    table(['Recorded rules','Values'],Object.entries(x.rules).map(([k,v])=>[k,JSON.stringify(v)]))+x.notes.map(z=>note(z)).join(''))
+ }
+ function bind39(root){
+  const box=root.querySelector('#league39')
+  if(!box)return
+  let seq=0
+  const show=async q=>{
+   const request=++seq
+   box.setAttribute('aria-busy','true')
+   try{
+    const data=await api39(q)
+    if(request!==seq)return
+    box.innerHTML=league39(data)
+    for(const id of ['format','league','season','site']){
+     const field=root.querySelector('#'+id+'39')
+     field.onchange=()=>{
+      const next={...data.selected,[id]:field.value}
+      if(id==='format')next.league=''
+      if(id==='league'||id==='format'){next.season='';next.site=''}
+      show(next)
+     }
+    }
+   }catch{if(request===seq)box.innerHTML=note('League evidence unavailable. Refresh to retry.')}
+   finally{if(request===seq)box.removeAttribute('aria-busy')}
+  }
+  root.querySelector('#load39').onclick=()=>show({})
+ }
+
  function summary(){
   let s=title('Automatic learning','<div class="actions wrap"><button data-page="EngineHealth">AI engine health</button><button data-refresh28>Refresh</button></div>')
+  s+=master39(a.control39)
   s+=panel('Background worker',chip(a.job?.[0]?.[0]||a.schedule.feedback?.status||'Waiting')+
    note(a.pending?'A batch is due. Refresh to check progress.':'Daily intake follows the archive. Weekly fitting needs 12 new matched games and enough dated cases. Drift can bring review forward.')+
    table(['Job','Last run','State'],Object.entries(a.schedule).map(([k,x])=>[k,stamp(x.stamp),x.error||x.status]))+
@@ -280,6 +356,7 @@ export async function openTraining({esc,note,chip,panel,stat,title,table,login,w
  return root=>{
   root.innerHTML='<style>#learn28 summary{cursor:pointer;font-weight:600;padding:12px 0}#learn28 select{max-width:100%}#learn28 .stat b{overflow-wrap:anywhere;max-width:68%;text-align:right}#learn28 details{border-top:1px solid #8994aa44}#learn28 article{margin-bottom:14px}</style><div id="learn28">'+summary()+'</div>'
   root.querySelector('[data-refresh28]').onclick=()=>location.reload()
+  bind39(root)
   const get38=id=>root.querySelector('#'+id+'38')
   if(get38('go')){
    const ask=async q=>{
@@ -311,6 +388,13 @@ export async function openTraining({esc,note,chip,panel,stat,title,table,login,w
       details('Technical observations',v.technique.length?table(['Season','Role','Evidence','Count','Runs','Wickets'],v.technique):note('No eligible linked observations for this cutoff.'))+
       details('Recent sequences',table(['Day','Attempt ID','Role','Runs','Dismissal'],v.recent))+
       details('Most recent venue · '+(v.sites.find(x=>x[1]===v.site)?.[0]||'Unknown'),rates(v.ground,true)+table(['Season','Innings','Samples','Legal balls','Wickets','Runs'],v.ground_seasons))
+     try{
+      const g=get38('g').value
+      const z=await api39({pid:get38('a').value.trim(),other:get38('b').value.trim(),format:g,day:get38('day').value,clock:clock?String(Date.parse(clock+'Z')/1000):''})
+      const extra=z.formats?.[g]
+      if(extra)dest.innerHTML+=details('Partnerships and playing conditions',table(['Partner','Stands','Legal balls','Runs','After wicket'],extra.partners.map(p=>[p.partner,p.stands,p.legal,p.runs,p.starts_after_wicket]))+
+       Object.entries(extra.splits).map(([label,rows])=>details(label,table(z.split_columns,rows))).join('')+note(z.split_scope))
+     }catch{dest.innerHTML+=note('Extended splits unavailable.')}
     }catch{dest.innerHTML=note('Check the player IDs, format and date. Knowledge time cannot be in the future.')}
     finally{get38('go').disabled=false}
    }

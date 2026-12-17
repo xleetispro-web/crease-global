@@ -274,6 +274,16 @@ def validation(c,run,parts):
         c.execute("update runs set phase='complete',updated=?,report=?,decision=? where id=?",
             (time.time(),json.dumps(output,allow_nan=False),decision,run))
         event(c,'decision',run,worker=__import__('os').getpid(),action=decision,rows=size,production=False)
+def evidence_floor(c,g,prev):
+    # Estimate usable forecasts per attempt from the previous cohort, maintaining the
+    # original safety minimums. Increase minimum batch size for expensive reruns.
+    import shutil
+    valid,total=c.execute("""select sum(u.n),sum(b.n) from usage37 u join matrix a on a.sig=u.sig
+        join books b on b.version=a.version where u.run=?""",(prev['id'],)).fetchone()
+    floor=max(1000,math.ceil(1000*(total or 1)/max(1,valid or 0)))
+    need=5
+    if shutil.disk_usage(core.DATA).free<3*1024**3:need=10
+    return need,floor
 def perform(c,g,items,base,stop,one=False):
     if not items:return 'No eligible positions'
     broken=split(items)
@@ -289,7 +299,9 @@ def perform(c,g,items,base,stop,one=False):
         if prev:
             known={v[0]for v in c.execute('select sig from usage37 where run=?',(prev['id'],))}
             new=[z for part in parts for z in part if z[4]not in known]
-            if len(new)<5 or sum(z[5]for z in new)<1000 or len({r[1]for r in new})<3:return 'Accumulating new games'
+            games,attempts=evidence_floor(c,g,prev)
+            with c:m.store(c,'threshold39/'+g,dict(games=games,attempts=attempts,days=3,found=len(new),n=sum(z[5]for z in new)))
+            if len(new)<games or sum(z[5]for z in new)<attempts or len({r[1]for r in new})<3:return 'Accumulating new games'
         with c:
             trigger=dict(revision=c.execute('select max(id) from revisions').fetchone()[0],facts=c.execute('select count(*)from facts').fetchone()[0],
               cause='Eligible memory changed',pid=__import__('os').getpid(),games=len(items))

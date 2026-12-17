@@ -69,8 +69,9 @@ def configure(location,phrase,approved):
             f.write(salt+sync35.seal(b'cg38-backup-v1',key))
         save(STATUS,{})
         save(CONFIG,dict(root=str(place),key=key.hex(),salt=salt.hex(),enabled=True,approved=time.time()))
-def verify_root(place,key):
+def verify_root(place,key,salt=None):
     marker=read(outside(place)/'cg38.id',256)
+    if salt is not None:check(hmac.compare_digest(marker[:32],bytes.fromhex(salt)))
     check(sync35.unseal(marker[32:],key)==b'cg38-backup-v1')
 def generation_key(key,name):
     check(re.fullmatch('week-[0-9a-f]{32}',name))
@@ -80,10 +81,16 @@ def object_path(folder,key,digest):
     return folder/(hmac.digest(key,b'CG38/object/'+bytes.fromhex(digest),'sha256').hex()+'.enc')
 def publish(path,data):
     check(not os.path.lexists(path))
-    with tempfile.NamedTemporaryFile(dir=path.parent,delete=False,suffix='.tmp')as f:
-        f.write(data);f.flush();os.fsync(f.fileno())
-    # Non-overwriting on Windows. Only final authenticated manifests are visible to recovery.
-    Path(f.name).rename(path)
+    temp=None
+    try:
+        with tempfile.NamedTemporaryFile(dir=path.parent,delete=False,suffix='.tmp')as f:
+            temp=Path(f.name)
+            f.write(data);f.flush();os.fsync(f.fileno())
+        # Non-overwriting on Windows. Only final authenticated manifests are visible to recovery.
+        temp.rename(path)
+        temp=None
+    finally:
+        if temp is not None:temp.unlink(missing_ok=True)
 def tree(folder):
     for f in sorted(path_ok(folder,True).iterdir()):
         if f.name.endswith(('-journal','-wal','-shm','.tmp','.new','.lock')):continue
@@ -94,9 +101,11 @@ def files():
     path_ok(core.DATA,True)
     assets=bootstrap.manifest(ROOT,'FILES.sha256')
     for name,digest in sorted(assets.items()):
-        if name.lower().endswith(('.gz','.json','.sql','.csv','.sqlite','.sha256')) or name in (
+        if (name.lower().endswith(('.gz','.json','.sql','.csv','.sqlite','.sha256')) or
+            re.fullmatch(r'(?!test_)[a-z][a-z0-9_]*39\.py',name) or name in (
           'features29.py','memory37.py','learn37.py','history36.py','evolution35.py','train29.py',
-          'timeline38.py','adjust38.py','horizon38.py','cycle38.py'):
+          'timeline38.py','adjust38.py','horizon38.py','cycle38.py','auto37.py','govern37.py',
+          'relay38.py','sync35.py','offsite38.py','streams37.py','diagnose37.py')):
             yield 'assets/'+name,path_ok(bootstrap.member(ROOT,name)),digest
     yield 'assets/FILES.sha256',path_ok(ROOT/'FILES.sha256'),None
     for name,digest in bootstrap.data_manifest(ROOT).items():
@@ -216,7 +225,7 @@ def inspect(folder,key,blob,name,dest=None):
     return manifest,size
 def capture(cfg,now,state):
     place=Path(cfg['root']);k=bytes.fromhex(cfg['key'])
-    verify_root(place,k)
+    verify_root(place,k,cfg['salt'])
     full=not state.get('full') or now-state['full']>=7*DAY or state.get('restart_full')
     gen='week-'+secrets.token_hex(16) if full else state['generation']
     key=generation_key(k,gen);folder=place/gen
@@ -291,10 +300,21 @@ def recover(path,phrase,pin,activate=False):
                 missing.append((p,appfile))
             else:check(backup.tls.sha(p)==backup.tls.sha(appfile))
         if activate:
-            for p,appfile in missing:p.rename(appfile)
             backup.protect(restored)
             (restored/backup.tls.REVIEW).write_text(pin+'\n')
-            restored.rename(target)
+            published=[]
+            try:
+                for p,appfile in missing:
+                    p.rename(appfile)
+                    published.append((p,appfile))
+                restored.rename(target)
+            except BaseException:
+                # Return only files this operation supplied. Never move an
+                # unrelated replacement into the temporary recovery directory.
+                for p,appfile in reversed(published):
+                    if not os.path.lexists(p) and backup.tls.sha(path_ok(appfile))==bootstrap.data_manifest(ROOT)[appfile.name]:
+                        appfile.rename(p)
+                raise
         result=dict(at=time.time(),sha=sync35.sha(blob),files=len(doc['entries']),ledger=ledger['n'],activated=activate)
         if core.DATA.is_dir():
             with lock():
@@ -365,7 +385,7 @@ def main():
     elif choice=='6':
         with lock():
             cfg=config();check(cfg)
-            verify_root(Path(cfg['root']),bytes.fromhex(cfg['key']))
+            verify_root(Path(cfg['root']),bytes.fromhex(cfg['key']),cfg['salt'])
             cfg['enabled']=True;save(CONFIG,cfg)
         print('Scheduled backups enabled again.')
     else:raise ValueError()

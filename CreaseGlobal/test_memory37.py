@@ -82,12 +82,25 @@ class Memory(unittest.TestCase):
         packet=dict(model=model,group=model['group'],schema=learn.REV,proof=proof,stamp=time.time(),id='x',modelDigest=m.ident(model),through='2026-11-01',players={},grounds={})
         gov.validate(packet)
         cfg=dict(key=os.urandom(32).hex(),role='Server',folder=str(self.root),transfer=True)
-        sync35.release('memory',{model['group']:packet},cfg,time.time()+90)
+        import live_validation
+        now=time.time()
+        def iso(t):return time.strftime('%Y-%m-%dT%H:%M:%S+00:00',time.gmtime(t))
+        rights=dict(owner_approved=True,training_and_retention=True,rights_ref='isolated fixture',
+                     sources={},matches=[],start=iso(now-60),expires=iso(now+600))
+        (self.root/'condition-study.json').write_text(json.dumps(rights))
+        scope=live_validation.journal._policy(self.root,now)['token']
+        sync35.release('memory',{model['group']:packet},cfg,time.time()+90,scope)
         with patch.object(gov.sx,'cached',return_value=(dict(group=model['group']),)):
-            self.assertIn('Accepted',gov.exchange(cfg,'trial'))
-            self.assertIn('Unchanged',gov.exchange(cfg,'trial'))
+            self.assertRaises(ValueError,gov.exchange,cfg,'0'*64)
+            self.assertIn('Accepted',gov.exchange(cfg,scope))
+            self.assertIn('Unchanged',gov.exchange(cfg,scope))
+            self.assertEqual(gov.staged(model['group'],time.time())['id'],'x')
+            rights['rights_ref']='different authorization'
+            (self.root/'condition-study.json').write_text(json.dumps(rights))
+            self.assertIsNone(gov.staged(model['group'],time.time()))
+            self.assertRaises(ValueError,gov.exchange,cfg,scope)
             path=self.root/'memory.cg35';raw=bytearray(path.read_bytes());raw[-1]^=1;path.write_bytes(raw)
-            self.assertRaises(ValueError,gov.exchange,cfg,'trial')
+            self.assertRaises(ValueError,gov.exchange,cfg,scope)
     def test_missing_and_late(self):
         self.seed()
         item=next(m.trace(self.c,'50'));self.assertIsNone(item['observed'])

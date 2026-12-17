@@ -89,7 +89,9 @@ def tick():
         with closing(sqlite3.connect(r._path())) as db,db:
             r._tables(db)
             budget=caps(db,a,now)
-            if budget['available']<2:return
+            # Protect at least one tenth for essential service even with no narrower trial meter.
+            room=min(budget['available'],budget['remaining_after_reserve']-max(0,math.ceil(a['limit']/10)-budget['reserve']))
+            if room<2:return
             last=db.execute("select max(at) from radar_trial22 where day<>''").fetchone()[0]
             # Respect schedule freshness and all provider backoffs.
             if last and now-last<pause(db,budget):return

@@ -25,7 +25,13 @@ def parse(obj,site,day,received):
     spread=[a-b for a,b in zip(data['temperature_2m'],data['dew_point_2m'])]
     # Neither saturation nor low temperature spread proves dew on the field.
     x=[stats.fmean(data[k])/v for k,v in zip(FIELDS,[40,40,100,50,10])]+[min(spread)/20,stats.fmean(spread)/20]
-    return dict(venue=site['venue'],day=day,received=received,grid=[obj['latitude'],obj['longitude']],
+    sky={}
+    for key,unit,maximum in (('cloud_cover','%',100),('shortwave_radiation','W/m²',2000)):
+        seq=data.get(key)
+        if (obj['hourly_units'].get(key)==unit and isinstance(seq,list) and len(seq)==24
+                and all(type(z)in (float,int) and 0<=z<=maximum for z in seq)):
+            sky[key]=stats.fmean(seq)
+    return dict(venue=site['venue'],day=day,received=received,sky=sky,grid=[obj['latitude'],obj['longitude']],
                 geo=site.get('source'),units=obj['hourly_units'],data=data,x=x,source=SOURCE)
 def allow():
     if worker.offline() or not worker.enabled() or not worker.policy29.active() or (core.DATA/'server35.flag').exists():raise ValueError('Private only')
@@ -47,7 +53,7 @@ def collect(c,db):
         if not db.execute("select 1 from audited where ground=? and day>'2026-01-01' and excluded=''",(venue,)).fetchone():continue
         allow()
         u=worker.endpoint('https://'+worker.WEATHER+'/v1/forecast?'+urlencode(dict(latitude=site['lat'],longitude=site['lon'],
-          hourly=','.join(FIELDS),timezone='UTC',start_date=day,end_date=day)))
+          hourly=','.join([*FIELDS,'cloud_cover','shortwave_radiation']),timezone='UTC',start_date=day,end_date=day)))
         with c:
             if c.execute("insert or ignore into weather values(?,?,?,null,null,null,'Reserved')",(venue,day,time.time())).rowcount!=1:continue
         try:

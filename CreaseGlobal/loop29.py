@@ -66,7 +66,7 @@ def monitor(db,now):
         ar.save(db,'prospective',dict(status='No authorized independent training pair',groups={},at=now))
         return
     import research34
-    arms=defaultdict(list);memory=defaultdict(list);chronological=defaultdict(list)
+    arms=defaultdict(list);memory=defaultdict(list);chronological=defaultdict(list);compared=defaultdict(list)
     grouped=defaultdict(list);learning=defaultdict(list);seen=set()
     with core.db() as c,closing(sqlite3.connect('')) as snap:
         c.backup(snap,pages=128,sleep=.03)
@@ -87,6 +87,9 @@ def monitor(db,now):
                     new=item.get('temporal38')
                     if research34.valid(new,s['state'],row['issued']) and new['available']<=new['built'] and new['day']==row['day'] and new['group']==s['group'] and new['reference']==item['version']:
                         chronological[new['version']].append((row['day'],row['game'],new['blend'],p['probs']['wicket'],item['blend'],row['actual']['wicket'],row['issued'],new['p']))
+                        candidate=item.get('league39')
+                        if research34.valid(candidate,s['state'],row['issued']) and candidate['day']==row['day'] and candidate['group']==s['group'] and candidate['reference']==new['version'] and candidate['available']<=candidate['built']:
+                            compared[candidate['version']].append((row['day'],row['game'],candidate['blend'],p['probs']['wicket'],new['blend'],row['actual']['wicket'],row['issued'],candidate['p']))
                 arm=s.get('research34')
                 if research34.valid(arm,s['state'],row['issued']) and arm['day']==row['day']:
                     arms[arm['version']].append((row['day'],row['game'],arm['blend'],p['probs']['wicket'],s['blend'],row['actual']['wicket']))
@@ -94,6 +97,11 @@ def monitor(db,now):
                     s['blend'],s.get('adaptive') or {},row['issued'],p['probs']['wicket']))
             grouped[(s['group'],s['version'])].append((row['day'],row['game'],s['blend'],p['probs']['wicket'],s['reference'],row['actual']['wicket']))
     research34.govern(arms,policy["token"],now)
+    if compared:
+        try:
+            import shadow39
+            shadow39.verify(compared,now)
+        except Exception as exc:ar.save(db,'competition39-hold',dict(stamp=now,reason=type(exc).__name__))
     if chronological:
         try:
             import live38

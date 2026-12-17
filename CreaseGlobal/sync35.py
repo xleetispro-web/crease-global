@@ -15,9 +15,15 @@ def local():
     p.mkdir(parents=True,exist_ok=True)
     return p
 def save(p,b):
-    with tempfile.NamedTemporaryFile(dir=p.parent,delete=False)as f:
-        f.write(b);f.flush();os.fsync(f.fileno())
-    os.replace(f.name,p)
+    tmp=None
+    try:
+        with tempfile.NamedTemporaryFile(dir=p.parent,delete=False)as f:
+            tmp=Path(f.name)
+            f.write(b);f.flush();os.fsync(f.fileno())
+        os.replace(tmp,p)
+        tmp=None
+    finally:
+        if tmp is not None:tmp.unlink(missing_ok=True)
 def cipher(data,key,iv,encrypt):
     # OpenSSL 3 from the bundled Windows runtime. Authenticate ciphertext before CBC decrypt.
     lib=ct.CDLL(str(core.ROOT/'runtime'/'libcrypto-3.dll'))
@@ -70,18 +76,38 @@ def config():
     return json.loads(vault.read(p))
 def channel(kind):
     return kind in ('closed','research','pinned','memory','disk38-Server','disk38-Laptop') or bool(re.fullmatch(r'(?:move|ack)38-(?:sm|sr|weather|words)',kind))
-def release(kind,payload,cfg,until):
+def exchange_path(cfg,kind):
+    root=Path(cfg['folder'])
+    check(channel(kind) and root.is_absolute() and root.is_dir() and '..' not in root.parts)
+    check(not root.is_junction() and not root.is_symlink())
+    p=root/(kind+'.cg35')
+    check(not p.is_junction() and not p.is_symlink() and
+          (not p.exists() or p.is_file() and p.stat().st_nlink==1))
+    return p
+def authorized_closed(payload,scope,expires):
+    import incremental31 as inc
+    grant=inc.rights(core.DATA,time.time())
+    return bool(grant and scope==grant['token'] and expires<=grant['end'] and
+                all(type(row)==list and len(row)==11 and row[0] in grant['ids'] for row in payload))
+def release(kind,payload,cfg,until,scope=None):
     key=bytes.fromhex(cfg['key'])
     check(cfg['transfer'] and channel(kind) and until>time.time())
-    blob=zlib.compress(enc(payload))
+    if kind=='closed' and payload:check(authorized_closed(payload,scope,until))
+    if kind=='memory':check(scope)
+    raw=enc(payload)
+    check(len(raw)<=LIMIT)
+    blob=zlib.compress(raw)
     manifest=dict(kind=kind,protocol=35,features=features.REV,sha=sha(blob),stamp=time.time(),expires=until,
                   app=sha((core.ROOT/'FILES.sha256').read_bytes()))
+    if scope:
+        check(kind in ('closed','memory') and re.fullmatch(r'[a-f0-9]{64}',scope))
+        manifest['scope']=scope
     signature=hmac.digest(hmac.digest(key,b'manifest','sha256'),enc(manifest),'sha256')
-    save(Path(cfg['folder'])/(kind+'.cg35'),seal(enc(manifest)+b'\n'+signature+blob,key))
+    save(exchange_path(cfg,kind),seal(enc(manifest)+b'\n'+signature+blob,key))
 def receive(kind,cfg):
     key=bytes.fromhex(cfg['key'])
     check(cfg['transfer'] and channel(kind))
-    p=Path(cfg['folder'])/(kind+'.cg35')
+    p=exchange_path(cfg,kind)
     if not p.exists():return None
     check(not p.is_junction() and not p.is_symlink() and p.stat().st_size<=LIMIT+68)
     with p.open('rb')as f:data=unseal(f.read(LIMIT+69),key)
@@ -90,8 +116,12 @@ def receive(kind,cfg):
     m=json.loads(header)
     check(m['kind']==kind and m['protocol']==35 and m['features']==features.REV and m['sha']==sha(body[32:]))
     check(m['app']==sha((core.ROOT/'FILES.sha256').read_bytes()),'Both installations must use identical application manifests')
-    check(m['stamp']<=time.time()+60 and time.time()<m['expires'])
-    return m,unpack(body[32:])
+    check(0<m['stamp']<=time.time()+60 and m['stamp']<m['expires'])
+    if kind=='closed' and time.time()>=m['expires']:return None
+    check(time.time()<m['expires'])
+    payload=unpack(body[32:])
+    if kind=='closed' and payload and not authorized_closed(payload,m.get('scope'),m['expires']):return None
+    return m,payload
 
 def export_closed(cfg):
     # Source retention and training gates plus separate owner pairing/transfer approval.
@@ -100,13 +130,15 @@ def export_closed(cfg):
     grant=inc.rights(core.DATA,now)
     records=[]
     if grant and (core.DATA/'research31.db').exists():
-        for gid,g in inc.buffer(core.DATA,{},grant,now).items():
-            if not grant['start']<=g['changed']<=now-172800:continue
+        eligible=inc.authorized(inc.buffer(core.DATA,{},grant,now),grant,now)
+        with inc.ip.LOCK:seen=inc.ip.BOX['fixtures'].copy()
+        for gid,g in eligible.items():
+            if gid in seen and seen[gid]['changed']!=g['changed']:continue
             for n,(x,items) in g['rows'].items():
                 if not all(a and b for _,a,b,*_ in items):continue
                 for j,(_,a,b,bat,y,legal,w,wide,nb) in enumerate(items,1):
                     records.append([gid,x['date'],x['format'],x['gender'],n,j,a,b,y,w,legal])
-    release('closed',records,cfg,min(grant.get('end',now+86400),now+86400))
+    release('closed',records,cfg,min(grant.get('end',now+86400),now+86400),grant.get('token'))
     return len(records)
 
 def validate_models(rows):
@@ -148,9 +180,28 @@ def stage(cfg):
         old=json.loads(vault.read(target))
         check(old['manifest']['stamp']<=m['stamp'],'Older package refused')
         if old['manifest']['sha']==m['sha']:return 'Existing staging package unchanged.'
-    if target.exists():save(local()/'prior.dpapi',target.read_bytes())
-    vault.write(target,enc(dict(manifest=m,rows=rows)).decode())
+    commit_verified(target,local()/'prior.dpapi',dict(manifest=m,rows=rows))
     return str(len(rows))+' groups verified in shadow staging. No production promotion.'
+
+def commit_verified(target,prior,document):
+    """Never acknowledge a model slot before a durable, readable DPAPI round trip."""
+    for path in (target,prior):
+        check(not path.is_symlink() and not path.is_junction() and
+              (not path.exists() or path.is_file() and path.stat().st_nlink==1))
+    raw=enc(document)
+    protected=vault.transform(raw,True)
+    check(hmac.compare_digest(vault.transform(protected,False),raw))
+    previous=target.read_bytes() if target.exists() else None
+    if previous is not None:
+        save(prior,previous)
+        check(prior.read_bytes()==previous)
+    save(target,protected)
+    try:
+        check(hmac.compare_digest(vault.transform(target.read_bytes(),False),raw))
+    except BaseException:
+        if previous is None:target.unlink(missing_ok=True)
+        else:save(target,previous)
+        raise
 
 def champions():
     import bootstrap

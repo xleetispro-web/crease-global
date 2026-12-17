@@ -61,7 +61,13 @@ def shadow(g,match,balls,s,site,obs,state,now):
             try:
                 import live38
                 item=live38.shadow(g,day,s,obs,match,balls,t,data,state,now)
-                if item:data['temporal38']=item
+                if item:
+                    data['temporal38']=item
+                    try:
+                        import shadow39
+                        candidate=shadow39.shadow(match,balls,s,obs,data,item,now)
+                        if candidate:data['league39']=candidate
+                    except Exception as exc:data['held39']=type(exc).__name__
             except Exception as exc:data['held38']=type(exc).__name__
             finally:data.pop('_raw',None);data.pop('_vector',None)
         return data
@@ -110,43 +116,69 @@ def exchange(cfg,permission):
     now=time.time()
     if cfg['role']=='Laptop':
         if not (core.DATA/'memory37.db').is_file():return 'No memory'
+        import live_validation
+        grant=live_validation.journal._policy(core.DATA,now)
+        if grant.get('token')!=permission:return 'No qualified transfer. Independent permission missing.'
+        end=dt.datetime.fromisoformat(grant['expires']).timestamp()
+        date=dt.datetime.fromtimestamp(now,dt.timezone.utc).date()
+        day=date.isoformat();through=(date-dt.timedelta(days=1)).isoformat()
         out={}
         with closing(m.open_db(True))as c:
+            c.execute('begin')
             for row in c.execute("""select r.*,w.record from runs r join champions q on r.id=q.id join watch37 w on r.id=w.id
                  where q.scope=? and w.verdict='Promote research model'""",(permission,)):
                 t=unpack(row);g=t['group']
-                # No owner, time-limited or private-weather-trained artifacts may cross this channel.
-                if json.loads(row['report'])['support'].get('weather') or any(any(w[27:29])for w in t['beta']):continue
-                day=dt.datetime.now(dt.timezone.utc).date().isoformat()
-                pids={k[0]for k in c.execute("select distinct pid from people p join books b on b.id=p.id where b.g=? and b.provider='Cricsheet'",(g,))}
-                sites={k[0]for k in c.execute("select distinct site from books where g=? and provider='Cricsheet' and site is not null",(g,))}
-                out[g]=dict(schema=l.REV,group=g,stamp=now,through=day,id=row['id'],model=t,modelDigest=m.ident(t),
+                if row['updated']>now or t['cut']>through or m.state(c,'pending',1):continue
+                if c.execute("select 1 from pending where src in (?,?)",('task:'+g,'task:archive')).fetchone():continue
+                cursor=json.loads(row['trigger'])['revision']or 0
+                if c.execute("""select 1 from revisions r join books b on b.id=r.before
+                       where r.id>? and b.g=? and b.end<? limit 1""",(cursor,g,day)).fetchone():continue
+                # Never transfer a model carrying private weather features (24:27),
+                # technical notes (27:29) or a derived weather correction.
+                if (json.loads(row['report'])['support'].get('weather') or any(any(w[24:29])for w in t['beta'])
+                    or any(pair[0]=='weather'for pair,*_ in t['targets'])):continue
+                # Both prior() and contextual() use end < day. Their inclusive upper
+                # bound is yesterday, even when the transfer runs every hour today.
+                pids={k[0]for k in c.execute("""select distinct pid from people p join books b on b.id=p.id
+                       join current37 q on q.id=b.id where b.g=? and b.provider='Cricsheet' and b.end<?""",(g,day))}
+                sites={k[0]for k in c.execute("""select distinct site from books b join current37 q on q.id=b.id
+                       where g=? and provider='Cricsheet' and site is not null and b.end<?""",(g,day))}
+                out[g]=dict(schema=l.REV,group=g,stamp=now,through=through,id=row['id'],model=t,modelDigest=m.ident(t),
                     players={pid:l.prior(c,g,day,pid)for pid in pids},grounds={s:l.contextual(c,g,day,s)[0]for s in sites},
                     proof=json.loads(row['record']))
                 validate(out[g])
-        if not out:return 'No qualified transfer'
-        sync.release('memory',out,cfg,now+86400)
+        check(live_validation.journal._policy(core.DATA,time.time()).get('token')==permission)
+        # An authenticated empty roster withdraws a previously staged research
+        # model on rollback. An absent file is never interpreted as a rollback.
+        sync.release('memory',out,cfg,min(now+86400,end),permission)
+        if not out:return 'No qualified transfer. Empty research roster signed.'
         return 'Verified private research package sent'
     packet=sync.receive('memory',cfg)
     if not packet:return 'No update'
     meta,models=packet;dest=sync.local()/'memory-stage.dpapi'
-    check(0<len(models)<=11)
+    import live_validation
+    grant=live_validation.journal._policy(core.DATA,time.time())
+    check(meta.get('scope')==permission==grant.get('token'))
+    check(meta['expires']<=dt.datetime.fromisoformat(grant['expires']).timestamp())
+    check(type(models)==dict and len(models)<=11)
     for key,pkg in models.items():
         validate(pkg)
         check(pkg['group']==key and pkg['stamp']<=meta['stamp'] and sx.cached(core.DATA,pkg['model']['base'])[0]['group']==key)
     if dest.exists():
         old=json.loads(vault.read(dest))
         check(meta['stamp']>=old['meta']['stamp'])
-        if meta['sha']==old['meta']['sha']:return 'Unchanged'
-        sync.save(sync.local()/'memory-prior.dpapi',dest.read_bytes())
-    vault.write(dest,sync.enc(dict(meta=meta,models=models)).decode())
+        if meta==old['meta']:return 'Unchanged'
+    sync.commit_verified(dest,sync.local()/'memory-prior.dpapi',dict(meta=meta,models=models))
+    if not models:return 'Research roster cleared. Production unchanged.'
     return 'Accepted in independent research slot'
 def staged(g,now):
     path=core.DATA/'manager35'/'memory-stage.dpapi'
     if not path.is_file():return
     import live_validation
-    if not live_validation.journal._policy(core.DATA,now):return
+    policy=live_validation.journal._policy(core.DATA,now)
+    if not policy:return
     doc=json.loads(vault.read(path));meta=doc['meta']
+    if meta.get('scope')!=policy['token'] or meta['expires']>dt.datetime.fromisoformat(policy['expires']).timestamp():return
     if meta['expires']<=now or meta['stamp']>now or meta['app']!=sync.sha((core.ROOT/'FILES.sha256').read_bytes()):return
     pkg=doc['models'].get(g)
     if pkg:validate(pkg)

@@ -91,7 +91,7 @@ Add-Action $training 'Resume Training' 625 12 175 {Invoke-Lab resume @{} -Async}
 $auto=New-Field $training 'CheckBox' 'Automatic Training mode' 14 60 315 32
 Add-Action $training 'Sync Live Data' 330 58 165 {Invoke-Lab sync @{} -Async}
 Add-Action $training 'Model history and accuracy' 505 58 265 {$metrics.Text=Get-HistoryText}
-Add-Action $training 'Explore player and matchup history' 14 99 340 {Start-Process -FilePath 'http://127.0.0.1:8765/admin/training'}
+Add-Action $training 'Worker and league control room' 14 99 340 {Start-Process -FilePath 'http://127.0.0.1:8765/admin/training'}
 $null=New-Field $training 'Label' 'Checks every 3 minutes. Pause waits for a checkpoint.' 370 102 490 28
 $metrics=New-Field $training 'TextBox' '' 14 138 855 262
 $metrics.Multiline=$true

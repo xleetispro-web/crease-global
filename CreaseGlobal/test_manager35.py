@@ -60,7 +60,18 @@ class Manager(unittest.TestCase):
         server=s.config()
         self.assertRaises(ValueError,m.train,'Incremental Training')
         self.assertIn('0 authorized',m.synchronize())
-        s.release('closed',self.rows,server,time.time()+300)
+        import incremental31
+        now=time.time()
+        def iso(t):return time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime(t))
+        permit=dict(owner_approved=True,retention=True,internal_model_training=True,commercial_use=False,
+             start='2024-02-01T00:00:00Z',delete_by=iso(now+600),fixtures=list(range(1,6)),
+             written_basis='Replay fixture in temporary directories only.')
+        self.assertRaises(ValueError,s.release,'closed',self.rows,server,now+300)
+        (self.rdp/'sportmonks-research31.json').write_text(json.dumps(permit))
+        grant=incremental31.rights(self.rdp,now)
+        s.release('closed',self.rows,server,now+300,grant['token'])
+    self.assertIsNone(s.receive('closed',laptop))
+    (self.laptop/'sportmonks-research31.json').write_text(json.dumps(permit))
     self.assertIn('25 authorized',m.synchronize())
     self.assertIn('No changed',m.synchronize())
     packet=self.exchange/'closed.cg35'

@@ -131,10 +131,10 @@ def load(c,books):
             pools[k][part].append((x,old,target,day,key,i,j,low,high,full))
     return pools,dict(support),links
 
-def fit(rows):
+def fit(rows,width=19,arms=ARMS):
     # Ridge on residuals of the fixed forecast. The probability version fits
     # a regularized per-class logit step with a shared score curvature.
-    width=19;prob=isinstance(rows[0][1],tuple)
+    prob=isinstance(rows[0][1],tuple)
     size=len(rows[0][1]) if prob else 1
     gram=[[float(40*(i==j))for j in range(width)]for i in range(width)]
     rhs=[[0.]*width for _ in range(size)]
@@ -149,7 +149,7 @@ def fit(rows):
     for i in range(width):
         for j in range(i):gram[j][i]=gram[i][j]
     result={}
-    for name,k in ARMS.items():
+    for name,k in arms.items():
         result[name]=[research.solve([r[:k]for r in gram[:k]],b[:k]) for b in rhs]
     return result
 
@@ -177,9 +177,9 @@ def measure(rows,k,model):
     n=len(rows)
     return dict(n=n,mae=ae/n,rmse=math.sqrt(se/n),bias=bias/n)
 
-def candidate(k,parts):
+def candidate(k,parts,width=19,arms=ARMS):
     train,cal,val,_=parts
-    raw=fit(train)
+    raw=fit(train,width,arms)
     models={'A':([],0)}
     for name,beta in raw.items():
         def loss(gain):

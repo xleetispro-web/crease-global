@@ -145,6 +145,13 @@ def notes(c):
             check(u.scheme=='https' and u.hostname and not u.username and not u.password and not u.query and not u.fragment and len(url)<=300)
             check(not any(u.hostname==s or u.hostname.endswith('.'+s)for s in ('sportmonks.com','sportradar.com','espncricinfo.com','cricbuzz.com')))
             with c:permit=grant(c,scope['origin'],ident(scope),dict(train=True,retain=True,transfer=False))
+            for packet in sorted(folder.glob('*.news')):
+                try:
+                    import news39
+                    with c:
+                        total+=news39.import_items(c,read(packet),permit,url)
+                except Exception as exc:
+                    with c:mem.store(c,'feed-error/'+ident(str(packet)),type(exc).__name__)
             for packet in sorted(folder.glob('*.notes')):
                 try:
                     entries=read(packet)

@@ -2,7 +2,7 @@
 No API calls. The existing profile pairing key authenticates both data and acknowledgments.
 Both receiving and sending machines independently check their grants on every tick.
 """
-import json,time,sqlite3,threading,shutil,zlib,datetime as dt,msvcrt
+import json,time,sqlite3,threading,shutil,zlib,datetime as dt,msvcrt,hmac
 from pathlib import Path
 from contextlib import closing,contextmanager
 import core,incremental31 as inc,intake31 as intake,observation26 as obs,field32,policy29
@@ -90,11 +90,13 @@ def sport(sm,now):
                     dict(base,attempt=j+1,event=at('event_times'),updated=at('update_times'),
                         batter=row[1],bowler=row[2],bat=row[3],runs=row[4],legal=row[5],wicket=row[6],wide=row[7],nb=row[8]))
             # A complete ordered identity list records a withdrawal or reorder without adding totals.
-            yield doc(sm['token'],'order',g['time'],[fid,n],dict(status=g['status'],ids=[b[0] for b in items]))
-        if not g['rows']:yield doc(sm['token'],'withdrawn',g['time'],[fid],{})
+            yield doc(sm['token'],'order',g['time'],[fid,n],dict(status=g['status'],changed=g['changed'],ids=[b[0] for b in items]))
+        if not g['rows']:yield doc(sm['token'],'withdrawn',g['time'],[fid],dict(changed=g['changed']))
     # Same normalized, consistency-checked closed cards as the established temporary provider study.
     if (core.DATA/'research31.db').is_file():
         for fid,g in inc.buffer(core.DATA,{},sm,now).items():
+            current=games.get(fid)
+            if current and current['changed']!=g['changed']:continue
             if fid in inc.authorized({fid:g},sm,now):
                 yield doc(sm['token'],'settled',g['time'],[fid],dict(g,rows={str(n):v for n,v in g['rows'].items()}))
     if not (core.DATA/'crease.db').exists():return
@@ -170,6 +172,7 @@ def space(c):
 def collect(c,src,rules,rows,now):
     if not space(c):return 'Storage hold'
     n=size=0
+    damaged=get(c,'damaged:'+src)
     with c:
         for item in rows:
             token=item['scope'];at=item['received']
@@ -177,6 +180,17 @@ def collect(c,src,rules,rows,now):
             version=sha(enc(item['data']))
             key='seen:'+sha(enc([token,item['kind'],item['key']]))
             prev=get(c,key)
+            if damaged and prev and prev[0]==version and at>=prev[1]:
+                # A fresh copy can repair a damaged local row only if it reproduces
+                # every byte of the exact earlier observation including both clocks.
+                original=dict(item,received=prev[1])
+                if sha(enc(original))!=damaged:original['change_received']=prev[1]
+                raw=enc(original)
+                if sha(raw)==damaged:
+                    c.execute("update queue set payload=? where id=? and side='out' and verified is null",
+                              (vault.transform(zlib.compress(raw),True),damaged))
+                    setmark(c,'damaged:'+src,None);damaged=None
+                    setmark(c,'repaired',get(c,'repaired',0)+1)
             if prev and (prev[0]==version or prev[1]>=at):continue
             if at<=now-AGE:continue
             if prev:item['change_received']=at
@@ -185,7 +199,7 @@ def collect(c,src,rules,rows,now):
             k=sha(raw);body=vault.transform(zlib.compress(raw),True)
             c.execute("insert or ignore into queue values(?,'out',?,?,?,?,?,?,null)",
                (k,src,token,item['kind'],at,rules[src][token],body))
-            setmark(c,key,[version,at])
+            setmark(c,key,[version,at,k])
             n+=1;size+=len(body)
             if n>=BATCH*2 or size>=MAX:break
     return n
@@ -197,12 +211,22 @@ def prune(c,rules,now):
     with c:
         for src,token,expiry in c.execute('select distinct src,scope,expires from queue').fetchall():
             if not allowed(rules,src,token,expiry,now):
+                lost=c.execute("select count(*) from queue where src=? and scope=? and verified is null",(src,token)).fetchone()[0]
+                if lost:
+                    setmark(c,'unacknowledged_purged',get(c,'unacknowledged_purged',0)+lost)
+                    setmark(c,'last_purge',dict(at=now,source=src,unacknowledged=lost))
                 n=c.execute("delete from queue where src=? and scope=?",(src,token)).rowcount
                 setmark(c,'rights_purged',get(c,'rights_purged',0)+n)
         # An overdue record with no receipt stays pending until a verified ACK or licence expiry.
         c.execute("delete from queue where side='out' and verified is not null and at<=?",(now-AGE,))
         c.execute("delete from queue where side='in' and verified<=?",(now-AGE,))
-        c.execute("delete from mark where k like 'seen:%' and json_extract(cast(v as text),'$[1]')<=?",(now-AGE,))
+        c.execute("""delete from mark where k like 'seen:%' and json_extract(cast(v as text),'$[1]')<=?
+                  and not exists (select 1 from queue where id=json_extract(cast(mark.v as text),'$[2]') and verified is null)""",
+                  (now-AGE,))
+        for src in SOURCES:
+            damaged=get(c,'damaged:'+src)
+            if damaged and not c.execute("select 1 from queue where id=? and verified is null",(damaged,)).fetchone():
+                setmark(c,'damaged:'+src,None)
     c.execute('pragma incremental_vacuum(128)')
 def path(cfg,kind):
     check(wire.channel(kind))
@@ -217,6 +241,7 @@ def forget(cfg,kind):
 def dispatch(c,cfg,src,now):
     move='move38-'+src;ack='ack38-'+src
     p=path(cfg,move);path(cfg,ack)
+    pairing=hmac.digest(bytes.fromhex(cfg['key']),b'Crease pending relay frame','sha256').hex()
     tx=get(c,move)
     if tx:
         # Trust a receipt only for the exact immutable batch issued by this machine.
@@ -233,7 +258,7 @@ def dispatch(c,cfg,src,now):
                     c.executemany("update queue set verified=? where side='out' and id=?",[(now,k) for k in tx['ids']])
                     setmark(c,'last_sync',now);setmark(c,'acknowledged',get(c,'acknowledged',0)+rows)
                 tx=None
-            elif p.exists() and tx['until']>now+60 and tx.get('build')==sha((core.ROOT/'FILES.sha256').read_bytes()):
+            elif p.exists() and tx['until']>now+60 and tx.get('pairing')==pairing and tx.get('build')==sha((core.ROOT/'FILES.sha256').read_bytes()):
                 if p.stat().st_size<=MAX*2 and sha(p.read_bytes())==tx['wire']:return 'Awaiting receipt'
         if not tx:
             with c:setmark(c,move,None)
@@ -241,7 +266,11 @@ def dispatch(c,cfg,src,now):
     packet=[];size=0;end=now+AGE
     for k,expiry,body in c.execute("""select id,expires,payload from queue where src=? and side='out' and verified is null
                 order by at,rowid limit ?""",(src,BATCH)):
-        item=unpack(k,body);size+=len(enc(item))+128
+        try:item=unpack(k,body)
+        except (OSError,ValueError,zlib.error):
+            with c:setmark(c,'damaged:'+src,k)
+            raise
+        size+=len(enc(item))+128
         if packet and size>MAX:break
         if expiry is not None:end=min(end,expiry)
         packet.append([k,expiry,item])
@@ -252,11 +281,25 @@ def dispatch(c,cfg,src,now):
     batch=sha(enc([src,packet]))
     wire.release(move,dict(batch=batch,packet=packet),cfg,end)
     check(valid(p) and p.stat().st_size<=MAX*2)
-    with c:setmark(c,move,dict(batch=batch,ids=ids,until=end,sent=now,wire=sha(p.read_bytes()),
+    with c:setmark(c,move,dict(batch=batch,ids=ids,until=end,sent=now,pairing=pairing,wire=sha(p.read_bytes()),
                               build=sha((core.ROOT/'FILES.sha256').read_bytes())))
     return 'Sent '+str(len(packet))
 
 def apply(src,item,sm,now):
+    if src=='sm' and item['kind'] in ('withdrawn','order'):
+        # Withdraw old laptop study rows immediately when a newer revision
+        # arrives. A replacement must pass the full settlement gate again.
+        # Older pending frames have no change clock. Use their recorded receipt
+        # only as a conservative invalidation cutoff, never as an event time.
+        fid=item['key'][0];changed=item['data'].get('changed',item['received'])
+        check(fid in sm['ids'] and item['scope']==sm['token'] and 0<changed<=item['received'])
+        path=core.DATA/'research31.db'
+        if path.exists():
+            check(valid(path))
+            with closing(sqlite3.connect(path.as_uri()+'?mode=rw',uri=True,timeout=2))as db,db:
+                db.execute('pragma trusted_schema=off')
+                db.execute('pragma secure_delete=on')
+                db.execute("delete from approved31 where id=? and scope=? and changed<?",(fid,sm['token'],changed))
     # Only an independently licensed, already closed card can join temporary research.
     if src=='sm' and item['kind']=='settled':
         fid=item['key'][0];g=item['data']
@@ -411,16 +454,24 @@ def report():
     paired=(p/'pair.dpapi').is_file()
     out=dict(role='Server' if (core.DATA/'server35.flag').exists() else 'Laptop',paired=paired,hours=72,
              status='Waiting' if paired else 'Unpaired',pending=0,overdue=0,received=0,acknowledged=0,last_sync=None,
-             bytes=0,free=shutil.disk_usage(core.DATA if core.DATA.exists() else core.ROOT).free,counts=[],held={})
+             bytes=0,free=shutil.disk_usage(core.DATA if core.DATA.exists() else core.ROOT).free,counts=[],held={},
+             alerts=[],damaged=[],oldest_pending=None,earliest_expiry=None,unacknowledged_purged=0,repaired=0)
     if not file.is_file():return out
     try:
         with closing(connect(True))as c:
             out.update(get(c,'last',{}))
             out['bytes']=file.stat().st_size
             out['peer']=get(c,'peer')
-            for k in ('last_sync','acknowledged','received','rights_purged'):out[k]=get(c,k,out.get(k,0))
-            out['pending'],out['overdue']=c.execute("""select count(*),coalesce(sum(at<=?),0)
+            for k in ('last_sync','acknowledged','received','rights_purged','unacknowledged_purged','repaired'):out[k]=get(c,k,out.get(k,0))
+            out['last_purge']=get(c,'last_purge')
+            out['damaged']=[src for src in SOURCES if get(c,'damaged:'+src)]
+            out['pending'],out['overdue'],out['oldest_pending'],out['earliest_expiry']=c.execute("""select count(*),coalesce(sum(at<=?),0),min(at),min(expires)
                  from queue where verified is null""",(time.time()-AGE,)).fetchone()
             out['counts']=[list(r) for r in c.execute('select side,src,kind,count(*) from queue group by side,src,kind')]
+            if out['overdue']:out['alerts'].append('Pending beyond 72 hours. Check pairing and reconnect before grant expiry.')
+            if out['unacknowledged_purged']:out['alerts'].append('Authorization ended before a receipt. Review unsynchronized purge totals.')
+            if out['damaged']:out['alerts'].append('Data integrity hold. Automatic repair needs a byte-identical observation.')
+            if paired and out.get('at',0)<time.time()-300:out['alerts'].append('Relay check overdue. Check local settings and service.')
+            if out['alerts'] and out['status']=='Checked':out['status']='Attention'
     except (sqlite3.Error,OSError,ValueError):out['status']='Held'
     return out

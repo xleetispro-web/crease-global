@@ -92,6 +92,11 @@ def step(one=False):
             live38.warm(c,disabled)
             with c:c.execute("delete from pending where src='task:warm'")
         except Exception as exc:retry(c,'warm',exc)
+        try:
+            import network39
+            network39.tick(c,disabled)
+            with c:c.execute("delete from pending where src in ('task:worker','task:network39')")
+        except Exception as exc:retry(c,'network39',exc)
         return states
 def report():
     if not (core.DATA/'memory37.db').is_file():return {}
