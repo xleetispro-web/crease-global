@@ -88,10 +88,10 @@ $mode.SelectedIndex=1
 Add-Action $training 'Start Training' 300 12 155 {Invoke-Lab train @{mode=$mode.Text} -Async}
 Add-Action $training 'Pause safely' 465 12 150 {$auto.Checked=$false;$msg.Text=Invoke-Lab pause}
 Add-Action $training 'Resume Training' 625 12 175 {Invoke-Lab resume @{} -Async}
-$auto=New-Field $training 'CheckBox' 'Automatic Training mode while open' 14 60 315 32
+$auto=New-Field $training 'CheckBox' 'Automatic Training mode' 14 60 315 32
 Add-Action $training 'Sync Live Data' 330 58 165 {Invoke-Lab sync @{} -Async}
 Add-Action $training 'Model history and accuracy' 505 58 265 {$metrics.Text=Get-HistoryText}
-$null=New-Field $training 'Label' 'All six engines share cohort checkpoints. Pause waits for a safe boundary. Automatic checks run hourly.' 14 106 850 28
+$null=New-Field $training 'Label' 'The laptop service checks memory every 3 minutes. Pause waits for a safe checkpoint.' 14 106 850 28
 $metrics=New-Field $training 'TextBox' '' 14 138 855 262
 $metrics.Multiline=$true
 $metrics.ReadOnly=$true

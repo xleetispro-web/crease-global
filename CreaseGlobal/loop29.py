@@ -66,7 +66,7 @@ def monitor(db,now):
         ar.save(db,'prospective',dict(status='No authorized independent training pair',groups={},at=now))
         return
     import research34
-    arms=defaultdict(list)
+    arms=defaultdict(list);memory=defaultdict(list)
     grouped=defaultdict(list);learning=defaultdict(list);seen=set()
     with core.db() as c,closing(sqlite3.connect('')) as snap:
         c.backup(snap,pages=128,sleep=.03)
@@ -81,6 +81,9 @@ def monitor(db,now):
             seen.add(identity)
             if (len(s.get('probabilities',()))==6 and all(0<x<1 for x in s['probabilities']) and s.get('independent') is False
                 and s['group']==row['format']+'/'+row['gender'] and s['through']<row['day']):
+                item=s.get('memory37')
+                if research34.valid(item,s['state'],row['issued']) and item['day']==row['day'] and item['group']==s['group']:
+                    memory[item['version']].append((row['day'],row['game'],item['blend'],p['probs']['wicket'],s['blend'],row['actual']['wicket']))
                 arm=s.get('research34')
                 if research34.valid(arm,s['state'],row['issued']) and arm['day']==row['day']:
                     arms[arm['version']].append((row['day'],row['game'],arm['blend'],p['probs']['wicket'],s['blend'],row['actual']['wicket']))
@@ -88,6 +91,11 @@ def monitor(db,now):
                     s['blend'],s.get('adaptive') or {},row['issued'],p['probs']['wicket']))
             grouped[(s['group'],s['version'])].append((row['day'],row['game'],s['blend'],p['probs']['wicket'],s['reference'],row['actual']['wicket']))
     research34.govern(arms,policy["token"],now)
+    if memory:
+        try:
+            import govern37
+            govern37.govern(memory,policy["token"],now)
+        except Exception as exc:ar.save(db,'memory37-hold',dict(stamp=now,reason=type(exc).__name__))
     import adaptive30
     for k, in db.execute("select k from state where k like 'arm30/%'").fetchall():learning.setdefault(k.split('/')[1],[])
     adaptive30.update(db,learning,now,policy['token'])

@@ -70,7 +70,7 @@ def config():
     return json.loads(vault.read(p))
 def release(kind,payload,cfg,until):
     key=bytes.fromhex(cfg['key'])
-    check(cfg['transfer'] and kind in ('closed','research','pinned') and until>time.time())
+    check(cfg['transfer'] and kind in ('closed','research','pinned','memory') and until>time.time())
     blob=zlib.compress(enc(payload))
     manifest=dict(kind=kind,protocol=35,features=features.REV,sha=sha(blob),stamp=time.time(),expires=until,
                   app=sha((core.ROOT/'FILES.sha256').read_bytes()))
@@ -78,7 +78,7 @@ def release(kind,payload,cfg,until):
     save(Path(cfg['folder'])/(kind+'.cg35'),seal(enc(manifest)+b'\n'+signature+blob,key))
 def receive(kind,cfg):
     key=bytes.fromhex(cfg['key'])
-    check(cfg['transfer'] and kind in ('closed','research','pinned'))
+    check(cfg['transfer'] and kind in ('closed','research','pinned','memory'))
     p=Path(cfg['folder'])/(kind+'.cg35')
     if not p.exists():return None
     check(not p.is_junction() and not p.is_symlink() and p.stat().st_size<=LIMIT+68)

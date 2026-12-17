@@ -226,12 +226,28 @@ def synchronize():
                         result+=' Player posterior experiment, test n='+str(scores['test'])+' Brier '+str([round(x,6)for x in scores['brier']])
                     if n:result+=' Temporary rights. No permanent player write.'
             save(p,enc(manifest))
+    try:
+        import govern37,live_validation
+        policy=live_validation.journal._policy(core.DATA,time.time())
+        if policy:result+=' '+govern37.exchange(cfg,policy['token'])
+    except Exception as exc:result+=' Memory transfer held '+type(exc).__name__
     save(local()/'last-sync',b'checked')
     return result
 def history():
     import research34 as r,features29 as f
     out=['Engine progress and chronological comparison','Rows show Brier before -> candidate. Lower is better. Shadow only.']
     import training35,evolution35
+    import auto37
+    mem=auto37.report()
+    if mem:
+        games,balls,day=mem['archive']
+        out.append(f'Permanent memory: {games:,} games / {balls:,} attempts through {day}.')
+        out.append('Source facts '+str(mem['facts'])+'   Holds '+str(mem['held']))
+        out.append('Background checks: '+str(mem['heartbeat']))
+        for cycle in mem['cycles']:
+            out.append(cycle['group']+' '+cycle['id']+' '+cycle['phase']+' '+str(cycle['decision']))
+            for name,line in zip((*f.NAMES,'Combined'),cycle['scores']):
+                out.append(f"  {name:<21} fit {cycle['fit']:,} test {cycle['n']:,} Brier {line[0]['brier']:.7f} -> {line[2]['brier']:.7f} ECE {line[2]['ece']:.6f}")
     latest=training35.report()
     if latest:
         out+=['All-date fits for future tests only']+[name+'   '+str(n) for name,n in zip(f.NAMES,latest['counts'])]
@@ -308,6 +324,9 @@ def train(mode):
         import deep36
         progress('Dated player profiles and reserved forward evaluation')
         deep36.update()
+        if (local()/'auto').exists():
+            import auto37
+            auto37.step()
     return 'Cycle checked. Open Model history for support, held jobs and comparisons.'
 def execute(op,q):
     if op=='pair':
@@ -346,9 +365,11 @@ def main(op,q):
         (local()/'auto').unlink(missing_ok=True)
         return 'Pause requested. Current transaction or cohort will finish before exit.'
     if op=='auto':
-        if q['value'] is True:save(local()/'auto',b'on')
+        if q['value'] is True:
+            (local()/'pause').unlink(missing_ok=True)
+            save(local()/'auto',b'on')
         else:(local()/'auto').unlink(missing_ok=True)
-        return 'Automatic preference saved. Keep this window open.'
+        return 'Preference saved. The installed laptop service continues with the window closed.'
     with guard():
         if op=='cycle' and not (local()/'auto').exists():return 'Automatic mode disabled.'
         (local()/'pause').unlink(missing_ok=True)

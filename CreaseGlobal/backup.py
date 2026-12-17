@@ -49,7 +49,7 @@ def inventory(folder):
 
 def validate(folder):
     head=None
-    for name in ('crease.db','library.db','learning28.db','six29.db','players33.db','research34.db','evolution35.db','training35.db','deep36.db','words32.db','observed32.db'):
+    for name in ('crease.db','library.db','learning28.db','six29.db','players33.db','research34.db','evolution35.db','training35.db','deep36.db','memory37.db','words32.db','observed32.db'):
         path=folder/name
         if name!='crease.db' and not path.exists():continue
         check(path.is_file(),'Missing private database.')

@@ -177,6 +177,11 @@ def forecast(m,balls,state_id,live,at=None,baseline=None):
             vote=deep36.shadow(group,m,balls,s,site,obs,state_id,now)
             if vote:result['deep36']=vote
         except Exception as exc:result['held36']=type(exc).__name__
+        try:
+            import govern37
+            vote=govern37.shadow(group,m,balls,s,site,obs,state_id,now)
+            if vote:result['memory37']=vote
+        except Exception as exc:result['held37']=type(exc).__name__
     result['ms']=round((time.perf_counter()-start)*1000,3)
     return result
 
@@ -207,6 +212,12 @@ def paired(v,hit,labels,issued):
             if research34.valid(t,d['state'],issued):
                 for name,q in zip((*f.NAMES,'Blend'),[*t['p'],t['blend']],strict=True):
                     labels[arm+t['version'][:10]+' '+name].append((q,hit))
+    if d.get('memory37'):
+        import research34
+        t=d['memory37']
+        if research34.valid(t,d['state'],issued):
+            for name,q in zip((*f.NAMES,'Blend'),[*t['p'],t['blend']],strict=True):
+                labels['Memory '+t['version'][:10]+' '+name].append((q,hit))
     if d.get('study31'):
         import study31
         t=d['study31']

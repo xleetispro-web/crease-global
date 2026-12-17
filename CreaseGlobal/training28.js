@@ -28,6 +28,21 @@ export async function openTraining({esc,note,chip,panel,stat,title,table,login,w
    table(['Fixture','Published','Scored','No clock','Gaps','Late'],a.live.map(v=>[v.fixture,v.forecasts,v.scored,v.unclocked,v.missed,v.late])))
   const mgr=a.manager35,full=a.training35,updates=a.util35,err=a.evolution35,access=a.sources35
   if(mgr?.role)s+=panel('Training Manager',chip(mgr.role)+stat('Job',mgr.state)+stat('Automatic',mgr.automatic?'On':'Off')+stat('Encrypted sync',mgr.paired?'Paired':'Unpaired')+stat('Last check',stamp(mgr.sync))+note('Start Training.cmd opens the Windows console. The web application processes eligible local jobs in the background.'))
+  const memory=a.auto37
+  if(memory?.archive){
+   const names=['Gradient boosting','Bayesian','Sequential','State bootstrap','Context','Sixth Sense AI','Combined']
+   const display=v=>Number.isFinite(v)?v.toFixed(7):'—'
+   s+=panel('Permanent cricket memory',chip(memory.heartbeat?.state||'Waiting')+
+    stat('Last worker check',stamp(memory.heartbeat?.at))+stat('Versioned games',fmt(memory.archive[0]))+
+    stat('Retained attempts',fmt(memory.archive[1]))+stat('Forecast scorebooks',fmt(memory.windows))+
+    note('The laptop service checks for new evidence every three minutes. Customer weights stay unchanged during research.')+
+    table(['Source observations','Saved'],memory.facts)+
+    (memory.held.length?table(['Held','Count'],memory.held):'')+
+    table(['Format','Stage','Train','Test','Decision','Updated'],memory.cycles.map(x=>[x.group,x.phase,x.fit??'—',x.n??'—',x.decision||'Collecting',stamp(x.stamp)]))+
+    details('Engine results by cycle',table(['Format','Cycle','Engine','Reference Brier','Selected Brier','Log loss','ECE'],
+      memory.cycles.flatMap(x=>x.scores.map((z,i)=>[x.group,x.id,names[i],display(z[0].brier),display(z[2].brier),display(z[2].loss),display(z[2].ece)]))))+
+    details('Recent processing',table(['Time','Event','Reference'],memory.recent.map(x=>[stamp(x[0]),x[1],x[2]]))))
+  }
   if(updates?.providers){
    const u=updates.summary
    s+=panel('API utilization',chip(updates.state)+note(updates.note)+

@@ -30,7 +30,7 @@ const destination=Object.keys(destinations).find(k=>'/admin'+destinations[k][0]=
 function sidebar(){
  const y=$('#ownerNav')
  if(!y)return
- y.innerHTML='<div class="adminBadge">BETA • 20.16</div>'+Object.entries(destinations).map(([key,[path,label]])=>'<a href="/admin'+path+'"'+(destination===key?' aria-current="page"':'')+'>'+label+'</a>').join('')+'<a class="backSite" href="/">← Match centre</a>'
+ y.innerHTML='<div class="adminBadge">BETA • 20.17</div>'+Object.entries(destinations).map(([key,[path,label]])=>'<a href="/admin'+path+'"'+(destination===key?' aria-current="page"':'')+'>'+label+'</a>').join('')+'<a class="backSite" href="/">← Match centre</a>'
 }
 const signoutChannel=typeof BroadcastChannel==='function'?new BroadcastChannel('crease-sign-out'):null
 if(signoutChannel)signoutChannel.onmessage=e=>{if(e.data==='end')location.reload()}
