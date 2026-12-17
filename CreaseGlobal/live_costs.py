@@ -7,9 +7,11 @@ MAX_MONTH=9000
 AI_CAP=500
 SPORT_PLAN=3625
 SERVICES={'sportradar':'Sportradar','sportmonks':'Sportmonks','opencricket':'OpenCricket',
- 'openmeteo':'Open-Meteo','gnews':'GNews','headlines':'Licensed RSS','ai':'Hosted AI','other':'Other / archive'}
+ 'openmeteo':'Open-Meteo','gnews':'GNews','headlines':'Licensed RSS','ai':'Gemini','other':'Other / archive',
+ 'language43':'Additional research models'}
 HOSTS={'generativelanguage.googleapis.com':'ai','api.sportradar.com':'sportradar','cricket.sportmonks.com':'sportmonks','opencricketapi.com':'opencricket',
-       'api.open-meteo.com':'openmeteo','customer-api.open-meteo.com':'openmeteo','gnews.io':'gnews','cricsheet.org':'other'}
+       'api.open-meteo.com':'openmeteo','customer-api.open-meteo.com':'openmeteo','gnews.io':'gnews','cricsheet.org':'other',
+       'api.openai.com':'language43','api.anthropic.com':'language43','api.groq.com':'language43'}
 def init(c):
     c.executescript((Path(__file__).parent/'migration_live.sql').read_text(encoding='utf8'))
     for table in ('cost_records','live_decisions','live_receipts','live_issues'):
@@ -29,11 +31,17 @@ def grants(data):
     if cfg.get('enabled') is not True:return {}
     return {k:check(r.get('total_inr'),0,100000000) for k,r in cfg['rights'].items()
             if k in SERVICES and r.get('free') is False}
+def limits(c):
+    if c.execute("select 1 from sqlite_master where type='table' and name='limits43'").fetchone():
+        r=c.execute('select ceiling,gemini from limits43 where id=1').fetchone()
+        if r:return check(r[0],0,100000000),check(r[1],0,100000000)
+    return MAX_MONTH,AI_CAP
 def budget(c,data,now,period=None):
     current=month(now)
     date=period or current
     cap,alert,target,paused=c.execute('select cap,alert,target,paused from live_controls').fetchone()
-    cap=min(cap,MAX_MONTH)
+    ceiling,gemini=limits(c)
+    cap=min(cap,ceiling)
     cost={k:dict(key=k,label=v,committed=0,actual=None,per_thousand=0,calls=0,milli=0,floor=0)
           for k,v in SERVICES.items()}
     # Unit prices persist until changed. Invoices are for the selected period only.
@@ -83,12 +91,12 @@ def budget(c,data,now,period=None):
         total+=counted
     # All enabled Gemini operations are text-only. The transport forbids tools.
     ai=cost['ai']
-    ai_left=max(0,AI_CAP*1000-round(ai['estimated']*1000))
+    ai_left=max(0,gemini*1000-round(ai['estimated']*1000))
     remaining=max(0,cap*1000-total)
-    allowance=dict(cap=AI_CAP,estimated=ai['estimated'],remaining=min(remaining,ai_left)/1000,
+    allowance=dict(cap=gemini,estimated=ai['estimated'],remaining=min(remaining,ai_left)/1000,
                    reserved=held/1000,hold_count=holds,metered=ai['metered'],tools=0,tools_enabled=False)
     level='Review' if invalid else 'Stop' if total>=cap*1000 else 'Alert' if total*100>=alert*cap*1000 else 'Within limit'
-    return dict(month=date,cap=cap,alert=alert,target=target,paused=bool(paused),level=level,
+    return dict(month=date,cap=cap,ceiling=ceiling,alert=alert,target=target,paused=bool(paused),level=level,
                 services=list(cost.values()),estimated=total/1000,remaining=remaining/1000,
                 alert_inr=alert*cap/100,fixed=fixed,metered=max(0,variable-held)/1000,reserved=held/1000,
                 uncommitted=max(0,remaining-ai_left)/1000,gemini=allowance,fx_tax_buffer=25,
@@ -124,7 +132,7 @@ def reserve(c,data,host,now):
 def approve(c,settings,now):
     if settings.get('month')!=month(now):raise ValueError('Refresh current month')
     if set(settings)=={'month','cap','alert','target','higher'}:
-        cap=check(settings['cap'],0,MAX_MONTH)
+        cap=check(settings['cap'],0,limits(c)[0])
         c.execute('update live_controls set cap=?,alert=?,target=?',
                   (cap,check(settings['alert'],1,100),check(settings['target'],50,10000)))
         return

@@ -9,7 +9,7 @@ if hashlib.sha256(wheel.read_bytes()).hexdigest()!='c56d67fd6e87c2ee598b76abdd4e
 sys.path.insert(0,str(wheel))
 from waitress import serve
 
-import membership,tls_settings,surface41,shield41
+import membership,tls_settings,surface41,shield41,stream43
 import owner_password,beta23,audience40,accounts40
 gateway=tls_settings.load(DATA)
 HOST=gateway.host
@@ -19,6 +19,7 @@ per_session={}
 active_until={}
 lock=threading.Lock()
 requests=deque()
+last_sweep=0
 launch=None
 sessions={}
 health={}
@@ -45,8 +46,9 @@ def page_access(env):
 def new_session(identity,now):
     # Caller holds lock. The client never chooses the session identifier.
     session=secrets.token_urlsafe(32)
-    if len(sessions)>=2048:
-        k=next(iter(sessions))
+    if len(sessions)>=16384:
+        # Public churn cannot evict a privileged control session.
+        k=next((k for k,v in sessions.items() if v[0].startswith('b:')),next(iter(sessions)))
         sessions.pop(k,None);active_until.pop(k,None);per_session.pop(k,None)
     sid=core.digest(session)
     sessions[sid]=(identity,now+14400)
@@ -111,7 +113,11 @@ def compressed(name):
     return gzip.compress(static(name)[0],compresslevel=6)
 def app(env,start):
     env=env.copy()
-    try:return serve_request(env,start)
+    try:
+        if gateway.beta_host and env.get('HTTP_HOST')==gateway.beta_host:
+            import launch43
+            return launch43.run(gateway,env,start,serve_request)
+        return serve_request(env,start)
     except (RuntimeError,OSError,sqlite3.Error,ValueError,TypeError,KeyError):
         logging.error('HTTP service unavailable · check local dependencies.')
         start('503 Service Unavailable',[('Cache-Control','no-store'),('Content-Type','application/json')])
@@ -128,7 +134,7 @@ def serve_request(env,start):
         return [json.dumps(e.body).encode()]
 
 def kernel(env,start):
-    global launch
+    global launch,last_sweep
     cookies=[]
     web=env.get('HTTP_X_CREASE_CLIENT')=='web'
     def respond(status,value,kind='application/json'):
@@ -148,9 +154,10 @@ def kernel(env,start):
                 data=compressed(path[1:]) if path in ('/customer41.js','/customer41.css','/Inter.ttf','/publicbase41.css') else gzip.compress(data,compresslevel=2)
                 extra.append(('Content-Encoding','gzip'))
         audience40.record(env,int(status[:3]))
+        connect="connect-src 'self'" + (" http://127.0.0.1:8766" if not gateway.secure and not env.get('crease.private') else '')
         start(status,extra+[('Content-Type',kind+'; charset=utf-8'),('Cache-Control',cache),
           ('X-Content-Type-Options','nosniff'),('Referrer-Policy','no-referrer'),
-          ('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'; worker-src 'none'")])
+          ('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'; worker-src 'none'; "+connect)])
         return [data]
     path=env['PATH_INFO']
     try:
@@ -164,7 +171,7 @@ def kernel(env,start):
     if env['REQUEST_METHOD']!='POST':return respond('404 Not Found',{})
     if external and path=='/api/payments/notify':return accounts40.notify(env,respond)
     if path not in ('/api/beta','/api','/api/matches','/api/visit'):
-        if not private or path not in ('/api/activation','/api/owner-password','/api/desk','/api/assistant','/api/shield41','/api/arena'):
+        if not private or path not in ('/api/activation','/api/owner-password','/api/desk','/api/assistant','/api/shield41','/api/arena','/api/providers43'):
             return respond('403 Forbidden',{})
     if not web and private and not env.get('HTTP_AUTHORIZATION') and path!='/api/owner-password':return respond('401 Unauthorized',{})
     if (not web and not (private and path=='/api' and env.get('HTTP_AUTHORIZATION'))) or env.get('QUERY_STRING'):
@@ -190,10 +197,14 @@ def kernel(env,start):
     with lock:
         if not membership.limit(requests,now,1600):return respond('429 Too Many Requests',{'error':'Please pause requests'})
         token=membership.session_key(env,gateway.secure)
-        for k in list(sessions):
-            if sessions[k][1]<=now or active_until.get(k,now+1)<=now:
-                del sessions[k];per_session.pop(k,None);active_until.pop(k,None)
+        if now-last_sweep>=15:
+            last_sweep=now
+            for k in list(sessions):
+                if sessions[k][1]<=now or active_until.get(k,now+1)<=now:
+                    del sessions[k];per_session.pop(k,None);active_until.pop(k,None)
         sid=core.digest(token)
+        if sid in sessions and (sessions[sid][1]<=now or active_until.get(sid,0)<=now):
+            sessions.pop(sid,None);per_session.pop(sid,None);active_until.pop(sid,None)
         if sid in sessions:
             if not membership.limit(per_session.setdefault(sid,deque()),now,300):
                 return respond('429 Too Many Requests',{'error':'Session request limit reached'})
@@ -238,7 +249,7 @@ def kernel(env,start):
                 with core.db()as c:
                     plan=accounts40.summary(c,person)
                     if not plan['premium']:plan['ads']=audience40.get(c,'sponsor',False)
-                return respond('200 OK',dict(account=person['name'],live=flags['live'],tier='Premium'if plan['premium']else 'Free',**plan))
+                return respond('200 OK',dict(account=person['name'],push43=bool(stream43.GLOBAL),live=flags['live'],tier='Premium'if plan['premium']else 'Free',**plan))
             if path=='/api/matches' and isinstance(q,dict):
                 import public20,timing42
                 if q.get('action')=='paint' and flags['live']:
@@ -247,7 +258,7 @@ def kernel(env,start):
                 if not flags['live'] or q.get('action')!='matchCentre':
                     return respond('403 Forbidden',{})
                 with core.db()as c:access=accounts40.access(c,person,q.get('fixture'))
-                out=public20.beta(q,live=flags['live'],weather=flags['weather'],experimental=flags['experimental'],access=access)
+                out=stream43.matches(q,flags,access)
                 with core.db() as c:
                     if not beta23.who(c,identity) or flags!=beta23.policy(c):return respond('403 Forbidden',{})
                     accounts40.restrict(c,person,out,q)
@@ -258,7 +269,7 @@ def kernel(env,start):
         except PermissionError:return respond('403 Forbidden',{})
         except (KeyError,TypeError,ValueError,RecursionError,OverflowError,AttributeError):
             return respond('400 Bad Request',{})
-    if path in ('/api/activation','/api/matches','/api/desk','/api/assistant','/api/shield41','/api/arena'):
+    if path in ('/api/activation','/api/matches','/api/desk','/api/assistant','/api/shield41','/api/arena','/api/providers43'):
         # Account keys and launch links are for login. Only an established browser session may manage secrets.
         if (not web or env.get('HTTP_AUTHORIZATION') or env.get('QUERY_STRING') or
                 env.get('HTTP_SEC_FETCH_SITE','same-origin')!='same-origin'):
@@ -269,6 +280,9 @@ def kernel(env,start):
         with core.db() as c:
             if not c.execute("select 1 from users where token=? and role='owner'",(identity,)).fetchone():
                 return respond('403 Forbidden',{'error':'Owner access required.'})
+        if path=='/api/providers43':
+            import providers43
+            return providers43.handle(env,respond)
         if path=='/api/arena':
             import arena42
             return arena42.handle(env,respond)
@@ -368,7 +382,7 @@ def kernel(env,start):
         if not panel:result['fixtures']=operations.fixtures(core.DATA)
         if result['owner'] and panel=='Admin':
             import source_health
-            result['health']=dict(health,resources=operations.health(core.DATA),sourceStats=source_health.report(core.DATA,time.time()))
+            result['health']=dict(health,distribution43=stream43.status(),resources=operations.health(core.DATA),sourceStats=source_health.report(core.DATA,time.time()))
         import evidence
         if panel in ('','Sources','Intelligence','Admin'):
             import sports_news
@@ -395,8 +409,13 @@ def kernel(env,start):
         return respond('500 Server Error',{'error':'Service error. Check local log.'})
 
 if __name__=='__main__':
+    if gateway.beta_host:
+        # Bind the owned SSE socket before the proxy can forward subscriber cookies.
+        stream43.start(sys.modules[__name__])
     with gateway.service():
         core.init()
+        with core.db()as db43:stream43.init(db43)
+        if not gateway.beta_host:stream43.start(sys.modules[__name__])
         from logging.handlers import RotatingFileHandler
         logging.basicConfig(handlers=[RotatingFileHandler(DATA/'server.log',maxBytes=2000000,backupCount=3)],level=logging.INFO,format='%(asctime)s %(levelname)s %(message)s')
         import maintenance,live_validation
@@ -409,5 +428,5 @@ if __name__=='__main__':
                 if gateway.ready(timeout=8):webbrowser.open(ORIGIN+'/')
             threading.Thread(target=open_private,daemon=True).start()
         print('Crease running at',ORIGIN,flush=True)
-        serve(app,host='127.0.0.1',port=8765,max_request_body_size=491521,threads=4)
+        serve(app,host='127.0.0.1',port=8765,max_request_body_size=491521,threads=6,connection_limit=256,channel_timeout=30,max_request_header_size=16384)
     

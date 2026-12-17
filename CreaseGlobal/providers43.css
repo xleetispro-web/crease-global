@@ -1,0 +1,28 @@
+/* Private provider setup, separate from the editor controls. */
+.providers43{min-width:0;margin:24px 0;display:grid;gap:14px;grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere}
+.providers43 *{box-sizing:border-box;min-width:0}
+.providers43 .pr43card,.providers43>details{padding:clamp(15px,2vw,24px);border-radius:16px;background:var(--surface);border:1px solid var(--line);display:flex;flex-direction:column;gap:13px;align-self:start}
+.providers43 :is(h3,p,small){margin:0}
+.providers43 :is(small,p){line-height:1.55;color:var(--sub);font-size:13px}
+.providers43 .pr43row,.providers43 .pr43between,.providers43 .pr43check{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap}
+.providers43 .pr43between{justify-content:space-between}
+.providers43 .pr43grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:13px}
+.providers43>.pr43grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.providers43 .pr43stack,.providers43 form{display:flex;flex-direction:column;gap:9px}
+.providers43 .pr43pill{color:var(--green);font-weight:620;padding:6px 11px;background:color-mix(in srgb,var(--green) 10%,var(--surface));border-radius:12px;font-size:12px;line-height:1.35}
+.providers43 label{font-size:13px;font-weight:550;display:block}
+.providers43 :is(input:not([type=checkbox]),select,textarea){width:100%;font-size:15px;margin-top:6px;display:block}
+.providers43 .pr43check{flex-wrap:nowrap;cursor:pointer}
+.providers43 .pr43check input{width:18px;height:18px;flex-shrink:0;margin:0;accent-color:var(--green)}
+.providers43 button{white-space:normal;min-height:40px}
+.providers43 button:disabled,.providers43[aria-busy=true] button{opacity:.6;cursor:wait}
+.providers43 details{border-top:1px solid var(--line);padding-top:12px}
+.providers43 details>*+*{margin-top:13px}
+.providers43 summary{font-size:14px;font-weight:630;cursor:pointer;line-height:1.6}
+.providers43 .pr43stack .pr43between{padding:9px 0;border-top:1px solid var(--line)}
+.providers43 output{font-size:14px;font-weight:600;color:var(--text)}
+.providers43 output:empty{display:none}
+.providers43 dialog{width:min(460px,94vw);border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:18px;padding:22px}
+.providers43 dialog::backdrop{background:#061e1acf}
+.providers43 dialog form{gap:18px}
+@media(max-width:860px){.providers43>.pr43grid{grid-template-columns:minmax(0,1fr)}}

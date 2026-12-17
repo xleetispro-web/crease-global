@@ -344,7 +344,7 @@ def control(q,health):
             c.execute('begin immediate')
             target=c.execute('select target from live_controls').fetchone()[0]
             try:live_costs.approve(c,{k:a[k] for k in ('month','cap','alert','higher')}|{'target':target},time.time())
-            except ValueError:raise activation.Problem('Check the month and limits. Maximum monthly ceiling is ₹9,000.') from None
+            except ValueError:raise activation.Problem('Check the month and owner-approved spending limits.') from None
             c.execute("update settings set value=? where key='daily_requests'",(a['daily'],))
         notice='Local shared limits saved. No provider subscription changed.'
     elif op=='geminiQueue':

@@ -258,7 +258,7 @@ def security(c,others):
     return dict(others=others,password=configured(c),twofactor=True,recovery='Windows one-time code',
                 events=audit_rows(c),logins=logins(c,0),retention=retention(c))
 
-def config(gateway=None):
+def config(gateway=None,*,notifications=False):
     """Closed by default. Only a DPAPI-protected configuration for this launch-approved host."""
     try:
         path=core.DATA/COMMERCE
@@ -267,6 +267,9 @@ def config(gateway=None):
             import tls_settings
             gateway=tls_settings.load(core.DATA)
         if not public35.settings(gateway):return
+        if not notifications:
+            import launch43
+            if not launch43.commercial(gateway):return
         pw.regular(path)
         check(path.stat().st_size<16384)
         v=json.loads(vault.read(path),object_pairs_hook=membership.no_duplicates)
@@ -442,7 +445,8 @@ def notify(env,respond):
         event=env['HTTP_X_RAZORPAY_EVENT_ID']
         signature=env['HTTP_X_RAZORPAY_SIGNATURE']
         raw=env['wsgi.input'].read(131073)
-        v=config()
+        # Keep reconciliation available on a downgrade. This never creates a charge.
+        v=config(notifications=True)
         if not v:return respond('403 Forbidden',{})
         with core.db()as c:process(c,v,event,signature,raw)
         return respond('200 OK',dict(ok=True))

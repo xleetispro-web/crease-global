@@ -91,6 +91,7 @@ class Accounts(unittest.TestCase):
     def external(self):
         g=tls_settings.Gateway({'beta':{'host':'beta.example.invalid'}})
         self.enterContext(patch.object(server,'gateway',g))
+        self.enterContext(patch('launch43.profile',return_value=dict(limit=8,mode='beta',contact='test@example.invalid')))
         self.enterContext(patch.object(public35,'settings',return_value={'seats':80}))
         self.ext=dict(HTTP_HOST=g.beta_host,HTTP_ORIGIN='https://'+g.beta_host,REMOTE_ADDR='127.0.0.1',
             HTTP_X_CREASE_GATEWAY=g._proof,HTTP_X_CREASE_PEER='192.0.2.188',HTTP_USER_AGENT='Chrome/110 Windows NT')

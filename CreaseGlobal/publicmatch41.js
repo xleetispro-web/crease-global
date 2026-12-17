@@ -53,7 +53,9 @@ export async function openMatches(ui){
  const blank=(t,s)=>'<div class="mx-blank-card">'+forecast.glyph40('ball')+'<h3>'+esc(t)+'</h3><p>'+esc(s)+'</p></div>'
  root.innerHTML='<section id="betaCentre"><div data-content></div></section>'
  const box=root.firstElementChild,body=box.querySelector('[data-content]')
- const end=()=>{disposed=true;clearTimeout(timer);clearTimeout(hide);pending?.abort();serial++;document.removeEventListener('visibilitychange',visible)}
+ let push=null,backoff=0
+ function disconnect(){if(push){push.close();push=null}}
+ const end=()=>{disconnect();disposed=true;clearTimeout(timer);clearTimeout(hide);pending?.abort();serial++;document.removeEventListener('visibilitychange',visible)}
  const back=()=>button('← '+sections40[section],'open',0,'mx-link')
  const restricted=()=>mast(sections40[section])+'<div class="mx-feature mx-access">'+field40+'<small>Match coverage</small><h2>Scores are currently unavailable</h2><p>Live scores, match schedules and forecasts will appear here when coverage is available. Your free matches stay untouched.</p>'+button('My Account','go','My Account')+'</div>'
  const mast=(title,side='')=>'<div class="mx-between mx-mast"><h1>'+esc(title)+'</h1>'+side+'</div>'
@@ -156,7 +158,34 @@ export async function openMatches(ui){
    if(!r.ok)throw Error()
    return r.json()
  }
+ function stream(id){
+   if(!ui.push43||!fixture||status!=='Live'||document.hidden||Date.now()<backoff||typeof EventSource==='undefined')return
+   const target=fixture
+   const url=(location.protocol==='https:'?'':'http://127.0.0.1:8766')+'/api/stream/'+target
+   const source=push=new EventSource(url,{withCredentials:true})
+   const fail=()=>{
+     if(push!==source)return
+     disconnect()
+     if(disposed||id!==serial||!box.isConnected)return
+     clearTimeout(timer);clearTimeout(hide)
+     render(blank('Reconnecting','Checking your access and the latest score…'),false)
+     backoff=Date.now()+30000+Math.floor(Math.random()*15000)
+     timer=setTimeout(()=>load(true),400+Math.random()*1600)
+   }
+   source.onerror=fail
+   source.onmessage=e=>{
+     if(disposed||push!==source||id!==serial||fixture!==target||document.hidden)return
+     try{
+       const {detail,plan}=JSON.parse(e.data)
+       if(detail.id!==target||detail.status!=='Live'||!detail.access||!plan)throw Error()
+       Object.assign(detail.access,plan)
+       if(plan.premium&&plan.expires)detail.valid_until=Math.min(detail.valid_until||plan.expires,plan.expires)
+       show({major:{enabled:true,detail}},true)
+     }catch{fail()}
+   }
+ }
  async function load(refresh=false){
+   disconnect()
    clearTimeout(timer);pending?.abort()
    if(disposed||!box.isConnected||busy)return
    const id=++serial
@@ -178,6 +207,7 @@ export async function openMatches(ui){
        deep=false
        show(data,refresh)
        const item=data.major?.detail
+       if(item?.status==='Live')stream(id)
        if(data.deliveryRef && item?.review?.published>lastShown && ui.measure?.() && !document.hidden){
          requestAnimationFrame(()=>requestAnimationFrame(()=>{
            if(!current()||document.hidden||!ui.measure?.()||item.interrupted||delayed40(item)||item.valid_until<=now40()||!item.access?.unlocked)return
@@ -189,12 +219,12 @@ export async function openMatches(ui){
      if(current()){clearTimeout(hide);render((fixture?back():'')+blank('Updates paused','Unable to confirm fresh match data. Forecasts are hidden.'),false)}
    }finally{
      clearTimeout(timeout)
-     if(current())timer=setTimeout(()=>load(true),document.hidden?60000:fixture&&status==='Live'||!fixture&&filter()==='Live'?12000:60000)
+     if(current())timer=setTimeout(()=>load(true),push?240000+Math.random()*30000:document.hidden?60000:fixture&&status==='Live'||!fixture&&filter()==='Live'?12000:60000)
    }
  }
  async function spend(b){
    if(busy||!fixture||fixture!==Number(b.dataset.unlock)||!box.contains(b)||!b.closest('details[open]'))return
-   clearTimeout(timer);pending?.abort();serial++
+   disconnect();clearTimeout(timer);pending?.abort();serial++
    b.disabled=true;busy=true
    const ctrl=pending=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),10000)
    try{
@@ -205,7 +235,7 @@ export async function openMatches(ui){
  }
  function visible(){
    if(disposed)return
-   if(document.hidden){clearTimeout(timer);clearTimeout(hide);pending?.abort();serial++;if(fixture)render('',false)}
+   if(document.hidden){disconnect();clearTimeout(timer);clearTimeout(hide);pending?.abort();serial++;if(fixture)render('',false)}
    else load(!fixture)
  }
  document.addEventListener('visibilitychange',visible)

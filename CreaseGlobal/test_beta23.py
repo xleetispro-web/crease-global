@@ -80,7 +80,7 @@ class TestBeta(unittest.TestCase):
         import tls_settings as tls,beta_edge
         g=tls.Gateway({'beta':{'host':'beta.example.invalid'}})
         with self.assertRaises(ValueError):beta_edge.host('unsafe.example/path')
-        with patch.object(server,'gateway',g):
+        with patch.object(server,'gateway',g),patch('launch43.profile',return_value=dict(limit=8,mode='beta',contact='test@example.invalid')):
             config=dict(HTTP_HOST=g.beta_host,HTTP_ORIGIN='https://'+g.beta_host,REMOTE_ADDR='127.0.0.1',HTTP_X_CREASE_PEER='192.0.2.9')
             self.send(dict(op='users'),403,path='/api/beta',**config)
             config['HTTP_X_CREASE_GATEWAY']=g._proof
