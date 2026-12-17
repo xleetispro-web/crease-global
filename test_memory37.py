@@ -22,7 +22,8 @@ class Memory(unittest.TestCase):
         waits=[]
         def wait(seconds):
             waits.append(seconds)
-            return len(waits)>1
+            if len(waits)>1:stop.set()
+            return stop.is_set()
         with patch.object(stop,'wait',side_effect=wait),patch.object(worker,'offline',return_value=False),patch.object(worker,'update')as act:
             worker.periodic({},stop,180,(('a',None),),initial_delay=45)
             self.assertEqual(waits[0],45)
