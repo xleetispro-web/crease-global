@@ -310,7 +310,25 @@ def paired_order(game,payload):
     require(type(events) is list and len(events)<=840,'events')
     for e in events:
         require(integer(e['fixture_id'])==game['sportmonks']['fixture'] and e['scoreboard'] in ('S1',board),'identity')
-    return ordered([e for e in events if e['scoreboard']==board])[0]
+    # The independent paired feed may have a reviewed seventh raw-value field
+    # for byes. Validate that mapping before legal-slot ordering. Keep the
+    # original event for the later crosswalk, timing and scorecard checks.
+    rows=[];original={}
+    for e in events:
+        if e['scoreboard']!=board:continue
+        code=integer(e['score_id']);score=e['score']
+        approved=game['sportmonks']['scores'].get(str(code),())
+        row=e
+        if len(approved)==7 and (score.get('bye') or score.get('leg_bye')) and score.get('runs'):
+            name,bat,extra,wide,nb,wicket,raw=approved
+            require(code==integer(score['id']) and score['name']==name and score['is_wicket']is wicket and
+                bat==wide==0 and raw==integer(score['runs']) and
+                integer(score['bye'])+integer(score['leg_bye'])+nb==extra and
+                integer(score['noball'])==int(bool(nb)) and integer(score.get('noball_runs',int(bool(nb))))==nb and
+                score.get('four')is False and score.get('six')is False,'score dictionary')
+            row=dict(e,score=dict(score,runs=0))
+        rows.append(row);original[id(row)]=e
+    return [original[id(v)]for v in ordered(rows)[0]]
 
 def sportmonks(game, payload):
     cfg = game["sportmonks"]
