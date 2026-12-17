@@ -12,6 +12,7 @@ import json
 import math
 import sqlite3
 import time
+import timing42
 
 import engine_global as engine
 import horizons
@@ -175,7 +176,9 @@ def _predict(fid, m, balls, trace=None, labels=None, links=None, frame=None):
     mapped = quality_players.linked(m,mapped,links)
     m=major_history.model_input(m,labels)
     import review17
-    result,probe=review17.run(m,mapped,True,trace)
+    with timing42.span('Internal inference'):
+        result,probe=review17.run(m,mapped,True,trace)
+    timing42.engine_trace(trace)
     if result is None:return {}
     p,supplement=result
     method = p['wicket_method']
@@ -239,7 +242,9 @@ def _predict(fid, m, balls, trace=None, labels=None, links=None, frame=None):
                 import six29
                 research_match=dict(m,venue=trace.get('ground29',m.get('venue')))
                 shadow_balls=quality_players.shadow_balls(mapped,trace.get('roles29'))
+                t_six=time.perf_counter_ns()
                 trace['six29']=six29.forecast(research_match,shadow_balls,packet['state']['id'],True,baseline=out['wicket'])
+                if trace['six29'].get('version'):timing42.elapsed('Sixth Sense shadow bundle',t_six)
             except Exception as err:trace['six29']=dict(held=type(err).__name__)
             if 'innings' in out['horizons']:
                 import residual30
@@ -349,6 +354,7 @@ def _summarize(c,fid,episode):
     scores = defaultdict(list)
     categorical = defaultdict(list)
     ages = []
+    errors42=timing42.ErrorBook()
     checkpoints = {}
     final = None
     last = None
@@ -389,6 +395,7 @@ def _summarize(c,fid,episode):
             return checkpoints.get(k, final['clock']['score'] if final else None)
         p = v['forecast']
         hit = y['lost']-x['lost']
+        errors42.wicket(v,hit)
         labels['selected'].append((p['wicket'],hit))
         if v.get('execution',{}).get('six29'):
             import six29
@@ -419,6 +426,7 @@ def _summarize(c,fid,episode):
             expected = task['value']
             if k=='chase' and final:
                 won = int(final['clock']['score']>=v['target'])
+                errors42.add('horizon',k,expected-won)
                 labels['chase'].append((expected,won))
                 for name,z in task['candidates'].items():
                     labels['chase/'+name].append((z,won))
@@ -444,6 +452,7 @@ def _summarize(c,fid,episode):
             elif k=='innings' and final:
                 target = final['clock']['score']
             if target is not None:
+                errors42.add('horizon',k,expected-target)
                 scores[k].append(abs(expected-target))
                 if k=='innings':
                     import residual30
@@ -453,6 +462,7 @@ def _summarize(c,fid,episode):
                         scores['innings/competition matched'].append(abs(expected-target))
                 for name,z in task.get('candidates',{}).items():
                     scores[k+'/'+name].append(abs(z-target))
+    out['diagnostics42']=errors42.report()
     picked = labels.pop('selected',[])
     if picked:
         result = _binary(picked)
@@ -589,6 +599,8 @@ def observe(c,fixture,now):
             record['forecast'] = {}
         record['calculation_ms'] = round((time.perf_counter()-t0)*1000,3)
         if record.get('forecast'):
+            record['segments42']=dict(format=m.get('format'),competition=timing42.group_id(m.get('competition')),
+                                      venue=timing42.group_id(m.get('venue')))
             import quality_context
             record['context']=quality_context.capture(c,fixture,m,record,received)
     built = float(time.time())
@@ -604,7 +616,8 @@ def observe(c,fixture,now):
     values = (fid,episode,n,pos,received,built,float(valid_until),_json(record))
     seq = c.execute("""insert into sm_shadow(fixture,episode,inning,pos,received,built,valid_until,body,proof)
                        values(?,?,?,?,?,?,?,?,?)""",(*values,_digest(values))).lastrowid
-    stats = _summarize(c,fid,episode)
+    with timing42.span('Outcome reconciliation'):
+        stats = _summarize(c,fid,episode)
     c.execute("insert or replace into sm_cursor values(?,?,?,?,?,?)",
               (fid,seq,received,int(not reason),reason,_json(stats)))
     return latest(c,fid,built)

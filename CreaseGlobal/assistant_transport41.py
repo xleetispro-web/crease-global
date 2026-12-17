@@ -11,6 +11,9 @@ Use theme for light or dark, accent for one #RRGGBB accent. Navigation is all fi
 For an FAQ, note or Premium call to action set component and provide both a short label and detail.
 For price or free match allowance require the exact number literally in the request. Leave existing purchases alone.
 No arbitrary source edits. Removal of image or logo uses an empty string. For replacement direct the user to the image panel.
+Use arena for strongest or weak worker, promotion, recent improvement, recommendations, league training,
+match winner research, dataset or paid API evaluation, latency and best engine. Use experiment only to
+prioritize an already approved experiment. These return internal measurements locally after confirmation.
 For worker and training actions set the single task code and an empty patch. For out-of-scope or unsafe requests,
 return unsupported and an empty patch. Nothing is executed automatically."""
 def body(request,doc):

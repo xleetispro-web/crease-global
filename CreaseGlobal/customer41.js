@@ -214,7 +214,7 @@ async function go(page,deep=false){
   const mod=await import('/publicmatch41.js')
   if(id!==revision)return
   root.innerHTML=(page==='Home'&&!fixture?featureBlocks(site):'')+'<div id="matches41"></div>'+sponsor(state,page)
-  const view=await mod.openMatches({root:$('#matches41'),section:page,live:state.live===true,fixture,competition,esc,go,track,
+  const view=await mod.openMatches({root:$('#matches41'),measure:()=>pref('measurement')==='yes',section:page,live:state.live===true,fixture,competition,esc,go,track,
    login:()=>{if(id===revision)entry('login','Sign in to access your matches.')},current:()=>id===revision})
   if(id!==revision)view.dispose()
   else currentPage=view

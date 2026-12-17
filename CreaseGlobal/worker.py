@@ -438,13 +438,12 @@ def monitor(health, stop=None):
         start_channel("CreaseOutcomes",15,(("outcomes34",intake31.auto_score),))
         import util35,evolution35,sources35,context35,deep36
         start_channel("CreaseUtilization",30,(("util35",util35.tick),))
-        import manager35,auto37,relay38,offsite38
+        import manager35,auto37,relay38,offsite38,meta42
         start_channel("CreaseRelay",60,(("relay38",relay38.tick),),initial_delay=12)
         start_channel("CreaseOffsite",900,(("offsite38",offsite38.tick),),initial_delay=90)
         start_channel("CreasePairedSync",300,(("paired_sync",manager35.sync_tick),))
+        start_channel("CreaseMemory",180,(("meta42",meta42.monitor),("memory37",auto37.wake)),initial_delay=45)
         if not (core.DATA/'server35.flag').exists():
-            # Offset from the hourly form and five-minute sync workers sharing the laptop lock.
-            start_channel("CreaseMemory",180,(("memory37",auto37.wake),),initial_delay=45)
             start_channel("CreaseForm",3600,(("form34",research34.tick),("evolution35",evolution35.tick),("licensed35",context35.run),("deep36",deep36.tick)))
             start_channel("CreasePlayers",3600,(("players",lambda:dict(status='OK',added=players33.update(100)[0])),))
             start_channel("CreaseCommentary",300,(("commentary",commentary32.run),))

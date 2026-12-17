@@ -42,6 +42,7 @@ export async function openMatches(ui){
  let section=Object.hasOwn(sections40,ui.section)?ui.section:'Home'
  const home=()=>section==='Home'
  const filter=()=>section==='Results'?'Completed':home()?'Live':section
+ let lastShown=0
  let fixture=Number(ui.fixture)||0,status=filter(),page=1,serial=0,timer,hide,pending,disposed=false
  let last='',busy=false,message='',returnY=0,deep=!!fixture
  const query=ui.competition?{league:String(ui.competition).slice(0,110)}:{}
@@ -147,7 +148,7 @@ export async function openMatches(ui){
  }
  const request=async(path,obj,signal)=>{
    const r=await fetch(path,{method:'POST',credentials:'same-origin',cache:'no-store',signal,redirect:'error',
-     headers:{'X-Crease-Client':'web','Content-Type':'application/json'},body:JSON.stringify(obj)})
+     headers:{'X-Crease-Client':'web','Content-Type':'application/json',...(obj.fixture&&ui.measure?.()?{'X-Crease-Measure':'yes'}:{})},body:JSON.stringify(obj)})
    if(r.status===401||r.status===403){
      if(!disposed&&box.isConnected&&!signal.aborted){end();body.replaceChildren();ui.login?.()}
      throw Error()
@@ -176,6 +177,14 @@ export async function openMatches(ui){
        if(fixture&&!data.major.detail&&!deep){deep=true;return load(refresh)}
        deep=false
        show(data,refresh)
+       const item=data.major?.detail
+       if(data.deliveryRef && item?.review?.published>lastShown && ui.measure?.() && !document.hidden){
+         requestAnimationFrame(()=>requestAnimationFrame(()=>{
+           if(!current()||document.hidden||!ui.measure?.()||item.interrupted||delayed40(item)||item.valid_until<=now40()||!item.access?.unlocked)return
+           lastShown=item.review.published
+           request('/api/matches',{action:'paint',ref:data.deliveryRef},AbortSignal.timeout(3000)).catch(()=>{})
+         }))
+       }
    }catch{
      if(current()){clearTimeout(hide);render((fixture?back():'')+blank('Updates paused','Unable to confirm fresh match data. Forecasts are hidden.'),false)}
    }finally{

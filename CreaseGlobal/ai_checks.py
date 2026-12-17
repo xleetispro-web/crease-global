@@ -89,7 +89,11 @@ def run(m,balls,prospective,trace):
     trace.update(engines=[],version=eg.VERSION,at=time.time())
     token=er.observer.set(trace['engines'])
     try:
-        p=measure('delivery',eg.forecast,balls,m['format'],m['target'],prospective=prospective,**opts)
+        delivery=eg.forecast
+        if eg.path_probe.get() is not None and delivery.__module__=='engine_global':
+            import inference42
+            delivery=inference42.forecast
+        p=measure('delivery',delivery,balls,m['format'],m['target'],prospective=prospective,**opts)
     finally:er.observer.reset(token)
     if (p.get('verified') is not True or p.get('complete') or p.get('abstained')
             or not integrity.valid(p,m,balls) or len(p['engines'])!=5):

@@ -7,9 +7,9 @@ ENUM={'theme':['default','light','dark'],'font':['system','serif','Arial','Verda
       'layout':['default','compact','spacious'],'component':['none','note','faq','cta']}
 TEXT={'heading':88,'intro':240,'banner':130,'announcement':190,'title':70,'description':165,'label':75,'detail':300}
 LIMITS={'price':(1,4999),'free':(0,30)}
-TASKS={'workers':'Worker status','restart':'Restart authorized workers','train':'Request eligible training',
+TASKS={'arena':'AI performance review','experiment':'Run approved experiment','workers':'Worker status','restart':'Restart authorized workers','train':'Request eligible training',
        'training':'Training report','brier':'Brier score report','health':'System health','backup':'Request backup'}
-MUTATING={'restart','train','backup'}
+MUTATING={'experiment','restart','train','backup'}
 DEFAULT={**{k:'' for k in TEXT},**{k:v[0]for k,v in ENUM.items()},'accent':'','nav':NAV,
          'price':199,'free':3,'logo':'','image':''}
 MEDIA={'image','logo'}

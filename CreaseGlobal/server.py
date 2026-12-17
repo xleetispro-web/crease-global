@@ -118,7 +118,11 @@ def app(env,start):
         return [b'{}']
 
 def serve_request(env,start):
-    try:return kernel(env,start)
+    try:
+        if env.get('PATH_INFO')=='/api/matches' and env.get('REQUEST_METHOD')=='POST':
+            import timing42
+            with timing42.span('Customer API service',scope='server'):return kernel(env,start)
+        return kernel(env,start)
     except shield41.Denied as e:
         start(e.status,[('Cache-Control','no-store'),('Content-Type','application/json')])
         return [json.dumps(e.body).encode()]
@@ -160,7 +164,7 @@ def kernel(env,start):
     if env['REQUEST_METHOD']!='POST':return respond('404 Not Found',{})
     if external and path=='/api/payments/notify':return accounts40.notify(env,respond)
     if path not in ('/api/beta','/api','/api/matches','/api/visit'):
-        if not private or path not in ('/api/activation','/api/owner-password','/api/desk','/api/assistant','/api/shield41'):
+        if not private or path not in ('/api/activation','/api/owner-password','/api/desk','/api/assistant','/api/shield41','/api/arena'):
             return respond('403 Forbidden',{})
     if not web and private and not env.get('HTTP_AUTHORIZATION') and path!='/api/owner-password':return respond('401 Unauthorized',{})
     if (not web and not (private and path=='/api' and env.get('HTTP_AUTHORIZATION'))) or env.get('QUERY_STRING'):
@@ -236,7 +240,10 @@ def kernel(env,start):
                     if not plan['premium']:plan['ads']=audience40.get(c,'sponsor',False)
                 return respond('200 OK',dict(account=person['name'],live=flags['live'],tier='Premium'if plan['premium']else 'Free',**plan))
             if path=='/api/matches' and isinstance(q,dict):
-                import public20
+                import public20,timing42
+                if q.get('action')=='paint' and flags['live']:
+                    timing42.acknowledge(sid,q.get('ref'))
+                    return respond('200 OK',{})
                 if not flags['live'] or q.get('action')!='matchCentre':
                     return respond('403 Forbidden',{})
                 with core.db()as c:access=accounts40.access(c,person,q.get('fixture'))
@@ -244,12 +251,14 @@ def kernel(env,start):
                 with core.db() as c:
                     if not beta23.who(c,identity) or flags!=beta23.policy(c):return respond('403 Forbidden',{})
                     accounts40.restrict(c,person,out,q)
+                if env.get('HTTP_X_CREASE_MEASURE')=='yes':
+                    timing42.offer(sid,out)
                 return respond('200 OK',out)
             return respond('403 Forbidden',{})
         except PermissionError:return respond('403 Forbidden',{})
         except (KeyError,TypeError,ValueError,RecursionError,OverflowError,AttributeError):
             return respond('400 Bad Request',{})
-    if path in ('/api/activation','/api/matches','/api/desk','/api/assistant','/api/shield41'):
+    if path in ('/api/activation','/api/matches','/api/desk','/api/assistant','/api/shield41','/api/arena'):
         # Account keys and launch links are for login. Only an established browser session may manage secrets.
         if (not web or env.get('HTTP_AUTHORIZATION') or env.get('QUERY_STRING') or
                 env.get('HTTP_SEC_FETCH_SITE','same-origin')!='same-origin'):
@@ -260,6 +269,9 @@ def kernel(env,start):
         with core.db() as c:
             if not c.execute("select 1 from users where token=? and role='owner'",(identity,)).fetchone():
                 return respond('403 Forbidden',{'error':'Owner access required.'})
+        if path=='/api/arena':
+            import arena42
+            return arena42.handle(env,respond)
         if path in ('/api/assistant','/api/shield41'):return surface41.control(env,respond)
         if path=='/api/desk':
             import desk40

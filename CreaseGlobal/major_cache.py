@@ -1,5 +1,5 @@
 """Local normalized cache. Commits precede publication. No entries in the paired live inbox."""
-import json,time,sqlite3,recovery21
+import json,time,sqlite3,recovery21,timing42
 import major_schedule as schedule
 from major_schedule import health, overview, brief
 import core,major_match as mm,major_research as research,major_http as net
@@ -13,6 +13,7 @@ def init(c):
     c.execute('create index if not exists major_audit_fixture on major_audit(fixture, received)')
 def dump(d):return json.dumps(d,allow_nan=False,separators=(',',':'))
 def store(c,raw,now,detailed=False,ms=None):
+    started_ns=time.perf_counter_ns()
     net.exact(not c.in_transaction)
     key=raw.get('id')
     net.exact(type(key)==int and 0<key<2**53)
@@ -51,7 +52,9 @@ def store(c,raw,now,detailed=False,ms=None):
           (key,row['start'],row['status'],row['league'],now,dump(slim),dump(row) if detailed else None))
         if detailed and row['status'] in ('Live','Completed'):
             start=time.monotonic()
-            v=research.observe(c,row,time.time())
+            with timing42.capture('live'):
+                timing42.elapsed('Event ingestion',started_ns)
+                v=research.observe(c,row,time.time())
             c.execute("insert into major_audit(fixture,received,stamp,deliveries,gaps,corrections,reason,calc,ms) values(?,?,?,?,?,?,?,?,?)",
                     (key,now,row.get('stamp'),len(row['events']),row['gaps'],row['corrections'],v['reason'][:180],
                      round((time.monotonic()-start)*1000,2),ms))
@@ -64,8 +67,15 @@ def store(c,raw,now,detailed=False,ms=None):
         c.rollback()
         raise
     if detailed and row['status']=='Live':
-        research.publish(c,key)
+        publication_ns=time.perf_counter_ns()
+        issued=research.publish(c,key)
         c.commit()
+        if issued:
+            timing42.publication(row,publication_ns)
+            try:
+                snapshot=research._row(c,key)
+                if snapshot and snapshot[10]:timing42.witness(snapshot[10],research._valid(snapshot).get('event'))
+            except (ValueError,KeyError,TypeError,sqlite3.Error):pass
     if detailed:
         try:
             import situation

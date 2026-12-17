@@ -4,7 +4,7 @@ import core,accounts40,beta23,audience40,membership,shield41
 
 PUBLIC=frozenset('/customer41.js /customer41.css /publicmatch41.js /publicbase41.css /probability41.js /match40.css /Inter.ttf /stadium.jpg'.split())
 SHARED=frozenset('/Inter.ttf /publicbase41.css /signin41.js /signin41.css'.split())
-PRIVATE=frozenset('/app.js /style.css /match40.css /stadium.jpg /beta23.js /major-ui.js /forecast17.js /assistant41.js /assistant41.css /shield41.js'.split())
+PRIVATE=frozenset('/app.js /style.css /match40.css /stadium.jpg /beta23.js /major-ui.js /forecast17.js /assistant41.js /assistant41.css /shield41.js /arena42.js /arena42.css'.split())
 OPS=frozenset('policy35 mail35 signup login profile change delete rename reset unlock40 cancel40 checkout40'.split())
 KIND={'js':'text/javascript','css':'text/css','ttf':'font/ttf','jpg':'image/jpeg'}
 def slug():
@@ -139,5 +139,6 @@ def hooks(c,env):
             f'{name} {row[0]:.8f} → {row[1]:.8f}' for name,row in zip(names,scores))
     def health():
         return 'Application database · '+('online' if c.execute('select 1').fetchone() else 'unavailable')+' · '+training()
-    return dict(workers=workers,restart=restart,train=lambda:desk40.manager(c,'train',env)['message'],
+    import arena42
+    return dict(arena=arena42.question,experiment=arena42.prioritize,workers=workers,restart=restart,train=lambda:desk40.manager(c,'train',env)['message'],
                 training=training,brier=brier,backup=backup,health=health)

@@ -66,13 +66,14 @@ def monitor(db,now):
         ar.save(db,'prospective',dict(status='No authorized independent training pair',groups={},at=now))
         return
     import research34
-    arms=defaultdict(list);memory=defaultdict(list);chronological=defaultdict(list);compared=defaultdict(list)
+    arms=defaultdict(list);memory=defaultdict(list);chronological=defaultdict(list);compared=defaultdict(list);receipts=defaultdict(list);expected=Counter()
     grouped=defaultdict(list);learning=defaultdict(list);seen=set()
     with core.db() as c,closing(sqlite3.connect('')) as snap:
         c.backup(snap,pages=128,sleep=.03)
         integrity.verify(snap)
         if snap.execute('select paused from live_controls').fetchone()[0]:return
         for row in lv.dataset(snap,now,policy,Counter()):
+            if row['final'] and row['settled']<=now-2*DAY:expected[row['game']]+=1
             p=row['p'];s=p.get('six29') or {}
             if not (row['final'] and row['settled']<=now-2*DAY and s.get('state') and s['state']==p.get('prefix')
               and s.get('weight')==0 and s.get('scope')=='Prospective shadow' and s['trained']<=s['built']<=row['issued']<row['event']):continue
@@ -89,6 +90,8 @@ def monitor(db,now):
                         chronological[new['version']].append((row['day'],row['game'],new['blend'],p['probs']['wicket'],item['blend'],row['actual']['wicket'],row['issued'],new['p']))
                         candidate=item.get('league39')
                         if research34.valid(candidate,s['state'],row['issued']) and candidate['day']==row['day'] and candidate['group']==s['group'] and candidate['reference']==new['version'] and candidate['available']<=candidate['built']:
+                            if candidate.get('ablation42'):
+                                receipts[row['game']].append((row,candidate))
                             compared[candidate['version']].append((row['day'],row['game'],candidate['blend'],p['probs']['wicket'],new['blend'],row['actual']['wicket'],row['issued'],candidate['p']))
                 arm=s.get('research34')
                 if research34.valid(arm,s['state'],row['issued']) and arm['day']==row['day']:
@@ -97,6 +100,11 @@ def monitor(db,now):
                     s['blend'],s.get('adaptive') or {},row['issued'],p['probs']['wicket']))
             grouped[(s['group'],s['version'])].append((row['day'],row['game'],s['blend'],p['probs']['wicket'],s['reference'],row['actual']['wicket']))
     research34.govern(arms,policy["token"],now)
+    if receipts:
+        try:
+            import forward42
+            ar.save(db,'paired42',forward42.collect(receipts,expected,now,policy))
+        except Exception as exc:ar.save(db,'paired42',dict(at=now,held=type(exc).__name__))
     if compared:
         try:
             import shadow39

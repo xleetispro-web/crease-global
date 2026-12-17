@@ -57,6 +57,11 @@ def shadow(match,balls,s,obs,old,tm,now):
     vote=dict(version=job['id'],trained=job['finished'],cut=model['cut'],day=day,built=time.time(),weight=0,state=tm['state'],
          p=p[:6],weights=w,blend=p[6],group=g,reference=tm['version'],available=max(tm['available'],job['finished']),
          snapshot=m.ident([x,tm['snapshot'],job['sha']]),phase=obs[1],applied=model['mask'])
+    try:
+        import forward42
+        if forward42.authorized(now):
+            vote['ablation42']=forward42.measure(model['arms']['E'],x,logits,w)
+    except Exception as exc:vote['held42']=type(exc).__name__
     m.check(r.valid(vote,vote['state'],vote['built']))
     return vote
 def verify(rows,now):

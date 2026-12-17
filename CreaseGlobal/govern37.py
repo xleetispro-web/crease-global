@@ -88,8 +88,11 @@ def govern(arms,token,now):
             if test:
                 result['bias']=[abs(math.fsum(v[i]-v[5] for v in test)/len(test)) for i in (2,3)]
             if action=='Promote research model' and not last:
-                c.execute('insert into champions values(?,?,null,?,?)',(g,ver,now,token))
-                event(c,'qualified',ver,scope='independent research only')
+                import arena42
+                if arena42.allowed_deployment():
+                    c.execute('insert into champions values(?,?,null,?,?)',(g,ver,now,token))
+                    event(c,'qualified',ver,scope='independent research only')
+                else:action='Await deployment authorization'
             elif action=='Rollback' and watch:
                 c.execute('delete from champions where g=?',(g,))
                 event(c,'rollback',ver,scope='independent research only')

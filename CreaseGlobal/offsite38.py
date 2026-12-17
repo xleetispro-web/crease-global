@@ -16,7 +16,7 @@ STATUS='offsite38-status.dpapi'
 LOCK='.offsite38.lock'
 DUE='offsite40.due'
 # Never export the rolling relay, temporary grants, recaptured restricted feeds or caches.
-DURABLE={'crease.db','library.db','cycle31.db','provider-quota.db','learning28.db','six29.db',
+DURABLE={'meta42.db','crease.db','library.db','cycle31.db','provider-quota.db','learning28.db','six29.db',
  'players33.db','research34.db','evolution35.db','training35.db','deep36.db','memory37.db',
  'words32.db','observed32.db','manager35/experiments.db'}
 CACHE={'major_fixtures','major_leagues','major_results','major_pages','major_poll','major_recovery',

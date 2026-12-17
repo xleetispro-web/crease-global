@@ -34,7 +34,7 @@ let active40
 function sidebar(){
  const y=$('#ownerNav')
  if(!y)return
- y.innerHTML='<div class="adminBadge">OWNER   /   20.21</div>'+primary40.map((key,i)=>'<a href="/admin'+destinations[key][0]+'"'+(destination===key?' aria-current="page"':'')+'>'+icon(['grid','user','bars','wave','replay','ball','sun','down','swap','arrow','shield'][i],16)+E40(destinations[key][1])+'</a>').join('')
+ y.innerHTML='<div class="adminBadge">OWNER   /   20.22</div>'+primary40.map((key,i)=>'<a href="/admin'+destinations[key][0]+'"'+(destination===key?' aria-current="page"':'')+'>'+icon(['grid','user','bars','wave','replay','ball','sun','down','swap','arrow','shield'][i],16)+E40(destinations[key][1])+'</a>').join('')
  function E40(v){return esc(v)}
 }
 const signoutChannel=typeof BroadcastChannel==='function'?new BroadcastChannel('crease-sign-out'):null
@@ -573,6 +573,14 @@ async function go(name,initial=false){
    if(name==='Assistant')return (await import('/assistant41.js')).mount(root,send41('assistant'))
    const desk=await import('/desk40.js')
    await desk.open(name,tools40)
+   if(name==='EngineHealth' && view===name && root.querySelector('.desk40')){
+     const el=document.createElement('section')
+     el.id='arena42'
+     root.querySelector('.desk40').firstElementChild.after(el)
+     try {await (await import('/arena42.js')).mount(el,send41('arena'))}
+     catch {el.textContent='AI Performance Arena is temporarily unavailable.'}
+     if(view!==name)return
+   }
    if(name==='Security'){
      const box=document.createElement('article');box.id='security41'
      root.querySelector('.desk40').append(box)

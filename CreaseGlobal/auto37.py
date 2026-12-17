@@ -110,6 +110,11 @@ def step(one=False):
             network39.tick(c,disabled)
             with c:c.execute("delete from pending where src in ('task:worker','task:network39')")
         except Exception as exc:retry(c,'network39',exc)
+        try:
+            import meta42
+            states['meta42']=meta42.run(c,disabled)
+            with c:c.execute("delete from pending where src='task:meta42'")
+        except Exception as exc:retry(c,'meta42',exc)
         return states
 def report():
     if not (core.DATA/'memory37.db').is_file():return {}
