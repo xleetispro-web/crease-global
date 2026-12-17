@@ -67,7 +67,7 @@ def read(db,group,day,last=None):
         rows=entries(k)
         return [sum(x[i] for x in rows) for i in (2,3,4,5)] if rows else zero
     return get,lambda k,t:form(entries(k),t)
-def shadow(group,day,ground,s,phase,q,live,at):
+def shadow(group,day,ground,s,phase,q,live,at,derived=None):
     if group not in GROUPS or not ground or day<'2026-01-01' or not 0<q<1:return {}
     with closing(ar.connect(core.DATA,True)) as db:
         db.execute('pragma busy_timeout=45');db.execute('begin')
@@ -78,6 +78,7 @@ def shadow(group,day,ground,s,phase,q,live,at):
         env=profile(get,ground,phase,s.i);a,_,b=s.pair
         z,n=vector(env,s,phase,a,b,get,recent)
         if not env[2][0]:return {}
+        if derived is not None:derived.extend([env[2][0],*n,*z])
         params=card['params']
         if ar.digest(__import__("zlib").decompress(ar.pack(params)))!=card['version']:return {}
         votes=[score(p,q,z) for p in params]

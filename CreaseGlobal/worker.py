@@ -429,6 +429,10 @@ def monitor(health, stop=None):
         major=threading.Thread(target=major_live.monitor,daemon=True,name="CreaseMajor",args=(stop,))
         major.start()
         workers.append(major)
+        import incremental31
+        intake=threading.Thread(target=incremental31.monitor,daemon=True,name="CreasePrimaryResearch",args=(stop,))
+        intake.start()
+        workers.append(intake)
         import research24,radar27
         start_channel("CreaseTrialFieldChecks",300,(("trial_fields",radar27.tick),))
         start_channel("CreaseMajorContext",180,(("major_context",major_context_worker),("local_topics",research24.run)))

@@ -77,6 +77,13 @@ def store(c,raw,now,detailed=False,ms=None):
             c.execute("update major_watch set experiment=? where id=?",
                       ('Context unavailable: '+type(err).__name__,key))
             c.commit()
+    if detailed or row['status']=='Completed':
+        try:
+            import intake31
+            intake31.observe(row,raw if detailed else None)
+        except Exception:
+            import logging
+            logging.getLogger(__name__).warning('Sportmonks profile update withheld')
     if detailed and row['status']=='Completed':
         import quality_players
         quality_players.learn(row,raw)

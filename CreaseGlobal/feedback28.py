@@ -158,6 +158,15 @@ def report(c,data,q):
     if report.get('six'):
         import study30
         report['checked30']=study30.owner(data)
+        import study31,cycles31,trial31
+        report['research31']=study31.owner()
+        report['cycles31']=cycles31.report(data)
+        try:report['trial31']=trial31.report()
+        except (ValueError,OSError,KeyError,sqlite3.Error,TypeError):report['trial31']={}
+        report['process31']=dict(peak=memory(),cpu_seconds=round(time.process_time(),2))
+    import intake31
+    try:report['intake31']=intake31.report(c,data,report)
+    except Exception as exc:report['intake31']=dict(error=type(exc).__name__)
     if not l.path(data).exists():return report
     with closing(l.connect(data,True)) as db:
         db.execute('begin')

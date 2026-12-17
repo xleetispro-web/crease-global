@@ -26,6 +26,55 @@ export async function openTraining({esc,note,chip,panel,stat,title,table,login,w
   s+=panel('Live validation · separate from replay',note('Sportmonks single-source research. An event time and a pre-outcome issue receipt are required for scoring.')+
    note('Stored · '+a.research.published+' issue receipts and '+a.research.observed+' situational records. Weekly study · '+(a.research.conditions??'—')+' eligible condition rows and '+(a.research.news??'—')+' enabled news groups.')+
    table(['Fixture','Published','Scored','No clock','Gaps','Late'],a.live.map(v=>[v.fixture,v.forecasts,v.scored,v.unclocked,v.missed,v.late])))
+  const v31=a.intake31
+  if(v31&&!v31.error){
+    const m=v31.active,groups=m.groups,checks=v31.checks
+    const rows=['Sportmonks','Sportradar'].map((provider,i)=>{
+      const g=groups.filter(x=>x.provider===provider),sum=k=>g.reduce((v,x)=>v+x[k],0)
+      const grant=i?v31.joined.ok&&v31.sm_ready:v31.sm_ready
+      return [provider,i?'Advanced · trial audit':'Primary · current cache',fmt(v31.calls[i]),fmt(i?v31.sr:v31.sm),
+       grant?'Scoped':'Withheld',fmt(sum('eligible')),fmt(sum('used')),fmt(sum('test')),sum('test')?'See paired results':'Unmeasured']
+    })
+    s+=panel('Provider learning · private',note('Latest intake '+stamp(v31.asof)+' · '+m.status)+
+      table(['Provider','Collection','Calls this month','Deliveries','Training','Eligible','Fit + blend','Test','Impact'],rows)+
+      note('Collection windows differ. Sportmonks counts reconciled attempts still cached. Sportradar trial totals are field checks only. The training columns count separately licensed next-wicket examples. A paired example is never added to the primary sample twice.')+
+      stat('Active fixture profiles',fmt(v31.fixtures))+stat('Batter / bowler / venue profiles',v31.roles.join(' / '))+
+      stat('Licensed links',fmt(v31.joined.count))+stat('Matched publications',fmt(checks.matched))+
+      note('Matches without a verified occurrence time do not earn live accuracy credit. Corrections replace earlier attempts. No commercial use or changes to the published model.')+
+      table(['Research engine','Next outcome found','Timed single source','Brier ↓'],Object.entries(checks.engines).map(([k,n])=>[k,n,checks.timed[k]?.n||0,checks.timed[k]?dec(checks.timed[k].brier):'Unmeasured']))+
+      details('Since service startup',table(['Response family','Parsed'],Object.entries(v31.routes))+table(['Processing','Count'],Object.entries(v31.activity)))+
+      groups.map(x=>details(x.provider+' · '+x.cohort+' · '+x.version+' · '+x.decision,
+       note('Eligible '+x.eligible+' · used '+x.used+' · held out '+x.test+' · '+(x.split?.join(' / ')||'Awaiting dated data'))+
+       table(['Engine','Brier change ↓','Log loss change ↓','Research selection'],x.engines.map(([n,u,l,t])=>[n,dec(u),dec(l),t])))).join('')+
+      note('Changes use held-out dates. Sportmonks compares recalibration and profile features with frozen engines. Sportradar compares adding prior advanced observations to the same Sportmonks rows. Negative changes are improvements.'))
+  }else if(v31?.error)s+=panel('Provider learning',note('Unavailable · '+v31.error))
+  const t=a.trial31,study=a.research31
+  if(t?.meter){
+   const m=t.meter,v=t.totals
+   s+=panel('Sportradar · trial evaluation',chip('Internal checks only')+
+    stat('Additional calls',m.spent+' / '+m.limit)+stat('Estimated remaining',m.remaining)+stat('Protected reserve',m.reserve)+stat('Usable for study',m.available)+
+    note('Starts at the confirmed balance of '+m.initial+'. All app channels and failed requests count. Other account activity may lower the actual provider balance. Expires '+stamp(m.expires)+'.')+
+    stat('Distinct timelines with deliveries',t.unique)+stat('Delivery events',fmt(v.events))+stat('Trial eligible / used',t.accepted_for_training+' / '+Math.max(...t.training_used))+
+    table(['Detail level','Matches','Events','Pitch XY','Shot type','Event time'],Object.entries(t.levels).map(([k,x])=>[k,x.games,fmt(x.events),fmt(x.counts.pitch_xy),fmt(x.counts.shot_type),fmt(x.counts.event_time)]))+
+    details('Field checks and missing values',note('Only timelines parsed with the corrected event types are included. '+t.skipped+' requests did not supply a countable timeline. Edge and miss counts describe observed outcomes.')+
+      table(['Field','Present','Share','Missing'],Object.entries(v.counts).map(([k,n])=>[k,n,pp(n/Math.max(1,v.events)),['edge','play_miss'].includes(k)?'—':v.events-n]))+
+      table(['Pitch / conditions','Present','Missing'],Object.entries(v.conditions).map(([k,n])=>[k,n,v.games-n])))+
+    note(fmt(v.scored)+' score transitions reconciled, '+fmt(v.formerly)+' potential double counts and '+fmt(v.rejected)+' conflicts. No commentary or delivery payloads enter training.'))
+  }
+  if(study){
+   s+=panel('Player behaviour · chronological test',chip('Research only')+
+    note('Trained through June 2025. Calibration and weighting use separate quarters. The 2026 test excludes free hits and the last nine runs of a chase. No Sportradar training rows.')+
+    stat('Service CPU time',a.process31.cpu_seconds+' s')+stat('Peak working set',a.process31.peak+' MiB')+stat('Inference checks',fmt(study.parity))+
+    table(['Group','Fit','Calibration','Weight fit','Test','Original Brier','Trial Brier','Original log loss','Trial log loss'],Object.entries(study.cohorts).map(([g,m])=>[g,fmt(m.fit),fmt(m.cal),fmt(m.blend),fmt(m.test),dec(m.existing.Champion.brier),dec(m.combined.brier),dec(m.existing.Champion.loss),dec(m.combined.loss)]))+
+    Object.entries(study.cohorts).map(([g,m])=>details(g+' · components',table(['Candidate','Raw Brier','Calibrated','Log loss','Weight'],Object.entries(m.models).map(([k,v])=>[k,dec(v.before.brier),dec(v.after.brier),dec(v.after.loss),pp(m.combined.weights[k])]))+
+      note('Next run class · '+pp(m.run.prior.hit)+' → '+pp(m.run.full.cal.hit)+' · calibration error '+pp(m.run.prior.ece)+' → '+pp(m.run.full.cal.ece)))).join('')+
+    details('Second-half 2026 · rolling and fixed windows',table(['Window','Count','Simple MAE','Original','Calibrated','Interval coverage'],Object.entries(study.windows).filter(([k,v])=>v.n).map(([k,v])=>[k,v.n,num(v.naive,2),num(v.original,2),num(v.candidate,2),pp(v.updated_coverage)])))+
+    note('Experimental T20 challenger. Effective weight in published forecasts is zero. Sixth Sense is statistical. The language reviewer does not vote.'))
+   const cycleRows=Object.entries(a.cycles31||{})
+   if(cycleRows.length)s+=panel('Automatic learning · archive only',note('Each recalculation freezes its weights before later dates. Live validation remains separate.')+
+    cycleRows.map(([g,z])=>details(g+' · '+z.completed+' scored cycles',note(z.held||('Through '+z.through+' · '+fmt(z.n)+' attempts'))+
+    table(['Fit through','Reason','Fit','Later','Before Brier','After Brier','Log loss before','After','Weights'],z.cycles.slice().reverse().map(x=>[x.cut,x.reason,x.fit,x.out[0],...x.out.slice(1).map(v=>x.out[0]?dec(v/x.out[0]):'—'),x.weights.map(x=>pp(x)).join(' / ')])))).join(''))
+  }
   const proof=a.checked30
   if(proof){
    s+=panel('Historical performance · through '+proof.through,
@@ -129,5 +178,35 @@ export async function openTraining({esc,note,chip,panel,stat,title,table,login,w
   }
   select.onchange=show
   show()
+ }
+}
+
+export async function updates31(root,{esc,note,chip,panel,stat,title,login,when,fmt}){
+ async function ask(body){
+  const r=await fetch('/api/beta',{method:'POST',credentials:'same-origin',cache:'no-store',
+    headers:{'X-Crease-Client':'web','Content-Type':'application/json'},body:JSON.stringify(body)})
+  if(r.status===401)login()
+  if(!r.ok)throw Error('Update unavailable. Check the owner session and approved manifest.')
+  return r.json()
+ }
+ const u=await ask({op:'updates31'})
+ root.innerHTML=title('Private updates')+
+  panel('Installed release',chip(u.ok?'File checks passed':'Check files')+stat('Database check','Passed')+
+   stat('Schema',u.schema)+stat('Free space',fmt(u.free)+' MiB')+note('SHA-256 · '+u.version))+
+  panel('Local staging',chip(u.status)+stat('Changed files',u.changes)+
+   (u.candidate?note('Candidate · '+u.candidate)+note('Last action · '+when(u.at)):'')+
+   note('Only a locally approved, hash-matched code release can be installed here. A verified encrypted backup precedes the switch. Three health checks confirm the release. A failed startup restores the previous code.')+
+   note('Data migrations and runtime changes require separate offline review. No remote downloads or browser uploads.')+
+   (u.approval?'<label><input type="checkbox" id="confirm31"> I approve this release and a brief interruption of live processing.</label><button id="deploy31" disabled>Back up and install</button>':'')+
+   '<button id="refresh31">Refresh status</button><p role="status" id="status31"></p>')
+ root.querySelector('#refresh31').onclick=()=>location.reload()
+ if(u.approval){
+  const btn=root.querySelector('#deploy31'),status=root.querySelector('#status31')
+  root.querySelector('#confirm31').onchange=e=>btn.disabled=!e.target.checked
+  btn.onclick=async()=>{
+   btn.disabled=true
+   try{const v=await ask({op:'deploy31',approval:u.approval});status.textContent=v.status+' · Refresh after startup to verify the installed version.'}
+   catch(e){status.textContent=e.message}
+  }
  }
 }

@@ -21,6 +21,13 @@ def caps(db,a,now):
     if policy29.active():
         window=used(db,now-a['period']*86400)
         left=max(0,min(a['remaining']-used(db,a['at']),a['limit']-window))
+        import trial31
+        m=trial31.remaining(db,now)
+        if m:
+            left=min(left,m['remaining'])
+            return dict(owner_max=m['limit'],day=used(db,now-86400),remaining_after_reserve=max(0,left-m['reserve']),
+                reserve=m['reserve'],available=max(0,min(m['available'],left-m['reserve'])),expires=m['expires'],
+                period=a['period'],limit=a['limit'],asof=a['at'],provider_only=True,study31=m)
         return dict(owner_max=None,day=used(db,now-86400),remaining_after_reserve=left,reserve=0,available=left,
             expires=a['expiry'],period=a['period'],limit=a['limit'],asof=a['at'],provider_only=True)
     days=max(1,math.ceil((a['expiry']-now)/86400))
@@ -70,6 +77,9 @@ def pause(db,budget):
     return base
 
 def tick():
+    import trial31
+    try:trial31.expire()
+    except (ValueError,OSError,sqlite3.Error):return
     if not path().exists() or r.worker.offline():return
     try:
         now=time.time()

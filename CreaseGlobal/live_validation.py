@@ -189,6 +189,13 @@ class Summary:
             if new and new.get('weight')==0:
                 binary('Reweighted context',new['context'],y['wicket'])
                 distribution('Temperature calibration',dict(zip(('0','1','2','3','4','6','other'),new['runs'],strict=True)),str(y['runs']) if str(y['runs']) in BINS else 'other',BINS)
+            if challenger.get('study31'):
+                import study31
+                s31=challenger['study31']
+                if study31.valid(s31,challenger['state'],row['issued'],q):
+                    binary('Behaviour · '+s31['version'][:10]+' · control',q,y['wicket'])
+                    binary('Behaviour · '+s31['version'][:10]+' · candidate',s31['q'],y['wicket'])
+                    for k,value in s31['scores'].items():binary('Behaviour · '+s31['version'][:10]+' · '+k,value,y['wicket'])
             surf=challenger.get('surface') or {}
             if surf and surf['weight']==0:
                 for label,q in zip(surf['labels'],surf['estimates'],strict=True):

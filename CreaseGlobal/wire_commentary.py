@@ -30,7 +30,7 @@ def reports(game,raw,at):
     inning=1 if game["target"] is None else 2
     for ev in raw["timeline"][-50:]:
         try:
-            if ev.get("inning")!=inning or ev.get("type") not in ("ball","wicket"):continue
+            if ev.get("inning")!=inning or ev.get("type") not in ("ball","wicket","boundary","six"):continue
             age=at-providers.instant(ev["time"])
             if not 0<=age<conditions.TTL["reported"]:continue
             values=ev.get("commentary",ev.get("commentaries"))

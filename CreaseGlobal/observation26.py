@@ -12,7 +12,7 @@ def align(game,sr,sm,pair,now):
     balls=by['sportradar']['balls']
     require(by['sportmonks']['balls']==balls,'disagreement')
     inning=1 if game['target'] is None else 2
-    events=[r for r in sr['timeline'] if r['type'] in ('ball','wicket') and r['inning']==inning]
+    events=[r for r in sr['timeline'] if r['type'] in p.DELIVERY_TYPES and r['inning']==inning]
     ordered=p.paired_order(game,sm)
     require(len(events)==len(ordered)==len(balls),'disagreement')
     result=[]
@@ -44,6 +44,7 @@ def align(game,sr,sm,pair,now):
             shot=code(a.get('shot_type'),radar.SHOTS),contact=code(a.get('connect'),radar.CONNECT),
             variation=code(z.get('delivery_type'),radar.VARIANTS),px=x,py=y))
         slot+=int(b['legal'])
+    require(len({r['sr'] for r in result})==len(result)==len({r['sm'] for r in result}),'duplicate delivery')
     return dict(innings=inning,rows=result,surface=surface,independent_clock=False)
 
 def grant(cfg,now):

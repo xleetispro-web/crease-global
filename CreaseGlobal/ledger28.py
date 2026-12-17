@@ -9,7 +9,7 @@ VERSION='cg28.replay.1'
 RIGHTS={
  'Cricsheet':['Archive + statistics','ODC-By with attribution','Allowed with attribution','Attribution required'],
  'Sportradar trial':['Private field checks','No raw retention','Blocked','Blocked'],
- 'Sportmonks':['Private match study','Scoped research ledger','No archive grant','Blocked'],
+ 'Sportmonks':['Primary live feed','Scoped research ledger','See provider learning','Blocked'],
  'Paired deliveries':['Signed source scope','Only until delete-by','Written grant required','Blocked'],
  'Open-Meteo':['Private conditions','Scoped evidence only','As-of + licence required','Blocked'],
  'News / Gemini':['Permission per source','Permitted facts only','Separate grant required','Blocked'],

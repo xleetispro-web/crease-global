@@ -162,6 +162,13 @@ def handle(server,env,respond,cookies):
                             session=server.new_session(login,time.monotonic())
                         cookies.append(('Set-Cookie',membership.cookie(server.gateway.secure,session,14400)))
                 elif not owner:return respond('403 Forbidden',{})
+                elif op in ('updates31','deploy31'):
+                    import release31
+                    if op=='deploy31':
+                        check(set(q)=={'op','approval'} and type(q['approval'])is str)
+                        release31.request(core.ROOT,q['approval'])
+                    else:check(set(q)=={'op'})
+                    result=release31.report(core.ROOT)
                 elif op=='training':
                     import feedback28
                     result=feedback28.report(c,core.DATA,q)

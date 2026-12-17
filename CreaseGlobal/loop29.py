@@ -10,7 +10,7 @@ def due(data,state,now):
     if not (data/'library.db').is_file() or not (data/'provider-policy29').is_file():return False
     v=state.get('six',{})
     if v.get('status')!='OK':return now-v.get('stamp',0)>=3600
-    return (v.get('build')!=30 or not (data/'six29.db').exists() or now-v['stamp']>=DAY or
+    return (v.get('build')!=31 or not (data/'six29.db').exists() or now-v['stamp']>=DAY or
         v['stamp']<state.get('archive',{}).get('stamp',0) or (v.get('pending') and now-v['stamp']>=300))
 
 def refresh(data):
@@ -31,6 +31,8 @@ def refresh(data):
         import surface29
         surface29.advance(db)
         with db:monitor(db,time.time())
+        import cycles31
+        if cycles31.advance(data,seconds=90):return True
         return weekly(db,start,540)
 
 def interval(v):
@@ -138,7 +140,7 @@ def run(data,state):
     if not due(data,state,time.time()):return False
     try:
         pending=refresh(data)
-        state['six']=dict(build=30,status='OK',stamp=time.time(),pending=pending)
+        state['six']=dict(build=31,status='OK',stamp=time.time(),pending=pending)
     except Exception as e:
         state['six']=dict(status='Retry in one hour',stamp=time.time(),error=type(e).__name__)
     return True

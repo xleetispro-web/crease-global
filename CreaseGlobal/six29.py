@@ -147,7 +147,14 @@ def forecast(m,balls,state_id,live,at=None,baseline=None):
     if baseline is not None:
         try:
             import surface29
-            result['surface']=surface29.shadow(group,m['date'],m.get('venue'),s,ph,baseline,live,now)
+            derived=[]
+            result['surface']=surface29.shadow(group,m['date'],m.get('venue'),s,ph,baseline,live,now,derived)
+            if live and derived:
+                import study31
+                try:
+                    arm=study31.shadow(group,m['date'],s,balls,derived,now,state_id,baseline)
+                    if arm:result['study31']=arm
+                except Exception as err:result['study31_error']=type(err).__name__
         except Exception as err:result['surface_error']=type(err).__name__
     try:
         import study30
@@ -165,6 +172,12 @@ def paired(v,hit,labels,issued):
     d=v.get('execution',{}).get('six29') or {}
     if not (d and d.get('state') and d['state']==v.get('state_id') and d.get('weight')==0 and d.get('independent') is False
         and d.get('scope')=='Prospective shadow' and d['trained']<=d['built']<=issued and hit in (0,1)):return
+    if d.get('study31'):
+        import study31
+        t=d['study31']
+        if study31.valid(t,d['state'],issued,v['forecast']['wicket']):
+            labels['Behaviour shadow '+t['version'][:10]].append((t['q'],hit))
+            labels['Behaviour control '+t['version'][:10]].append((t['base'],hit))
     surf=d.get('surface')
     if surf and surf['weight']==0:
         for key,q in zip(surf['labels'],surf['estimates'],strict=True):

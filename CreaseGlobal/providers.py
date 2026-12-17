@@ -26,6 +26,7 @@ OPENCRICKET_TOKEN = r"oc_live_[A-Za-z0-9._~-]{1,504}"
 SLOTS = ("primary", "secondary")
 FORMATS = {"T10": (10, {"T10"}), "T20": (20, {"T20", "T20I"}), "ODI": (50, {"ODI"})}
 TTL = 90
+DELIVERY_TYPES=frozenset(("ball","wicket","boundary","six"))
 MAX_BYTES = 2 * 1024 * 1024
 VALID_ID = re.compile(r"wire-[a-z0-9_-]{1,43}")
 AUTHORITY = ContextVar("provider_permission",default=None)
@@ -178,6 +179,24 @@ def ball(cfg, seq, striker, bowler, bat, extra, wide, nb, wicket):
                 **({"wide":wide} if wide else {}), **({"noball":nb} if nb else {}))
 
 
+def batting_runs31(e,prior,extra,flag):
+    # Two wire encodings exist. Use the event's own total and explicit extra;
+    # never create an event from an aggregate scoreboard.
+    a=e["batting_params"]
+    n=integer(a["runs_scored"],0,25)
+    bat=n
+    if extra:
+        line=e.get("display_score")
+        if line is not None:
+            require(type(line)is str and bool(re.fullmatch("[0-9]{1,4}/[0-9]{1,2}",line)),"progress")
+            change=int(line.split("/")[0])-prior
+            if change==n and n>=extra:bat=n-extra
+            else:require(change==n+extra,"extras disagreement")
+        elif n:
+            require(n<extra and flag=="no_ball","ambiguous extras")
+        if flag in ("wide","leg_bye","bye"):require(bat==0,"extra plus bat")
+    return bat
+
 def check_board(balls, score, lost, display):
     require((sum(b["runs"] for b in balls), sum(b["wicket"] for b in balls), sum(b["legal"] for b in balls))
             == (integer(score), integer(lost), overs(display)), "totals")
@@ -233,7 +252,7 @@ def sportradar(game, payload):
     score_total=wickets=0
     for e in payload["timeline"]:
         kind = e["type"]
-        if kind not in ("ball","wicket"):
+        if kind not in DELIVERY_TYPES:
             require(not e.get("batting_params") and not e.get("bowling_params"), "event type")
             continue
         inning = integer(e["inning"],1,number)
@@ -252,9 +271,12 @@ def sportradar(game, payload):
         if wicket:
             require(dismiss and dismiss["type"] in ("bowled","caught","leg_before_wicket","run_out",
                                                      "hit_wicket","stumped","obstructing_field","hit_twice"), "dismissal")
-        balls.append(ball(cfg, len(balls)+1, a["striker"]["id"], z["bowler"]["id"], a["runs_scored"], extra,
+        bat=batting_runs31(e,score_total,extra,flag)
+        if kind=="six":require(bat==6,"six inconsistent")
+        if kind=="boundary":require(bat==4 or extra>=4,"boundary inconsistent")
+        balls.append(ball(cfg, len(balls)+1, a["striker"]["id"], z["bowler"]["id"], bat, extra,
                           extra if flag=="wide" else 0, extra if flag=="no_ball" else 0, wicket))
-        if "hit_to_boundary" in a and a["runs_scored"] in (4,6):
+        if "hit_to_boundary" in a and bat in (4,6):
             require(type(a["hit_to_boundary"]) is bool,"boundary")
             if not a["hit_to_boundary"]:balls[-1]["non_boundary"]=True
         require(len(balls)<=420, "events")
@@ -267,7 +289,10 @@ def sportradar(game, payload):
     period=periods[-1]
     if "display_overs" in period:require(overs(period["display_overs"])==overs(status["display_overs"]),"totals")
     if "display_score" in period:require(period["display_score"]==status["display_score"],"totals")
-    return snapshot(game, "sportradar", balls, stamp)
+    packet=snapshot(game, "sportradar", balls, stamp)
+    times=[instant(e['time']) for e in payload['timeline'] if e['type'] in DELIVERY_TYPES and e['inning']==number]
+    if len(times)==len(balls) and all(b>a for a,b in zip(times,times[1:])):packet['event_times']=times
+    return packet
 
 
 def innings_number(row):
@@ -477,6 +502,8 @@ def quota(db, cfg, vendor, now):
         import policy29
         if not policy29.active():windows.append((86400,500))
         else:
+            import trial31
+            trial31.gate(db,now)
             previous=db.execute("select max(stamp) from (select stamp from attempts union all select stamp from scheduled where source='sportradar')").fetchone()[0]
             require(previous is None or now-previous>=1.0,'provider rate')
     for window,limit in windows:
@@ -687,7 +714,12 @@ def poll(data, request):
                             state='rejected'
                             payload = loads(raw)
                             if vendor=="sportradar":radar_payload=payload
-                            else:monks_payload=payload
+                            else:
+                                monks_payload=payload
+                                try:
+                                    import intake31
+                                    intake31.response('paired fixtures',payload.get('data'),True)
+                                except Exception:pass
                             obj = parse(game,payload)
                             state='stale'
                             age=time.time()-obj["stamp"]

@@ -50,7 +50,7 @@ def profile(packet,expected,now):
     seen=set();clocks=[];unknown=0
     for item in events:
         check(type(item)is dict,'Invalid timeline entries.')
-        if item.get('type') not in ('ball','wicket'):
+        if item.get('type') not in providers.DELIVERY_TYPES:
             if item.get('batting_params') or item.get('bowling_params'):unknown+=1
             continue
         ident=item.get('id')
@@ -157,7 +157,7 @@ def _counts(db,cfg,now):
         check(radar27.authority(now)==a,'Trial permission changed.')
         cap=radar27.caps(db,a,now)
         left=max(0,min(cap['available'],hour-hourly))
-        return dict(limit=cap['limit'],period=cap['period'],hour=hour,used=radar27.used(db,now-cap['period']*86400),
+        return dict(active31='study31' in cap,limit=cap['limit'],period=cap['period'],hour=hour,used=radar27.used(db,now-cap['period']*86400),
                     hourly=hourly,reserve=cap['reserve'],attempts=n,fixtures=fixtures,maximum=None,sample=None,
                     available=left,wait_until=next_at if next_at>now else None),route
     return dict(limit=limit,hour=hour,used=used,hourly=hourly,reserve=reserve,attempts=n,fixtures=fixtures,
@@ -200,6 +200,11 @@ def _reserve(cfg,now,trial_step=None):
             if paired.get('enabled') and VENDOR in paired.get('rights',{}):
                 providers.quota(db,paired,VENDOR,now)
         except (ValueError,TypeError,KeyError):raise auth.Problem('Review rolling quota or paired account limits.') from None
+        if cfg.get('claim31'):
+            token,kind=cfg['claim31']
+            check(route==token or kind=='schedule')
+            check(not db.execute('select 1 from radar_sample20 where route=?',(token,)).fetchone())
+            db.execute("insert into field31 values(?,?,?,0,0,'{}')",(token,kind,now))
         db.execute('insert into scheduled values(?,?)',(VENDOR,now))
         if trial_step:
             db.execute('insert into radar_trial22 values(?,?)',(now,worker.day() if trial_step=='schedule' else ''))
@@ -306,6 +311,10 @@ def _trial_get(cfg,pin,step):
     _pilot_check(pin)
     check(worker.NEXT_REQUEST.get(HOST,0)<=time.monotonic(),'Provider cooldown. Try again later.')
     now=time.time()
+    cfg.pop('claim31',None)
+    if counters(cfg,now).get('active31'):
+        ident=cfg['match'] if step=='timeline' else 'daily/'+str(now)
+        cfg['claim31']=(hashlib.sha256(ident.encode('ascii')).hexdigest(),step)
     _reserve(cfg,now,step)
     _trial_usage(bool(cfg.get("snapshot27")))
     if step=='schedule':cfg['batch']=now
@@ -348,11 +357,21 @@ def _trial_get(cfg,pin,step):
             result.update(reason='Daily schedule checked' if match else 'No supported live or completed fixture ID today.')
         else:
             # No substitution between sr:match and sr:sport_event namespaces.
-            result=profile(obj,cfg['match'],received)
+            if cfg.get('claim31'):
+                import trial31
+                result=trial31.detail(obj,cfg['match'],received)
+                with closing(sqlite3.connect(_path())) as c,c:
+                    c.execute('update field31 set code=?,ms=? where route=?',(http,ms,cfg['claim31'][0]))
+                trial31.record(cfg['claim31'][0],result)
+                result={k:v for k,v in result.items() if k not in ('ground','competition')}
+            else:result=profile(obj,cfg['match'],received)
             result['reason']='Field counts only' if result['delivery_events'] else 'No confirmed deliveries'
             match=None
         if cfg.get('snapshot27') and step=='schedule' and not match:
             result['reason']='No new eligible timeline in this schedule.'
+        if step=='schedule' and cfg.get('claim31'):
+            with closing(sqlite3.connect(_path())) as c,c:
+                c.execute('update field31 set code=?,ms=? where route=?',(http,ms,cfg['claim31'][0]))
         result.update(http=http,received=received,ms=ms)
         return result,match
     except Exception:

@@ -23,7 +23,7 @@ launch=None
 sessions={}
 health={}
 ADMIN_ROUTES=frozenset(('/admin','/admin/login','/admin/api-setup','/admin/feeds',
-    '/admin/news-weather','/admin/validation','/admin/engines','/admin/training','/admin/records',
+    '/admin/news-weather','/admin/validation','/admin/engines','/admin/updates','/admin/training','/admin/records',
     '/admin/users','/admin/account/security','/admin/pitch-library','/admin/budget','/admin/archive','/admin/accounts','/admin/operations'))
 ADMIN_ASSETS=frozenset(('/activation.js','/engine-health.js','/radar19.js',
     '/training28.js','/pitch23.js','/news-weather.js','/laboratory.js','/evidence-form.js'))
@@ -140,7 +140,7 @@ def app(env,start):
             role=page_access(env)
             if role==403:
                 return respond('403 Forbidden',b'<!doctype html><meta charset="utf-8"><title>Private</title><link rel="stylesheet" href="/style.css"><main class="shell"><h1>Owner access required</h1><a href="/">Return to match centre</a></main>','text/html')
-            if path in ADMIN_ASSETS and role!=200:return respond('401 Unauthorized',{})
+            if (path in ADMIN_ASSETS or route=='/admin/updates') and role!=200:return respond('401 Unauthorized',{})
             if route in ADMIN_ROUTES:
                 # The guest document has no owner data or administration markup.
                 return respond('200 OK',static('index.html')[0],'text/html')

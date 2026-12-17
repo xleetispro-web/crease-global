@@ -4,7 +4,7 @@ from pathlib import Path
 from logging.handlers import RotatingFileHandler
 import ctypes, hashlib, json, logging, os, re, shutil, subprocess, sys, tempfile, time
 import xml.etree.ElementTree as ET
-import bootstrap, tls_settings as tls
+import bootstrap, tls_settings as tls, release31
 
 ROOT=Path(__file__).resolve().parent
 DATA=ROOT/'private'
@@ -39,7 +39,8 @@ def stop_signal(background):
     return background and (DATA/'monitor.stop').exists()
 
 def watch(p,gateway,background,interval=10):
-    misses=0
+    misses=0;good=0
+    verifying=release31.state(ROOT).get('status')=='Verifying'
     while p.poll() is None:
         if stop_signal(background):return 'disabled'
         try:
@@ -49,6 +50,13 @@ def watch(p,gateway,background,interval=10):
             misses=0 if gateway.ready(timeout=4) else misses+1
             record('alive' if not misses else 'unresponsive',misses=misses,pid=p.pid,https=gateway.secure)
             if misses>=4:return 'health failure'
+            if verifying:
+                good=0 if misses else good+1
+                if good>=3:
+                    try:release31.confirm(ROOT)
+                    except Exception:return 'health failure'
+                    verifying=False
+            elif not misses and release31.pending(ROOT):return 'approved update'
     return 'exit '+str(p.returncode)
 
 def monitor(mode):
@@ -59,6 +67,7 @@ def monitor(mode):
     logging.basicConfig(level=logging.INFO,format='%(asctime)s %(message)s',
        handlers=[RotatingFileHandler(DATA/'monitor.log',maxBytes=1000000,backupCount=3)])
     failures=0
+    release31.recover(ROOT)
     while not stop_signal(background):
         bootstrap.prepare()
         gateway=tls.load(DATA)
@@ -81,6 +90,11 @@ def monitor(mode):
                 except PermissionError:pass
             p.wait(timeout=10)
             record('stopped')
+        if reason=='approved update':
+            release31.apply(ROOT)
+            failures=1
+            continue
+        release31.recover(ROOT)
         if reason=='disabled' or stop_signal(background):return
         failures=1 if time.monotonic()-start>=300 else failures+1
         if failures>=6:
