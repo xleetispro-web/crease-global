@@ -23,7 +23,7 @@ launch=None
 sessions={}
 health={}
 ADMIN_ROUTES=frozenset(('/admin','/admin/login','/admin/api-setup','/admin/feeds',
-    '/admin/news-weather','/admin/validation','/admin/engines','/admin/updates','/admin/training','/admin/records',
+    '/admin/news-weather','/admin/validation','/admin/engines','/admin/updates','/admin/training','/admin/players','/admin/records',
     '/admin/users','/admin/account/security','/admin/pitch-library','/admin/budget','/admin/archive','/admin/accounts','/admin/operations'))
 ADMIN_ASSETS=frozenset(('/activation.js','/engine-health.js','/radar19.js',
     '/training28.js','/pitch23.js','/news-weather.js','/laboratory.js','/evidence-form.js'))

@@ -161,6 +161,12 @@ def forecast(m,balls,state_id,live,at=None,baseline=None):
         candidate=study30.challenger(result,model,obs,s,site)
         if candidate:result['calibration30']=candidate
     except (TypeError,KeyError,ValueError,ArithmeticError,OSError) as err:result['calibration_error']=type(err).__name__
+    if live:
+        try:
+            import research34
+            arm=research34.shadow(group,m['date'],s,obs,site,state_id,now)
+            if arm:result['research34']=arm
+        except Exception as exc:result['held34']=type(exc).__name__
     result['ms']=round((time.perf_counter()-start)*1000,3)
     return result
 
@@ -172,6 +178,12 @@ def paired(v,hit,labels,issued):
     d=v.get('execution',{}).get('six29') or {}
     if not (d and d.get('state') and d['state']==v.get('state_id') and d.get('weight')==0 and d.get('independent') is False
         and d.get('scope')=='Prospective shadow' and d['trained']<=d['built']<=issued and hit in (0,1)):return
+    if d.get('research34'):
+        import research34
+        t=d['research34']
+        if research34.valid(t,d['state'],issued):
+            for name,q in zip((*f.NAMES,'Blend'),[*t['p'],t['blend']],strict=True):
+                labels['Form '+t['version'][:10]+' '+name].append((q,hit))
     if d.get('study31'):
         import study31
         t=d['study31']

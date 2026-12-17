@@ -167,7 +167,9 @@ def report(c,data,q):
         try:report['trial31']=trial31.report()
         except (ValueError,OSError,KeyError,sqlite3.Error,TypeError):report['trial31']={}
         report['process31']=dict(peak=memory(),cpu_seconds=round(time.process_time(),2))
-    import intake31,commentary32
+    import intake31,commentary32,research34
+    try:report['evolution34']=research34.report()
+    except Exception as exc:report['evolution34']=dict(error=type(exc).__name__)
     report['commentary32']=commentary32.report(data)
     try:report['intake31']=intake31.report(c,data,report)
     except Exception as exc:report['intake31']=dict(error=type(exc).__name__)

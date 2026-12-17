@@ -26,6 +26,27 @@ export async function openTraining({esc,note,chip,panel,stat,title,table,login,w
   s+=panel('Live validation · separate from replay',note('Sportmonks single-source research. An event time and a pre-outcome issue receipt are required for scoring.')+
    note('Stored · '+a.research.published+' issue receipts and '+a.research.observed+' situational records. Weekly study · '+(a.research.conditions??'—')+' eligible condition rows and '+(a.research.news??'—')+' enabled news groups.')+
    table(['Fixture','Published','Scored','No clock','Gaps','Late'],a.live.map(v=>[v.fixture,v.forecasts,v.scored,v.unclocked,v.missed,v.late])))
+  const evo=a.evolution34
+  if(evo?.groups?.length){
+   const names=['Gradient boosting','Bayesian','Sequential','State bootstrap','Context','Sixth Sense AI','Combined']
+   const variants=['Base','Form','Recalibration','Both']
+   let body=note('Cricsheet research only. The published champion is unchanged. The worker checks every hour and requires 12 new eligible matches in the same group and seven days between fits.')+
+    stat('Automatic outcome check',stamp(a.intake31?.worker34))+stat('Scheduler', (evo.check.status||'Starting')+' · '+stamp(evo.check.at))+
+    table(['Group','State','Last transition','Version or issue'],evo.queue.map(([g,state,ts,msg])=>[g,state,stamp(ts),msg]))+
+    table(['Group','Base fit','Added vs old fit','Form rows','Player IDs','Calibration','Selection','Test','Brier before','After'],evo.groups.map(r=>[r.group,r.trained,r.additional,r.n,r.players,r.cal,r.selection,r.test,dec(r.metrics[6][0].brier),dec(r.metrics[6][5].brier)]))
+   for(const r of evo.groups){
+    body+=details(r.group+' · '+r.version.slice(0,12),
+     stat('Current research version',r.active?.slice(0,12)||'Frozen baseline')+stat('Earliest next fit',stamp(r.next))+
+     note('Base fit, correction fit, calibration, selection and test end on '+r.split.join(', ')+'. The first two columns compare the earlier frozen model to the selected challenger. Lower loss and calibration error are better.')+
+     table(['Engine','Before Brier','After Brier','Fit','Variant','Weight','Old log loss','New log loss','Old ECE','New ECE'],r.metrics.map((m,i)=>[names[i],dec(m[0].brier),dec(m[5].brier),r.support[i]??'—',variants[r.pick[i]]||'Blend',i===6?'—':pp(r.weights[i]),dec(m[0].loss),dec(m[5].loss),dec(m[0].ece),dec(m[5].ece)]))+
+     note('95% day bootstrap interval for change in combined Brier '+r.interval.map(dec).join(' to ')+'. Test sample covers '+r.games+' matches.')+
+     table(['Largest historical setbacks · match','Positions','Previous Brier','Candidate Brier'],r.errors.map(([g,n,p,q])=>[g,n,dec(p),dec(q)])))
+   }
+   body+=details('Historical horizons · fixed 2026 test',note('Lower is better. The category and match rows use multiclass Brier. Run rows use mean absolute error. Session boundaries unavailable.')+
+    table(['Horizon','Test','Before','After','Band coverage'],Object.entries(evo.windows).map(([k,r])=>[k,r.counts[3],dec(r.before.mae??r.before.brier),dec(r.after.mae??r.after.brier),r.after.coverage==null?'—':pp(r.after.coverage)])))+
+    details('Model history',table(['Date','Group','Version','Action'],evo.lifecycle.map(([ts,...v])=>[stamp(ts),...v])))
+   s+=panel('Player learning and recalibration',body)
+  }else if(evo?.error)s+=panel('Player learning',note('Worker report unavailable · '+evo.error))
   const v31=a.intake31
   if(v31&&!v31.error){
     const m=v31.active,groups=m.groups,checks=v31.checks
@@ -255,4 +276,31 @@ export async function updates31(root,{esc,note,chip,panel,stat,title,login,when,
    catch(e){status.textContent=e.message}
   }
  }
+}
+
+export function openPlayers({esc,note,panel,table,when},root){
+ root.innerHTML='<h1>Player intelligence</h1><form id="find33"><input maxlength="70" placeholder="Name or Cricsheet ID" aria-label="Player"><input type="date" aria-label="Before date"><button>Search</button></form><div id="list33"></div><div id="card33"></div>'
+ const form=root.querySelector('#find33'),list=root.querySelector('#list33'),card=root.querySelector('#card33')
+ let seq=0
+ async function load(term,fmt=''){
+ const id=++seq
+ card.textContent='Loading history…'
+ try{
+ const res=await fetch('/api/beta',{method:'POST',cache:'no-store',headers:{'X-Crease-Client':'web','Content-Type':'application/json'},body:JSON.stringify({op:'players33',term,fmt,cut:form.elements[1].value||'2099-01-01'})})
+ if(!res.ok)throw Error()
+ const a=await res.json()
+ if(id!==seq)return
+ list.innerHTML=panel('Cricsheet archive',note(a.count[0]+' IDs · '+a.count[1]+' roster entries · '+when(a.count[2]))+a.found.map(([pid,name,n])=>'<button data-player="'+esc(pid)+'">'+esc(name)+' · '+esc(pid)+' ('+n+')</button>').join(' '))
+ list.querySelectorAll('button').forEach(b=>b.onclick=()=>{form.elements[0].value=b.dataset.player;load(b.dataset.player)})
+ if(!a.windows){card.textContent=a.found.length?'Select a player. Up to 60 results.':'No matching ID or name';return}
+ const headers=['Period','Games','Runs','Faced','Avg','SR','Boundary %','Legal','Wkts','Economy','Bowl dot %']
+ card.innerHTML=a.formats.map(f=>'<button data-format="'+esc(f)+'">'+esc(f)+'</button>').join('')+
+ panel(esc(a.fmt||'No eligible games'),note('See Automatic learning for 3, 5, 10 and 20-game form trials. Completed eligible games before the selected date. Small samples are uncertain. New form features have zero production weight. Live player and commentary links require verified identities and permissions.')+table(headers,a.windows))+
+ panel('Recent changes',note('Latest ten appearances versus the previous ten with a recorded ball. Approximate uncertainty across match rates. Batting uses runs per ball faced, bowling uses runs conceded per legal ball. Fewer than 20 appearances are withheld.')+table(['Role','Rate','Change','Low','High'],a.shift||[]))+panel('Year by year',table(headers,a.years))+panel('Last 20 games · direct encounters',note('Wicket events include run-outs. Runs are off the bat.')+table(['Role','Opponent','ID','Attempts','Runs','Dots','Wicket events'],a.pairs)+table(['Role','Event','Count'],a.events))+
+ panel('Ground history',table(headers,a.venues))+panel('Competitions',table(headers,a.competitions))+panel('Match history',table(['End','ID','Name','Team','Fixture','Runs','Faced','Legal','Wickets'],a.history))
+ card.querySelectorAll('button').forEach(b=>b.onclick=()=>load(term,b.dataset.format))
+ }catch{card.textContent='Player history unavailable. Check your owner session and date.'}
+ }
+ form.onsubmit=e=>{e.preventDefault();load(form.elements[0].value.trim())}
+ load('')
 }

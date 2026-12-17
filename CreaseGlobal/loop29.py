@@ -65,6 +65,8 @@ def monitor(db,now):
         ar.save(db,'adaptive30',dict(enabled=False,groups=[],reason='No active paired training grant'))
         ar.save(db,'prospective',dict(status='No authorized independent training pair',groups={},at=now))
         return
+    import research34
+    arms=defaultdict(list)
     grouped=defaultdict(list);learning=defaultdict(list);seen=set()
     with core.db() as c,closing(sqlite3.connect('')) as snap:
         c.backup(snap,pages=128,sleep=.03)
@@ -79,9 +81,13 @@ def monitor(db,now):
             seen.add(identity)
             if (len(s.get('probabilities',()))==6 and all(0<x<1 for x in s['probabilities']) and s.get('independent') is False
                 and s['group']==row['format']+'/'+row['gender'] and s['through']<row['day']):
+                arm=s.get('research34')
+                if research34.valid(arm,s['state'],row['issued']) and arm['day']==row['day']:
+                    arms[arm['version']].append((row['day'],row['game'],arm['blend'],p['probs']['wicket'],s['blend'],row['actual']['wicket']))
                 learning[s['version']].append((row['day'],row['game'],row['actual']['wicket'],s['probabilities'],
                     s['blend'],s.get('adaptive') or {},row['issued'],p['probs']['wicket']))
             grouped[(s['group'],s['version'])].append((row['day'],row['game'],s['blend'],p['probs']['wicket'],s['reference'],row['actual']['wicket']))
+    research34.govern(arms,policy["token"],now)
     import adaptive30
     for k, in db.execute("select k from state where k like 'arm30/%'").fetchall():learning.setdefault(k.split('/')[1],[])
     adaptive30.update(db,learning,now,policy['token'])

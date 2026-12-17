@@ -169,6 +169,10 @@ def handle(server,env,respond,cookies):
                         release31.request(core.ROOT,q['approval'])
                     else:check(set(q)=={'op'})
                     result=release31.report(core.ROOT)
+                elif op=='players33':
+                    import players33
+                    check(all(type(v)==str for v in q.values()))
+                    result=players33.report(q)
                 elif op=='training':
                     import feedback28
                     result=feedback28.report(c,core.DATA,q)

@@ -433,7 +433,10 @@ def monitor(health, stop=None):
         intake=threading.Thread(target=incremental31.monitor,daemon=True,name="CreasePrimaryResearch",args=(stop,))
         intake.start()
         workers.append(intake)
-        import commentary32
+        import commentary32,players33,research34,intake31
+        start_channel("CreaseOutcomes",15,(("outcomes34",intake31.auto_score),))
+        start_channel("CreaseForm",3600,(("form34",research34.tick),))
+        start_channel("CreasePlayers",3600,(("players",lambda:dict(status='OK',added=players33.update(100)[0])),))
         start_channel("CreaseCommentary",300,(("commentary",commentary32.run),))
         import research24,radar27
         start_channel("CreaseTrialFieldChecks",300,(("trial_fields",radar27.tick),))

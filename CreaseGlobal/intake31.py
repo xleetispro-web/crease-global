@@ -149,6 +149,13 @@ def check_receipts(c,games):
             if not (s.get('weight')==0 and s.get('state')==v.get('state_id') and s.get('scope')=='Prospective shadow'
                     and s['trained']<=s['built']<=r[10] and len(s['probabilities'])==6):continue
             timed=event and r[10]<event<=r[7] and 0<=f['received']-event<=mr.LIFE
+            import research34
+            arm=s.get('research34')
+            if research34.valid(arm,s['state'],r[10]):
+                for name,p in zip([*s['names'],'Combined'],[*arm['p'],arm['blend']],strict=True):
+                    desc='Form '+arm['version'][:10]+' '+name
+                    counts[desc]+=1
+                    if timed:scored[desc].append((p,label))
             for name,p in zip(s['names'],s['probabilities'],strict=True):
                 counts[name]+=1
                 if timed:scored[name].append((p,label))
@@ -160,7 +167,7 @@ def report(c,data,report):
     with LOCK:
         prune(now)
         games=BOX['fixtures'].copy();activity=dict(BOX['counts']);routes=dict(BOX['calls'])
-        refit=BOX['refit'];gen=BOX['generation']
+        refit=BOX['refit'];gen=BOX['generation'];auto=BOX.get('errors34') or {}
     bat,bowl,site=profiles(games)
     sm=sum(len(rows) for g in games.values() for _,rows in g['rows'].values())
     t=report.get('trial31',{});services=dict(report['services'])
@@ -177,4 +184,20 @@ def report(c,data,report):
         calls=[services.get('Sportmonks',0),services.get('Sportradar',0)],sm_ready=bool(access),
         fixtures=sum(bool(g['rows']) for g in games.values()),roles=[len(bat),len(bowl),len(site)],
         coverage=[sum(x['attempts'] for x in a.values()) for a in (bat,bowl,site)],
-        checks=check_receipts(c,games),activity=activity,routes=routes,asof=max((g['time'] for g in games.values()),default=None))
+        checks=check_receipts(c,games),worker34=auto.get('at'),activity=activity,routes=routes,asof=max((g['time'] for g in games.values()),default=None))
+
+def auto_score():
+    # No persistent extra provider data. Reconstruct after startup, replace corrections in full.
+    with LOCK:
+        generation=BOX['generation']
+        previous=BOX.get('errors34') or {}
+        games=BOX['fixtures'].copy()
+    now=time.time()
+    if previous.get('generation')==generation and now-previous.get('at',0)<120:return {'status':'Idle'}
+    with core.db()as c:
+        if c.execute('select paused from live_controls').fetchone()[0]:return {'status':'Paused'}
+        c.execute('begin')
+        result=check_receipts(c,games)
+    with LOCK:
+        if BOX['generation']==generation:BOX['errors34']=dict(generation=generation,at=now,checks=result)
+    return {'status':'Checked','positions':result['matched']}

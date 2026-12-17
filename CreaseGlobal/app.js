@@ -23,14 +23,14 @@ const adminSite=adminPath==='/admin'||adminPath.startsWith('/admin/')
 const destinations={
  Admin:['','Overview'],Users:['/users','Beta users'],Security:['/account/security','My security'],Pitch:['/pitch-library','Pitch library'],Budget:['/budget','Budget'],Activation:['/api-setup','API setup & coverage'],Major:['/feeds','Live feeds & traces'],
  NewsWeather:['/news-weather','News & weather'],Laboratory:['/validation','Validation & spend'],
- EngineHealth:['/engines','AI engine health'],Training:['/training','Automatic learning'],Updates:['/updates','Private updates'],Records:['/records','Records used'],
+ EngineHealth:['/engines','AI engine health'],Training:['/training','Automatic learning'],Players:['/players','Player intelligence'],Updates:['/updates','Private updates'],Records:['/records','Records used'],
  Matches:['/archive','Archive & evidence'],Accounts:['/accounts','Accounts'],Operations:['/operations','Server & backups']
 }
 const destination=Object.keys(destinations).find(k=>'/admin'+destinations[k][0]===adminPath)||'Admin'
 function sidebar(){
  const y=$('#ownerNav')
  if(!y)return
- y.innerHTML='<div class="adminBadge">BETA • 20.12</div>'+Object.entries(destinations).map(([key,[path,label]])=>'<a href="/admin'+path+'"'+(destination===key?' aria-current="page"':'')+'>'+label+'</a>').join('')+'<a class="backSite" href="/">← Match centre</a>'
+ y.innerHTML='<div class="adminBadge">BETA • 20.14</div>'+Object.entries(destinations).map(([key,[path,label]])=>'<a href="/admin'+path+'"'+(destination===key?' aria-current="page"':'')+'>'+label+'</a>').join('')+'<a class="backSite" href="/">← Match centre</a>'
 }
 const signoutChannel=typeof BroadcastChannel==='function'?new BroadcastChannel('crease-sign-out'):null
 if(signoutChannel)signoutChannel.onmessage=e=>{if(e.data==='end')location.reload()}
@@ -578,6 +578,11 @@ async function go(name,initial=false){
   if(!state?.owner)throw Error('Owner access required')
   const mod=await import('/training28.js')
   view=name;nav();await mod.updates31(root,{esc,note,chip,panel,stat,title,login,when,fmt});window.scrollTo(0,0);return
+ }
+ if(name==='Players'){
+  if(!state?.owner)throw Error('Owner access required')
+  const mod=await import('/training28.js')
+  view=name;nav();mod.openPlayers({esc,note,panel,table,when},root);window.scrollTo(0,0);return
  }
  if(name==='Training'){
   if(!state?.owner)throw Error('Owner access required')
