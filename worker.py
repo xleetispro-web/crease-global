@@ -397,8 +397,9 @@ def update(health, name, action):
     health.update({name:result, name+"_checked":time.time()})
 
 
-def periodic(health, stop, interval, actions):
+def periodic(health, stop, interval, actions, initial_delay=0):
     """Never overlap calls within one channel or replay missed ticks in a burst."""
+    if initial_delay and stop.wait(initial_delay):return
     while not stop.is_set() and not offline():
         start = time.monotonic()
         for name,action in actions:
@@ -418,8 +419,8 @@ def monitor(health, stop=None):
     import gnews,news_intel,news_weather,rss_live
     import major_live
     workers=[]
-    def start_channel(name,interval,actions):
-        t=threading.Thread(target=periodic,daemon=True,name=name,args=(health,stop,interval,actions))
+    def start_channel(name,interval,actions,initial_delay=0):
+        t=threading.Thread(target=periodic,daemon=True,name=name,args=(health,stop,interval,actions,initial_delay))
         t.start()
         workers.append(t)
     def major_context_worker():
@@ -440,7 +441,8 @@ def monitor(health, stop=None):
         import manager35,auto37
         start_channel("CreasePairedSync",300,(("paired_sync",manager35.sync_tick),))
         if not (core.DATA/'server35.flag').exists():
-            start_channel("CreaseMemory",180,(("memory37",auto37.wake),))
+            # Offset from the hourly form and five-minute sync workers sharing the laptop lock.
+            start_channel("CreaseMemory",180,(("memory37",auto37.wake),),initial_delay=45)
             start_channel("CreaseForm",3600,(("form34",research34.tick),("evolution35",evolution35.tick),("licensed35",context35.run),("deep36",deep36.tick)))
             start_channel("CreasePlayers",3600,(("players",lambda:dict(status='OK',added=players33.update(100)[0])),))
             start_channel("CreaseCommentary",300,(("commentary",commentary32.run),))

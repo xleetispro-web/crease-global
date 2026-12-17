@@ -16,6 +16,20 @@ class Memory(unittest.TestCase):
         row=dict(game='50',sha=rev*64,day='2024-05-11',end='2024-05-11',cohort='T20/female',ground='ABC',competition='Trophy',attempts=2)
         with self.c:
             return m.incoming(self.c,row,ar.pack(frames),dict(bat=m.empty(),arm=m.empty()),'https://cricsheet.org/',rev)
+    def test_offset(self):
+        import worker,threading
+        stop=threading.Event()
+        waits=[]
+        def wait(seconds):
+            waits.append(seconds)
+            return len(waits)>1
+        with patch.object(stop,'wait',side_effect=wait),patch.object(worker,'offline',return_value=False),patch.object(worker,'update')as act:
+            worker.periodic({},stop,180,(('a',None),),initial_delay=45)
+            self.assertEqual(waits[0],45)
+            self.assertAlmostEqual(waits[1],180,delta=1)
+            act.assert_called_once()
+            worker.periodic({},stop,180,(('a',None),),initial_delay=45)
+            act.assert_called_once()
     def test_version(self):
         self.assertEqual([self.seed(),self.seed(),self.seed('b')],[2,0,2])
         self.assertEqual([v['delivery']for v in m.trace(self.c,'50')],['50/1/1','50/1/2'])
