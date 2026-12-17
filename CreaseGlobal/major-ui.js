@@ -60,10 +60,10 @@ export async function openMajor({esc,note,chip,panel,stat,title,table,guard,logi
  }
  function mast(d){
   const f=d.feed||{},ok=d.status==='Connected'&&!f.stale&&!d.last_error,rate=f.period_seconds||d.poll_seconds
-  return title('Match centre','<div class="actions">'+button('Refresh','major','refresh')+'</div>')+
+  return title('Match centre')+
    '<div class="majorStatus feed17">'+chip('Sportmonks · '+d.status,ok?'on17':'majorBadge')+
    '<span>Live check · '+esc(clock(d.last_ok))+'</span>'+chip('Single source')+
-   (d.local_ms!=null?'<span>Browser request · '+esc(ms(d.local_ms))+'</span>':'')+
+
    (f.http?'<span>HTTP '+esc(f.http)+' · '+esc(ms(f.http_ms))+'</span>':'')+
    (d.enabled&&rate?'<span>Checks every '+esc(rate)+' s</span>':'')+'</div>'+
    (!ok?warning(d.last_error||f.error||'The live feed is '+d.status+'. Showing last known fixtures. Forecasts paused.'):'')+
@@ -295,7 +295,7 @@ export async function openMajor({esc,note,chip,panel,stat,title,table,guard,logi
    (f.status==='Live'?stat('Last delivery update',clock(f.stamp))+
     note('Single source. An update timestamp does not confirm when a ball was bowled.'):
     note('Sportmonks · '+label))
-  return title(f.title,'<div class="actions">'+back+button('Refresh cache view','major','refresh')+'</div>')+
+  return title(f.title,'<div class="actions">'+back+(home?'':button('Refresh cache view','major','refresh'))+'</div>')+
    '<div class="majorStatus">'+chip('Sportmonks · '+f.id)+chip('Single source','majorBadge')+chip(label)+
    (f.provider_status!==f.status&&f.provider_status?chip(f.provider_status):'')+chip(d.status||'Awaiting status')+'</div>'+
    (d.last_error?warning('Last issue · '+d.last_error):'')+
@@ -303,6 +303,7 @@ export async function openMajor({esc,note,chip,panel,stat,title,table,guard,logi
    (f.score?'<div class="majorScore">'+esc(f.score)+'</div>':'')+
    (f.score&&f.status==='Live'&&(fix.since||stale(f.received)||stale(f.stamp))?note('Unconfirmed provider report received '+clock(f.received)):'')+
    monitor+(forecast?forecast.matchReview(ui,d,f,r):'')+
+   (forecast?.timeline35?forecast.timeline35(ui,f):'')+
    (forecast?.auditPanel?forecast.auditPanel(ui,d,f):'')+
    (forecast?.pitchPanel?forecast.pitchPanel(ui,f.pitch,
      f.status==='Live'&&d.enabled&&d.status==='Connected'&&!stale(f.received)?intelligence.find(([name,v])=>name==='Weather'&&typeof v==='string'&&v.includes('Open-Meteo'))?.[1]:''):'')+
@@ -403,10 +404,10 @@ export async function openMajor({esc,note,chip,panel,stat,title,table,guard,logi
 export async function openBeta(ui){
  const {root,title,esc,chip,note,panel,empty}=ui
  const forecast=await import('/forecast17.js')
- const sections={Live:'Live',Upcoming:'Upcoming',Completed:'Results',Replay:'Historical replay'}
+ const sections={Live:'Live matches',Upcoming:'Upcoming',Completed:'Results',Replay:'Match examples'}
  let section='Live',fixture=0,page=1,sample='',serial=0,timer,hide,pending,disposed=false
  const button=(label,key,value,active=false)=>'<button type="button" data-'+key+'="'+esc(value)+'" class="'+(active?'active':'')+'">'+esc(label)+'</button>'
- root.innerHTML='<section id="betaCentre" data-beta>'+title('Match centre',chip('Controlled beta'))+'<div class="tabs sectiontabs cases17" data-sections></div><div data-content></div></section>'
+ root.innerHTML='<section id="betaCentre" data-beta><div class="mast35"><div class="eyebrow35">CRICKET INTELLIGENCE</div><h1>Match centre</h1><p>Scores, ball-by-ball updates and the next five overs.</p></div>'+'<div class="tabs sectiontabs cases17" data-sections></div><div data-content></div></section>'
  const box=root.firstElementChild,nav=box.querySelector('[data-sections]'),body=box.querySelector('[data-content]')
  forecast.wire(box)
  const end=()=>{disposed=true;clearTimeout(timer);clearTimeout(hide);pending?.abort();serial++}
@@ -418,20 +419,21 @@ export async function openBeta(ui){
    const r=f.review,roles=f.roles||{},eq=f.equation||{}
    const has=!!r&&f.valid_until>Date.now()/1000
    const score=panel(f.title,note([f.league,f.format,f.venue].filter(Boolean).join(' · '))+
-    '<h2>'+esc(f.score||f.result||clock(f.start))+'</h2>'+note('Last received '+age(f.received))+
+    '<h2>'+esc(f.score||f.result||clock(f.start))+'</h2>'+note('Last received '+age(f.received)+(section==='Live'&&(stale(f.received)||stale(f.stamp))?' · Stale data':''))+
     (f.result?note(f.result):'')+(f.target?note('Target '+f.target):'')+
     (eq.lead!=null?note('Lead '+eq.lead):'')+
     (!has&&section==='Live'?note('Striker · '+(roles.striker||'Unknown')+' · Non-striker · '+(roles.non_striker||'Unknown')+' · Bowler · '+(roles.bowler||'Unknown')):''))
-   const pause=()=>back+score+empty(r?'Waiting for a fresh forecast.':f.reason)+forecast.betaConditions(ui,f)
+   const extra=()=>forecast.timeline35(ui,f)+forecast.betaConditions(ui,f)
+   const pause=()=>back+score+forecast.sense35(ui,{...f,reason:r?'Waiting for a fresh forecast.':f.reason},null)+extra()
    if(!has)return pause()
    hide=setTimeout(()=>{if(box.isConnected)body.innerHTML=pause()},Math.max(0,f.valid_until*1000-Date.now()))
-   return back+note('Last received '+age(f.received)+' · Single source · Based on the latest received score.')+forecast.betaForecast(ui,r)+forecast.betaConditions(ui,f)
+   return back+note('Last received '+age(f.received)+' · Single source · Sportmonks')+forecast.betaForecast(ui,r)+extra()
  }
  function listing(d){
    const offline=!d.enabled?note('Feed '+d.status+'. Scores below may be delayed. Forecasts paused.'):''
    const cards=d.rows.map(f=>panel(f.title,note([f.league,f.format,f.venue].filter(Boolean).join(' · '))+
-     '<h2>'+esc(section==='Upcoming'?clock(f.start):f.score||'Score pending')+'</h2>'+note(f.result||'Received '+age(f.received))+button('View match','open',f.id))).join('')
-   return offline+(cards?'<div class="pair">'+cards+'</div>':empty(d.enabled?'No matches in this section for covered competitions.':'Feed unavailable.'))+
+     '<h2>'+esc(section==='Upcoming'?clock(f.start):f.score||'Score pending')+'</h2>'+note(f.result||'Received '+age(f.received)+(section==='Live'&&(stale(f.received)||stale(f.stamp))?' · Stale data':''))+button('View match','open',f.id))).join('')
+   return offline+(cards?'<div class="fixtures35">'+cards+'</div>':empty(d.enabled?'No matches in this section for covered competitions.':'Feed unavailable.'))+
      '<div class="actions">'+(page>1?button('Previous','pg',page-1):'')+(page<d.pages?button('Next','pg',page+1):'')+'</div>'
  }
  async function load(refresh=false){
@@ -443,7 +445,7 @@ export async function openBeta(ui){
    const demo=section==='Replay'
    const controls=demo?'<div class="actions wrap">'+button('IPL · early innings','sample','early',sample==='early')+button('IPL · 49 balls left','sample','late',sample==='late')+'</div>'+
     forecast.archiveCredit:''
-   if(!demo&&!ui.live){body.innerHTML=panel(sections[section],note('Match sharing is awaiting provider permission. Historical replay is available separately.')+button('View historical replay','section','Replay'));return}
+   if(!demo&&!ui.live){body.innerHTML=panel(sections[section],note('Sharing is awaiting permission. Explore a historical match while live access is unavailable.')+button('Explore a match example','section','Replay'));return}
    if(!refresh)body.innerHTML=controls+empty('Loading…')
    pending=new AbortController()
    const deadline=setTimeout(()=>{if(id===serial)pending.abort()},7000)
@@ -475,6 +477,7 @@ export async function openBeta(ui){
    else if(d.open!==undefined)fixture=Number(d.open)
    else if(d.pg)page=Number(d.pg)
    else if(!d.retry)return
+   if(d.open!==undefined)box.scrollIntoView({block:'start'})
    load()
  })
  await load()

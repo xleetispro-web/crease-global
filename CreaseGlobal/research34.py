@@ -213,7 +213,7 @@ def cycle(c,g):
     prev=c.execute('select stamp,summary from results where g=? order by stamp desc limit 1',(g,)).fetchone()
     if prev:
         prior=json.loads(prev[1])
-        if len(games)-prior['archive']<12 or time.time()<prev[0]+7*DAY:return 'Collecting'
+        if len(games)<=prior['archive'] and tuple(prior['split'])==d:return 'Collecting'
     job(c,g,'Base fitting',sig[:12])
     m=base(c,g,d,rows,games)
     with closing(ar.connect(core.DATA,True))as db:

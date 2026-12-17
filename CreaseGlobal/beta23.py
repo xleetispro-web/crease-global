@@ -1,10 +1,11 @@
 """Approved accounts never receive a legacy key. Identity includes a revocation generation."""
 import re,secrets,time,json,threading
 from collections import deque
-import core,owner_password as pw,membership
+import core,owner_password as pw,membership,public35
 attempts=deque()
 serial=threading.Lock()
 def init(c):
+    public35.init(c)
     c.execute("""create table if not exists beta_accounts(id integer primary key autoincrement,name text,email text unique,salt text,verifier text,state text,joined real,last real,generation integer default 1)""")
     c.execute("create table if not exists beta_codes(email text primary key,purpose text,proof text,expires real)")
     c.execute("create table if not exists beta_policy(k integer primary key,capacity integer,auto integer,live integer,weather integer,experimental integer)")
@@ -86,7 +87,7 @@ def manage(c,q):
     c.execute('delete from beta_codes where email=?',(e,))
     log(c,i,op)
     return {}
-def member(c,q,r):
+def member(c,q,r,mail=None):
     op=q['op']
     def fields(s):
         check(set(q)=={'op',*s.split()} and all(isinstance(v,str) and len(v)<=256 for v in q.values()))
@@ -95,11 +96,14 @@ def member(c,q,r):
         e=email(q['email'])
         u=c.execute('select * from beta_accounts where email=?',(e,)).fetchone()
         if op=='signup':
-            check(c.execute('select count(*) from beta_accounts').fetchone()[0]<100)
+            check(c.execute('select count(*) from beta_accounts').fetchone()[0]<(mail['seats'] if mail else 100))
             n=name(q['name'])
             salt,h=hashpw(q['password'])
             state='Pending'
-            if q['code']:
+            if mail:
+                take(c,e,'mail-signup',q['code'])
+                state='Approved'
+            elif q['code']:
                 take(c,e,'invite',q['code'])
                 if policy(c)['auto']:seat(c);state='Approved'
             if not u:
@@ -110,7 +114,7 @@ def member(c,q,r):
             check(right(u,q['password']) and u['state']=='Approved')
             c.execute('update beta_accounts set last=? where id=?',(time.time(),u['id']))
             return {},key(u)
-        take(c,e,'recover',q['code'])
+        take(c,e,'mail-reset' if mail else 'recover',q['code'])
         check(u)
         r=u
     else:
@@ -148,14 +152,26 @@ def handle(server,env,respond,cookies):
                 pair=server.sessions.get(sid)
                 ident=pair[0] if pair and pair[1]>now and server.active_until.get(sid,0)>now else ''
                 if not membership.limit(server.requests,now,1600):return respond('429 Too Many Requests',{})
-            if op in ('signup','login','reset','change','delete') and not membership.limit(attempts,now,24):
+            if op in ('signup','login','reset','change','delete','mail35') and not membership.limit(attempts,now,24):
                 return respond('429 Too Many Requests',dict(error='Wait a minute before retrying.'))
             with core.db() as c:
                 owner=bool(not env.get('crease.external') and ident and c.execute("select 1 from users where role='owner' and token=?",(ident,)).fetchone())
                 r=who(c,ident)
+                cfg=public35.settings(server.gateway) if env.get('crease.external') else None
+                if op=='policy35':return respond('200 OK',dict(mail35=bool(cfg)))
+                if op in ('signup','login','reset','mail35') and cfg:
+                    peer=env.get('HTTP_X_CREASE_PEER','127.0.0.1')
+                    e=email(q['email'])
+                    ok=public35.allow(c,'mail' if op=='mail35' else 'identity',e,peer)
+                    if op=='mail35':
+                        check(set(q)=={'op','purpose','email'} and q['purpose'] in ('signup','reset'))
+                        if ok:public35.mail(c,cfg,e,q['purpose'])
+                        return respond('200 OK',dict(ok=True))
+                    if not ok:return respond('429 Too Many Requests',{})
+                if op=='mail35':return respond('403 Forbidden',{})
                 if op in ('signup','login','reset','profile','change','delete','rename'):
                     if not r and op not in ('signup','login','reset'):return respond('403 Forbidden',{})
-                    result,login=member(c,q,r)
+                    result,login=member(c,q,r,cfg)
                     c.commit()
                     if login:
                         with server.lock:

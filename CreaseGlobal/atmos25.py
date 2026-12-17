@@ -26,6 +26,15 @@ def parse(obj,now):
                     v=v[i]
                 if type(v) in (int,float) and lo<=v<=hi and (not unit or units.get(key)==unit):vals[name]=v
             if 'air_c' in vals and 'dew_c' in vals:vals['spread']=round(vals['air_c']-vals['dew_c'],2)
+            sec=3600 if hourly else raw.get('interval')
+            if (type(sec)==int and 60<=sec<=3600 and sec%60==0
+                    and (hourly or units.get('interval')=='seconds')
+                    and ('liquid_rain_mm' in vals or 'rain_mm' in vals)):
+                vals['rain_interval_min']=sec//60
+                # Grid rain exposure is only a wetting proxy. Covers, drainage and
+                # surface moisture are unknown and the two precipitation fields overlap.
+                vals['grid_wetting_proxy']='liquid rain' if vals.get('liquid_rain_mm',0)>0 else (
+                    'precipitation' if vals.get('rain_mm',0)>0 else 'no precipitation signal')
             if vals:out['rows'].append(dict(valid=valid,kind='forecast' if hourly else 'grid',**vals))
     out['rows'].sort(key=lambda r:r['valid'])
     for k in ('sunrise','sunset'):

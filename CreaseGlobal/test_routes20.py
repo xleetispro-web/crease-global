@@ -28,7 +28,8 @@ class Routes(unittest.TestCase):
         return self.fixture.call(q,cookie=self.cookies.get(role),web=True,status=code,headers=dict(PATH_INFO=path,**headers))
     def test_pages(self):
         for u in self.server.ADMIN_ROUTES:
-            self.assertIn(b'/app.js',self.get(u))
+            if u=='/admin/updates':self.get(u,None,401)
+            else:self.assertIn(b'/app.js',self.get(u))
             self.assertIn(b'/app.js',self.get(u+'/',"owner"))
             self.assertNotIn(b'/app.js',self.get(u,'viewer',403))
         self.get('/admin/unknown','owner',404)

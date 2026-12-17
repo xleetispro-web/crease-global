@@ -227,7 +227,7 @@ def monitor(stop):
             stamp=(signature(store,a,now),a.get('token'),obs.digest(cfg),active,int(now//ip.DAY))
             with ip.LOCK:
                 if stamp!=last:ip.BOX['refit']={}
-            if a and stamp!=last:
+            if a and stamp!=last and not (core.DATA/'server35.flag').exists():
                 result=rebuild(core.DATA,store,a,now,cfg)
                 result.update(signature=signature(games,a,now),paired_key=obs.digest(cfg),comment_key=active)
                 if a==rights(core.DATA,time.time()) and cfg==paired(core.DATA,time.time()):

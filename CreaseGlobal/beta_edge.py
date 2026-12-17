@@ -19,6 +19,7 @@ def config(profile,token):
             header_up -X-Forwarded-*
             header_up -X-Real-IP
             header_up -Authorization
+            header_up X-Crease-Peer {remote_host}
             header_up X-Crease-Gateway '''+token+'''
         }
     }

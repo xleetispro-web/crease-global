@@ -31,11 +31,11 @@ def run():
         with closing(cp.connect(data))as db:
             last=db.execute("select v from settings32 where k='sweep'").fetchone()
             if not last or now-float(last[0])>=86400:
-                made=cp.ingest(data,12)
+                made=cp.ingest(data,30)
                 if not made['more']:
                     current=study32.current(db)
-                    due=not current or now-current['at']>=7*86400
-                    if due and db.execute("select count(*) from games32 where stamp>?",(current.get('at',0),)).fetchone()[0]>=12:
+                    due=not current or now>current['at']
+                    if due and db.execute("select 1 from games32 where stamp>? limit 1",((current or {}).get('at',0),)).fetchone():
                         study32.train(db)
                     with db:db.execute("insert or replace into settings32 values('sweep',?)",(str(now),))
             else:made=dict(added=0,more=False)

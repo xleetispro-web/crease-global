@@ -142,8 +142,40 @@ def fixture(f):
                 outlook=fields(f.get('outlook'),'matchup wicket expires review'))
 
 
+def delivery_lines(f):
+    # Rebuild from each canonical innings, never append to a corrected sequence.
+    # No provider prose, IDs, raw records or model inputs leave this projection.
+    if (f.get('status') not in ('Live','Completed') or f.get('consistent') is not True
+        or f.get('changed') or f.get('format') not in ('T20','ODI','List A','T10')
+        or f.get('innings') not in (1,2)):return []
+    # major_live.status supplies a suffix of at most twelve events, along with
+    # the complete checked legal-ball and attempt counts. Anchor to the suffix.
+    events=seq(f.get('events'))
+    count=f.get('delivery_count',len(events))
+    if type(count)!=int or count<len(events) or type(f.get('legal'))!=int:return []
+    if any(not isinstance(e,dict) or type(e.get('legal'))!=bool for e in events):return []
+    legal=f['legal']-sum(e['legal'] for e in events)
+    if not 0<=legal<=count-len(events):return []
+    entries=[]
+    for i,e in enumerate(events,count-len(events)+1):
+        if not isinstance(e,dict) or e.get('seq')!=i or e.get('legal') not in (True,False):return []
+        if any(type(e.get(k))!=str or not e[k] for k in ('bowler','batter')):return []
+        if type(e.get('runs'))!=int or e['runs']<0:return []
+        desc=[]
+        if e.get('wicket'):desc.append('Wicket')
+        if e.get('wide'):desc.append('Wide')
+        elif e.get('noball'):desc.append('No-ball')
+        elif e.get('extras'):desc.append('Extras')
+        if e['runs']:desc.append(f"{e['runs']} run"+('s' if e['runs']!=1 else ''))
+        entries.append(dict(slot=f'{legal//6}.{legal%6+1}',batter=e['batter'],bowler=e['bowler'],
+                            result=' · '.join(desc) or 'Dot ball',wicket=bool(e.get('wicket'))))
+        legal+=int(e['legal'])
+    if legal!=f.get('legal'):return []
+    return entries[-12:]
+
 def detail(f, connected):
     obj=fixture(f)
+    obj['commentary']=delivery_lines(f)
     obj.pop('outlook',None)
     if f.get('recovery'):
         obj['recovery']=fields(f.get('recovery'),'good_score good_at since reason attempted result restored next_try')
@@ -287,15 +319,16 @@ def _beta_review(d,experimental):
         point=fields(p,'kind low high value')
         if experimental and p.get('simulation'):point['simulation']=fields(p['simulation'],'mean low high')
         out['checkpoints'][k]=point
-    if experimental and d.get('six29'):out['six29']=d['six29']
-    if d.get('results30'):out['results30']=d['results30']
+    # Customer explanations use the checked forecast. Audit evidence and research
+    # votes stay on the owner's routes, including when scenarios are permitted.
+    out['outlook'].update(fields(d.get('outlook'),'observed_attempts observed_bat_runs'))
     if experimental:out['slots']=rows(d.get('slots'),'legal reach runs')
     # Reviewer text uses the checked state and rows only, never publisher/Gemini text.
     parts=[f"{s['remaining']} legal balls bachi hain" + (f", aur {s['required']} runs chahiye." if s.get('required')!=None else f", {s['wickets']} wicket gir chuke hain.")]
     if '5' in out['rows']:parts.append(f"Agli {5*s['unit']} legal balls mein lagbhag {out['rows']['5']['value']:.1f} aur runs ka anuman hai.")
     w=out['joint'].get('wicket')
     if type(w) in (int,float) and 0<=w<=1:parts.append(f"Agli delivery par wicket ka estimate {100*w:.1f}% hai.")
-    parts.append("News aur rain scenario ka main weight 0 hai.")
+
     parts.append("Strike aur wickets badalne se estimate badal sakta hai. Pitch aur dew ka alag asar verify nahi hua.")
     out['explanation']=parts
     return out
@@ -321,11 +354,15 @@ def beta(q,live=False,weather=False,experimental=False):
     with core.db() as c:
         c.execute('pragma query_only=on')
         data=project(major_live.status(c,q['page'],q['filter'],q['fixture'],observe=lambda name,fn,state,evidence:fn(state,evidence)))
-    keys='id title score format league venue start status result received'
+    keys='id title score format league venue start status result received stamp'
     out=dict(fields(data,'status enabled page pages total last_ok'),rows=rows(data['rows'],keys))
     f=data.get('detail')
     if f and f.get('status')==q['filter'] and f.get('id')==q['fixture']:
-        view=out['detail']=fields(f,keys+' target stamp')
+        view=out['detail']=fields(f,keys+' target toss xi_confirmed')
+        view['commentary']=f.get('commentary',[])
+        view['innings']=(f.get('periods') or [{}])[-1].get('innings')
+        if f.get('preparation'):
+            view['prior']=fields(f['preparation'].get('ground'),'n summary')
         view['roles']=fields(f.get('roles'),'striker bowler non_striker')
         view['equation']=fields(f.get('equation'),'required remaining lead')
         r=f['research']

@@ -29,7 +29,7 @@ export function matchReview(ui,d,f,r){
  const now=Date.now()/1000, fresh=x=>Number.isFinite(x)&&now-x>=-2&&now-x<90
  if(f.status!=='Live'){
   const msg=f.status==='Completed'?'Match ended. No new predictions.':'Waiting for the first eligible delivery.'
-  return '<details class="future17" data-fold="forecast"><summary>Forecasts · '+ui.esc(msg)+'</summary>'+
+  return (ui.admin?'':sense35(ui,f,null))+'<details class="future17" data-fold="forecast"><summary>Forecasts · '+ui.esc(msg)+'</summary>'+
   unavailable(ui,f.status==='Completed'?'This is a result. Only original publications can be scored.':'No confirmed live innings for this fixture.')+'</details>'
  }
  const doc=r.forecast?.review
@@ -40,7 +40,7 @@ export function matchReview(ui,d,f,r){
    r.reason||'Waiting for a checked publication.':doc.state?.id!==f.situation?.state?.id||doc.state?.fixture!==f.id?
    'Current state has changed. Waiting for recomputation.':'')
  if(why||doc?.review_status==='BLOCKED')return unavailable(ui,why||'Reviewer blocked this forecast.')
- return render(ui,doc)
+ return (ui.admin?'':sense35(ui,f,doc))+render(ui,doc)
 }
 function validation30({note,stat,table,esc},d){
  const v=d.results30
@@ -335,7 +335,7 @@ export function betaForecast(ui,d){
  const header='<div class="state17"><div><small>'+esc([s.competition,s.format,s.date].join(' · '))+'</small><h2>'+esc(s.batting)+' '+s.score+'/'+s.wickets+' <span>'+Math.floor(s.legal/u)+'.'+s.legal%u+' ov</span></h2>'+
    note(s.venue+' · Innings '+s.innings+' · '+s.remaining+' legal balls left'+(s.target?' · Target '+s.target+' · Need '+s.required:''))+'</div>'+
    '<div><small>Inferred from the last attempt</small><b>'+esc((o.striker||'Striker unknown')+' vs '+(o.bowler||'Bowler unknown'))+'</b>'+note('Non-striker · '+(o.non_striker||'Unknown'))+'</div></div>'
- const review='<article class="explain17"><div class="row"><h3>Why this estimate?</h3>'+chip('Local review')+'</div>'+note(d.explanation.join(' '))+note(d.replay?'Historical replay · no live outcome credit.':'Based on the last received state. Delivery timing is unverified.')+'<a target="_blank" rel="noopener noreferrer" href="'+(d.replay?'https://cricsheet.org/':'https://www.sportmonks.com/cricket-api/')+'">'+(d.replay?'Cricsheet archive':'Sportmonks feed provider')+'</a></article>'
+ const review=sense35(ui,null,d)
  const ball=card('ball','Next delivery',stat('Wicket risk',pct(j.wicket,2))+
   (r.ball?'<div class="bins17">'+Object.entries(r.ball.value).map(([k,v])=>'<div><b>'+esc(k)+'</b><span>'+pct(v,0)+'</span></div>').join('')+'</div>':held(ui,'Run probabilities unavailable.'))+
   stat('Boundary',pct(j.boundary))+stat('Extra',pct(j.extras))+note('Team runs include extras. Wickets and runs can overlap.'))
@@ -346,7 +346,7 @@ export function betaForecast(ui,d){
  const marks=card('check','Sessions & checkpoints',table(['Over','Total','Basis'],Object.entries(d.checkpoints).map(([k,x])=>[k,x.kind==='actual'?x.value:x.kind==='reviewed'?num(x.value):x.simulation?num(x.simulation.mean):'—',x.kind==='actual'?'Observed':x.kind==='reviewed'?range(x):x.simulation?'Experimental · '+range(x.simulation):'No supported estimate']))+note('Cumulative team score. Session forecasts require time and innings rules.'))
  const m=d.match
  const innings=card('innings','Innings & result',amount(r.innings,'Final team score')+(s.target?(r.chase?stat('Reach target',pct(r.chase.value)):note('Chase probability unavailable.')):m.status==='Enabled'?stat(m.team1,pct(m.win1))+stat(m.team2,pct(m.win2))+stat('Tie',pct(m.tie)):note('No supported match estimate.'))+note('Regulation play only. No separate forecast for a no-result.'))
- return '<div class="review17">'+header+'<div class="jump17">'+tabs.filter(([id])=>id!=='engines').map(([k,t])=>'<button type="button" data-jump17="'+k+'">'+esc(t)+'</button>').join('')+'</div>'+review+validation30(ui,d)+research29(ui,d.six29)+'<div class="cards17">'+ball+current+next+five+marks+innings+roll+'</div></div>'
+ return '<div class="review17">'+header+review+'<div class="jump17">'+tabs.filter(([id])=>id!=='engines').map(([k,t])=>'<button type="button" data-jump17="'+k+'">'+esc(t)+'</button>').join('')+'</div><div class="cards17">'+ball+current+next+five+marks+innings+roll+'</div></div>'
 }
 export function betaConditions(ui,f){
  const {note,panel,stat}=ui,now=Date.now()/1000
@@ -358,4 +358,44 @@ export function betaConditions(ui,f){
    note('Dew and wet-ball observations unknown. Conditions are for context only.'))
 }
 
-export const archiveCredit='<p class="note">Historical reconstruction · <a href="https://cricsheet.org/" target="_blank" rel="noopener noreferrer">Cricsheet</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a></p>'
+export const archiveCredit='<p class="note">Historical reconstruction · <a href="https://cricsheet.org/" target="_blank" rel="noopener noreferrer">Cricsheet</a> · <a href="https://opendatacommons.org/licenses/by/1-0/" target="_blank" rel="noopener noreferrer">ODC-By</a></p>'
+
+
+export function sense35(ui,f,d){
+ const {esc,note,chip,stat}=ui,s=d?.state,o=d?.outlook||{},j=d?.joint||{},r=d?.rows||{}
+ const inPlay=!!s, upcoming=f?.status==='Upcoming', done=f?.status==='Completed'
+ const tag=inPlay?'Local review':upcoming?'Pre-match':done?'Result':'On hold'
+ let line='',details=''
+ if(inPlay){
+   const n=r[5]?'5':r.current?'current':''
+   const w=Number.isFinite(j.wicket)?'Agli delivery par wicket ka anuman '+pct(j.wicket)+' hai.':'Wicket risk abhi available nahi hai.'
+   const batsman=o.striker&&o.observed_attempts>0&&Number.isFinite(o.observed_bat_runs)?
+      o.striker+' ke pichhle '+o.observed_attempts+' attempts mein '+o.observed_bat_runs+' bat runs hain. ':''
+   line=(n?(n==='5'?'Agli '+s.unit*5+' legal balls mein':'Is over mein')+' lagbhag '+num(r[n].value)+' aur runs ka anuman hai. ':'')+w
+   details=note(batsman+(s.required!=null?'Target ke liye '+s.required+' runs chahiye, '+s.remaining+' legal balls baaki hain.':s.remaining+' legal balls baaki hain aur '+s.wickets+' wicket gir chuke hain.'))+
+     (n?stat(n==='5'?'Next 5 overs · run range':'Remaining over · run range',range(r[n])):'')+
+     (j.boundary!=null?stat('Next delivery · boundary',pct(j.boundary)):'')+
+     note('Strike rotation, dismissals and a changing target can alter this outlook. Past scoring describes play so far. No pitch or dew adjustment is assumed.')+
+     note(d.replay?'Historical replay. No live prediction.':'Based on the latest received state. Before-ball timing is unverified.')
+ }else if(upcoming){
+   const ground=f.ground?.matches?f.ground:f.pitch?.history?.ground
+   line=ground?.matches&&Number.isFinite(ground.rpo)?'At '+(f.venue||'this venue')+', teams averaged '+num(ground.rpo,2)+' runs per over across '+ground.matches+' historical matches.':
+      f.prior?.n&&f.prior?.summary?f.prior.summary:[f.format,f.venue].filter(Boolean).join(' · ')+'. A reliable pre-match scoring estimate is unavailable.'
+   details=note((f.toss?'Toss · '+f.toss:'Toss not yet confirmed')+' · '+(f.xi_confirmed?'Lineups confirmed':'Lineups are provisional.'))+note('Venue averages do not establish conditions on this strip. Live forecasts require a checked innings.')
+ }else{
+   line=done?f.result||'Match completed. Forecasting has ended.':f?.reason||'Waiting for a consistent score and delivery sequence.'
+   details=note(done?'Only forecasts issued during play can be evaluated.':'A delayed or corrected update can pause forecasts. No missing delivery is inferred.')
+ }
+ return '<article class="sense35"><div class="row"><h3>Sixth Sense AI</h3>'+chip(tag)+'</div><p>'+esc(line)+'</p><details data-preserve="why35" data-fold="why35"><summary>'+(inPlay?'Why this prediction?':'About this outlook')+'</summary>'+details+'</details></article>'
+}
+export function timeline35(ui,f){
+ const {esc,note}=ui
+ const events=list(f.commentary)
+ const render=a=>a.map(e=>'<li><b>'+esc(e.slot)+'</b><span>'+esc(e.bowler)+' to '+esc(e.batter)+'</span><strong class="'+(e.wicket?'fall35':'')+'">'+esc(e.result)+'</strong></li>').join('')
+ return '<article class="lines35"><div class="row"><h3>Live commentary</h3>'+ui.chip(f.status==='Completed'?'Final':f.status==='Upcoming'?'Upcoming':'Innings '+(f.innings||list(f.periods).at(-1)?.innings||'—'))+'</div>'+
+   (events.length?note('Generated from scoring events · oldest to newest · '+clock(f.received))+
+     (events.length>6?'<details data-preserve="before35" data-fold="before35"><summary>Earlier in this innings</summary><ol>'+render(events.slice(0,-6))+'</ol></details>':'')+
+     '<ol>'+render(events.slice(-6))+'</ol>':note(f.status==='Upcoming'?'Updates begin when play starts.':'No consistent delivery sequence available.'))+
+    note('Provider commentary text unavailable.')+'</article>'
+}
+

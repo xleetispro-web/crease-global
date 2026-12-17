@@ -167,6 +167,11 @@ def forecast(m,balls,state_id,live,at=None,baseline=None):
             arm=research34.shadow(group,m['date'],s,obs,site,state_id,now)
             if arm:result['research34']=arm
         except Exception as exc:result['held34']=type(exc).__name__
+        try:
+            import evolution35
+            vote=evolution35.shadow(group,m['date'],balls,s,site,obs,state_id,now)
+            if vote:result['evolution35']=vote
+        except Exception as exc:result['held35']=type(exc).__name__
     result['ms']=round((time.perf_counter()-start)*1000,3)
     return result
 
@@ -184,6 +189,12 @@ def paired(v,hit,labels,issued):
         if research34.valid(t,d['state'],issued):
             for name,q in zip((*f.NAMES,'Blend'),[*t['p'],t['blend']],strict=True):
                 labels['Form '+t['version'][:10]+' '+name].append((q,hit))
+    if d.get('evolution35'):
+        import research34
+        t=d['evolution35']
+        if research34.valid(t,d['state'],issued):
+            for name,q in zip((*f.NAMES,'Blend'),[*t['p'],t['blend']],strict=True):
+                labels['Adaptive '+t['version'][:10]+' '+name].append((q,hit))
     if d.get('study31'):
         import study31
         t=d['study31']

@@ -194,6 +194,13 @@ def fetch(route,include='',page=1,dates=None,*,expected,manual=False,source=None
                 c.execute("""update major_calls set finished=?,http=?,elapsed=?,remaining=?,reset=?,retry=?,n=?,reason=? where id=?""",
                       (finish,result['http'],result['ms'],result['remaining'],result['reset'],result['retry'],result['count'],result['reason'],uid))
     if items is not None:
+        if not manual:
+            try:
+                import util35
+                util35.observe(resource,items)
+            except Exception:
+                import logging
+                logging.getLogger(__name__).warning('Utilization counters withheld')
         try:
             import intake31
             intake31.response(resource,items,manual)

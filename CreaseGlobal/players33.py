@@ -50,15 +50,21 @@ def report(q):
   ratio=lambda a,b:round(a/b,2)if b else None
   return [label,len(rr),r,b,ratio(r,o),ratio(100*r,b),ratio(100*h,b),l,w,ratio((5 if fmt=='Hundred' else 6)*c,l),ratio(100*d,l)]
  import research34
+ import evolution35
+ out['breaks35']=[]
  out['shift']=[]
  for role in ('bat','bowl'):
   sample=[(r['r'],r['b'],r['outs'],r['conceded'],r['legal'],r['wkts']) for r in rows if r['b' if role=='bat' else 'legal']>0][:20]
+  z,k,d=evolution35.change(sample,role)
+  if k:out['breaks35'].append([role,k,round(z,2),round(d,3),k if abs(z)>3.5 else 12])
   shift=research34.change(sample,role)
   if shift:out['shift'].append([role,shift['signal'],*[round(shift[k],3)for k in ('delta','lo','hi')]])
  def groups(key):
   g=collections.defaultdict(list)
   for r in rows:g[r[key][:4] if key=='date' else r[key]].append(r)
   return [summary(k,v)for k,v in g.items()]
+ import training35
+ out['ability35']=training35.person(term,fmt,cut)
  out.update(fmt=fmt,windows=[summary('Career',rows)]+[summary('Last '+str(n),rows[:n])for n in (3,5,10,20)]+[summary('Previous ten',rows[10:20])],years=groups('date'),venues=groups('venue'),competitions=groups('competition'),
  history=[[r['end'],r['id'],*roster.get(r['id'],['','']),r['team1']+' / '+r['team2'],r['r'],r['b'],r['legal'],r['wkts']]for r in rows])
  contacts=collections.defaultdict(lambda:[0,0,0,0]);dismiss=collections.Counter()

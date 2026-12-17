@@ -435,11 +435,16 @@ def monitor(health, stop=None):
         workers.append(intake)
         import commentary32,players33,research34,intake31
         start_channel("CreaseOutcomes",15,(("outcomes34",intake31.auto_score),))
-        start_channel("CreaseForm",3600,(("form34",research34.tick),))
-        start_channel("CreasePlayers",3600,(("players",lambda:dict(status='OK',added=players33.update(100)[0])),))
-        start_channel("CreaseCommentary",300,(("commentary",commentary32.run),))
+        import util35,evolution35,sources35,context35
+        start_channel("CreaseUtilization",30,(("util35",util35.tick),))
+        import manager35
+        start_channel("CreasePairedSync",300,(("paired_sync",manager35.sync_tick),))
+        if not (core.DATA/'server35.flag').exists():
+            start_channel("CreaseForm",3600,(("form34",research34.tick),("evolution35",evolution35.tick),("licensed35",context35.run)))
+            start_channel("CreasePlayers",3600,(("players",lambda:dict(status='OK',added=players33.update(100)[0])),))
+            start_channel("CreaseCommentary",300,(("commentary",commentary32.run),))
         import research24,radar27
-        start_channel("CreaseTrialFieldChecks",300,(("trial_fields",radar27.tick),))
+        start_channel("CreaseTrialFieldChecks",300,(("trial_fields",radar27.tick),("trial_history",sources35.trial_tick)))
         start_channel("CreaseMajorContext",180,(("major_context",major_context_worker),("local_topics",research24.run)))
         def pitch_worker():
             import pitch18

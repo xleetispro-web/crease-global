@@ -20,19 +20,48 @@ function bind(root,fn){
    try{await fn(f.dataset.beta,q,o);f.reset()}catch(e){o.textContent=e.message}finally{b.disabled=false}
  }
 }
-export function entry(ui,mode='login',msg=''){
+export async function entry(ui,mode='login',msg=''){
  const {root,note}=ui,sign=mode==='signup',reset=mode==='reset'
- const label=sign?'Request beta access':reset?'Recover account':'Sign in'
- root.innerHTML='<article class="login ownerLogin"><span class="chip">Controlled beta</span><h1>'+label+'</h1>'+note(msg||'Access is limited to approved members.')+
- form(mode,(sign?nameField:'')+email+(sign||reset?pass+'<label>'+(sign?'Invitation code · optional':'Owner-issued recovery code')+'<input type="password" autocomplete="one-time-code" name="code" '+(reset?'required':'')+'></label>':current.replace('name="current"','name="password"')),label)+
- '<div class="actions wrap">'+(sign||reset?button('login','Back to sign in'):button('signup','Create account')+button('reset','Forgot password?')+(location.hostname==='127.0.0.1'?button('owner','Owner sign-in')+button('key','Use access key'):''))+'</div>'+
- note(reset?'Ask the owner for a single-use code valid for 15 minutes. No email is sent.':'We store your name, email, protected password, access status and sign-in times. Email is unverified. Request deletion from your profile. Anonymous access history is retained for audit.')+'</article>'
+ let mail=false
+ if(sign||reset){
+   const pending=document.createElement('article')
+   pending.textContent='Preparing secure access…'
+   root.replaceChildren(pending)
+   try{mail=(await request({op:'policy35'})).mail35===true}
+   catch{if(root.firstElementChild===pending)entry(ui,'login','Account setup is temporarily unavailable. Please try again.');return}
+   if(root.firstElementChild!==pending)return
+ }
+ const label=sign?(mail?'Sign up':'Request beta access'):reset?'Recover account':'Sign in'
+ const code=mail?'Email verification code':sign?'Invitation code · optional':'Owner-issued recovery code'
+ const intro=sign?(mail?'Verify your email to join.':'New members need approval or a valid invitation.'):reset?(mail?'Request a one-time code for your account.':'Ask the owner for a single-use recovery code.'):'Welcome back to Crease Global.'
+ const privacy='Your profile stores your name, email, protected password, access status and sign-in times. Request deletion from your account. Anonymous access history is retained for audit.'
+ root.innerHTML='<section class="gateway35"><div class="mast35"><div class="eyebrow35">CREASE GLOBAL</div><h2>Read the game. <br>See what’s next.</h2><p>Follow every over with live scores, match outlooks and scoring ranges where available.</p><div class="gatewayTags35"><span>Live matches</span><span>Upcoming</span><span>Results</span></div></div><article class="login ownerLogin"><h1>'+label+'</h1>'+note(msg||intro)+
+ form(mode,(sign?nameField:'')+email+(sign||reset?pass+'<label>'+code+'<input type="password" autocomplete="one-time-code" name="code" '+(reset||mail?'required':'')+'></label>':current.replace('name="current"','name="password"')),label)+
+ '<div class="actions wrap">'+(sign||reset?button('login','Back to sign in'):button('signup','Sign up')+button('reset','Forgot password?')+(location.hostname==='127.0.0.1'?button('owner','Owner sign-in')+button('key','Use access key'):''))+'</div>'+
+ '<details><summary>Account privacy</summary>'+note(privacy)+'</details></article></section>'
  for(const b of root.querySelectorAll('[data-b]'))b.onclick=()=>['owner','key'].includes(b.dataset.b)?ui.login(b.dataset.b):entry(ui,b.dataset.b)
- bind(root,async(op,q)=>{await request({op,...q});if(op==='login')location.replace('/');else entry(ui,'login',sign?'Request submitted. Wait for owner approval unless invited with immediate access.':'Password reset. Sign in again.')})
+ bind(root,async(op,q)=>{await request({op,...q});if(op==='login')location.replace('/');else entry(ui,'login',sign?(mail?'Email verified. Sign in to continue.':'Request submitted. Wait for owner approval unless invited with immediate access.'):'Password reset. Sign in again.')})
+ if(mail){
+   const f=root.querySelector('form'),send=document.createElement('button')
+   send.type='button';send.textContent='Send email code'
+   f.elements.email.closest('label').after(send)
+   send.onclick=async()=>{
+     const address=f.elements.email
+     if(!address.reportValidity())return
+     send.disabled=true
+     const status=f.querySelector('output')
+     status.textContent='Requesting code…'
+     try{
+       await request({op:'mail35',purpose:mode,email:address.value.trim()})
+       status.textContent='If eligible, check your inbox for a one-time code.'
+     }catch(e){status.textContent=e.message}
+     setTimeout(()=>{send.disabled=false},60000)
+   }
+ }
 }
 export async function profile({show,esc,note,modal}){
  const x=await request({op:'profile'})
- show('My account',note(x.email+' · unverified')+form('rename',nameField,'Update name')+'<details><summary>Change password</summary>'+form('change',current+pass,'Change my password')+'</details><details><summary>Request deletion</summary>'+note('This immediately ends access. The owner removes your account. Audit events remain.')+form('delete',current,'Request deletion')+'</details><button data-do="logout">Sign out</button>')
+ show('My account',note(x.email+(x.verified?' · verified':''))+form('rename',nameField,'Update name')+'<details><summary>Change password</summary>'+form('change',current+pass,'Change my password')+'</details><details><summary>Request deletion</summary>'+note('This immediately ends access. The owner removes your account. Audit events remain.')+form('delete',current,'Request deletion')+'</details><button data-do="logout">Sign out</button>')
  modal.querySelector('[name=name]').value=x.name
  bind(modal,async(op,q)=>{await request({op,...q});location.reload()})
 }

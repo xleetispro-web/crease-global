@@ -45,6 +45,7 @@ def train():
     return dict(ledger_rows=seal['n'],prospective=prospective,news=signals,conditions=study,opening=retrain.refresh(core.DATA))
 def run():
     state=read()
+    if (core.DATA/'server35.flag').exists():return state
     for job in due(state,time.time(),worker.enabled()):
         try:
             report=(archive if job=='archive' else train)()
@@ -71,6 +72,11 @@ def monitor(health):
             enabled=worker.enabled()
             import feedback28
             import loop29
+            if (core.DATA/'server35.flag').exists():
+                health['maintenance']={'mode':'Server · training delegated to laptop'}
+                health['bulletins']=sports_news.collect(core.DATA)
+                time.sleep(60)
+                continue
             if due(state,time.time(),enabled) or feedback28.due(core.DATA,state,time.time()) or loop29.due(core.DATA,state,time.time()):
                 flags=getattr(subprocess,'CREATE_NO_WINDOW',0)|getattr(subprocess,'BELOW_NORMAL_PRIORITY_CLASS',0)
                 subprocess.run([sys.executable,'-B',str(core.ROOT/'maintenance.py'),'--due'],

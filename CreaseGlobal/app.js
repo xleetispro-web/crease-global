@@ -30,7 +30,7 @@ const destination=Object.keys(destinations).find(k=>'/admin'+destinations[k][0]=
 function sidebar(){
  const y=$('#ownerNav')
  if(!y)return
- y.innerHTML='<div class="adminBadge">BETA • 20.14</div>'+Object.entries(destinations).map(([key,[path,label]])=>'<a href="/admin'+path+'"'+(destination===key?' aria-current="page"':'')+'>'+label+'</a>').join('')+'<a class="backSite" href="/">← Match centre</a>'
+ y.innerHTML='<div class="adminBadge">BETA • 20.15</div>'+Object.entries(destinations).map(([key,[path,label]])=>'<a href="/admin'+path+'"'+(destination===key?' aria-current="page"':'')+'>'+label+'</a>').join('')+'<a class="backSite" href="/">← Match centre</a>'
 }
 const signoutChannel=typeof BroadcastChannel==='function'?new BroadcastChannel('crease-sign-out'):null
 if(signoutChannel)signoutChannel.onmessage=e=>{if(e.data==='end')location.reload()}
@@ -129,7 +129,7 @@ async function landing(){
 }
 function nav(){
  $('nav').innerHTML=adminSite?'<strong class="adminLabel">Owner dashboard</strong><a class="backSite" href="/">Match centre ↗</a>':['Home','Reviews','Matches','Coverage',...(state.tier==='Standard'?[]:['Directory','Accuracy','Simulator'])].map(v=>`<button data-page="${v}" class="${(v===view||view==='Match centre'&&v==='Reviews'||view==='Scorecard'&&v==='Matches'||['Activation','Laboratory','NewsWeather','Major'].includes(view)&&v==='Admin')?'active':''}">${({Home:'Match centre',Reviews:'Replays',Matches:'Archive'})[v]||v}</button>`).join('')
- if(state?.beta)$('nav').innerHTML='<button data-page="Home" class="active">Match centre</button>'
+ if(state?.beta)$('nav').innerHTML='<button data-page="Home" class="active">Home</button><button data-do="account">My account</button>'
  $('.tools').innerHTML=`<button data-do="mode" class="round" aria-label="Switch theme">${icon(mode==='dark'?'sun':'moon')}</button><button data-do="account" class="avatar" aria-label="Account">${esc(state.account[0].toUpperCase())}</button>`
 }
 function team(name,i){return `<div class="team"><span class="shield c${i}">${esc(short(name))}</span><strong>${esc(name)}</strong></div>`}
@@ -677,7 +677,7 @@ document.addEventListener('click',e=>guard(async()=>{
  }
 }))
 document.addEventListener('submit',e=>{
- if(e.target.closest('#activate,#labOwner,#nwOwner,[data-beta]'))return
+ if(e.target.closest('#activate,#labOwner,#nwOwner,[data-beta],.gateway35'))return
  e.preventDefault()
  if(e.target.id==='ownerPassword')return guard(()=>submitOwnerPassword(e.target))
  guard(async()=>{

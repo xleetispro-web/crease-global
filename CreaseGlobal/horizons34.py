@@ -42,7 +42,14 @@ def run():
             t=min([initial,1.,(initial+1)/2],key=lambda x:metric(cal,x)['loss'])
             a,b=metric(sel,1.),metric(sel,t)
             if any(b[key]>a[key] for key in ('loss','ece','brier')):t=1.
-            results[k]=dict(counts=sizes,before=metric(test,1.),after=metric(test,t),temperature=t)
+            naive=st.Score()
+            # The team order can vary by innings. An exchangeable two-side baseline avoids label hindsight.
+            counts=[1.]*len(fit[0][1])
+            for _,p,y in fit:counts[y]+=1
+            for _,p,y in test:
+                prior=[v/sum(counts) for v in counts] if k=='ball' else [1/len(p)]*len(p)
+                naive.add(prior,y)
+            results[k]=dict(counts=sizes,before=metric(test,1.),after=metric(test,t),temperature=t,naive=naive.report())
             parameters[k]=t
             continue
         by=defaultdict(list)
@@ -54,7 +61,12 @@ def run():
         def measure(w):
             inside=[max(0,lo+w*adj.get(g,0))<=y<=hi+w*adj.get(g,0) for g,p,y,lo,hi in test if lo is not None and hi is not None]
             return dict(mae=error(test,w),coverage=fmean(inside)if inside else None,bands=len(inside))
-        results[k]=dict(counts=sizes,before=measure(0),after=measure(w),scale=w)
+        estimates=defaultdict(list)
+        for g,p,y,*_ in fit:estimates[g].append(y)
+        prior={g:median(row)for g,row in estimates.items() if len(row)>=40}
+        pooled=median(y for g,p,y,*_ in fit)
+        naive=fmean(abs(prior.get(g,pooled)-y)for g,p,y,*_ in test)
+        results[k]=dict(counts=sizes,before=measure(0),after=measure(w),scale=w,naive=naive)
         parameters[k]=[[list(g),v*w]for g,v in adj.items()]
     return dict(games=len(games),results=results,parameters=parameters)
 if __name__=='__main__':
