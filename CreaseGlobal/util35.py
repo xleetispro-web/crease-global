@@ -63,10 +63,11 @@ def capacity(c,now):
         and remaining is not null and finished<=? order by id desc limit 1""",(now,)).fetchone()
     if not last:return False
     used=c.execute("select count(*) from major_calls where resource='fixtures' and started>?",(now-3600,)).fetchone()[0]
-    if used>=1900:return False
-    # Preserve 100 fixture reads for imminent live corrections. A new routine
-    # schedule read will renew a stale observation without a separate probe.
-    return now-last[1]<=3600 and last[0]>100 and (not last[2] or last[2]>now)
+    # Stop optional work at 90% of the configured fixture plan. Allow for
+    # later attempts lacking a fresh remaining-count header, including failures.
+    if used>=1800:return False
+    extra=c.execute("select count(*) from major_calls where resource='fixtures' and started>?",(last[1],)).fetchone()[0]
+    return now-last[1]<=3600 and last[0]-extra>200 and (not last[2] or last[2]>now)
 
 def gaps(c,now):
     """Keep closed-card repair in the existing 32-day trial cache only."""

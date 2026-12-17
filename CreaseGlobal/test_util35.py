@@ -44,6 +44,20 @@ class Manager(unittest.TestCase):
             self.assertEqual(u.run(c),'Provider hold')
             self.assertEqual(u.run(c),'No new eligible gap')
             self.assertEqual(self.fetch.call_count,2)
+    def test_background_reserve(self):
+        with core.db() as c:
+            now=time.time()
+            c.execute("update major_calls set remaining=201")
+            self.assertTrue(u.capacity(c,now))
+            stmt="insert into major_calls(resource,started,finished,http,reason) values('fixtures',?,?,503,'missing header')"
+            c.execute(stmt,(now-2,now-1))
+            self.assertFalse(u.capacity(c,now))
+            c.execute("update major_calls set remaining=2000 where remaining is not null")
+            c.executemany(stmt,[(now-2,now-1)]*1797)
+            self.assertTrue(u.capacity(c,now))
+            c.execute(stmt,(now-2,now-1))
+            self.assertFalse(u.capacity(c,now))
+            self.fetch.assert_not_called()
     def test_guard(self):
         with core.db() as c:
             c.execute('update major_calls set remaining=100')
