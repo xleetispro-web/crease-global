@@ -168,7 +168,7 @@ def report(c,data,q):
         except (ValueError,OSError,KeyError,sqlite3.Error,TypeError):report['trial31']={}
         report['process31']=dict(peak=memory(),cpu_seconds=round(time.process_time(),2))
     import intake31,commentary32,research34
-    for key,method in (('util35','report'),('evolution35','report'),('manager35','status'),('training35','report'),('sources35','report'),('context35','report')):
+    for key,method in (('util35','report'),('evolution35','report'),('manager35','status'),('training35','report'),('sources35','report'),('context35','report'),('deep36','report')):
         try:report[key]=getattr(__import__(key),method)()
         except Exception as exc:report[key]=dict(error=type(exc).__name__)
     try:report['evolution34']=research34.report()

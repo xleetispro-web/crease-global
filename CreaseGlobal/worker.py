@@ -435,12 +435,12 @@ def monitor(health, stop=None):
         workers.append(intake)
         import commentary32,players33,research34,intake31
         start_channel("CreaseOutcomes",15,(("outcomes34",intake31.auto_score),))
-        import util35,evolution35,sources35,context35
+        import util35,evolution35,sources35,context35,deep36
         start_channel("CreaseUtilization",30,(("util35",util35.tick),))
         import manager35
         start_channel("CreasePairedSync",300,(("paired_sync",manager35.sync_tick),))
         if not (core.DATA/'server35.flag').exists():
-            start_channel("CreaseForm",3600,(("form34",research34.tick),("evolution35",evolution35.tick),("licensed35",context35.run)))
+            start_channel("CreaseForm",3600,(("form34",research34.tick),("evolution35",evolution35.tick),("licensed35",context35.run),("deep36",deep36.tick)))
             start_channel("CreasePlayers",3600,(("players",lambda:dict(status='OK',added=players33.update(100)[0])),))
             start_channel("CreaseCommentary",300,(("commentary",commentary32.run),))
         import research24,radar27

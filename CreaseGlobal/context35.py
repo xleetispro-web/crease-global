@@ -50,6 +50,10 @@ def eligible(row,scope,day,ground,obs):
         literal=lang.extract(row['commentary'])
         check(not literal['conflicts'])
         extracted=set(literal['literal']).intersection(TAGS)
+        if row.get('gemini_labels'):
+            import extract36
+            check(scope.get('external_extraction')is True and row.get('reviewed')is True)
+            extracted.update(extract36.reviewed(row['gemini_labels'],tags))
         return tags,extracted
     check(row.get('weather'))
     return tags,set()

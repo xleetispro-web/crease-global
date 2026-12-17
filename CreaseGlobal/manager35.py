@@ -305,6 +305,9 @@ def train(mode):
         training35.run()
         import context35
         context35.run()
+        import deep36
+        progress('Dated player profiles and reserved forward evaluation')
+        deep36.update()
     return 'Cycle checked. Open Model history for support, held jobs and comparisons.'
 def execute(op,q):
     if op=='pair':
