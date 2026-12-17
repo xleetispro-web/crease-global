@@ -20,7 +20,7 @@ def report():
     if (core.DATA/'six29.db').exists():
         with closing(ar.connect(core.DATA,True))as db:
             excluded=db.execute("select excluded,count(*),sum(attempts) from audited group by excluded order by sum(attempts) desc").fetchall()
-    return dict(rows=rows,archive=excluded)
+    return dict(rows=rows,archive=[list(row)for row in excluded])
 def next_day(c,now,available,end):
     # Leave the existing live-evaluation channel first use of the allowance.
     if available<2 or end<=now:return None

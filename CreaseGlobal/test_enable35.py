@@ -95,3 +95,10 @@ class Enable(unittest.TestCase):
             self.assertRaises(ValueError,ctx.read_source,c,dict(scope,expires=1),path)
         for change in (dict(venue='Wrong'),dict(available=event),dict(batter='different'),dict(reviewed=False)):
             self.assertRaises(ValueError,ctx.eligible,dict(row,**change),scope,day,'Ground',obs)
+
+    def test_owner_report_json(self):
+        import json,archive29 as ar
+        with closing(ar.connect(core.DATA))as db,db:
+            db.execute("insert into audited(game,excluded,attempts)values('01','',100)")
+        payload=json.loads(json.dumps(sources35.report(),allow_nan=False))
+        self.assertEqual(payload['archive'],[['',1,100]])
