@@ -88,6 +88,22 @@ class Test(unittest.TestCase):
         sha=self.c.execute('select sha from warm38').fetchone()[0]
         self.assertIn('aaaa0000',live38.cached(str(core.DATA),self.g,sha)['bat'])
         self.assertFalse(self.c.execute('select * from ask38').fetchall())
+    def test_cold_shadow_request(self):
+        import govern37
+        self.add()
+        day=dt.date.today().isoformat()
+        m.store(self.c,'pending',0)
+        with closing(ar.connect(core.DATA))as src,src:
+            ar.save(src,'progress',dict(complete=True))
+        with self.c:
+            self.c.execute("insert into runs values('r',?,1,1,'complete',?,'[]',null,null,null,null)",(self.g,'{"revision":1}'))
+            self.c.execute("insert into jobs38 values('j',?,'r',1,2,'complete',null,null,'{}',null)",(self.g,))
+        with patch.object(govern37,'unpack',return_value=dict(cut='2000-01-01')),patch.object(govern37,'vote',return_value=dict(version='r')):
+            old=govern37.shadow(self.g,dict(date=day),[],None,None,None,'state',time.time())
+        self.assertNotIn('held38',old)
+        self.assertEqual(self.c.execute('select g from ask38').fetchone()[0],self.g)
+        live38.warm(self.c,lambda:False)
+        self.assertEqual(self.c.execute('select count(*)from warm38').fetchone()[0],1)
     def test_empty_memory(self):
         self.assertFalse(owner.report()['groups'])
         self.assertTrue(fw.gate(self.c)is False)

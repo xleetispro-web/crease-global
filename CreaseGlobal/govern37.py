@@ -55,6 +55,9 @@ def shadow(g,match,balls,s,site,obs,state,now):
         data=vote(t,row['id'],row['updated'],day,balls,s,obs,site,state,lambda pid:l.prior(c,g,day,pid),venue,
             met,l.commentary(c,day),comp,location)
         if data:
+            # End the read transaction before the cold-start path enqueues a
+            # format on another connection to the same rollback-mode database.
+            c.rollback()
             try:
                 import live38
                 item=live38.shadow(g,day,s,obs,match,balls,t,data,state,now)
