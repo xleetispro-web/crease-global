@@ -34,7 +34,7 @@ let active40
 function sidebar(){
  const y=$('#ownerNav')
  if(!y)return
- y.innerHTML='<div class="adminBadge">OWNER   /   20.22</div>'+primary40.map((key,i)=>'<a href="/admin'+destinations[key][0]+'"'+(destination===key?' aria-current="page"':'')+'>'+icon(['grid','user','bars','wave','replay','ball','sun','down','swap','arrow','shield'][i],16)+E40(destinations[key][1])+'</a>').join('')
+ y.innerHTML='<div class="adminBadge">OWNER   /   20.23</div>'+primary40.map((key,i)=>'<a href="/admin'+destinations[key][0]+'"'+(destination===key?' aria-current="page"':'')+'>'+icon(['grid','user','bars','wave','replay','ball','sun','down','swap','arrow','shield'][i],16)+E40(destinations[key][1])+'</a>').join('')
  function E40(v){return esc(v)}
 }
 const signoutChannel=typeof BroadcastChannel==='function'?new BroadcastChannel('crease-sign-out'):null
@@ -570,7 +570,16 @@ async function go(name,initial=false){
      if(!r.ok||z.error)throw Error(z.error||'Request declined')
      return z
    }
-   if(name==='Assistant')return (await import('/assistant41.js')).mount(root,send41('assistant'))
+   if(name==='Assistant'){
+     await (await import('/assistant41.js')).mount(root,send41('assistant'))
+     if(view!==name)return
+     const panel=document.createElement('section')
+     panel.id='providers43'
+     root.append(panel)
+     try {await (await import('/providers43.js')).mount(panel,send41('providers43'))}
+     catch {panel.textContent='Provider configuration is temporarily unavailable.'}
+     return
+   }
    const desk=await import('/desk40.js')
    await desk.open(name,tools40)
    if(name==='EngineHealth' && view===name && root.querySelector('.desk40')){

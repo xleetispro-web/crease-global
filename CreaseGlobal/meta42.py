@@ -113,7 +113,34 @@ def inspect(c,net,now,system):
             suggest(c,'bias',dict(key=digest(metrics),worker=weak['name'],evidence=f"Replay n={weak['n']} · {weak['previous']:.8f} → {weak['brier']:.8f}"))
     if not system.get('paired'):suggest(c,'pair',dict(evidence='Laptop / server · no transfer acknowledgement'))
     if system.get('live')==0:suggest(c,'forward',dict(evidence='Paired prospective matches · 0'))
+    advisor(c,staff,system)
     return metrics
+def advisor(c,staff,system):
+    """Only evidence-backed opportunities. No API calls, control changes or automated purchases."""
+    if not prefs(c)['suggestions']:return
+    if system.get('live')==0:
+        suggest(c,'coverage43',dict(key='clock-pairs',evidence='0 independent settlements · delivery occurrence timestamps required'))
+    missing=[w['label']for w in staff if w.get('missing')and w.get('label') and w.get('i') in (3,4,7,8,9,10,15)]
+    if missing:
+        suggest(c,'dataset43',dict(key=digest(sorted(missing)),evidence='Missing eligible observations · '+', '.join(missing)[:220]))
+    if system.get('ram') is not None and system['ram']<1500*1024**2:
+        suggest(c,'infra43',dict(key='low-memory',evidence=f"Free memory {system['ram']//1048576} MiB · optional training waits below 1,500 MiB"))
+    for v in system.get('latency')or ():
+        if v['stage']=='Receipt to publication' and v['n']>=20 and v['p95']>200:
+            suggest(c,'infra43',dict(key='receipt-delay',evidence=f"Receipt to issue · n={v['n']} · p95 {v['p95']:.1f} ms"))
+    seen=set()
+    for sha,body in c.execute('select sha,body from artifacts order by stamp desc limit 24'):
+        check(hashlib.sha256(body.encode()).hexdigest()==sha)
+        r=json.loads(body)
+        if r['group'] in seen:continue
+        seen.add(r['group'])
+        x,y=r['old'][-1],r['new'][-1]
+        if y['loss']>x['loss'] or y['ece']>x['ece']:
+            suggest(c,'model43',dict(key=sha,worker=r['group'],evidence=f"Development n={y['n']} · loss {x['loss']:.6f} → {y['loss']:.6f} · ECE {x['ece']:.6f} → {y['ece']:.6f}"))
+def fresh_split(prev,split):
+    # A changed wrapper hash or a new protected result must not retrain unchanged development games.
+    prior={sig for batch in prev.get('cases',[]) for _,sig in batch}
+    return any(r['sig']not in prior for batch in split for r in batch)
 def plan(c,mem):
     # At most one experiment per immutable development input and implementation revision.
     # The primary queue is unaffected. The priority is advisory for this optional lane only.
@@ -125,6 +152,7 @@ def plan(c,mem):
         if data is None:continue
         sig,split,_=data
         key=digest([lab.REV,sig])[:24]
+        if c.execute('select 1 from work where id=? or signature=?',(key,sig)).fetchone():continue
         league=co.Counter(r['comp']for r in split[-1]).most_common(1)[0][0] or 'Multiple'
         count=sum(len(x)for x in split)
         # Route the next eligible cohort to an observed weakness. Only earlier development
@@ -137,6 +165,7 @@ def plan(c,mem):
         if previous:
             check(hashlib.sha256(previous[1].encode()).hexdigest()==previous[0])
             prev=json.loads(previous[1])
+            if not fresh_split(prev,split):continue
             candidate={'career':1,'recency':2,'evolving matchup':5,'global venue':6,'league venue':14,
                        'pressure left':11,'pressure right':13,'behaviour':16,'phase selector':17}
             key0=max(candidate,key=lambda k:prev['contrasts'][k][1])
@@ -145,7 +174,7 @@ def plan(c,mem):
                 lead=candidate[key0]
                 focus=f'Recheck {key0} on new data after development Brier increased by {diff:.8f}'
 
-        cfg=dict(objective='Can phase calibration, player recency or league priors improve next-attempt wicket risk?',
+        cfg=dict(objective='Compare phase selection with calibrated, loss-weighted and context-specific alternatives on fresh evidence.',
           workers=[1,2,5,6,11,13,14,16,17,18],league='Multiple',format=group,engine='All six',
           evidence=f'{count} eligible development games · {league} · {focus}',
           method='Earlier fit → calibration → later match blocks. Compare each engine, joint and individual arms. Day-cluster intervals with family correction.',
@@ -176,6 +205,10 @@ def pick(c,now,bonus):
     return dict(row,attempts=row['attempts']+1)
 def finish(c,row,r):
     check(r['weight']==0 and row['signature']==r['inputs'] and lab.m.ident(r['model'])==r['digest'])
+    extra=r.get('correction43')
+    if extra:
+        check(extra['weight']==0 and extra['plan']['reference']==r['digest'] and lab.m.ident(extra['plan'])==extra['seal'])
+        check(extra['n']==r['parts'][2])
     check(c.execute("select status from work where id=?",(row['id'],)).fetchone()[0]=='Running')
     body=js(r);now=time.time()
     c.execute("insert into artifacts values(?,?,?,?)",(row['id'],now,hashlib.sha256(body.encode()).hexdigest(),body))
@@ -183,6 +216,9 @@ def finish(c,row,r):
     gain=ci[-1]!=None and ci[-1]<0 and y['loss']<x['loss'] and y['ece']<=x['ece']
     text=f"Development n={y['n']} · Brier {x['brier']:.8f} → {y['brier']:.8f} · ECE {x['ece']:.5f} → {y['ece']:.5f} · {r['model']['recent']}"
     decision='Qualify for independent research only' if gain else 'Retain baseline'
+    if extra:
+        s=extra['scores']['likelihood blend']
+        text+=f" · Loss blend Brier {s['brier']:.8f}, loss {s['loss']:.8f}, ECE {s['ece']:.8f} · research only"
     c.execute("update work set status='Evaluated',finished=?,lease=null,detail=? where id=?",(now,text,row['id']))
     journal(c,'Evaluated',row['id'],dict(decision=decision,digest=r['digest'],seconds=r['seconds']))
     c.execute("update advice set status=? where job=? and status not in ('Rejected','Resolved')",(decision,row['id']))
@@ -241,7 +277,8 @@ def run(mem,stop=lambda:False):
             if stop()or stopped():return True
             if time.monotonic()-start>90:raise TimeoutError()
             return False
-        report=lab.run(mem,row['grouping'],row['signature'],halted)
+        import research43
+        report=research43.run(mem,row['grouping'],row['signature'],halted)
         if halted():raise InterruptedError()
         with db()as c:
             c.execute('begin immediate')

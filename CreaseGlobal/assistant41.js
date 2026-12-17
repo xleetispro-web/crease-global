@@ -83,7 +83,7 @@ export async function mount(root,send){
   main.replaceChildren()
   const site=r.site,m=r.meter
   const title=box('a41row',head('Gemini assistant'),hist('Site v'+site.version+' · '+m.month),btn('Refresh',()=>run({op:'status'})))
-  const cost=box('a41metrics',metric('Assistant',money(m.used)+' / '+money(m.cap)),metric('Shared Gemini',money(m.shared)+' / ₹500'),
+  const cost=box('a41metrics',metric('Assistant',money(m.used)+' / '+money(m.cap)),metric('Shared Gemini',money(m.shared)+' / '+money(m.sharedCap)),
     metric('Requests',m.requests),metric('Reserved',money(m.reserved)))
   function metric(k,v){return box('',hist(k),el('strong','',v))}
   main.append(title,cost,hist(m.provider+' · Estimated usage includes unresolved reservations.'))

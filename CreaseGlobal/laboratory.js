@@ -13,7 +13,7 @@ export async function openLab({esc,note,chip,panel,stat,title,table,guard,toast,
    headers:{'X-Crease-Client':'web','Content-Type':'application/json'},body:JSON.stringify(q)})
   if(response.status===401){login();throw Error('Please sign in again')}
   const ret=await response.json()
-  if(!response.ok)throw Error(q.action==='budget'?'Review the month, whole-rupee amounts and ₹9,000 maximum.':ret.error||'Unable to fetch owner report')
+  if(!response.ok)throw Error(q.action==='budget'?'Review the month, whole-rupee amounts and owner-approved ceiling.':ret.error||'Unable to fetch owner report')
   data=ret.laboratory
  }
  await call({action:'laboratory'})
@@ -57,8 +57,8 @@ export async function openLab({esc,note,chip,panel,stat,title,table,guard,toast,
      note('Gemini includes text extraction and review. Search and tools are off. The allowance is independent of your account credit balance.')+
      note(t.renewal)+note('Existing Windows Server and ChatGPT are outside this cap. Amounts unknown. External invoices, renewal and other clients remain independent.'))+
    panel('Monthly spending',note('India time · '+t.month+'. The app counts local requests and approved cricket commitments. Record other contracts, taxes and actual invoices in INR. There is no supplier billing connection. Zero pauses metered requests. The cap cannot cancel charges outside the app.')+
-   `<form data-budget="policy" class="vertical"><div class="condInputs">${input('cap','Monthly INR ceiling',t.cap,0,9000)}${input('alert','Alert at %',t.alert,1,100)}${input('target','Pilot target · games',t.target,50,10000)}</div>
-   <p>Maximum ₹9,000 monthly. A lower personal cap is allowed. At 80% on the maximum, the alert is ₹7,200.</p>
+   `<form data-budget="policy" class="vertical"><div class="condInputs">${input('cap','Monthly INR ceiling',t.cap,0,t.ceiling??9000)}${input('alert','Alert at %',t.alert,1,100)}${input('target','Pilot target · games',t.target,50,10000)}</div>
+   <p>Owner ceiling ${money(t.ceiling??9000)} monthly. The current alert is ${money(t.alert_inr)}.</p>
    <button class="primary">Save controls</button></form>`,'shield',chip(t.level))+
    panel('Service totals',table(['Provider','Calls','Contract floor','Declared / rolled','Per 1,000 calls','Invoice','Metered','Reserved','Counted'],t.services.map(r=>[r.label,r.calls,money(r.floor),money(r.committed),money(r.per_thousand),r.actual==null?'—':money(r.actual),money(r.metered),money(r.reserved),money(r.estimated)]))+
     note('Sportmonks planning amounts carry over in India time. A reported invoice replaces the ₹3,625 planning provision for that month. Record a zero commitment only after cancellation. Other manual contracts must be renewed in this ledger monthly. Enter prices including taxes, FX and card fees. New calls count on top of an invoice. Unit prices persist until edited.')+

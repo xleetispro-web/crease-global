@@ -1,4 +1,4 @@
-# Crease Global 20.22 | Windows private release
+# Crease Global 20.23 | Windows private release
 
 [Local site](http://127.0.0.1:8765/) · [Owner dashboard](http://localhost:8765/admin) · [Training Manager](MANAGER35.md) · [Verified subscriptions](COMMERCE40.md) · [Updates and recovery](RECOVERY40.md)
 

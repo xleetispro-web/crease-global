@@ -35,6 +35,9 @@ def permitted(c,o):
 def page(path,env,respond,template,host):
     with core.db()as c:
         o=get(c,'seo',DEFAULT);days=expiry(c)
+        if path=='/privacy':
+            import accounts40
+            offer=accounts40.terms(c)
         public=bool(host and o['index'] and 'https://'+host==o['canonical'])
         routes=permitted(c,o) if public and path not in ('/','/privacy','/robots.txt') else {}
     base=o['canonical']
@@ -60,9 +63,13 @@ def page(path,env,respond,template,host):
     if path=='/privacy':
         body='<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+head+'''<link rel="stylesheet" href="/publicbase41.css"><main class="shell"><h1>Privacy at Crease Global</h1><article>
         <h2>Your account</h2><p>We use your email, name, password verifier, match unlocks, access history and payment references to run your account. Secure session cookies are essential. Use My Account to request deletion. Security, anti-abuse and required financial records can survive account closure.</p>
-        <h2>Security and optional visits</h2><p>Security logs record time, IP, route category, browser family, device type, account ID and status. Request and optional visitor logs expire after '''+str(days)+''' days. Account access logs have a separate 30-day window. Blocks last until expiry or removal.</p>
+        <h2>Security and optional visits</h2><p>Security logs record time, IP, route category, browser family, device type, account ID and status. We use this information to identify unusual activity. Request, account access and optional visit logs expire after '''+str(days)+''' days. Blocks last until expiry or removal.</p>
         <p>Optional measurements use a random first-party browser cookie for up to 30 days. We count pages, browser and device categories and broad referral groups. No precise location or ad tracking. Change your choice under Privacy options in the footer. Declining deletes measurements linked to the current cookie.</p>
-        <p>Hosted payments, when available, open at the payment provider. Never enter payment details into a Crease Global form.</p><a href="/">Return to Crease Global</a></article></main></html>'''
+        <h2 id="terms">Access and subscriptions</h2><p>Scores and permitted commentary are free. You can unlock predictions for '''+str(int(offer['free']))+''' different matches. Reopening the same match costs no additional unlock. You choose when to unlock.</p>
+        <p>'''+('Premium checkout is disabled during this beta. 'if env.get('crease.plan')!='commercial'else '')+'''When available, Premium costs ₹'''+str(int(offer['price']))+''' for one calendar month. Access starts after verified payment or at the end of an existing pass. Renewal is manual. There is no automatic charge. Cancellation keeps access until expiry. A confirmed full refund ends the corresponding pass.</p>
+        <p>Only pay through the hosted checkout. Never enter payment details into a Crease Global form. The payment provider handles your payment details. We retain payment references to reconcile access and refunds. Our mail provider delivers verification and password recovery messages.</p>
+        <h2>Prediction limits</h2><p>Forecasts are estimates, not guarantees. Experimental analyses may change. An unavailable feed, a score correction or insufficient evidence can pause predictions, including for paid accounts. This service provides cricket analysis only.</p>
+        '''+('<p>For account, privacy, cancellation or refund requests, email '+h(env['crease.support'])+'.</p>' if env.get('crease.support')else '')+'''<a href="/">Return to Crease Global</a></article></main></html>'''
     else:
         body=re.sub('<title>.*?</title>',lambda m:head,template.decode(),count=1)
         if name:body=body.replace('<body>',f'<body data-name="{h(name)}" data-section="{section}">').replace('Opening the match centre…',h(name)+' · '+section)

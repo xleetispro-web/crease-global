@@ -139,7 +139,7 @@ def meter(c):
         reason=('Verified key permission required' if not cfg or not info['verified'] else
             'Gemini processing is paused' if not info['enabled'] else
             'Assistant allowance reached' if not x['cap'] or x['used']+1>x['cap'] else b['blocked_by'])
-        x.update(provider=info['model'],reason=reason,shared=b['gemini']['estimated'],next=b['retry'])
+        x.update(provider=info['model'],reason=reason,shared=b['gemini']['estimated'],sharedCap=b['gemini']['cap'],next=b['retry'])
     except Exception:x.update(provider='Gemini',reason='Check provider configuration',shared=None)
     return x
 def begin(c):
@@ -322,7 +322,7 @@ def dispatch(c,q,hooks):
         require(accounts40.reauth(c,q.get('current'))is True);begin(c)
         c.execute('update assist41_control set cap=? where id=1',(value,))
         audit(c,'Assistant cap',None,str(value))
-        message='Assistant limit updated within the shared ₹500 allowance.'
+        message='Assistant limit updated. The shared Gemini allowance also applies.'
     else:raise Invalid()
     return dict(summary(c,hooks,id),message=message)
 def action(c,q,hooks=None):

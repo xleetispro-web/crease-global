@@ -11,8 +11,13 @@ CREATE TABLE IF NOT EXISTS live_controls(
  id INTEGER PRIMARY KEY CHECK(id=1),cap INTEGER NOT NULL,alert INTEGER NOT NULL,
  target INTEGER NOT NULL,paused INTEGER NOT NULL);
 INSERT OR IGNORE INTO live_controls VALUES(1,9000,80,75,0);
--- Apply the new maximum once without disturbing lower limits, pauses or the study.
-UPDATE live_controls SET cap=9000,alert=80 WHERE cap>9000;
+-- Preserve lower caps and the original default. Only a reauthenticated owner
+-- approval can replace the original ceiling. Never infer consent from cap.
+CREATE TABLE IF NOT EXISTS limits43(
+ id INTEGER PRIMARY KEY CHECK(id=1),
+ ceiling INTEGER NOT NULL CHECK(ceiling BETWEEN 0 AND 100000000),
+ gemini INTEGER NOT NULL CHECK(gemini BETWEEN 0 AND 100000000));
+UPDATE live_controls SET cap=9000,alert=80 WHERE cap>9000 AND NOT EXISTS(SELECT 1 FROM limits43);
 CREATE TABLE IF NOT EXISTS context19_charge(attempt INTEGER PRIMARY KEY,usage_id INTEGER,
                   started REAL,month TEXT,milli INTEGER,settled INTEGER,version TEXT);
 CREATE INDEX IF NOT EXISTS charge_month20 ON context19_charge(month,settled);

@@ -103,7 +103,7 @@ export async function open(view,ui){
  if(view==='Updates'){
   const u=await request({op:'updates31'})
   const act=(token,label)=>confirmAction(label,current=>request({op:'deploy31',approval:token,current}),N('Processing pauses briefly while the supervisor creates a backup and verifies the package.'))
-  render('Software updates',P('Installed release',metrics({'Crease Global':'20.22','Integrity':u.ok?'Verified':'Check files','Free space':fmt(u.free)+' MiB','Backup':u.backup||'Before update'})+N('Installed package · '+u.installed))+
+  render('Software updates',P('Installed release',metrics({'Crease Global':'20.23','Integrity':u.ok?'Verified':'Check files','Free space':fmt(u.free)+' MiB','Backup':u.backup||'Before update'})+N('Installed package · '+u.installed))+
    P('Available release',N(u.available||'No staged release')+N(u.notes||u.status)+N(u.compatible?'Compatible package verified':'No compatible change approved')+A(B('install','Install update',true,!u.approval)+B('rollback','Rollback',false,!u.rollback)+B('refresh','Refresh status'))+N('Only signed, compatible packages may be applied. Training stays separate. Recovery runs if startup checks fail.'))+
    more('Previous releases',table(['Version','Time','Status','Backup'],u.history.map(x=>[x.version,at(x.at),x.status,x.backup]))))
   on('install',()=>act(u.approval,'Install approved update'));on('rollback',()=>act(u.rollback,'Restore previous software'));on('refresh',()=>location.reload())
@@ -120,7 +120,7 @@ export async function open(view,ui){
  if(view==='Admin'){
   render('Overview',counts(x.counts)+metrics({'Online · opt-in':x.online,'Live matches':x.feed.count,'Live feed':x.feed.status,'Website':'Responding','API estimate':'₹'+cost.estimated.toFixed(2),'Latest backup':at(x.local?.at)})+
    pair(P('Learning activity',N('Historical next-delivery wicket study. Lower Brier is better.')+headlines+N(x.reason41)+N('Latest study evaluated '+Math.min(6,metrics6.length)+' engines. Current inference count requires an active forecast.')+link('Engines & workers','/engines'),'wave'),P('System health',overview+alerts+link('Storage & backups','/operations'),'shield'))+
-   more('Advanced operations','<div id="legacy40"></div>'),'Private · 20.22')
+   more('Advanced operations','<div id="legacy40"></div>'),'Private · 20.23')
   return
  }
  if(view==='Budget'){

@@ -160,9 +160,16 @@ class Gateway:
             raise ValueError('Expected a pinned Windows executable and trusted certificate.')
         values={'CERT':paths['cert'].as_posix(),'KEY':paths['key'].as_posix(),'TOKEN':self._proof}
         config=re.sub(r'__(CERT|KEY|TOKEN)__',lambda m:values[m[1]],CADDYFILE)
-        if self.beta_host:
-            import beta_edge
-            config+=beta_edge.config(self._profile['beta'],self._proof)
+        if self.beta_host and self._profile['beta'].get('bind'):
+            import beta_edge,launch43
+            # Always validate candidate syntax. Do not bind a public interface until approval.
+            if action=='validate' or launch43.profile(self):
+                if action=='run':
+                    # Never proxy credentials to a listener already occupying the event stream port.
+                    import stream43
+                    if stream43.GLOBAL is None:raise ValueError('The approved event stream listener is unavailable.')
+                    beta_edge.available(self._profile['beta']['bind'])
+                config+=beta_edge.config(self._profile['beta'],self._proof)
         return [str(paths['proxy']),action,'--config','-','--adapter','caddyfile'],config.encode()
 
     def validate(self):

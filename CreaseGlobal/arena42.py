@@ -4,6 +4,22 @@ from contextlib import closing
 import core,accounts40,manager35,desk40,control39,meta42 as meta,reward42,timing42
 from meta42 import check,lab
 MESSAGES={
+'coverage43':[
+ ('Verify outcome clocks','Compare Sportmonks deliveries with authorized independent Sportradar event times and corrections. Measure paired coverage before any new plan.'),
+ ('घटना का समय','अनुमत Sportradar और Sportmonks घटनाओं का समय, सुधार और कवरेज जाँचें।'),
+ ('Event timing','Authorized Sportradar aur Sportmonks delivery times, corrections aur coverage compare karein.')],
+'dataset43':[
+ ('Missing historical evidence','Seek dated ball-tracking tags, pitch notes and archived forecasts with observation and publication times. Verify retained training rights first.'),
+ ('डेटा की कमी','समय सहित शॉट, पिच और पुराने मौसम पूर्वानुमान खोजें। संग्रह और प्रशिक्षण की अनुमति जाँचें।'),
+ ('Data gap','Time-stamped shot tags, pitch reports aur archived forecasts ki storage aur training permission check karein.')],
+'model43':[
+ ('Probability calibration','Compare a regularized log-odds intercept with a loss-weighted blend on new match days. Keep frozen test labels separate.'),
+ ('संभावना की जाँच','नए मैचों पर सीमित कैलिब्रेशन और भारित मिश्रण की तुलना करें। अंतिम परीक्षण अलग रखें।'),
+ ('Calibration check','Naye match days par calibrated intercept aur loss-weighted blend ko test karein. Final holdout alag rakhein.')],
+'infra43':[
+ ('Capacity investigation','Measure worker wait and queue depth on separate training and serving hosts. Benchmark a bounded shared cache before adding infrastructure.'),
+ ('क्षमता की जाँच','प्रशिक्षण और वितरण अलग रखकर कतार और साझा कैश जाँचें।'),
+ ('Capacity check','Laptop training aur server delivery alag rakhkar queue depth aur shared cache compare karein.')],
 'evidence': [('Missing evidence','Obtain permission and dated observations before testing.'),
  ('साक्ष्य उपलब्ध नहीं','अनुमति और सही समय वाले रिकॉर्ड मिलने पर ही जाँच करें।'),
  ('Evidence pending','Permission aur dated observations milne par hi test karein.')],
@@ -34,12 +50,12 @@ def card(row,lang,status):
     possible=[]if decision in ('Resolved','Rejected')else ['resolve','later','reject']
     if decision in ('Open','Later'):possible.append('approve')
     if status in ('Retry','Queued')and decision in ('Open','Approved','Later'):possible.append('run')
-    external=kind in ('pair','forward','evidence')
+    external=kind in ('pair','forward','evidence','coverage43','dataset43','infra43')
     return dict(result=obj.get('decision'),id=row['id'],job=row['job'],at=row['at'],status=decision,problem=title+' · '+obj.get('worker',''),
        evidence=obj['evidence'],proposal=proposal,benefit='Check timing and coverage before any new commitment' if external else 'Measure errors without changing customer forecasts',
        confidence='Observed gap · benefit unmeasured' if external else 'Development evidence only',
        resources='Verified source permissions and matching timestamps' if external else 'Existing local resources',
-       cost='Quote required for any new licence' if kind in ('forward','evidence')else '₹0 additional',
+       cost='Verify terms and approve any new costs separately' if kind in ('forward','evidence','coverage43','dataset43','infra43')else '₹0 additional',
        risk='Requires owner verification'if external else 'Low',owner='Owner access required'if external else 'Local research only',
        availableActions=possible)
 def advice(c,lang):
@@ -56,6 +72,11 @@ def jobs(c):
             report=json.loads(row['body'])
             decisions=report['contrasts']['phase selector']
             item.update(action='Shadow only · no deployment',engine='All six',digest=report['digest'])
+            extra=report.get('correction43')
+            if extra:
+                check(extra['weight']==0 and extra['seal']==lab.m.ident(extra['plan']))
+                item['diagnostics43']=dict(scores={k:{p:q[p]for p in ('n','brier','loss','ece')}
+                     for k,q in extra['scores'].items()},workerSupport=extra['support'],windows=extra.get('windows',{}))
             for label,f in report['slices'].items():
                 if not label.startswith('league/'):continue
                 a=f['metrics']

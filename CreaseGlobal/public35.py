@@ -6,10 +6,14 @@ GATES=('security','licenses','production','mailbox')
 def settings(gateway):
     try:
         if not (gateway.secure and gateway.beta_host):return
-        v=json.loads(vault.read(core.DATA/'mail35.dpapi'))
+        import owner_password
+        path=core.DATA/'mail35.dpapi'
+        owner_password.regular(path)
+        if path.stat().st_size>16384:return
+        v=json.loads(vault.read(path))
         if not all(v.get(k)is True for k in GATES):return
         if beta_edge.host(v['host'])!=gateway.beta_host or not v['password'] or not v['login']:return
-        if not 1<=v['seats']<=6000:return
+        if type(v['seats'])is not int or not 1<=v['seats']<=100000:return
         beta_edge.host(v['smtp'])
         import beta23
         beta23.email(v['sender'])
@@ -52,14 +56,15 @@ def mail(c,v,e,purpose):
                 conn.execute('insert into beta_events values(?,?,?)',(time.time(),0,'Email delivery failed'))
     threading.Thread(target=send,daemon=True).start()
 def configure():
-    import getpass,tls_settings,beta23
+    import getpass,tls_settings,beta23,sys
+    if not (sys.stdin.isatty()and sys.stdout.isatty()):raise ValueError('Use the local Windows console')
     gateway=tls_settings.load(core.DATA)
     if not (gateway.secure and gateway.beta_host):raise ValueError('Set up the pinned TLS host first')
     gateway.validate()
     v=dict(host=gateway.beta_host,smtp=beta_edge.host(input('SMTP TLS hostname > ').strip()),
         sender=beta23.email(input('Verified From address > ')),login=input('Mail account > '),
-        password=getpass.getpass('SMTP application password > '),seats=int(input('Tested account capacity 1 to 6000 > ')))
-    if not 1<=v['seats']<=6000 or not v['login'] or not v['password']:raise ValueError('Check settings')
+        password=getpass.getpass('SMTP application password > '),seats=int(input('Maximum registered accounts (1 to 100000). Connection limits are verified separately > ')))
+    if not 1<=v['seats']<=100000 or not v['login'] or not v['password'] or len(json.dumps(v))>15000:raise ValueError('Check settings')
     if input('Send a test code to the verified sender? Type SEND to proceed > ')!='SEND':return
     code=secrets.token_hex(8);deliver(v,v['sender'],'signup',code)
     if not secrets.compare_digest(code,getpass.getpass('Received code > ')):return

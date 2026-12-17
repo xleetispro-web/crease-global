@@ -5,6 +5,8 @@ from logging.handlers import RotatingFileHandler
 import ctypes, hashlib, json, logging, os, re, shutil, subprocess, sys, tempfile, time
 import xml.etree.ElementTree as ET
 import bootstrap, tls_settings as tls, release31
+import threading
+shutdown43=threading.Event()
 
 ROOT=Path(__file__).resolve().parent
 DATA=ROOT/'private'
@@ -36,7 +38,7 @@ def record(status,**attrs):
     tmp.replace(p)
 
 def stop_signal(background):
-    return background and (DATA/'monitor.stop').exists()
+    return shutdown43.is_set() or (background and (DATA/'monitor.stop').exists())
 
 def watch(p,gateway,background,interval=10):
     misses=0;good=0

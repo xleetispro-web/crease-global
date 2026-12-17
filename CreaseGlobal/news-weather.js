@@ -126,8 +126,8 @@ export async function openWeather({esc,note,chip,panel,stat,title,table,guard,to
    (message?'<p role="status">'+esc(message)+'</p>':'')+
    note(data.provider_mode?'Zero pauses shared scheduled feeds. Positive values use provider quotas and authorized credit. Sportmonks has its own activation switch. Offline mode blocks all connections.':'At zero daily allowance, scheduled news and weather stop. Manual free checks are available only while shared usage is below six requests per UTC day. The Sportmonks Major trial has separate polling approval. Live trial weather uses its own free allowance. Offline mode blocks all connections.')+
    '<details><summary>Shared request limits and budget</summary>'+
-   form('limits',fields(num('daily',data.provider_mode?'Shared scheduling · zero off, positive on':'Scheduled requests per UTC day',data.daily,0,10000000)+num('cap','Monthly ceiling · INR',b.cap,0,9000)+num('alert','Alert at %',b.alert,1,100))+
-     note('Maximum ₹9,000 monthly. Current alert '+cash(b.alert_inr)+'.')+
+   form('limits',fields(num('daily',data.provider_mode?'Shared scheduling · zero off, positive on':'Scheduled requests per UTC day',data.daily,0,10000000)+num('cap','Monthly ceiling · INR',b.cap,0,b.ceiling??9000)+num('alert','Alert at %',b.alert,1,100))+
+     note('Owner ceiling '+cash(b.ceiling??9000)+' monthly. Current alert '+cash(b.alert_inr)+'.')+
      check('confirm','I checked all existing sources. Raising the shared limits can start previously approved workers.',true)+buttons(send('Save shared limits')))+'</details>'+
    '<div class="pair">'+gemini()+weather()+'</div>'+
    panel('News review',note('Only new, matched and explicitly licensed headlines qualify. Review the original report, player, venue, fixture date and scorer. Corroboration and forecast cutoffs still apply. Player form comes from prior match statistics.')+
