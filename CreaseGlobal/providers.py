@@ -735,7 +735,11 @@ def poll(data, request):
                     paired=observation26.align(game,radar_payload,monks_payload,pair,time.time())
                     publish(folder,pair)
                     if cfg.get("observations26"):
-                        try:observation26.capture(data,cfg,game,paired,time.time())
+                        try:
+                            observation26.capture(data,cfg,game,paired,time.time())
+                            if (data/'commentary32.json').is_file():
+                                import field32
+                                field32.wire(data,cfg,game,radar_payload,paired,time.time())
                         except Exception:status["errors"].append(ident+" · observations withheld")
                     status["published"] += 1
                     source_health.record(db,time.time(),'pair','ok',time.monotonic()-pair_start)

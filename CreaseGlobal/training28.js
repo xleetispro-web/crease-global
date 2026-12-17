@@ -48,6 +48,38 @@ export async function openTraining({esc,note,chip,panel,stat,title,table,login,w
        table(['Engine','Brier change ↓','Log loss change ↓','Research selection'],x.engines.map(([n,u,l,t])=>[n,dec(u),dec(l),t])))).join('')+
       note('Changes use held-out dates. Sportmonks compares recalibration and profile features with frozen engines. Sportradar compares adding prior advanced observations to the same Sportmonks rows. Negative changes are improvements.'))
   }else if(v31?.error)s+=panel('Provider learning',note('Unavailable · '+v31.error))
+  const w=a.commentary32
+  if(w?.study?.rows){
+    const t=w.study,v=w.facts,state=w.state
+    const controls=(a.intake31?.active?.groups||[]).filter(x=>x.provider==='Commentary')
+    const url=(link,label)=>'<a href="'+esc(link)+'" target="_blank" rel="noopener noreferrer">'+esc(label)+'</a>'
+    s+=panel('Commentary intelligence',chip('Private research')+chip(state.status||'Local archive')+
+     note('Last check '+stamp(state.at||state.asof)+' · published model weight 0. Records from different sources are kept separate.')+
+     stat('Written reports · matches',fmt(v.matches))+stat('Distinct described deliveries',fmt(v.deliveries))+
+     stat('Player / pitch observations',v.player+' / '+v.pitch)+stat('Text with training permission and timestamps',v.eligible)+
+     stat('Natural text · fitted examples',fmt(controls.reduce((n,x)=>n+x.used,0)))+
+     note('Written descriptions are checked against exact identities. '+v.publish_missing+' lack exact publication time. Post-match descriptions never enter earlier forecasts. Independent live improvement remains unmeasured.')+
+     details('Evidence and access',table(['Source','Scope','Limit'],w.permissions.map(x=>x.slice(0,3)))+
+       '<p>'+w.permissions.filter(x=>x[3]).map(x=>url(x[3],x[0])).join(' · ')+'</p>'+
+       table(['Reported feature','Unique deliveries'],Object.entries(v.tags))+
+       table(['Ground','Pitch condition','Count'],v.pitch_sites)+
+       note('Exact live-cache links · '+(v.joined?.matched||0)+' · available Open-Meteo pitch grids '+(v.joined?.grids||0)+'. Weather describes the current venue only. No retrospective dew assignment.')+
+       table(['Role','Source ID','Format','Month','Phase','Feature','Attempts','Bat runs','Dots','Team wickets'],v.joined?.rates||[])+
+       note('Selected reports adapted from Wikinews under CC BY 2.5. Delivery identities and measurements use Cricsheet under ODC-By. Dates below are publication dates.')+
+       '<p>'+v.links.map(([day,link])=>url(link,day)).join(' · ')+'</p>'+
+       table(['Gemini vocabulary batch','Result','Agreed','Checked'],v.ai.map(([at,k,n,m])=>[stamp(at),k,n,m]))+
+       note('Gemini receives only approved generic cricket terms. Its decisions cannot add unsupported facts. Costs are included in the API totals above. Rejected source packets · '+v.errors))+
+     details('Score-derived control · coverage',stat('Replayed attempts',fmt(state.attempts))+stat('Distinct players',fmt(w.players))+
+       table(['Competition','Matches','Attempts'],w.coverage)+table(['Group','Scope','Matches','Attempts','Engine positions'],w.formats))+
+     details('Six engines · chronological control',
+       note('Narration from scores carries no independent commentary. Fit January–June, calibrate July–August, evaluate from September 2026. Rows · '+t.rows.map(fmt).join(' / ')+'. Lower is better. Control uses the same phase and innings with no text.')+
+       table(['Engine','Fitted','Test','Frozen Brier','Control','Text Brier','Text log loss','Text ECE','Scale'],t.scores.map(x=>[x.name,fmt(t.rows[0]),fmt(x.after.n),dec(x.before.brier),dec(x.control.brier),dec(x.after.brier),dec(x.after.loss),dec(x.after.ece),x.scale]))+
+       table(['Next run class','Top hit','Multiclass Brier','Log loss','ECE'],t.cat.map((x,i)=>[i?'Selected':'Baseline',pp(x.hit),dec(x.brier),dec(x.loss),dec(x.ece)]))+
+       table(['Run MAE','Cases','Frozen','No text','Selected'],Object.entries(t.runs).map(([k,r])=>[k,r[0],num(r[1],3),num(t.run_control[k],3),num(r[2],3)]))+
+       note('No Test session experiment without reliable session boundaries. A zero scale retains the original forecast.'))+
+     details('Player evolution · prior records','<label>Cricsheet player ID <input id="player32" maxlength="8" pattern="[a-f0-9]{8}" value="'+esc(w.samples[0]?.[0]||'')+'"></label> <label>Role <select id="role32"><option value="bat">Batter</option><option value="bowl">Bowler</option></select></label> <label>Before <input id="before32" type="date" value="'+new Date().toISOString().slice(0,10)+'"></label> <button id="load32">Load profile</button><div id="curve32"></div>'+
+       table(['Example ID','Role','Matches'],w.samples)))
+  }else if(w?.error)s+=panel('Commentary intelligence',note('Local corpus unavailable · '+w.error))
   const t=a.trial31,study=a.research31
   if(t?.meter){
    const m=t.meter,v=t.totals
@@ -161,6 +193,20 @@ export async function openTraining({esc,note,chip,panel,stat,title,table,login,w
  return root=>{
   root.innerHTML='<style>#learn28 summary{cursor:pointer;font-weight:600;padding:12px 0}#learn28 select{max-width:100%}#learn28 .stat b{overflow-wrap:anywhere;max-width:68%;text-align:right}#learn28 details{border-top:1px solid #8994aa44}#learn28 article{margin-bottom:14px}</style><div id="learn28">'+summary()+'</div>'
   root.querySelector('[data-refresh28]').onclick=()=>location.reload()
+  const load32=root.querySelector('#load32')
+  if(load32&&a.commentary32?.study?.rows)load32.onclick=async()=>{
+   const view=root.querySelector('#curve32')
+   load32.disabled=true
+   try{
+    const body={op:'training',pid:root.querySelector('#player32').value,role:root.querySelector('#role32').value,day:root.querySelector('#before32').value}
+    const res=await fetch('/api/beta',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'X-Crease-Client':'web','Content-Type':'application/json'},body:JSON.stringify(body)})
+    if(!res.ok)throw Error()
+    const doc=await res.json()
+    view.innerHTML=note((doc.name||doc.id)+' · '+doc.games+' prior games. Counts are team outcomes while this player was present. Boundary rate is smoothed with a Jeffreys prior.')+
+     table(['Group','Month','Situation','Attempts','Off bat','Dots','Boundaries','Wickets','Boundary rate'],doc.rows.map(x=>[...x.slice(0,-1),pp(x.at(-1))]))
+   }catch{view.innerHTML=note('Check the archive ID, role and date.')}
+   finally{load32.disabled=false}
+  }
   const select=root.querySelector('#forms28'),box=root.querySelector('#players28')
   if(!select)return
   async function show(){

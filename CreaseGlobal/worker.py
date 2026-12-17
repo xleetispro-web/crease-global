@@ -433,6 +433,8 @@ def monitor(health, stop=None):
         intake=threading.Thread(target=incremental31.monitor,daemon=True,name="CreasePrimaryResearch",args=(stop,))
         intake.start()
         workers.append(intake)
+        import commentary32
+        start_channel("CreaseCommentary",300,(("commentary",commentary32.run),))
         import research24,radar27
         start_channel("CreaseTrialFieldChecks",300,(("trial_fields",radar27.tick),))
         start_channel("CreaseMajorContext",180,(("major_context",major_context_worker),("local_topics",research24.run)))

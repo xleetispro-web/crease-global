@@ -167,7 +167,11 @@ def report(c,data,report):
     access=inc.rights(data,now)
     if not access or not refit or refit.get('token')!=access['token'] or refit.get('paired_key')!=inc.obs.digest(inc.paired(data,now)) or refit.get('signature')!=inc.signature(games,access,now):
         refit=dict(groups=[],status='Awaiting authorized run' if access else 'No scoped Sportmonks training grant')
-    active={k:v for k,v in refit.items() if k not in ('token','signature','models','paired_key')}
+    active={k:v for k,v in refit.items() if k not in ('token','signature','models','paired_key','comment_key')}
+    if any(g['provider']=='Commentary' for g in active.get('groups',[])):
+        import field32
+        if refit.get('comment_key')!=field32.binding(data,now):
+            active['groups']=[g for g in active['groups'] if g['provider']!='Commentary']
     joined=inc.linked(data,now)
     return dict(active=active,joined=joined,sm=sm,sr=t.get('totals',{}).get('events',0),
         calls=[services.get('Sportmonks',0),services.get('Sportradar',0)],sm_ready=bool(access),

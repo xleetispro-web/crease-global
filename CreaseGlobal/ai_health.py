@@ -230,4 +230,5 @@ def report():
             if c.execute("select 1 from sqlite_master where name='situation_issue'").fetchone():
                 operations['shadow_records']=c.execute('select count(*) from situation_issue').fetchone()[0]
         import quality_learning
-        return dict(replay=_CACHE[key],live=current,study=counts,operations=operations,learning=quality_learning.status(core.DATA),now=time.time(),module_names=list(INPUTS),names=list(eg.NAMES))
+        import commentary32
+        return dict(replay=_CACHE[key],live=current,words32=commentary32.short(core.DATA),study=counts,operations=operations,learning=quality_learning.status(core.DATA),now=time.time(),module_names=list(INPUTS),names=list(eg.NAMES))

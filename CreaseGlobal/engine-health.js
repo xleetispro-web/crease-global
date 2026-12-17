@@ -142,7 +142,8 @@ export async function openHealth({esc,note,chip,panel,stat,title,table,guard,log
   const s=data.study, count=(data.replay.engines||[]).filter(x=>x.status==='PASS').length
   box.innerHTML=css+title('AI Engine Health','<div class="actions"><button data-page="Admin">Back to Admin</button><button data-page="Major">Sportmonks Major</button><button data-page="Training">Sixth Sense &amp; automatic learning</button><button data-health="refresh" class="primary">Refresh evidence</button></div>')+
     '<div class="actions">'+chip('Owner only')+chip('Replay engines · '+count+' / 5')+chip('Published · '+s.published)+chip('Independent · '+(s.verified??'Pending')+' / '+s.target)+'</div>'+
-    note('Last check '+fmt(data.now)+' · Replay cached for 60 seconds. Session history resets on restart. No additional provider calls.')+
+    (data.words32?.games?note('Commentary intelligence · '+data.words32.games+' archived matches · '+data.words32.attempts+' score-derived attempts · '+(data.words32.status||'Local replay')+' · Production weight 0. See Automatic learning for source eligibility.'):'')+
+   note('Last check '+fmt(data.now)+' · Replay cached for 60 seconds. Session history resets on restart. No additional provider calls.')+
     note('Two-source study '+(s.authorized?'authorized':'inactive')+' · '+s.paired+' receipts. Live weather and licensed news have no published adjustment. No live accuracy or calibration claim.')+
     note('Opening model review · '+(data.learning?.action||'Pending')+(data.learning?.asof?' · '+data.learning.asof:''))+
     registry(data.live.review&&data.live.expires>Date.now()/1000?data.live:data.replay,Boolean(data.live.review&&data.live.expires>Date.now()/1000))+

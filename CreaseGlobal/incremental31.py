@@ -90,7 +90,7 @@ def history(profiles,x,s):
         return [1.,t[run]/n,t[w]/n]
     return rates(bat,int(a) if a else None,'runs','dots')+rates(bowl,int(z) if z else None,'team_runs','team_wickets')+rates(ground,x.get('venue_id'),'runs','wickets')
 
-def examples(data,games,cfg,now):
+def examples(data,games,cfg,now,commentary=None):
     out=co.defaultdict(list);previous={};skipped=0
     def day(v):return next(iter(v[1]['rows'].values()))[0]['date']
     for d,g in itertools.groupby(sorted(games.items(),key=day),day):
@@ -107,9 +107,14 @@ def examples(data,games,cfg,now):
                 try:
                     plus=enrichment(data,cfg,x,rows,now)
                 except (KeyError,ValueError,TypeError,sqlite3.Error):plus={};skipped+=1
+                notes={}
+                if commentary is not None and cfg and (data/'commentary32.json').is_file():
+                    import field32
+                    try:notes=field32.join(data,x,rows,now)
+                    except Exception:skipped+=1
                 state=f.State(x['format'],n,x['target'])
                 site=sx.context(x['venue'],x['league'],x['batting_team'],n)
-                sample=[]
+                sample=[];bypos=[]
                 for j,(b,r) in enumerate(zip(x['events'],rows,strict=True)):
                     if j and not state.free:
                         try:v=state.features()
@@ -117,8 +122,12 @@ def examples(data,games,cfg,now):
                         if v[1] in m['dist']:
                             votes=sx.adjust(sx.raw(m,v,state,site)[0],m['coeff'])
                             sample.append((d,fid,r[6],votes,history(profiles,x,state),plus.get(j)))
+                            if notes:bypos.append((j,sample[-1]))
                     state.update(dict(b,batter_id=str(r[1]) if r[1] else None,bowler_id=str(r[2]) if r[2] else None))
                 out[group,version].extend(sample)
+                if commentary is not None:
+                    for j,item in bypos:
+                        if sample and j in notes:commentary[group,version].append((*item[:5],notes[j]))
         previous.update(batch)
     return out,skipped
 
@@ -186,10 +195,13 @@ def compare(rows,plus):
 
 def rebuild(data,games,a,now,cfg):
     groups=[];source=authorized(games,a,now)
-    stream,skipped=examples(data,source,cfg,now)
+    commentary=co.defaultdict(list)
+    stream,skipped=examples(data,source,cfg,now,commentary)
     for (name,v),rows in stream.items():
         for source,part,plus in [('Sportmonks',rows,False),('Sportradar',[r for r in rows if r[5]],True)]:
             groups.append(dict(compare(part,plus),provider=source,cohort=name,version=v[:12]))
+    for (name,v),rows in commentary.items():
+        groups.append(dict(compare(rows,True),provider='Commentary',cohort=name,version=v[:12]))
     return dict(groups=groups,token=a['token'],signature=signature(games,a,now),status='Retrospective only',at=now,withheld=skipped)
 
 def monitor(stop):
@@ -210,12 +222,14 @@ def monitor(stop):
             a=grant if enabled and not paused else {}
             cfg=paired(core.DATA,now) if a else {}
             store=buffer(core.DATA,games if a else {},grant,now) if a or not grant else {}
-            stamp=(signature(store,a,now),a.get('token'),obs.digest(cfg),int(now//ip.DAY))
+            import field32
+            active=field32.binding(core.DATA,now) if a else None
+            stamp=(signature(store,a,now),a.get('token'),obs.digest(cfg),active,int(now//ip.DAY))
             with ip.LOCK:
                 if stamp!=last:ip.BOX['refit']={}
             if a and stamp!=last:
                 result=rebuild(core.DATA,store,a,now,cfg)
-                result.update(signature=signature(games,a,now),paired_key=obs.digest(cfg))
+                result.update(signature=signature(games,a,now),paired_key=obs.digest(cfg),comment_key=active)
                 if a==rights(core.DATA,time.time()) and cfg==paired(core.DATA,time.time()):
                     with ip.LOCK:ip.BOX['refit']=result
             last=stamp if enabled else None

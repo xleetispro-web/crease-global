@@ -136,6 +136,9 @@ def people(db,key):
 
 def report(c,data,q):
     import maintenance,live_costs,radar27,ledger28 as l,quality_learning
+    if set(q)=={'op','pid','role','day'}:
+        import commentary32
+        with closing(commentary32.cp.connect(data,True))as db:return commentary32.evolution(db,q['pid'],q['role'],q['day'])
     if set(q)=={'op','game'}:
         with closing(l.connect(data,True)) as db:return people(db,q['game'])
     if set(q)!={'op'}:raise ValueError('Unexpected arguments')
@@ -164,7 +167,8 @@ def report(c,data,q):
         try:report['trial31']=trial31.report()
         except (ValueError,OSError,KeyError,sqlite3.Error,TypeError):report['trial31']={}
         report['process31']=dict(peak=memory(),cpu_seconds=round(time.process_time(),2))
-    import intake31
+    import intake31,commentary32
+    report['commentary32']=commentary32.report(data)
     try:report['intake31']=intake31.report(c,data,report)
     except Exception as exc:report['intake31']=dict(error=type(exc).__name__)
     if not l.path(data).exists():return report
