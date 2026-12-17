@@ -22,14 +22,20 @@ def vote(t,version,trained,day,balls,s,obs,site,state,player,venue,weather,words
     v=dict(version=version,trained=trained,cut=t['cut'],day=day,built=time.time(),weight=0,state=state,p=values,
            weights=w,blend=blend,control=q,source=t['base'],group=t['group'])
     check(r.valid(v,state,v['built']))
+    import engine_rules
+    v['_raw']=[engine_rules.logit(b)+math.sumprod(x,w) for b,w in zip(q,t['beta'],strict=True)]
+    v['_vector']=x[:29]
     return v
 def shadow(g,match,balls,s,site,obs,state,now):
     day=match['date'];location=m.ground(match.get('venue'));comp=match.get('competition')
     if (core.DATA/'server35.flag').exists():
         pkg=staged(g,now)
         if not pkg or day<=pkg['through']:return
-        return vote(pkg['model'],pkg['id'],pkg['stamp'],day,balls,s,obs,site,state,
+        data=vote(pkg['model'],pkg['id'],pkg['stamp'],day,balls,s,obs,site,state,
               lambda p:pkg['players'].get(p,[0.]*8),pkg['grounds'].get(location,[0.,0.]),None,co.Counter(),comp,location)
+        if data:
+            data.pop('_raw',None);data.pop('_vector',None)
+        return data
     if not (core.DATA/'memory37.db').is_file() or not (core.DATA/'six29.db').is_file():return
     with closing(ar.connect(core.DATA,True))as db:
         if ar.read(db,'blocked')or not (ar.read(db,'progress')or{}).get('complete'):return
@@ -46,8 +52,16 @@ def shadow(g,match,balls,s,site,obs,state,now):
         t=unpack(row)
         if day<=t['cut']:return
         venue,met=l.contextual(c,g,day,location)
-        return vote(t,row['id'],row['updated'],day,balls,s,obs,site,state,lambda pid:l.prior(c,g,day,pid),venue,
+        data=vote(t,row['id'],row['updated'],day,balls,s,obs,site,state,lambda pid:l.prior(c,g,day,pid),venue,
             met,l.commentary(c,day),comp,location)
+        if data:
+            try:
+                import live38
+                item=live38.shadow(g,day,s,obs,match,balls,t,data,state,now)
+                if item:data['temporal38']=item
+            except Exception as exc:data['held38']=type(exc).__name__
+            finally:data.pop('_raw',None);data.pop('_vector',None)
+        return data
 def govern(arms,token,now):
     if not (core.DATA/'memory37.db').exists():return
     with closing(m.open_db())as c,c:

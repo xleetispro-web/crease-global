@@ -231,6 +231,10 @@ def synchronize():
         policy=live_validation.journal._policy(core.DATA,time.time())
         if policy:result+=' '+govern37.exchange(cfg,policy['token'])
     except Exception as exc:result+=' Memory transfer held '+type(exc).__name__
+    try:
+        import relay38
+        result+=' Rolling buffer · '+str(relay38.tick(manual=True).get('status','Checked'))
+    except Exception as exc:result+=' Rolling sync held '+type(exc).__name__
     save(local()/'last-sync',b'checked')
     return result
 def history():
@@ -238,6 +242,16 @@ def history():
     out=['Engine progress and chronological comparison','Rows show Brier before -> candidate. Lower is better. Shadow only.']
     import training35,evolution35
     import auto37
+    import owner38,relay38,offsite38
+    timeview=owner38.report()
+    relay=relay38.report();safe=offsite38.report()
+    out.extend(['72 h feed sync · '+relay.get('status','Pending')+' · pending '+str(relay['pending']),
+      'Off-site recovery · '+safe['state'],str(safe.get('location')or''),
+      'Time-aware research · zero customer weight','Player role screens '+str((timeview.get('trends')or{}).get('counts',{}))])
+    for row in timeview.get('groups',[]):
+        out.append(row['g']+'   '+row['phase']+'   '+str(row['decision'])+'   two-year pair rows '+str(row['support'].get('two years',0) if row['support']else 0))
+        for k,old,new in zip((*f.NAMES,'Ensemble'),row['old'],row['new']):
+            out.append(f"  {k:<21} test {new['n']:,}  {old['brier']:.8f} -> {new['brier']:.8f}")
     mem=auto37.report()
     if mem:
         games,balls,day=mem['archive']

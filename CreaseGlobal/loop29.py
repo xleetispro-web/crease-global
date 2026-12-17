@@ -66,7 +66,7 @@ def monitor(db,now):
         ar.save(db,'prospective',dict(status='No authorized independent training pair',groups={},at=now))
         return
     import research34
-    arms=defaultdict(list);memory=defaultdict(list)
+    arms=defaultdict(list);memory=defaultdict(list);chronological=defaultdict(list)
     grouped=defaultdict(list);learning=defaultdict(list);seen=set()
     with core.db() as c,closing(sqlite3.connect('')) as snap:
         c.backup(snap,pages=128,sleep=.03)
@@ -84,6 +84,9 @@ def monitor(db,now):
                 item=s.get('memory37')
                 if research34.valid(item,s['state'],row['issued']) and item['day']==row['day'] and item['group']==s['group']:
                     memory[item['version']].append((row['day'],row['game'],item['blend'],p['probs']['wicket'],s['blend'],row['actual']['wicket']))
+                    new=item.get('temporal38')
+                    if research34.valid(new,s['state'],row['issued']) and new['available']<=new['built'] and new['day']==row['day'] and new['group']==s['group'] and new['reference']==item['version']:
+                        chronological[new['version']].append((row['day'],row['game'],new['blend'],p['probs']['wicket'],item['blend'],row['actual']['wicket'],row['issued'],new['p']))
                 arm=s.get('research34')
                 if research34.valid(arm,s['state'],row['issued']) and arm['day']==row['day']:
                     arms[arm['version']].append((row['day'],row['game'],arm['blend'],p['probs']['wicket'],s['blend'],row['actual']['wicket']))
@@ -91,6 +94,11 @@ def monitor(db,now):
                     s['blend'],s.get('adaptive') or {},row['issued'],p['probs']['wicket']))
             grouped[(s['group'],s['version'])].append((row['day'],row['game'],s['blend'],p['probs']['wicket'],s['reference'],row['actual']['wicket']))
     research34.govern(arms,policy["token"],now)
+    if chronological:
+        try:
+            import live38
+            live38.verify(chronological,now)
+        except Exception as exc:ar.save(db,'time38-hold',dict(stamp=now,reason=type(exc).__name__))
     if memory:
         try:
             import govern37

@@ -91,7 +91,8 @@ Add-Action $training 'Resume Training' 625 12 175 {Invoke-Lab resume @{} -Async}
 $auto=New-Field $training 'CheckBox' 'Automatic Training mode' 14 60 315 32
 Add-Action $training 'Sync Live Data' 330 58 165 {Invoke-Lab sync @{} -Async}
 Add-Action $training 'Model history and accuracy' 505 58 265 {$metrics.Text=Get-HistoryText}
-$null=New-Field $training 'Label' 'The laptop service checks memory every 3 minutes. Pause waits for a safe checkpoint.' 14 106 850 28
+Add-Action $training 'Explore player and matchup history' 14 99 340 {Start-Process -FilePath 'http://127.0.0.1:8765/admin/training'}
+$null=New-Field $training 'Label' 'Checks every 3 minutes. Pause waits for a checkpoint.' 370 102 490 28
 $metrics=New-Field $training 'TextBox' '' 14 138 855 262
 $metrics.Multiline=$true
 $metrics.ReadOnly=$true
@@ -154,6 +155,7 @@ Add-Action $recovery 'Rollback' 324 76 158 {if(Confirm-Lab 'Return to the previo
 $null=New-Field $recovery 'Label' 'Only exact champion files pinned by this application release can be deployed. New research stays in staging. Run first on the laptop, then on the paired server.' 16 149 845 74
 Add-Action $recovery 'Deploy Best Verified Model' 16 232 255 {if(Confirm-Lab 'Transfer or verify only the current release-approved champion?'){Invoke-Lab deploy @{} -Async}}
 Add-Action $recovery 'Open training guide' 288 232 217 {Start-Process -FilePath 'notepad.exe' -ArgumentList ('"'+(Join-Path $script:base 'MANAGER35.md')+'"')}
+Add-Action $recovery 'Off-site backup' 525 232 228 {Start-Process -FilePath (Join-Path $script:base 'Offsite Backup.cmd') -WorkingDirectory $script:base}
 $initial=Invoke-Lab status
 $auto.Checked=$initial.automatic
 if($initial.role -eq 'Server'){$role.SelectedIndex=1}

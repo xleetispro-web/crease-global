@@ -28,6 +28,33 @@ export async function openTraining({esc,note,chip,panel,stat,title,table,login,w
    table(['Fixture','Published','Scored','No clock','Gaps','Late'],a.live.map(v=>[v.fixture,v.forecasts,v.scored,v.unclocked,v.missed,v.late])))
   const mgr=a.manager35,full=a.training35,updates=a.util35,err=a.evolution35,access=a.sources35
   if(mgr?.role)s+=panel('Training Manager',chip(mgr.role)+stat('Job',mgr.state)+stat('Automatic',mgr.automatic?'On':'Off')+stat('Encrypted sync',mgr.paired?'Paired':'Unpaired')+stat('Last check',stamp(mgr.sync))+note('Start Training.cmd opens the Windows console. The web application processes eligible local jobs in the background.'))
+  const tm=a.owner38,relay=a.relay38,safe=a.offsite38
+  const mib=n=>Number.isFinite(n)?num(n/1048576,1)+' MiB':'—'
+  if(relay?.role)s+=panel('Storage and synchronization',chip(relay.status)+
+    stat(relay.role+' · free space',mib(relay.free))+stat('72-hour buffer',mib(relay.bytes))+
+    stat('Pending / past 72 hours',[relay.pending,relay.overdue].join(' / '))+stat('Received / acknowledged',[relay.received,relay.acknowledged].join(' / '))+
+    stat('Last synchronization',stamp(relay.last_sync))+(relay.peer?stat(relay.peer.role+' · last reported free',mib(relay.peer.free))+stat('Peer check',stamp(relay.peer.at)):note('No remote storage reading. Pair both devices through the Windows manager.'))+
+    details('Encrypted recovery',note(safe?.state||'No backup check yet')+stat('Latest backup',stamp(safe?.at))+
+    stat('Snapshot / new bytes',mib(safe?.stored_bytes)+' / '+mib(safe?.bytes))+stat('Latest restore check',stamp(safe?.recovery?.at))+
+    note(safe?.location||safe?.folder||'Select a dedicated synchronized directory in Training Manager → Recovery. Remote replication remains unverified.')))
+  if(tm?.formats?.length){
+    const eng=['Gradient boosting','Bayesian','Sequential','State bootstrap','Context','Sixth Sense AI','Combined']
+    const sample=tm.trends?.counts
+    s+=panel('Time-aware intelligence',stat('Next check · estimate',stamp(tm.next_check))+stat('Next 72-hour review',stamp(tm.next_review))+
+     stat('Memory file',mib(tm.size))+stat('Pinned engine',a.engine||'See engine health')+
+     note('Historical shadow estimates only. No replacement has customer weight. Player changes describe dismissal rates by role, with a minimum sample and an uncertainty check.')+
+     (sample?details('Player trends by format and role',table(['Trend','Player roles'],Object.entries(sample))):'')+
+     details('Growth and review',table(['Review','Attempts','Games','Role histories','Observations','Features','Jobs'],(tm.growth||[]).map(([t,...v])=>[stamp(t),...v]))+
+      note('Protected forward evaluation · '+(tm.due?.pending??0)+' / 75. Independent live validation is tracked separately.'))+
+     details('Paired wicket tests',table(['Format','Engine','Rows','20.17 Brier','Candidate','Log loss','ECE'],tm.groups.flatMap(x=>x.new.map((v,i)=>[x.g,eng[i],v.n,dec(x.old[i].brier),dec(v.brier),dec(v.loss),dec(v.ece)]))))+
+     details('Feature contribution · lower Brier is better',note('Same test rows and reference mixture. Each column adds features to the preceding model. The final comparison above also includes validation selection and learned phase weights.')+
+     table(['Format','Reference','Career','Form','Duels','Ground','Interactions'],tm.groups.filter(x=>x.compare.length).map(x=>[x.g,...x.compare.map(dec)])))+
+     details('Other horizons',note('Probability rows use Brier. Totals use mean absolute error in runs.')+table(['Horizon','Rows','Arm','Before','After'],Object.entries(tm.horizons||{}).map(([k,v])=>[k,v[0],v[1],dec(v[2]),dec(v[3])]))))
+    s+=panel('Player and matchup timeline',note('Choose a batter, optional opposing bowler and format. The date excludes that day. For a strict reconstruction, enter a UTC knowledge cutoff. Otherwise the view uses corrected archival scorecards.')+
+     '<div class="actions wrap"><label>Find a player <input id="term38" maxlength="70" placeholder="Name or registry ID"></label><button id="find38">Search</button></div><div id="matches38"></div>'+
+     '<div class="actions wrap"><label>Player ID <input id="a38" maxlength="8"></label><label>Bowler ID <input id="b38" maxlength="8"></label><label>Format <select id="g38">'+tm.formats.map(s=>'<option'+(s==='T20/male'?' selected':'')+'>'+esc(s)+'</option>').join('')+'</select></label><label>Before <input id="day38" type="date" value="'+new Date().toISOString().slice(0,10)+'"></label><label>Known by · UTC <input type="datetime-local" id="clock38"></label><button id="go38">Compare</button></div><div id="result38" aria-live="polite"></div>')
+  }
+
   const memory=a.auto37
   if(memory?.archive){
    const names=['Gradient boosting','Bayesian','Sequential','State bootstrap','Context','Sixth Sense AI','Combined']
@@ -253,6 +280,42 @@ export async function openTraining({esc,note,chip,panel,stat,title,table,login,w
  return root=>{
   root.innerHTML='<style>#learn28 summary{cursor:pointer;font-weight:600;padding:12px 0}#learn28 select{max-width:100%}#learn28 .stat b{overflow-wrap:anywhere;max-width:68%;text-align:right}#learn28 details{border-top:1px solid #8994aa44}#learn28 article{margin-bottom:14px}</style><div id="learn28">'+summary()+'</div>'
   root.querySelector('[data-refresh28]').onclick=()=>location.reload()
+  const get38=id=>root.querySelector('#'+id+'38')
+  if(get38('go')){
+   const ask=async q=>{
+    const res=await fetch('/api/beta',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'X-Crease-Client':'web','Content-Type':'application/json'},body:JSON.stringify({op:'time38',...q})})
+    if(!res.ok)throw Error()
+    return res.json()
+   }
+   get38('find').onclick=async()=>{
+    const dest=get38('matches')
+    try{
+     const v=await ask({term:get38('term').value.trim()})
+     dest.innerHTML=v.players.length?v.players.map(([id,name])=>'<div class="actions wrap"><span>'+esc(name)+' · '+esc(id)+'</span><button data-bat38="'+esc(id)+'">Player</button><button data-arm38="'+esc(id)+'">Bowler</button></div>').join(''):note('No registry match.')
+     dest.querySelectorAll('button').forEach(b=>b.onclick=()=>{get38(b.dataset.bat38?'a':'b').value=b.dataset.bat38||b.dataset.arm38})
+    }catch{dest.innerHTML=note('Player register unavailable.')}
+   }
+   get38('go').onclick=async()=>{
+    const dest=get38('result'),clock=get38('clock').value
+    get38('go').disabled=true
+    try{
+     const v=await ask({pid:get38('a').value.trim(),bowler:get38('b').value.trim(),g:get38('g').value,day:get38('day').value,clock:clock?String(Date.parse(clock+'Z')/1000):''})
+     if(v.empty){dest.innerHTML=note('No eligible player record was available at this cutoff.');return}
+     const rates=(rows,ground=false)=>table(['Window',ground?'Innings':'Games',ground?'Legal balls':'Attempts','Dismissals','Runs','Runs / ball','Out / 100'],rows)
+     const trend=s=>s.state+(Number.isFinite(s.z)?' · z '+num(s.z,2):'')
+     dest.innerHTML=note('Last match '+v.asof.game+' · '+v.asof.end+' · version available '+stamp(v.asof.available))+
+      stat('Batting',trend(v.shifts.bat))+stat('Bowling',trend(v.shifts.bowl))+
+      (v.pair?stat('Direct matchup',v.pair_change.state)+stat('Older / two-year attempts',v.pair_change.old[1]+' / '+v.pair_change.new[1])+stat('Bowler trend',trend(v.opponent))+rates(v.pair)+note('Current competition · '+(v.competition||'Unknown'))+rates([v.competition_pair])+details('Recent encounters',table(['Date','Attempt ID','Bat runs','Dismissal'],v.last)):'')+
+      details('Batting windows',rates(v.windows.bat))+details('Bowling windows',rates(v.windows.bowl))+
+      details('Role changes by year',table(['Year','Bat attempts','Out','Bat runs','Bowled','Wickets','Conceded'],v.seasons))+
+      details('Technical observations',v.technique.length?table(['Season','Role','Evidence','Count','Runs','Wickets'],v.technique):note('No eligible linked observations for this cutoff.'))+
+      details('Recent sequences',table(['Day','Attempt ID','Role','Runs','Dismissal'],v.recent))+
+      details('Most recent venue · '+(v.sites.find(x=>x[1]===v.site)?.[0]||'Unknown'),rates(v.ground,true)+table(['Season','Innings','Samples','Legal balls','Wickets','Runs'],v.ground_seasons))
+    }catch{dest.innerHTML=note('Check the player IDs, format and date. Knowledge time cannot be in the future.')}
+    finally{get38('go').disabled=false}
+   }
+  }
+
   const load32=root.querySelector('#load32')
   if(load32&&a.commentary32?.study?.rows)load32.onclick=async()=>{
    const view=root.querySelector('#curve32')

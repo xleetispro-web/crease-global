@@ -189,6 +189,9 @@ def handle(server,env,respond,cookies):
                     import players33
                     check(all(type(v)==str for v in q.values()))
                     result=players33.report(q)
+                elif op=='time38':
+                    import owner38
+                    result=owner38.lookup(q)
                 elif op=='training':
                     import feedback28
                     result=feedback28.report(c,core.DATA,q)

@@ -34,6 +34,7 @@ def inventory(folder):
         check(parent.is_dir() and not parent.is_symlink() and not parent.is_junction(),'Invalid data folder.')
         for p in sorted(parent.iterdir()):
             name=safe_name(p.relative_to(folder).as_posix())
+            if name in ('manager35/relay38.db','manager35/relay38.db-wal','manager35/relay38.db-shm','manager35/relay38.db-journal'):continue
             check(not p.is_symlink() and not p.is_junction(),'Links are not permitted in a snapshot.')
             meta=p.stat()
             check(not meta.st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT,'Unsupported reparse point.')

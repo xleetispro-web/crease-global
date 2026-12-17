@@ -50,7 +50,13 @@ def step(one=False):
             diagnose37.run(c)
             with c:c.execute("delete from pending where src='task:windows'")
         except Exception as exc:retry(c,'windows',exc)
-        opened=learn.reserve(c)
+        import forward38
+        try:
+            opened=forward38.gate(c)
+            with c:c.execute("delete from pending where src='task:forward'")
+        except Exception as exc:
+            retry(c,'forward',exc)
+            opened=False
         states={}
         for g in sorted(versions,key=lambda k:(k!='ODI/female',k)):
             if disabled():return 'Paused'
@@ -70,6 +76,22 @@ def step(one=False):
         with c:
             c.execute("delete from pending where src='task:archive'")
             mem.store(c,'heartbeat',dict(pid=os.getpid(),at=time.time(),state='Idle',checks=states))
+        if disabled():return 'Paused'
+        try:
+            import horizon38
+            horizon38.run(c)
+            with c:c.execute("delete from pending where src='task:horizons'")
+        except Exception as exc:retry(c,'horizons',exc)
+        try:
+            import cycle38
+            cycle38.run(c,disabled)
+            with c:c.execute("delete from pending where src='task:temporal'")
+        except Exception as exc:retry(c,'temporal',exc)
+        try:
+            import live38
+            live38.warm(c,disabled)
+            with c:c.execute("delete from pending where src='task:warm'")
+        except Exception as exc:retry(c,'warm',exc)
         return states
 def report():
     if not (core.DATA/'memory37.db').is_file():return {}

@@ -93,7 +93,13 @@ class ProviderRoles(TestCase):
         for slot in p.SLOTS:
             entry=p.configuration(p.location(self.data/"inbox",self.ident,slot))
             self.assertEqual(entry["source"],self.cfg[slot])
-            self.assertNotIn("event_times",entry)
+            if entry['source']=='sportradar':
+                # Only the timeline has a per-delivery clock. Keep its exact source times
+                # under the correct role, without passing them as paired confirmation.
+                self.assertEqual(entry['event_times'],[p.instant(v['time'])for v in self.sr['timeline'] if v.get('inning')==1])
+            else:self.assertNotIn('event_times',entry)
+        self.assertNotIn('event_times',game)
+        self.assertEqual(arrays,{})
         self.sm["data"]["runs"][0]["wickets"]=0
         self.clock.return_value=self.now+48
         self.assertEqual(p.poll(self.data,self.get)["published"],0)

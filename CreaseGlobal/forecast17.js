@@ -375,7 +375,7 @@ export function sense35(ui,f,d){
    details=note(batsman+(s.required!=null?'Target ke liye '+s.required+' runs chahiye, '+s.remaining+' legal balls baaki hain.':s.remaining+' legal balls baaki hain aur '+s.wickets+' wicket gir chuke hain.'))+
      (n?stat(n==='5'?'Next 5 overs · run range':'Remaining over · run range',range(r[n])):'')+
      (j.boundary!=null?stat('Next delivery · boundary',pct(j.boundary)):'')+
-     note('Strike rotation, dismissals and a changing target can alter this outlook. Past scoring describes play so far. No pitch or dew adjustment is assumed.')+
+     note('Strike, wickets aur target badalne se estimate badal sakta hai. Recent form aur do saal ka matchup abhi research mein hain. Pitch ya dew ka extra weight nahi lagaya.')+
      note(d.replay?'Historical replay. No live prediction.':'Based on the latest received state. Before-ball timing is unverified.')
  }else if(upcoming){
    const ground=f.ground?.matches?f.ground:f.pitch?.history?.ground

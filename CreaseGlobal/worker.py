@@ -438,7 +438,9 @@ def monitor(health, stop=None):
         start_channel("CreaseOutcomes",15,(("outcomes34",intake31.auto_score),))
         import util35,evolution35,sources35,context35,deep36
         start_channel("CreaseUtilization",30,(("util35",util35.tick),))
-        import manager35,auto37
+        import manager35,auto37,relay38,offsite38
+        start_channel("CreaseRelay",60,(("relay38",relay38.tick),),initial_delay=12)
+        start_channel("CreaseOffsite",900,(("offsite38",offsite38.tick),),initial_delay=90)
         start_channel("CreasePairedSync",300,(("paired_sync",manager35.sync_tick),))
         if not (core.DATA/'server35.flag').exists():
             # Offset from the hourly form and five-minute sync workers sharing the laptop lock.
