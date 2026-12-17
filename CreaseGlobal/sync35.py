@@ -245,4 +245,6 @@ def deploy(cfg):
             if prev is not None:save(p,prev)
             elif p.exists() and sha(p.read_bytes())==h:p.unlink()
             raise
+    import offsite38
+    offsite38.notify('model deployment')
     return 'Pinned model repaired atomically. Run the server health check.'

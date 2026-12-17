@@ -10,7 +10,7 @@ sys.path.insert(0,str(wheel))
 from waitress import serve
 
 import membership,tls_settings
-import owner_password,beta23
+import owner_password,beta23,audience40,accounts40
 gateway=tls_settings.load(DATA)
 HOST=gateway.host
 ORIGIN=gateway.origin
@@ -24,9 +24,9 @@ sessions={}
 health={}
 ADMIN_ROUTES=frozenset(('/admin','/admin/login','/admin/api-setup','/admin/feeds',
     '/admin/news-weather','/admin/validation','/admin/engines','/admin/updates','/admin/training','/admin/players','/admin/records',
-    '/admin/users','/admin/account/security','/admin/pitch-library','/admin/budget','/admin/archive','/admin/accounts','/admin/operations'))
+    '/admin/analytics','/admin/intelligence','/admin/users','/admin/account/security','/admin/pitch-library','/admin/budget','/admin/archive','/admin/accounts','/admin/operations'))
 ADMIN_ASSETS=frozenset(('/activation.js','/engine-health.js','/radar19.js',
-    '/training28.js','/pitch23.js','/news-weather.js','/laboratory.js','/evidence-form.js'))
+    '/desk40.js','/training28.js','/pitch23.js','/news-weather.js','/laboratory.js','/evidence-form.js'))
 CONTROL_OPS=frozenset(('backup','verify','add','access','revoke','rotate','settings','news','condition'))
 
 def page_access(env):
@@ -55,6 +55,7 @@ def new_session(identity,now):
 
 def password_request(env,respond,cookies):
     global launch
+    q={}
     try:
         q=owner_password.parse(env)
         # Bound memory for scrypt without holding the shared request lock.
@@ -76,8 +77,10 @@ def password_request(env,respond,cookies):
                             sessions.pop(k,None);per_session.pop(k,None);active_until.pop(k,None)
                 session=new_session(identity,time.monotonic())
             cookies.append(('Set-Cookie',membership.cookie(gateway.secure,session,14400)))
+            accounts40.owner_event(env,q['op'],True)
             return respond('200 OK',{'ok':True})
     except owner_password.Denied as exc:
+        accounts40.owner_event(env,q.get('op') if isinstance(q,dict) else None,False)
         return respond(exc.status,{'error':str(exc)})
     except Exception:
         return respond('503 Service Unavailable',{'error':'Password service unavailable. Check the Windows owner profile.'})
@@ -111,7 +114,8 @@ def app(env,start):
         cache='no-store'
         extra=cookies+[('Permissions-Policy','camera=(), microphone=(), geolocation=()'),('Cross-Origin-Resource-Policy','same-origin')]
         if gateway.secure:extra.append(('Strict-Transport-Security','max-age=86400'))
-        if status=='200 OK' and kind not in ('application/json','text/html'):
+        if not env.get('crease.index'):extra.append(('X-Robots-Tag','noindex, nofollow'))
+        if status=='200 OK' and kind not in ('application/json','text/html','text/plain','application/xml'):
             _,etag=static(path[1:])
             cache='private, max-age=86400' if kind in ('image/jpeg','font/ttf') else 'private, no-cache'
             extra.append(('ETag',etag))
@@ -121,6 +125,7 @@ def app(env,start):
             if 'gzip' in env.get('HTTP_ACCEPT_ENCODING',''):
                 data=compressed(path[1:]) if path in ('/app.js','/style.css','/Inter.ttf') else gzip.compress(data,compresslevel=2)
                 extra.append(('Content-Encoding','gzip'))
+        audience40.record(env,int(status[:3]))
         start(status,extra+[('Content-Type',kind+'; charset=utf-8'),('Cache-Control',cache),
           ('X-Content-Type-Options','nosniff'),('Referrer-Policy','no-referrer'),
           ('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'; worker-src 'none'")])
@@ -129,13 +134,24 @@ def app(env,start):
     if not gateway.accepts(env):
         return respond('403 Forbidden',{})
     external=bool(getattr(gateway,'beta_host',None) and env.get('HTTP_HOST')==gateway.beta_host)
+    try:
+        if not audience40.audience(env,external):return respond('403 Forbidden',{})
+    except (ValueError,TypeError,sqlite3.Error):return respond('403 Forbidden',{})
+    listing=path.startswith(('/match/','/competition/'))
     if external:
-        if path not in ('/','/favicon.ico','/app.js','/beta23.js','/style.css','/Inter.ttf','/stadium.jpg','/forecast17.js','/major-ui.js','/api','/api/beta','/api/matches') or env.get('HTTP_AUTHORIZATION'):
+        if path=='/api/payments/notify' and env['REQUEST_METHOD']=='POST':
+            env['crease.external']=True
+            return accounts40.notify(env,respond)
+        if (not listing and path not in ('/','/match40.css','/api/visit','/robots.txt','/sitemap.xml','/privacy','/favicon.ico','/app.js','/beta23.js','/style.css','/Inter.ttf','/stadium.jpg','/forecast17.js','/major-ui.js','/api','/api/beta','/api/matches')) or env.get('HTTP_AUTHORIZATION'):
             return respond('403 Forbidden',{})
         if env['REQUEST_METHOD']=='POST' and not web:return respond('403 Forbidden',{})
         env['crease.external']=True
     if env['REQUEST_METHOD']=='GET':
         route=path[:-1] if path.endswith('/') and path!='/' else path
+        if path in ('/robots.txt','/sitemap.xml','/privacy') or listing or (external and path=='/'):
+            import portal40
+            return portal40.page(path,env,respond,static('index.html')[0],gateway.beta_host if external else None)
+        if path=='/match40.css':return respond('200 OK',static('match40.css')[0],'text/css')
         if route in ADMIN_ROUTES or path in ADMIN_ASSETS:
             role=page_access(env)
             if role==403:
@@ -148,7 +164,7 @@ def app(env,start):
         if path=='/health':return respond('200 OK',{'up':True})
         if path in ('/stadium.jpg','/Inter.ttf'):
             return respond('200 OK',static(path[1:])[0],'image/jpeg' if path.endswith('.jpg') else 'font/ttf')
-        if path in ('/beta23.js','/pitch23.js','/training28.js'):return respond('200 OK',static(path[1:])[0],'text/javascript')
+        if path in ('/beta23.js','/pitch23.js','/training28.js','/desk40.js'):return respond('200 OK',static(path[1:])[0],'text/javascript')
         if path=='/engine-health.js':
             return respond('200 OK',static('engine-health.js')[0],'text/javascript')
         if path=='/major-ui.js':
@@ -168,11 +184,19 @@ def app(env,start):
         if path in ('/','/app.js','/style.css'):
             name,kind={'/':('index.html','text/html'),'/app.js':('app.js','text/javascript'),'/style.css':('style.css','text/css')}[path]
             return respond('200 OK',static(name)[0],kind)
-    if path not in ('/api/beta','/api','/api/activation','/api/owner-password','/api/matches') or env['REQUEST_METHOD']!='POST':return respond('404 Not Found',{})
+    if path not in ('/api/beta','/api','/api/activation','/api/owner-password','/api/matches','/api/desk','/api/visit') or env['REQUEST_METHOD']!='POST':return respond('404 Not Found',{})
     if web and (env.get('HTTP_ORIGIN')!=('https://'+gateway.beta_host if external else ORIGIN) or env.get('CONTENT_TYPE','').split(';')[0].lower()!='application/json'):
         return respond('403 Forbidden',{'error':'Invalid request origin or type'})
     if env.get('HTTP_SEC_FETCH_SITE')=='cross-site':return respond('403 Forbidden',{})
     now=time.monotonic()
+    if path=='/api/visit':
+        if not web or env.get('HTTP_AUTHORIZATION') or env.get('QUERY_STRING'):return respond('403 Forbidden',{})
+        with lock:
+            if not membership.limit(requests,now,1600):return respond('429 Too Many Requests',{})
+        try:
+            q=json.loads(env['wsgi.input'].read(513),object_pairs_hook=membership.no_duplicates)
+            return respond('200 OK',audience40.visit(q,env,cookies,gateway.secure))
+        except (ValueError,KeyError,TypeError,sqlite3.Error,RecursionError):return respond('400 Bad Request',{})
     if path=='/api/beta':return beta23.handle(sys.modules[__name__],env,respond,cookies)
     if path=='/api/owner-password':
         with lock:
@@ -204,6 +228,8 @@ def app(env,start):
         with core.db() as c:
             person=beta23.who(c,identity)
             if not person:return respond('401 Unauthorized',{})
+            env['crease.account']=person['id']
+            accounts40.touch(c,person['id'])
             flags=beta23.policy(c)
         try:
             q=json.loads(env['wsgi.input'].read(4097),object_pairs_hook=membership.no_duplicates)
@@ -213,20 +239,25 @@ def app(env,start):
                 cookies.append(('Set-Cookie',membership.cookie(gateway.secure,'',0)))
                 return respond('200 OK',{})
             if path=='/api' and q=={'op':'home'}:
-                return respond('200 OK',dict(account=person['name'],owner=False,beta=True,live=flags['live'],tier='Beta'))
+                with core.db()as c:
+                    plan=accounts40.summary(c,person)
+                    if not plan['premium']:plan['ads']=audience40.get(c,'sponsor',False)
+                return respond('200 OK',dict(account=person['name'],owner=False,beta=True,live=flags['live'],tier='Premium'if plan['premium']else 'Free',**plan))
             if path=='/api/matches' and isinstance(q,dict):
                 import public20
                 if not flags['live'] and (q.get('action')!='reviewCase' or q.get('sample') not in ('early','late')):
                     return respond('403 Forbidden',{})
-                out=public20.beta(q,live=flags['live'],weather=flags['weather'],experimental=flags['experimental'])
+                with core.db()as c:access=accounts40.access(c,person,q.get('fixture'))
+                out=public20.beta(q,live=flags['live'],weather=flags['weather'],experimental=flags['experimental'],access=access)
                 with core.db() as c:
                     if not beta23.who(c,identity) or flags!=beta23.policy(c):return respond('403 Forbidden',{})
+                    accounts40.restrict(c,person,out,q)
                 return respond('200 OK',out)
             return respond('403 Forbidden',{})
         except PermissionError:return respond('403 Forbidden',{})
         except (KeyError,TypeError,ValueError,RecursionError,OverflowError,AttributeError):
             return respond('400 Bad Request',{})
-    if path in ('/api/activation','/api/matches'):
+    if path in ('/api/activation','/api/matches','/api/desk'):
         # Account keys and launch links are for login. Only an established browser session may manage secrets.
         if (not web or env.get('HTTP_AUTHORIZATION') or env.get('QUERY_STRING') or
                 env.get('HTTP_SEC_FETCH_SITE','same-origin')!='same-origin'):
@@ -237,6 +268,9 @@ def app(env,start):
         with core.db() as c:
             if not c.execute("select 1 from users where token=? and role='owner'",(identity,)).fetchone():
                 return respond('403 Forbidden',{'error':'Owner access required.'})
+        if path=='/api/desk':
+            import desk40
+            return desk40.handle(env,respond,gateway)
         if path=='/api/matches':
             try:
                 import public20

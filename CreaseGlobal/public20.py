@@ -1,6 +1,6 @@
 """Read-only presentation for the authenticated match site. No owner control dispatch.
 
-Only the owner can consume the private provider feed. Never send an entire
+The private feed is owner-only unless separate public rights are enabled. Never send an entire
 cache row, model receipt, configuration object or source record to this UI.
 """
 import time
@@ -53,7 +53,9 @@ def pitch(p):
     if not p or p.get('error'):
         return {'error':'Ground and surface evidence unavailable'}
     h=p.get('history') or {}
-    hist=fields(h,'venue region country gender format reason fallback')
+    hist=fields(h,'venue region country gender format reason fallback cutoff_exclusive competition_name')
+    hist['chasing']=fields(h.get('chasing'),'won first_won ties')
+    hist['seasons']=[dict(sample(v),**fields(v,'season')) for v in seq(h.get('seasons')) if type(v) is dict]
     for k in ('ground','regional','national','competition','recent','older'):
         if h.get(k):
             hist[k]=sample(h[k])
@@ -136,8 +138,15 @@ def review(d):
 
 
 def fixture(f):
-    return dict(fields(f,CARDS),roles=fields(f.get('roles'),'striker non_striker bowler') or None,
-                equation=fields(f.get('equation'),'required remaining lead'),
+    import situation_state
+    periods=rows(f.get('periods'),'innings team runs wickets overs')
+    eq=fields(f.get('equation'),'required remaining lead target')
+    if periods and f.get('status')=='Live':
+        # Match the scoreboard even if only a trailing window of deliveries was read.
+        frame=situation_state.capture(dict(f,events=[],lineup=[]))
+        eq=fields(frame,'required remaining lead target current_rate required_rate unit')
+    return dict(fields(f,CARDS+' batting_team season innings'),roles=fields(f.get('roles'),'striker non_striker bowler') or None,
+                teams=lines(f.get('teams'))[:2],periods=periods,equation=eq,
                 worker=fields(f.get('worker'),'state stale eligible reason'),
                 outlook=fields(f.get('outlook'),'matchup wicket expires review'))
 
@@ -168,14 +177,47 @@ def delivery_lines(f):
         elif e.get('extras'):desc.append('Extras')
         if e['runs']:desc.append(f"{e['runs']} run"+('s' if e['runs']!=1 else ''))
         entries.append(dict(slot=f'{legal//6}.{legal%6+1}',batter=e['batter'],bowler=e['bowler'],
-                            result=' · '.join(desc) or 'Dot ball',wicket=bool(e.get('wicket'))))
+                            result=' · '.join(desc) or 'Dot ball',wicket=bool(e.get('wicket')),
+                            runs=e['runs'],wide=bool(e.get('wide')),noball=bool(e.get('noball')),
+                            boundary=e.get('bat') in (4,6),legal=e['legal']))
         legal+=int(e['legal'])
     if legal!=f.get('legal'):return []
     return entries[-12:]
 
+def player_profiles(f,commentary):
+    """Join earlier archive aggregates for named participants on the last checked delivery.
+
+    Use only the independently resolved one-to-one roster, never a name guess or
+    list position. Omit private registry identifiers, years outside the cutoff,
+    annotations and text-derived features.
+    """
+    h=(f.get('pitch') or {}).get('history') or {}
+    if (not commentary or h.get('status')!='available' or h.get('source')!='Cricsheet'
+        or not f.get('date') or f['date']!=h.get('cutoff_exclusive')
+        or h.get('gender')!=f.get('gender') or h.get('format')!=f.get('format')):return []
+    mapped=rows((f.get('audit19') or {}).get('mapped'),'name registry')
+    out=[]
+    for role in ('batter','bowler'):
+        name=commentary[-1][role]
+        ids=[x.get('registry') for x in mapped if x.get('name')==name]
+        if len(ids)!=1 or not ids[0] or sum(x.get('registry')==ids[0] for x in mapped)!=1:continue
+        people=[x for x in seq(h.get('players')) if type(x) is dict and x.get('id')==ids[0]]
+        if len(people)!=1:continue
+        item=people[0]
+        def summary(x):
+            s=fields(x,'matches last runs faced strike_rate wkts legal economy_per_six year')
+            if type(s.get('last'))==str and s['last']<f['date'] and type(s.get('matches'))==int and s['matches']>0:
+                return s
+        full=summary(item.get('all'))
+        if full:
+            years=[v for x in seq(item.get('years')) if (v:=summary(x))]
+            out.append(dict(name=name,role=role,overall=full,venue=summary(item.get('venue')),years=years[-2:]))
+    return out
+
 def detail(f, connected):
     obj=fixture(f)
     obj['commentary']=delivery_lines(f)
+    obj['advanced']=player_profiles(f,obj['commentary']) if connected else []
     obj.pop('outlook',None)
     if f.get('recovery'):
         obj['recovery']=fields(f.get('recovery'),'good_score good_at since reason attempted result restored next_try')
@@ -212,18 +254,19 @@ def detail(f, connected):
     p=r.get('forecast') or {}
     doc=p.get('review') or {}
     now=time.time()
-    valid=(connected and f.get('status')=='Live' and f.get('eligible') is True and f.get('consistent') is True
+    valid=(connected and f.get('status')=='Live' and f.get('eligible') is True and f.get('consistent') is True and not f.get('changed')
            and not obj['diagnostics'] and r.get('status')=='Single-source research'
            and r.get('independent') is False and r.get('credit')==0
            and p.get('checked') is True and p.get('independent') is False and not doc.get('replay')
            and doc.get('review_status') in ('WARNING','CHECKS PASSED') and s.get('id')
            and doc['state']['id']==s['id'] and doc['state']['fixture']==f['id']
            and doc.get('forecast_id') and doc['forecast_id']==p.get('review_id')
-           and now<min(r['expires'],doc['expires']) and r['issued']==doc.get('published')
-           and all(-2<=now-t<90 for t in (f['received'],f['stamp'],r['issued'])))
+           and all(type(t) in (float,int) and now<t for t in (r.get('expires'),doc.get('expires')))
+           and r.get('issued')==doc.get('published')
+           and all(type(t) in (float,int) and -2<=now-t<90 for t in (f.get('received'),f.get('stamp'),r.get('issued'))))
     if valid:
         view['forecast']=dict(checked=True,review=review(doc))
-        view['expires']=min(r['expires'],doc['expires'])
+        view['expires']=min(r['expires'],doc['expires'],f['received']+90,f['stamp']+90,r['issued']+90)
         x=q.get('result') or {}
         y=x.get('behaviour') or {}
         if (y and now<q.get('expires',0) and y.get('forecast_id')==doc['forecast_id']
@@ -254,6 +297,7 @@ def project(data):
                 counts=fields(data.get('counts'),'All Live Upcoming Completed'),
                 coverage=rows(data.get('coverage'),'name'),
                 rows=[fixture(v) for v in data.get('rows',[])],
+                recent=[fixture(v) for v in data.get('recent',[])],
                 soon=[fixture(v) for v in data.get('soon',[])])
     result['enabled']=active
     if data.get('last_error'):
@@ -266,6 +310,14 @@ def project(data):
         result['detail']=detail(data['detail'],active)
     return result
 
+def _front(c,data,q):
+    """Use the shared fixture cache only, and only inside the active provider window."""
+    if not q['fixture'] and q['filter']=='Live' and q['page']==1 and not any((q.get('criteria') or {}).values()):
+        for name,status,order in (('soon','Upcoming','asc'),('recent','Completed','desc')):
+            if data['counts'].get(status):
+                data[name]=[json.loads(r[0]) for r in c.execute(
+                    'select summary from major_fixtures where status=? order by start '+order+',id limit 4',(status,))]
+    return project(data)
 
 def handle(q, *, owner):
     """This is only for an authenticated owner session on the normal site."""
@@ -289,9 +341,7 @@ def handle(q, *, owner):
         def observe(name,fn,state,evidence):
             return fn(state,evidence)
         data=major_live.status(c,q['page'],q['filter'],q['fixture'],observe=observe,criteria=q.get('criteria'))
-        if not q['fixture'] and q['filter']=='Live' and not data['counts']['Live'] and not any((q.get('criteria') or {}).values()):
-            data['soon']=major_live.status(c,1,'Upcoming',observe=observe)['rows'][:3]
-        return {'major':project(data)}
+        return {'major':_front(c,data,q)}
 
 
 # Restricted presentation for approved beta sessions. The caller must check account
@@ -302,7 +352,7 @@ _beta_lock=threading.Lock()
 def _beta_review(d,experimental):
     if d.get('review_status') not in ('CHECKS PASSED','WARNING') or not d.get('state'):
         return None
-    out=fields(d,'forecast_id replay expires published')
+    out=fields(d,'forecast_id replay expires published pair_attempts')
     s=d['state']
     out['state']=fields(s,'competition format date batting venue score wickets legal unit innings remaining required target current limit')
     out['joint']=fields(d.get('joint'),'wicket extras legal wide noball boundary')
@@ -342,42 +392,85 @@ def _demo23(sample,experimental):
     if doc.get('replay') is not True:raise ValueError('Replay unavailable')
     return json.dumps(_beta_review(doc,experimental),allow_nan=False)
 
-def beta(q,live=False,weather=False,experimental=False):
+def restrict(out,access):
+    """Fail closed even on missing credentials and reapply after the session check."""
+    data=out.get('major',{})
+    access=fields(access,'unlocked premium remaining used expires price checkout ads')
+    f=data.get('detail')
+    if not f:return out
+    now=time.time()
+    doc=f.get('review')
+    if doc:
+        eligible=bool(data.get('enabled') and not doc.get('replay') and f.get('status')=='Live'
+                      and f.get('valid_until',0)>now and doc.get('rows'))
+    else:
+        eligible=bool(f.get('access',{}).get('eligible') and f.get('available_until',0)>now and data.get('enabled'))
+    if eligible and doc:f['available_until']=f['valid_until']
+    premium=access.get('premium') is True
+    if premium and 'expires' in access and not (type(access['expires']) in (int,float) and access['expires']>now):
+        access.update(premium=False,unlocked=False)
+    allowed=access.get('unlocked') is True
+    f['access']=dict(access,eligible=eligible)
+    if not allowed or not eligible:
+        f.pop('review',None)
+        f.pop('valid_until',None)
+    elif doc and premium and access.get('expires'):
+        f['valid_until']=min(f['valid_until'],access['expires'])
+    if not allowed:
+        for k in ('weather','venue_record','prior','advanced'):f.pop(k,None)
+    return out
+
+def unlockable(fixture,live,experimental=False):
+    """A click can spend a credit only for a fresh publishable match, never a replay."""
+    q=dict(action='matchCentre',fixture=fixture,page=1,filter='Live')
+    if live is not True:return False
+    f=beta(q,live=True,experimental=experimental)['major'].get('detail',{})
+    return f.get('access',{}).get('eligible') is True and f.get('available_until',0)>time.time()+2
+
+def beta(q,live=False,weather=False,experimental=False,access=None):
     if type(q)!=dict:raise ValueError('Invalid match query')
     if q.get('action')=='reviewCase' and set(q)=={'action','sample'} and q['sample'] in ('early','late'):
         with _beta_lock:return {'review':json.loads(_demo23(q['sample'],experimental is True))}
     if live is not True:raise PermissionError('Beta feed unavailable')
-    if (set(q)!={'action','page','filter','fixture'} or q['action']!='matchCentre' or
+    if (set(q)-{'criteria'}!={'action','page','filter','fixture'} or q['action']!='matchCentre' or
         type(q['page'])!=int or not 1<=q['page']<=1000 or q['filter'] not in ('Live','Upcoming','Completed')
         or type(q['fixture'])!=int or not 0<=q['fixture']<2**53):raise ValueError('Invalid match query')
     import core,major_live
     with core.db() as c:
         c.execute('pragma query_only=on')
-        data=project(major_live.status(c,q['page'],q['filter'],q['fixture'],observe=lambda name,fn,state,evidence:fn(state,evidence)))
-    keys='id title score format league venue start status result received stamp'
-    out=dict(fields(data,'status enabled page pages total last_ok'),rows=rows(data['rows'],keys))
+        data=_front(c,major_live.status(c,q['page'],q['filter'],q['fixture'],criteria=q.get('criteria'),
+                    observe=lambda name,fn,state,evidence:fn(state,evidence)),q)
+    keys='id title score format gender league venue start status result received stamp innings batting_team season'
+    def card(f):
+        return dict(fields(f,keys),teams=f['teams'],periods=f['periods'],equation=f['equation'])
+    out=dict(fields(data,'status enabled page pages total last_ok'),counts=data['counts'],coverage=data['coverage'])
+    for k in ('rows','soon','recent'):out[k]=[card(v) for v in data[k]]
     f=data.get('detail')
     if f and f.get('status')==q['filter'] and f.get('id')==q['fixture']:
-        view=out['detail']=fields(f,keys+' target toss xi_confirmed')
+        view=out['detail']=card(f)
+        view.update(fields(f,'toss xi_confirmed'))
+        for k in ('batting','bowling'):view[k]=f[k]
         view['commentary']=f.get('commentary',[])
         view['innings']=(f.get('periods') or [{}])[-1].get('innings')
         if f.get('preparation'):
             view['prior']=fields(f['preparation'].get('ground'),'n summary')
         view['roles']=fields(f.get('roles'),'striker bowler non_striker')
-        view['equation']=fields(f.get('equation'),'required remaining lead')
+        view['roles'].update({k:v for k,v in fields(f['situation']['state'],'striker bowler non_striker').items() if v})
         r=f['research']
         doc=r['forecast'].get('review')
         if doc:
             view['review']=_beta_review(doc,experimental is True)
             view['valid_until']=min(r['expires'],doc['expires'],f['stamp']+90,f['received']+90,r['issued']+90)
+            if f['advanced']:view['advanced']=f['advanced']
         if weather is True:
             view['weather']=f['weather']
         history=f.get('pitch',{}).get('history',{})
         view['ground']=sample(history.get('ground'))
+        view['venue_record']=history
         view['reason']=('Final score. Forecasting has ended.' if f['status']=='Completed' else
              'Waiting for confirmed play.' if f['status']=='Upcoming' else
              'The feed is delayed or paused.' if not data['enabled'] else
              'Score and delivery checks are pending.' if f.get('diagnostics') else
              'Waiting for a fresh supported forecast for this innings.')
-    return {'major':out}
+    return restrict({'major':out},access)
 

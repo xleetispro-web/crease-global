@@ -387,4 +387,61 @@ nav{min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}nav::-web
  .sense35 .row,.lines35 .row{flex-wrap:wrap}
  .lines35 li{font-size:12px;grid-template-columns:32px 1fr minmax(55px,25%);gap:6px}
 }
+:root{--green:#b9f574;--r:18px;--cg40Top:72px}
+:root[data-mode=light]{--text:#102620;--surface:#fff;--green:#007854;--bg:#f4f7f4;--sub:#50655e;--line:#dce6df;--blue:#076750;--track:#e7eee8;--hover:#eaf3ed}
+:root[data-mode=light] .primary{color:#fff;background:#007854}
+:root[data-mode=light] .brand{color:#06543f}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+#privacy40{color:var(--sub);background:none;border:0;padding:4px;font-size:inherit;text-decoration:underline}
+.gateway35 .mast35{border-radius:24px;background:linear-gradient(155deg,#042f29 1%,#032b24bc 48%,#02231d14),url(/stadium.jpg) 53% center/cover;color:#fff;display:flex;flex-direction:column;justify-content:center;min-height:400px}
+.gateway35 .mast35 h2{letter-spacing:-.052em;line-height:1.04;color:#fff}
+.gateway35 .mast35 .eyebrow35{color:#cdff8a;font-weight:780;letter-spacing:.18em}
+.gateway35 .mast35 p{color:#ecfff7;max-width:380px}
+.gateway35 .login,.desk40>article,.member40>article{box-shadow:0 5px 22px #142e1c05}
+.customer40 .shell{max-width:1180px}
+.customer40 .bar nav{display:flex;align-items:center;justify-content:center;gap:8px}
+.customer40 .bar nav button{display:flex;align-items:center;gap:6px;border:0;padding:12px;min-height:42px;height:auto;border-radius:14px;font-weight:610}
+.customer40 nav button.active{color:var(--green);background:color-mix(in srgb,var(--green) 10%,var(--surface))}
+.customer40 .bar{gap:12px;justify-content:space-between;height:var(--cg40Top)}
+.member40{margin:30px auto;max-width:690px}
+.member40 details,.member40 form{margin:18px 0}
+.member40 summary,.fold40>summary{cursor:pointer;font-weight:650}
+.pass40{color:white;background:radial-gradient(ellipse at right bottom,#30865c,transparent 64%),#052e25;border-radius:20px;padding:clamp(20px,5vw,38px);margin:0 0 20px}
+.pass40 small,.pass40 a{color:#ccfc92;font-weight:720;letter-spacing:.08em}
+.pass40 h2{font-size:clamp(27px,4vw,42px);margin:12px 0;letter-spacing:-.04em}
+.pass40 p{color:#e0f2e7;line-height:1.6}
+.pass40 button{background:#d0fd8d;color:#09291a;border:0}
+.sponsor40{text-align:center;padding:16px;color:var(--sub)}
+#ownerNav a{display:flex;align-items:center;gap:9px;line-height:1.45;padding:12px 8px;font-size:13px}
+#ownerNav a svg{flex-shrink:0}
+.desk40 h1{letter-spacing:-.045em}
+.desk40 .pair{align-items:start;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.desk40 .tiles40{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));margin:12px 0}
+.desk40 .stat{border:1px solid var(--line);padding:16px;border-radius:14px;display:flex;flex-direction:column;align-items:flex-start;gap:9px;background:var(--surface);min-width:0}
+.desk40 article .stat{background:var(--bg);border:none;padding:12px}
+.desk40 .stat b{font-size:clamp(15px,1.35vw,23px);letter-spacing:-.032em;line-height:1.23;overflow-wrap:anywhere;max-width:100%;font-variant-numeric:tabular-nums}
+.desk40 article .stat b{font-size:16px}
+.desk40 .stat span{font-size:12px;font-weight:560;color:var(--sub)}
+.desk40 .note,.desk40 code,dialog code{overflow-wrap:anywhere}
+.desk40 .fold40{margin:12px 0;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--surface);min-width:0}
+.fold40>summary{font-size:14px;line-height:1.55;padding:3px 0}
+.desk40 .actions,.desk40 form{margin:12px 0;gap:10px}
+.desk40 form{max-width:620px}
+.desk40 .alert40{border-left:3px solid #e9ac31;padding:6px 12px;font-size:13px;line-height:1.45;color:var(--sub)}
+.jump40,.user40{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.jump40{font-weight:650;text-decoration:none;color:var(--green);font-size:14px}
+#find40{display:flex;align-items:end;flex-wrap:wrap;flex-direction:row}
+#find40 input,#find40 select{display:block;max-width:100%}
+@media(min-width:1000px){.ownerSite{grid-template-columns:236px minmax(0,1fr)}}
+@media(max-width:1120px){.desk40 .pair{grid-template-columns:minmax(0,1fr)}.customer40 .bar nav button{padding:9px;font-size:13px}}
+@media(max-width:960px){
+ .ownerSite{display:block}#ownerNav{flex-direction:row;overflow:auto;padding:6px;border-bottom:1px solid var(--line)}#ownerNav .adminBadge{display:none}#ownerNav a{white-space:nowrap}
+ .customer40{padding-bottom:calc(78px + env(safe-area-inset-bottom))}
+ .customer40 .bar nav{position:fixed;bottom:0;left:0;right:0;z-index:40;margin:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding:6px 3px calc(6px + env(safe-area-inset-bottom));background:var(--surface);border-top:1px solid var(--line);height:auto;width:100%;gap:1px;box-shadow:0 -5px 16px #0a26130c}
+ .customer40 .bar nav button{display:flex;flex-direction:column;padding:8px 0;gap:4px;font-size:clamp(9px,2.35vw,12px);min-width:0;border-radius:10px}
+ .customer40 .bar nav button svg{display:block;width:21px;height:21px}
+ .customer40 .bar{display:flex;flex-wrap:nowrap;padding:0}
+ .customer40 #notice{bottom:86px}
+}
+@media(max-width:720px){.gateway35 .mast35{min-height:116px}.desk40 .tiles40{grid-template-columns:repeat(2,minmax(0,1fr))}.desk40 .stat{padding:12px}.desk40 .fold40{padding:12px}.desk40 article{padding:15px}.desk40 .pair{gap:4px}.gateway35 .mast35 h2{font-size:29px}.gateway35 .mast35 p{display:none}}
 

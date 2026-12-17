@@ -60,6 +60,16 @@ def watch(p,gateway,background,interval=10):
     return 'exit '+str(p.returncode)
 
 def monitor(mode):
+    # A candidate can fail during bootstrap, before its readiness probe exists.
+    # Recover at most once. Failure of the restored application stays visible.
+    try:return _monitor(mode)
+    except Exception:
+        if release31.state(ROOT).get('status') not in ('Switching','Verifying'):raise
+        release31.recover(ROOT)
+        logging.warning('Recovered previous release after candidate startup failure')
+        return _monitor(mode)
+
+def _monitor(mode):
     background=mode=='monitor'
     if mode!='foreground' and not (DATA/'owner.dpapi').is_file():
         raise ValueError('Run Start.cmd first.')

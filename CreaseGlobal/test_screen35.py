@@ -50,7 +50,7 @@ for(const mode of ['signup','reset']){
         q=dict(action='matchCentre',filter='Live',fixture=game,page=1)
         with self.assertRaises(PermissionError):public20.beta(q)
         for i in range(3):
-            d=public20.beta(q,live=True,experimental=True)['major']['detail']
+            d=public20.beta(q,live=True,access=dict(unlocked=True,premium=True),experimental=True)['major']['detail']
             self.assertEqual(len(d['commentary']),12)
             self.assertEqual(d['commentary'][-1]['slot'],'6.4')
             self.assertFalse({'events','results30','six29','proof','engines'}&set(d['review']))

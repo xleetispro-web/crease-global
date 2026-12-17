@@ -1,3 +1,19 @@
+# Training Manager 20.20
+
+Select Import Dataset, then Select File or Select Folder. Give the permission reference and confirm identity, retention, local backup and training rights. Review the dry-run summary before importing. Changing the source after preview invalidates approval. Unsupported files or conflicts hold the affected batch without partially committing it. Verify counts in AI Training. Every new eligible import queues a local evaluation. On a running laptop the three-minute supervisor checks it even after closing Training Manager. Turning off automatic mode stops future starts. Pause waits for a safe boundary. Start imported training for a manual retry after reviewing held jobs. No repeated fit on unchanged input.
+
+Use UTF-8 CSV or TXT with the named columns, a JSON array with the same keys, a ZIP of these files, DOCX with one simple CSV row per paragraph, or an unencrypted PDF with one literal CSV row per Tj line in plain or Flate streams. No OCR, arbitrary PDFs, embedded scripts or spreadsheets. Maximum 12 MiB per file and 32 MiB per folder. Use one complete match per ID and consecutive attempt numbers including extras. Use completed dates, stable positive integer IDs for match and players, binary wicket and legal flags, and total delivery runs.
+
+Required columns
+
+    match,date,format,gender,innings,attempt,batter,bowler,runs,wicket,legal
+
+Optional fields for CSV, TXT, ZIP, JSON or supported PDF
+
+    ground,competition,season,team,bat,wide,noball,non_striker,boundary,target,toss,at,commentary,technical,pitch
+
+Use a timestamp with offset in at. Ground and competition should be consistent across a match and team means batting side. Bat is credited runs. Illegal deliveries need exact wide or no-ball extras. The six-engine study needs completed standard innings with ground, competition and side identities, at least eight matches per date block, and sufficient eligible attempts across fit, calibration, validation and test. Missing site data excludes Context. The reduced positive-total vocabulary handles unknown off-bat boundaries. Imported descriptions are linked observation evidence only and do not become facts about a future delivery. Files never promote models to the website. Small samples can support a separate player posterior benchmark without establishing six-engine training. Rejections stay visible. The interface reports attempts with prefix features, not the number of feature cells.
+
 # Crease Global | Training Manager
 
 ## On the laptop

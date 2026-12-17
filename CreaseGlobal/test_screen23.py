@@ -38,9 +38,9 @@ if(!betaConditions(ui,{weather:[{valid:1,received:1}]}).includes('stale'))throw 
         self.poll([sched.recorded(key,40,self.start)])
         q=dict(action='matchCentre',page=1,fixture=key,filter='Live')
         with self.assertRaises(PermissionError):public20.beta(q)
-        d=public20.beta(q,live=True)['major']['detail']
+        d=public20.beta(q,live=True,access=dict(unlocked=True,premium=True))['major']['detail']
         for k in ('weather','diagnostics','events','lineup','research','pitch','audit19','recovery'):self.assertNotIn(k,d)
         self.assertFalse(d['review']['replay'])
         self.assertNotIn('engines',d['review'])
-        self.assertIn('weather',public20.beta(q,live=True,weather=True)['major']['detail'])
+        self.assertIn('weather',public20.beta(q,live=True,access=dict(unlocked=True,premium=True),weather=True)['major']['detail'])
         self.assertEqual(self.fetch.call_count,1)

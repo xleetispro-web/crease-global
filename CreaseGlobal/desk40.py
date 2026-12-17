@@ -1,0 +1,125 @@
+"""Local owner desk. No arbitrary commands, paths, secrets, or model approval from browser inputs."""
+import os,json,collections,shutil,subprocess,threading,sys,time,sqlite3,ipaddress,re
+from contextlib import closing
+from pathlib import Path
+from urllib.parse import urlsplit
+import accounts40 as acct,core,audience40 as a,membership,portal40
+from audience40 import check
+LOCK=threading.Lock()
+CALLS=collections.deque()
+def analytics(c,gateway,reveal):
+    visitors=a.report(c,reveal)
+    paid=c.execute("""select count(*)from beta_accounts b where joined>=? and exists
+        (select 1 from orders40 o where o.account=b.id and status='Paid')""",(time.time()-visitors['retention']*86400,)).fetchone()[0]
+    return dict(paid=paid,visitors=visitors,host=getattr(gateway,'beta_host',None),seo=a.get(c,'seo',portal40.DEFAULT),sponsor=a.get(c,'sponsor',False))
+def measure(net):
+    """Per engine matched-test deltas, including the six fitted arms even if the selector declined them."""
+    import control39 as ctl,memory37 as mem
+    if not net or not net['study']['jobs']:return {},0
+    effects={i:[0.]*6 for i in ctl.ARMS}
+    used=set();train=total=0
+    with closing(mem.open_db(True))as db:
+        for g,body in db.execute('select g,result from experiment39 where finished is not null order by queued desc limit 60'):
+            if g in used:continue
+            used.add(g)
+            r=json.loads(body);score=r['metrics']
+            n=r['parts'][3];train+=r['fit'];total+=n
+            for i,(prev,new) in ctl.ARMS.items():
+                for j in range(6):
+                    if score[new][j]['n']!=n or score[prev][j]['n']!=n:raise ValueError()
+                    effects[i][j]+=(score[new][j]['brier']-score[prev][j]['brier'])*n
+    return ({i:[x/total for x in values]for i,values in effects.items()}if total else {}),train
+def summary(c,view):
+    import major_live,live_costs,control39,manager35,offsite38,relay38,engine_global
+    now=time.time();alerts=[];x={}
+    def safe(k,fn):
+        try:x[k]=fn() or {}
+        except Exception:alerts.append(k+' · check service and storage');x[k]={}
+    safe('network',control39.report)
+    safe('manager',manager35.status)
+    safe('backup',offsite38.report)
+    safe('relay',relay38.report)
+    cost=live_costs.budget(c,core.DATA,now)
+    if cost['estimated']>=cost['alert_inr']:alerts.append('Spending alert · check API commitments')
+    net=x['network'];net.pop('probes',None)
+    if net.get('master',{}).get('stale'):alerts.append('Check the supervisor heartbeat')
+    if net.get('dead'):alerts.append('Worker failures need review')
+    if not x['backup'].get('remote_confirmed'):alerts.append('No verified independent remote copy')
+    if not x['manager'].get('paired'):alerts.append('Training laptop and server are not paired')
+    if x['relay'].get('overdue'):alerts.append('Live records are approaching expiry')
+    if view in ('Training','EngineHealth'):
+        x['effects'],x['fitted']=measure(net)
+        if view=='Training':
+            import imports40
+            safe('imports',imports40.report)
+    if view=='Admin':
+        with closing(a.connect())as d:
+            x['online']=d.execute('select count(distinct visitor)from views where at>?',(now-300,)).fetchone()[0]
+    local=max((p for p in (core.ROOT/'protected-backups').glob('crease-*.cgb')if p.is_file()and not p.is_symlink()),key=lambda f:f.stat().st_mtime,default=None)
+    status=major_live.status(c,1,'Live',0)
+    if not status.get('enabled') or status.get('status')!='Connected':alerts.append('Live feed · '+str(status.get('status','Unavailable')))
+    feed=dict(status=status.get('status'),last=status.get('last_ok'),count=status.get('counts',{}).get('Live'))
+    free=round(shutil.disk_usage(core.DATA).free/1024**3,1)
+    if free<5:alerts.append('Low disk space')
+    x.update(counts=acct.counts(c),engine=engine_global.VERSION,verified=major_live.verified(c,now),
+        feed=feed,free=free,alerts=alerts,backlog=sum(r['n'] for r in net.get('queue',[]) if r['state']!='Ack'),
+        local=dict(at=local.stat().st_mtime,size=local.stat().st_size,name=local.name)if local else None,
+        cost={k:cost[k]for k in ('estimated','cap','fixed','alert_inr')}|{'gemini':{'cap':cost['gemini']['cap']}})
+    return x
+def manager(c,action,env):
+    import manager35 as mgr,bootstrap
+    check(ipaddress.ip_address(env['crease.ip']).is_loopback and not env.get('crease.external'))
+    check(action in ('manager','file','folder','train','custom','resume','pause','sync','deploy','rollback','on','off'))
+    with LOCK:
+        check(membership.limit(CALLS,time.monotonic(),8))
+        if mgr.status()['role']=='Server':check(action in ('pause','sync','deploy','rollback','on','off'))
+        a.edit(c,'Training · '+action);c.commit()
+        if action in ('pause','on','off'):
+            return dict(message=mgr.main('pause'if action=='pause'else 'auto',dict(value=action=='on')))
+        app=core.ROOT
+        bootstrap.verify_app(app)
+        cfg=dict(cwd=app,env=dict(os.environ,CREASE_OFFLINE='1',CREASE_DATA=str(core.DATA)),stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,creationflags=subprocess.CREATE_NO_WINDOW)
+        if action in ('manager','file','folder'):
+            exe=Path(os.environ['SystemRoot'])/'System32/WindowsPowerShell/v1.0/powershell.exe'
+            p=subprocess.Popen([str(exe),'-NoProfile','-STA','-ExecutionPolicy','RemoteSigned','-File',str(app/'manager35.ps1'),'-Picker',action],stdin=subprocess.DEVNULL,**cfg)
+            msg='Opening the Windows Training Manager on this computer.'
+        else:
+            check(not mgr.status()['active'])
+            params={'mode':('Custom Dataset Training' if action=='custom'else 'Incremental Training')}
+            p=subprocess.Popen([str(app/'runtime/python.exe'),'-B','manager35.py','train'if action=='custom'else action],stdin=subprocess.PIPE,**cfg)
+            p.stdin.write(json.dumps(params).encode());p.stdin.close()
+            msg='Job submitted. Check Training Manager for the result.'
+        threading.Thread(target=p.wait,daemon=True).start()
+        return dict(message=msg)
+def dispatch(c,q,env,gateway):
+    op=q['op']
+    if op=='summary':
+        check(q['view']in ('Admin','Operations','Intelligence','Budget','Training','EngineHealth'))
+        return summary(c,q['view'])
+    if op!='analytics':
+        check(q['confirm']is True)
+        acct.reauth(c,q['current'])
+        if op=='manager':return manager(c,q['action'],env)
+        if op=='seo':portal40.settings(c,q['settings'],getattr(gateway,'beta_host',None))
+        elif op=='sponsor':
+            obj=q['ad']
+            if obj is not False:
+                check(set(obj)=={'url','text','results','home'} and all(type(obj[k])is bool for k in ('home','results')))
+                check((obj['results']or obj['home']) and obj['text'].isprintable()and 1<=len(obj['text'])<=125)
+                u=urlsplit(obj['url'])
+                check(u.scheme=='https'and u.hostname and re.fullmatch('[A-Za-z0-9.-]+',u.hostname) and not u.username and not u.password and not u.query and not u.fragment and len(obj['url'])<250)
+            a.save(c,'sponsor',obj)
+        elif op=='reveal':a.edit(c,'Viewed request addresses')
+        elif op in ('block','unblock','retention'):a.change(c,q)
+        else:raise ValueError()
+    return analytics(c,gateway,op=='reveal')
+def handle(env,respond,gateway):
+    try:
+        raw=env['wsgi.input'].read(8193);check(len(raw)<=8192)
+        q=json.loads(raw,object_pairs_hook=membership.no_duplicates);check(type(q)is dict)
+        with core.db()as c:data=dispatch(c,q,env,gateway)
+        return respond('200 OK',data)
+    except (KeyError,IndexError,TypeError,ValueError,AttributeError,RecursionError,OverflowError):
+        return respond('400 Bad Request',dict(error='Check the settings, owner password and required permissions.'))
+    except Exception:
+        return respond('503 Service Unavailable',dict(error='Owner service unavailable. Check the local installation.'))

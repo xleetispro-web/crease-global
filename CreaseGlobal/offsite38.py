@@ -14,6 +14,7 @@ DAY=86400
 CONFIG='offsite38.dpapi'
 STATUS='offsite38-status.dpapi'
 LOCK='.offsite38.lock'
+DUE='offsite40.due'
 # Never export the rolling relay, temporary grants, recaptured restricted feeds or caches.
 DURABLE={'crease.db','library.db','cycle31.db','provider-quota.db','learning28.db','six29.db',
  'players33.db','research34.db','evolution35.db','training35.db','deep36.db','memory37.db',
@@ -22,7 +23,7 @@ CACHE={'major_fixtures','major_leagues','major_results','major_pages','major_pol
  'major_backfill','major_watch','major_queue','major_windows','major_audit','live_receipts','live_issues',
  'sm_shadow','sm_publication','sm_cursor','sm_highwater','nw_extract','nw_decisions','gemini_pending22',
  'news','news_research','ground_observations','ground_refresh','pitch_scan','situation_log','situation_issue',
- 'beta_codes'}
+ 'beta_codes'} | backup.EPHEMERAL
 def path_ok(p,folder=False):
     meta=p.lstat()
     check(not meta.st_file_attributes&stat.FILE_ATTRIBUTE_REPARSE_POINT)
@@ -102,7 +103,7 @@ def files():
     assets=bootstrap.manifest(ROOT,'FILES.sha256')
     for name,digest in sorted(assets.items()):
         if (name.lower().endswith(('.gz','.json','.sql','.csv','.sqlite','.sha256')) or
-            re.fullmatch(r'(?!test_)[a-z][a-z0-9_]*39\.py',name) or name in (
+            re.fullmatch(r'(?!test_)[a-z][a-z0-9_]*(?:39|40)\.py',name) or name in (
           'features29.py','memory37.py','learn37.py','history36.py','evolution35.py','train29.py',
           'timeline38.py','adjust38.py','horizon38.py','cycle38.py','auto37.py','govern37.py',
           'relay38.py','sync35.py','offsite38.py','streams37.py','diagnose37.py')):
@@ -112,7 +113,8 @@ def files():
         p=bootstrap.member(ROOT,name)
         if p.exists():yield 'assets/'+name,path_ok(p),digest
     for p in sorted(core.DATA.iterdir()):
-        if p.name in (CONFIG,STATUS,LOCK,'backups','inbox','imports','pending-BBL-29','sources','bulletins'):continue
+        if p.name.casefold() in (CONFIG,STATUS,LOCK,DUE,'firebase40.dpapi','firebase40-status.dpapi',
+                 'release-signer40.dpapi','backups','inbox','imports','pending-bbl-29','sources','bulletins'):continue
         if p.is_dir():
             if p.name not in ('providers','models','manager35'):continue
             for f in tree(p):
@@ -324,27 +326,48 @@ def recover(path,phrase,pin,activate=False):
         return result
 def report():
     try:
+        import firebase40
         cfg=config()
         state=config(STATUS)
+        cloud=firebase40.report(cfg,state)
         return dict(state,configured=bool(cfg),enabled=bool(cfg.get('enabled')),folder=cfg.get('root'),
                     state=state.get('state','Awaiting first backup' if cfg else 'Needs authorized off-site folder'),
-                    remote_confirmed=False)
+                    remote_confirmed=cloud.get('remote_confirmed',False),firebase=cloud)
     except Exception:return dict(state='Backup settings unavailable',enabled=False)
+def notify(reason='model deployment'):
+    """A missed worker interval or restart cannot consume an unprocessed request."""
+    sync35.save(core.DATA/DUE,secrets.token_bytes(32))
+def revision():
+    # Detect successful file replacements on either the training laptop or production host.
+    paths=[ROOT/'FILES.sha256',core.DATA/DUE,*ROOT.glob('*model*.gz')]
+    folder=core.DATA/'models'
+    if folder.exists():paths.extend(tree(folder))
+    stamp=hashlib.sha256()
+    for p in sorted(paths):
+        if p.is_file():
+            s=path_ok(p).stat()
+            stamp.update(backup.encode([p.name,s.st_mtime_ns,s.st_size,s.st_ino]))
+    return stamp.hexdigest()
 def tick():
-    import worker
+    import worker,firebase40
     if worker.offline():return dict(state='Offline')
     try:
         cfg=config()
         if not cfg.get('enabled'):return dict(state='No scheduled destination')
         with lock():
             cfg=config();state=config(STATUS);now=time.time()
-            if not cfg.get('enabled')or now<state.get('next',0):return dict(state='Waiting')
+            if not cfg.get('enabled'):return dict(state='Waiting')
+            current=revision()
+            if now<state.get('next',0) and (current==state.get('revision')or state.get('state','').startswith('Retry')):
+                firebase40.tick(cfg,state)
+                return dict(state='Waiting')
             try:
                 save(STATUS,dict(state,state='Checking backup'))
-                state=capture(cfg,now,state)
+                state=dict(capture(cfg,now,state),revision=current)
             except Exception as exc:
                 state=dict(state,state='Retry · '+type(exc).__name__,next=now+3600,restart_full=isinstance(exc,ValueError))
             save(STATUS,state)
+            firebase40.tick(cfg,state)
             return dict(state=state['state'])
     except Exception:return dict(state='Busy or unavailable')
 def main():
@@ -353,13 +376,14 @@ def main():
     bootstrap.verify_app(ROOT)
     print('Independent backup for one device per authorized synchronized folder.')
     print('1  Configure    2  Verify recovery    3  Restore to fresh installation    4  Pause    5  Status    6  Resume')
+    print('7  Firebase setup    8  Download and verify from Firebase    9  Pause Firebase')
     choice=input('Select a number > ').strip()
     if choice=='1':
         check(core.DATA.is_dir())
         print('Choose an EMPTY, local, always-available synchronized folder outside the installation and source repository.')
         print('Confirm permission to back up all durable data and recover credentials under a separate passphrase.')
         print('Keep that passphrase and the displayed manifest checksum independently. The owner must manage retention.')
-        print('This tool cannot check cloud-side replication. Verify the independent destination yourself.')
+        print('For Firebase use a dedicated private local folder and then choose 7. Third-party sync must be verified independently.')
         loc=input('Absolute local folder > ').strip().strip('"')
         check(input('Type AUTHORIZED to confirm storage, retention and recovery rights > ')=='AUTHORIZED')
         phrase=getpass('Unique recovery phrase of 24+ characters > ')
@@ -388,6 +412,9 @@ def main():
             verify_root(Path(cfg['root']),bytes.fromhex(cfg['key']),cfg['salt'])
             cfg['enabled']=True;save(CONFIG,cfg)
         print('Scheduled backups enabled again.')
+    elif choice in ('7','8','9'):
+        import firebase40
+        firebase40.cli(choice)
     else:raise ValueError()
 if __name__=='__main__':
     try:main()

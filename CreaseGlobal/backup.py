@@ -1,5 +1,5 @@
-"""Offline whole-private-directory snapshot with Windows user-bound encrypted records."""
-from contextlib import closing
+"""Offline private snapshot with Windows user-bound encryption and transient access logs excluded."""
+from contextlib import closing,contextmanager
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import hashlib, json, os, re, secrets, sqlite3, stat, struct, subprocess, sys, time
@@ -8,6 +8,7 @@ import integrity, vault, tls_settings as tls
 ROOT=Path(__file__).resolve().parent
 MAGIC=b'CreaseGlobal-0.4-DPAPI\x00'
 CHUNK=1024*1024
+EPHEMERAL={'attempts35','logins40','beta_codes','requests'}
 
 def check(ok,message='Invalid archive or mismatched protection.'):
     if not ok:raise ValueError(message)
@@ -34,7 +35,8 @@ def inventory(folder):
         check(parent.is_dir() and not parent.is_symlink() and not parent.is_junction(),'Invalid data folder.')
         for p in sorted(parent.iterdir()):
             name=safe_name(p.relative_to(folder).as_posix())
-            if name in ('manager35/relay38.db','manager35/relay38.db-wal','manager35/relay38.db-shm','manager35/relay38.db-journal'):continue
+            if any(name.casefold()==base+tail for base in ('manager35/relay38.db','audience40.db')
+                   for tail in ('','-wal','-shm','-journal')):continue
             check(not p.is_symlink() and not p.is_junction(),'Links are not permitted in a snapshot.')
             meta=p.stat()
             check(not meta.st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT,'Unsupported reparse point.')
@@ -102,6 +104,32 @@ class Records:
         check(raw.startswith(prefix))
         return raw[len(prefix):]
 
+@contextmanager
+def durable(folder,name,meta):
+    src=folder/name
+    if name!='crease.db':
+        yield src,meta[0]
+        return
+    with closing(sqlite3.connect(src.resolve().as_uri()+'?mode=ro&immutable=1',uri=True))as old:
+        old.execute('pragma trusted_schema=off')
+        tabs={q[0].casefold()for q in old.execute("select name from sqlite_master where type='table'")}&EPHEMERAL
+        if not any(old.execute('select 1 from '+t+' limit 1').fetchone()for t in tabs):
+            yield src,meta[0]
+            return
+        with TemporaryDirectory(dir=folder.parent,prefix='durable40-')as tmp:
+            stage=Path(tmp);protect(stage)
+            clean=stage/'crease.db'
+            with closing(sqlite3.connect(clean))as db:
+                old.backup(db)
+                db.execute('pragma trusted_schema=off')
+                db.execute('pragma journal_mode=delete')
+                db.execute('pragma secure_delete=on')
+                with db:
+                    for table in sorted(tabs):db.execute('delete from '+table)
+                db.execute('vacuum')
+                check(db.execute('pragma quick_check').fetchone()==('ok',))
+                check(integrity.verify(old)==integrity.verify(db))
+            yield clean,clean.stat().st_size
 def create(root=ROOT):
     folder=root/'private'
     check(not (folder/tls.REVIEW).exists(),'Finish the previous recovery review first.')
@@ -117,11 +145,12 @@ def create(root=ROOT):
             records=Records(stream,True)
             records.write(encode(dict(manifests=pins(root),ledger=head,count=len(entries))))
             for name,meta in entries.items():
-                records.write(encode(dict(name=name,size=None if meta is None else meta[0])))
-                if meta is None:continue
+                if meta is None:
+                    records.write(encode(dict(name=name,size=None)))
+                    continue
                 digest=hashlib.sha256()
-                with (folder/name).open('rb') as src:
-                    remaining=meta[0]
+                with durable(folder,name,meta)as (source,remaining),source.open('rb') as src:
+                    records.write(encode(dict(name=name,size=remaining)))
                     while remaining:
                         block=src.read(min(remaining,CHUNK))
                         check(block,'A file changed while copying.')

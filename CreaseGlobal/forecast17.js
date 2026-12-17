@@ -320,82 +320,173 @@ export function auditPanel(ui,d,f){
 }
 
 
-export function betaForecast(ui,d){
- const {esc,note,stat,table,chip}=ui
- if(!d)return unavailable(ui,'No supported estimate for this state.')
- const s=d.state,o=d.outlook,r=d.rows,j=d.joint,u=s.unit,left=u-s.legal%u
- const card=(id,label,body)=>'<section id="fc17-'+id+'" class="box17"><h3>'+esc(label)+'</h3>'+body+'</section>'
- const unavailableAt=n=>n*u>s.remaining?'Only '+s.remaining+' legal balls remain.':'Insufficient historical support here.'
- const amount=(x,label)=>x?stat(label,num(x.value))+note(range(x)+(x.low!=null?' runs':'')+(x.warning?' · '+x.warning:'')):held(ui,'Estimate unavailable for this position.')
- const slots=(start,end)=>{
-   const values=list(d.slots).filter(v=>v.legal>start&&v.legal<=end)
-   return !values.length?'':'<details data-preserve="'+start+'"><summary>Ball detail · experimental</summary>'+
-     table(['Legal ball','Reached','Avg runs'],values.map(v=>[(v.legal-1)%u+1,pct(v.reach),num(v.runs,2)]))+note('Conditional on reaching this ball. Includes earlier extras.')+'</details>'
- }
- const header='<div class="state17"><div><small>'+esc([s.competition,s.format,s.date].join(' · '))+'</small><h2>'+esc(s.batting)+' '+s.score+'/'+s.wickets+' <span>'+Math.floor(s.legal/u)+'.'+s.legal%u+' ov</span></h2>'+
-   note(s.venue+' · Innings '+s.innings+' · '+s.remaining+' legal balls left'+(s.target?' · Target '+s.target+' · Need '+s.required:''))+'</div>'+
-   '<div><small>Inferred from the last attempt</small><b>'+esc((o.striker||'Striker unknown')+' vs '+(o.bowler||'Bowler unknown'))+'</b>'+note('Non-striker · '+(o.non_striker||'Unknown'))+'</div></div>'
- const review=sense35(ui,null,d)
- const ball=card('ball','Next delivery',stat('Wicket risk',pct(j.wicket,2))+
-  (r.ball?'<div class="bins17">'+Object.entries(r.ball.value).map(([k,v])=>'<div><b>'+esc(k)+'</b><span>'+pct(v,0)+'</span></div>').join('')+'</div>':held(ui,'Run probabilities unavailable.'))+
-  stat('Boundary',pct(j.boundary))+stat('Extra',pct(j.extras))+note('Team runs include extras. Wickets and runs can overlap.'))
- const current=card('current','This over · '+left+' legal left',amount(r.current,'Additional runs')+amount(r.current_total,'Total including '+s.current+' scored')+slots(s.legal,s.legal+left))
- const next=card('next','Next complete over',s.remaining<left+u?held(ui,'No complete over follows this one.'):amount(r.next,'Runs in over '+(Math.floor(s.legal/u)+2))+slots(s.legal+left,s.legal+left+u))
- const five=card('five','Next 5 overs · from now',r['5']?amount(r['5'],'Additional runs')+stat('Projected team total',num(s.score+r['5'].value))+note('Over 30 legal balls, or until the innings ends.'):held(ui,unavailableAt(5)))
- const roll=card('windows','Rolling windows',table(['Overs','Added','Range'],[2,3,5,6,10,12,15].map(n=>[n,r[n]?num(r[n].value):'—',r[n]?range(r[n]):unavailableAt(n)]))+note('From now, ending early if the innings ends.'))
- const marks=card('check','Sessions & checkpoints',table(['Over','Total','Basis'],Object.entries(d.checkpoints).map(([k,x])=>[k,x.kind==='actual'?x.value:x.kind==='reviewed'?num(x.value):x.simulation?num(x.simulation.mean):'—',x.kind==='actual'?'Observed':x.kind==='reviewed'?range(x):x.simulation?'Experimental · '+range(x.simulation):'No supported estimate']))+note('Cumulative team score. Session forecasts require time and innings rules.'))
- const m=d.match
- const innings=card('innings','Innings & result',amount(r.innings,'Final team score')+(s.target?(r.chase?stat('Reach target',pct(r.chase.value)):note('Chase probability unavailable.')):m.status==='Enabled'?stat(m.team1,pct(m.win1))+stat(m.team2,pct(m.win2))+stat('Tie',pct(m.tie)):note('No supported match estimate.'))+note('Regulation play only. No separate forecast for a no-result.'))
- return '<div class="review17">'+header+review+'<div class="jump17">'+tabs.filter(([id])=>id!=='engines').map(([k,t])=>'<button type="button" data-jump17="'+k+'">'+esc(t)+'</button>').join('')+'</div><div class="cards17">'+ball+current+next+five+marks+innings+roll+'</div></div>'
+// Customer match centre. Every number comes from the scoped match response.
+const paths40={
+ light:'M12 1l2 8 8 2-8 2-2 8-2-8-8-2 8-2zM20 1v5M17.5 3.5h5',
+ ball:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M4 6q10 4 14 14M6 4q10 4 14 14',
+ pitch:'M8 2h8l4 20H4L8 2zM8 6h8M7 18h10M10 4h4M10 20h4',
+ weather:'M7 10a5 5 0 1 1 10-2M6 5 4 3M12 2V1M18 5l2-2M5 19a4 4 0 1 1 2-7 6 6 0 0 1 11 1 3 3 0 0 1 2 6z',
+ lines:'M3 3h18v14H9l-6 5zM8 8h8M8 12h4',
+ target:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
+ chart:'M4 20v-6m5 6V9m5 11V5m5 15V3',
+ clock:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 2',
+ lock:'M5 10h14v11H5zM8 10V7a4 4 0 1 1 8 0v3M12 15v2'
 }
+export const glyph40=k=>'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="'+paths40[k]+'"/></svg>'
+const heading40=(k,t)=>'<h3>'+glyph40(k)+t+'</h3>'
+const caption40=s=>'<p class="mx-note">'+s+'</p>'
+const metric40=(label,value,detail='')=>'<div class="mx-figure"><span>'+label+'</span><strong>'+value+'</strong>'+(detail?'<small>'+detail+'</small>':'')+'</div>'
+const strip40=html=>'<div class="mx-strip">'+html+'</div>'
+const card40=(k,title,html,cls='')=>'<section class="mx-card '+cls+'">'+heading40(k,title)+html+'</section>'
+const row40=(label,right)=>'<div class="mx-pair"><span>'+label+'</span><b>'+right+'</b></div>'
+const fold40=(id,title,html)=>'<details data-preserve="'+id+'"><summary>'+title+'</summary>'+html+'</details>'
+const valid40=n=>Number.isFinite(n)&&n>=0&&n<=1
+// Largest-remainder rounding keeps tenths of a percent consistent without repairing bad input.
+export function shares40(values){
+ if(!values.length||!values.every(valid40)||Math.abs(values.reduce((a,b)=>a+b,0)-1)>0.00001)return null
+ const points=values.map(n=>Math.floor(n*1000))
+ const rest=1000-points.reduce((a,b)=>a+b,0)
+ if(rest<0||rest>values.length)return null
+ const order=values.map((n,i)=>[n*1000-points[i],i]).sort((a,b)=>b[0]-a[0])
+ for(const [,i] of order.slice(0,rest))points[i]++
+ return points.map(n=>n/10)
+}
+const bars40=(labels,values)=>{
+ const shares=shares40(values)
+ if(!shares||labels.length!==shares.length)return caption40('Probability split unavailable.')
+ return '<div class="mx-bars">'+shares.map((v,i)=>'<div><span>'+labels[i]+'</span><i aria-hidden="true"><i style="width:'+v+'%"></i></i><b>'+num(v)+'%</b></div>').join('')+'</div>'
+}
+export function betaForecast(ui,d,f=null){
+ const {esc}=ui
+ if(!d?.state||!d.rows)return sense35(ui,f,null)
+ const s=d.state,o=d.outlook||{},r=d.rows,j=d.joint||{},u=s.unit,left=u-s.legal%u
+ const unit=u===5?'set':'over'
+ const header=f?'':'<div class="mx-replay"><div>'+esc([s.competition,s.format,s.date].filter(Boolean).join(' · '))+'</div><h2>'+esc(s.batting)+' '+s.score+'/'+s.wickets+' <span>'+(u===5?s.legal+' balls':Math.floor(s.legal/u)+'.'+s.legal%u+' ov')+'</span></h2>'+
+   '<div>'+esc(s.venue)+' · Innings '+s.innings+' · '+s.remaining+' legal balls remain'+(s.target?' · Target '+s.target+' · Need '+s.required:'')+'</div></div>'
+ const slots=(start,end)=>{
+  const values=list(d.slots).filter(v=>v.legal>start&&v.legal<=end&&Number.isFinite(v.runs)&&valid40(v.reach))
+  return values.length?fold40('slot'+start,'Conditional ball estimates',caption40('Experimental. Average runs if this legal ball is reached, including earlier extras. The immediate delivery can be a wide or no-ball.')+values.map(v=>row40('Ball '+((v.legal-1)%u+1),pct(v.reach)+' reached · '+num(v.runs,2)+' runs')).join('')):''
+ }
+ const amount=(x,label)=>Number.isFinite(x?.value)?metric40(label,num(x.value),range(x)+(x.warning?' · Caution':'')):metric40(label,'—','Insufficient evidence')
+ const bins=r.ball?.value
+ const ball=card40('ball','Next delivery',
+   (bins?bars40(['Dot','One','Two','Three','Four','Six','Other'],['0','1','2','3','4','6','other'].map(k=>bins[k])):caption40('Run probabilities unavailable.'))+
+   strip40([['Wicket',j.wicket],['Boundary',j.boundary],['Extra',j.extras]].filter(([,v])=>valid40(v)).map(([k,v])=>metric40(k,pct(v))).join(''))+
+   caption40('Team runs include extras. Wickets can overlap with runs.'),'mx-next')
+ const current=card40('clock','This '+unit+' · '+left+' legal left',
+   strip40(amount(r.current,'Runs to add')+amount(r.current_total,'Total incl. '+s.current+' scored'))+slots(s.legal,s.legal+left))
+ const next=s.remaining<left+u?'':card40('target','Next complete '+unit,strip40(amount(r.next,'Runs in '+unit+' '+(Math.floor(s.legal/u)+2)))+slots(s.legal+left,s.legal+left+u))
+ const rolling=[2,3,5,6,10,12,15].filter(n=>n*u<=s.remaining)
+ const roll=rolling.length?card40('chart','Rolling forecasts',strip40(rolling.map(n=>amount(r[n],'Next '+n+' '+unit+'s')).join(''))+
+  caption40('Additional runs from now, stopping if the innings ends.')+(Number.isFinite(r[5]?.value)?row40('Projected score after '+u*5+' more legal balls',num(s.score+r[5].value)):''),
+  'mx-full mx-rolling'):''
+ const permitted=Object.entries(d.checkpoints||{}).filter(([k])=>/^\d+$/.test(k)&&+k*u<=s.legal+s.remaining)
+ const marks=!permitted.length?'':card40('chart','Sessions & checkpoints',caption40('Cumulative score at a fixed '+unit+'.')+
+  permitted.map(([k,x])=>row40((unit==='set'?'Set ':'Over ')+k,
+   x.kind==='actual'&&Number.isFinite(x.value)?x.value+' · observed':
+   x.kind==='reviewed'&&Number.isFinite(x.value)?num(x.value)+' · '+range(x):
+   Number.isFinite(x.simulation?.mean)?num(x.simulation.mean)+' · Experimental · '+range(x.simulation):'Estimate unavailable')).join(''))
+ const m=d.match||{}
+ const innings=card40('target','Innings projection',strip40(amount(r.innings,'Final team score')+(s.target&&valid40(r.chase?.value)?metric40('Reach target',pct(r.chase.value)):''))+
+  caption40('Ranges show uncertainty where supported. An early finish can change the total.'))
+ const winner=card40('target','Match winner',m.status==='Enabled'&&m.team1&&m.team2?
+  bars40([esc(m.team1),esc(m.team2),'Tie'],[m.win1,m.win2,m.tie])+caption40('Regulation play only. No separate estimate for a no-result.'):
+  caption40('No supported match estimate at this stage.'))
+ return header+sense35(ui,f,d)+'<div class="mx-board">'+ball+'<div class="mx-stack">'+current+next+'</div>'+roll+marks+'<div class="mx-stack">'+innings+winner+'</div></div>'
+}
+export const archiveCredit='<p class="mx-note">Historical reconstruction · <a href="https://cricsheet.org/" target="_blank" rel="noopener noreferrer">Cricsheet</a> · <a href="https://opendatacommons.org/licenses/by/1-0/" target="_blank" rel="noopener noreferrer">ODC-By</a></p>'
 export function betaConditions(ui,f){
- const {note,panel,stat}=ui,now=Date.now()/1000
+ const {esc}=ui,now=Date.now()/1000
  const grids=list(f?.weather).filter(w=>Number.isFinite(w.valid)&&Number.isFinite(w.received)&&w.received<=now&&w.received>now-1800&&Math.abs(w.valid-now)<3600)
  const w=grids.sort((a,b)=>Math.abs(a.valid-now)-Math.abs(b.valid-now))[0]
- const v=w?.values||{},unit=(n,s)=>Number.isFinite(n)?num(n)+s:'Unknown'
- return panel('Pitch & weather',note(f?.ground?.matches?'Venue history · '+f.ground.matches+' matches · '+num(f.ground.rpo,2)+' runs per over. Strip condition unconfirmed.':'No verified strip report.')+
-   (w?stat('Temperature / humidity',unit(v.air_c,' °C')+' / '+unit(v.humidity,'%'))+stat('Wind / rain',unit(v.wind_kmh,' km/h')+' / '+unit(v.liquid_rain_mm??v.rain_mm,' mm'))+stat('Dew point',unit(v.dew_c,' °C'))+stat('Air minus dew point',unit(v.spread_c,' °C'))+note('Grid ka estimate hai. Pitch par os ya geeli ball ki pushti nahi.')+note('Updated '+clock(w.received)+' · valid '+clock(w.valid))+'<a href="https://open-meteo.com/" rel="noopener noreferrer" target="_blank">Weather by Open-Meteo</a>':note(f?.weather?.length?'Weather stale or outside its valid time.':f?'Weather unavailable for this match.':'Historical weather unavailable.'))+
-   note('Dew and wet-ball observations unknown. Conditions are for context only.'))
+ const v=w?.values||{},unit=(n,s)=>Number.isFinite(n)?num(n)+s:'—'
+ const h=f?.venue_record||f?.pitch?.history||{},g=f?.ground||h.ground||{},chase=h.chasing||{},games=chase.won+chase.first_won
+ const seasons=list(h.seasons).filter(x=>x.season&&x.matches&&Number.isFinite(x.rpo))
+ const season=seasons.find(x=>x.season===f?.season)
+ const measure=x=>num(x.rpo,2)+' · '+x.matches+' matches'
+ const locked=f?.access&&!f.access.unlocked
+ const prior=(!g.matches?'':strip40(metric40('Runs per six',num(g.rpo,2),g.matches+' matches')+
+  [['1','1st innings'],['2','2nd innings']].filter(([k])=>h.innings?.[k]?.matches&&Number.isFinite(h.innings[k].mean)).map(([k,label])=>metric40(label,num(h.innings[k].mean),'Mean runs')).join(''))+
+  caption40('Historical '+esc([f?.format,{male:'men’s',female:'women’s'}[f?.gender]].filter(Boolean).join(' '))+' games through '+esc(g.last||'the previous fixture')+'.'+(g.matches<10?' Small sample.':''))+
+  (locked?'':fold40('venue','Venue trends',
+    row40('Same competition · runs per six',h.competition?.matches?measure(h.competition):'No exact match')+
+    row40('Current season at venue',season?measure(season):'Unconfirmed')+
+    (games>0?row40('Chases won · decisive games',chase.won+' of '+games):'')+
+    seasons.filter(x=>x!==season).slice(0,3).map(x=>row40(esc(x.season)+' · runs per six',measure(x))).join('')+
+    caption40('Seasons cover this format at the venue. A verified pace versus spin split is unavailable.')))+
+  '<a class="mx-link" href="https://cricsheet.org/" target="_blank" rel="noopener noreferrer">Cricsheet history ↗</a>')
+ const surface=card40('pitch','Pitch & ground','<b>'+esc(f?.venue||'Historical example')+'</b>'+caption40('No confirmed match-day strip report.')+(prior||caption40('No comparable venue history available.')))
+ const weather=card40('weather','Weather',w?
+  strip40(metric40('Air',unit(v.air_c,'°C'))+metric40('Humidity',unit(v.humidity,'%'))+metric40('Dew point',unit(v.dew_c,'°C')))+
+  row40('Wind',unit(v.wind_kmh,' km/h'))+row40('Rain',unit(v.liquid_rain_mm??v.rain_mm,' mm'))+
+  caption40('Grid estimate for '+clock(w.valid)+' · updated '+clock(w.received)+'. Dew on the ground and a wet ball are unconfirmed.')+
+  '<a class="mx-link" href="https://open-meteo.com/" rel="noopener noreferrer" target="_blank">Open-Meteo ↗</a>':
+  caption40(f?.weather?.length?'Weather stale or outside its valid time.':locked?'Detailed weather is available for unlocked matches where supported.':f?'No current weather for this match.':'Historical weather unavailable.'))
+ return '<div class="mx-board">'+surface+weather+'</div>'
 }
-
-export const archiveCredit='<p class="note">Historical reconstruction · <a href="https://cricsheet.org/" target="_blank" rel="noopener noreferrer">Cricsheet</a> · <a href="https://opendatacommons.org/licenses/by/1-0/" target="_blank" rel="noopener noreferrer">ODC-By</a></p>'
-
-
 export function sense35(ui,f,d){
- const {esc,note,chip,stat}=ui,s=d?.state,o=d?.outlook||{},j=d?.joint||{},r=d?.rows||{}
- const inPlay=!!s, upcoming=f?.status==='Upcoming', done=f?.status==='Completed'
- const tag=inPlay?'Local review':upcoming?'Pre-match':done?'Result':'On hold'
+ const {esc}=ui,s=d?.state,o=d?.outlook||{},j=d?.joint||{},r=d?.rows||{}
+ const upcoming=f?.status==='Upcoming', done=f?.status==='Completed'
+ const tag=s?'Local review':upcoming?'Pre-match':done?'Result':'On hold'
  let line='',details=''
- if(inPlay){
-   const n=r[5]?'5':r.current?'current':''
-   const w=Number.isFinite(j.wicket)?'Agli delivery par wicket ka anuman '+pct(j.wicket)+' hai.':'Wicket risk abhi available nahi hai.'
-   const batsman=o.striker&&o.observed_attempts>0&&Number.isFinite(o.observed_bat_runs)?
-      o.striker+' ke pichhle '+o.observed_attempts+' attempts mein '+o.observed_bat_runs+' bat runs hain. ':''
-   line=(n?(n==='5'?'Agli '+s.unit*5+' legal balls mein':'Is over mein')+' lagbhag '+num(r[n].value)+' aur runs ka anuman hai. ':'')+w
-   details=note(batsman+(s.required!=null?'Target ke liye '+s.required+' runs chahiye, '+s.remaining+' legal balls baaki hain.':s.remaining+' legal balls baaki hain aur '+s.wickets+' wicket gir chuke hain.'))+
-     (n?stat(n==='5'?'Next 5 overs · run range':'Remaining over · run range',range(r[n])):'')+
-     (j.boundary!=null?stat('Next delivery · boundary',pct(j.boundary)):'')+
-     note('Strike, wickets aur target badalne se estimate badal sakta hai. Recent form aur do saal ka matchup abhi research mein hain. Pitch ya dew ka extra weight nahi lagaya.')+
-     note(d.replay?'Historical replay. No live prediction.':'Based on the latest received state. Before-ball timing is unverified.')
+ if(s){
+   const k=r[5]&&s.remaining>=5*s.unit?5:r.current?'current':null
+   const context=s.required!=null?'Target ke liye '+s.required+' runs chahiye, '+s.remaining+' legal balls baaki hain.':s.remaining+' legal balls baaki hain aur '+s.wickets+' wicket gir chuke hain.'
+   line=(k?(k===5?'Agli '+s.unit*5+' legal balls mein':s.unit===5?'Is set mein':'Is over mein')+' lagbhag '+num(r[k].value)+' aur runs ka anuman hai. ':context+' ')+
+    (valid40(j.wicket)?'Agli delivery par wicket ka anuman '+pct(j.wicket)+' hai.':'Wicket risk abhi available nahi hai.')
+   details=caption40(context)+
+     (o.striker&&o.observed_attempts>0&&Number.isFinite(o.observed_bat_runs)?row40(esc(o.striker)+' · last '+o.observed_attempts+' attempts',o.observed_bat_runs+' bat runs'):'')+
+     (o.striker&&o.bowler?row40('Inferred matchup',esc(o.striker)+' v '+esc(o.bowler)):'')+
+     (d.pair_attempts>0?row40('Prior matchup attempts',esc(d.pair_attempts)):'')+
+     (k?row40(k===5?'Next '+s.unit*5+' legal balls · run range':'Remaining runs · range',range(r[k])):'')+
+     (valid40(j.boundary)?row40('Next delivery · boundary',pct(j.boundary)):'')+
+     caption40('Strike, wickets aur target badalne se estimate badal sakta hai. Pitch ya dew ka extra weight nahi lagaya.')+
+     caption40(d.replay?'Historical replay. No live prediction.':'Single source · '+clock(d.published)+'. Before-ball timing is unverified.')
  }else if(upcoming){
-   const ground=f.ground?.matches?f.ground:f.pitch?.history?.ground
-   line=ground?.matches&&Number.isFinite(ground.rpo)?'At '+(f.venue||'this venue')+', teams averaged '+num(ground.rpo,2)+' runs per over across '+ground.matches+' historical matches.':
-      f.prior?.n&&f.prior?.summary?f.prior.summary:[f.format,f.venue].filter(Boolean).join(' · ')+'. A reliable pre-match scoring estimate is unavailable.'
-   details=note((f.toss?'Toss · '+f.toss:'Toss not yet confirmed')+' · '+(f.xi_confirmed?'Lineups confirmed':'Lineups are provisional.'))+note('Venue averages do not establish conditions on this strip. Live forecasts require a checked innings.')
+   const g=f.ground?.matches?f.ground:f.pitch?.history?.ground
+   line=g?.matches&&Number.isFinite(g.rpo)?'At '+(f.venue||'this venue')+', teams averaged '+num(g.rpo,2)+' runs per six balls across '+g.matches+' historical matches. Today’s strip is unconfirmed.':
+      [f.format,f.venue].filter(Boolean).join(' · ')+(f.format||f.venue?'. ':'')+'A reliable pre-match scoring estimate is unavailable.'
+   details=caption40(esc(f.toss?'Toss · '+f.toss:'Toss unconfirmed')+' · '+(f.xi_confirmed?'Lineups confirmed.':'Lineups are provisional.'))+caption40('Venue averages cannot establish today’s conditions. Forecasts require a checked innings.')
  }else{
    line=done?f.result||'Match completed. Forecasting has ended.':f?.reason||'Waiting for a consistent score and delivery sequence.'
-   details=note(done?'Only forecasts issued during play can be evaluated.':'A delayed or corrected update can pause forecasts. No missing delivery is inferred.')
+   details=caption40(done?'Only forecasts issued during play can be evaluated.':'A delayed or corrected update can pause forecasts. We never fill in missing deliveries.')
  }
- return '<article class="sense35"><div class="row"><h3>Sixth Sense AI</h3>'+chip(tag)+'</div><p>'+esc(line)+'</p><details data-preserve="why35" data-fold="why35"><summary>'+(inPlay?'Why this prediction?':'About this outlook')+'</summary>'+details+'</details></article>'
+ return '<article class="mx-sense"><div class="mx-between">'+heading40('light','Sixth Sense AI')+'<small>'+tag+'</small></div><p>'+esc(line)+'</p>'+fold40('why35',s?'Why this prediction?':'About this outlook',details)+'</article>'
+}
+const tone40=e=>e.wicket?'mx-out':e.boundary?'mx-hit':''
+export function recent40(ui,f){
+ if(f.status==='Upcoming')return ''
+ const events=list(f.commentary)
+ if(!events.length)return caption40('Waiting for a consistent delivery sequence.')
+ const latest=+events.at(-1).slot.split('.')[0]
+ const balls=events.map(e=>'<span class="'+tone40(e)+(+e.slot.split('.')[0]!==latest?' mx-past':'')+'" title="'+ui.esc(e.result)+'" aria-label="'+ui.esc(e.slot+' '+e.result)+'">'+(e.wicket?'W':e.wide?'Wd':e.noball?'Nb':e.runs||'•')+'</span>')
+ const end=events.at(-1),left=6-Number(end.slot.split('.')[1])+Number(!end.legal)
+ return '<div class="mx-deliveries"><b>Recent</b>'+balls.join('')+Array.from({length:left},()=>'<span class="mx-blank" aria-hidden="true"></span>').join('')+'</div>'
 }
 export function timeline35(ui,f){
- const {esc,note}=ui
- const events=list(f.commentary)
- const render=a=>a.map(e=>'<li><b>'+esc(e.slot)+'</b><span>'+esc(e.bowler)+' to '+esc(e.batter)+'</span><strong class="'+(e.wicket?'fall35':'')+'">'+esc(e.result)+'</strong></li>').join('')
- return '<article class="lines35"><div class="row"><h3>Live commentary</h3>'+ui.chip(f.status==='Completed'?'Final':f.status==='Upcoming'?'Upcoming':'Innings '+(f.innings||list(f.periods).at(-1)?.innings||'—'))+'</div>'+
-   (events.length?note('Generated from scoring events · oldest to newest · '+clock(f.received))+
-     (events.length>6?'<details data-preserve="before35" data-fold="before35"><summary>Earlier in this innings</summary><ol>'+render(events.slice(0,-6))+'</ol></details>':'')+
-     '<ol>'+render(events.slice(-6))+'</ol>':note(f.status==='Upcoming'?'Updates begin when play starts.':'No consistent delivery sequence available.'))+
-    note('Provider commentary text unavailable.')+'</article>'
+ const {esc}=ui,events=list(f.commentary)
+ const render=a=>a.map(e=>'<li><time>'+esc(e.slot)+'</time><span>'+esc(e.bowler)+' to '+esc(e.batter)+'</span><strong class="'+tone40(e)+'">'+esc(e.result)+'</strong></li>').join('')
+ return card40('lines','Live commentary',
+  (events.length?caption40('Generated from scoring events · oldest to newest · innings '+esc(f.innings||'—')+' · '+clock(f.received))+
+    (events.length>6?fold40('before35','Earlier in this innings','<ol>'+render(events.slice(0,-6))+'</ol>'):'')+
+    '<ol>'+render(events.slice(-6))+'</ol>':caption40(f.status==='Upcoming'?'Updates begin when play starts.':'No consistent delivery sequence available.'))+
+   caption40('Provider commentary text unavailable.'),'mx-lines')
+}
+export function detail40(ui,f){
+ const {esc}=ui
+ const profiles=list(f.advanced).map(p=>{
+   const metric=x=>p.role==='batter'?num(x.strike_rate)+' SR · '+esc(x.faced)+' balls':num(x.economy_per_six,2)+' per six · '+esc(x.legal)+' balls'
+   const enough=x=>p.role==='batter'?x?.faced>0:x?.legal>0
+   if(!enough(p.overall))return ''
+   const same=enough(p.venue)?row40('At this venue',metric(p.venue)):''
+   return '<h3>'+esc(p.name)+'</h3>'+row40('All prior games',metric(p.overall))+same+
+      list(p.years).filter(enough).map(v=>row40(esc(v.year)+' · '+esc(v.matches)+' games',metric(v))).join('')
+ }).join('')
+ const history=profiles?'<section class="mx-card mx-form">'+fold40('profile40','Players from the last delivery',
+    caption40('Earlier Cricsheet games in this format and division. Batter strike rate (SR) is runs per 100 balls. Bowler economy is runs conceded per six legal balls. These figures provide context.')+profiles)+'</section>':''
+ const display=(arr,kind)=>list(arr).map(x=>row40(esc(x.player)+' · Inn '+esc(x.innings),
+  kind==='bat'?esc(x.runs)+' ('+esc(x.balls)+' balls)':esc(x.wickets)+'/'+esc(x.runs)+' ('+esc(x.overs)+' ov)')).join('')
+ const bat=display(f.batting,'bat'),bowl=display(f.bowling,'bowl')
+ return history+(bat||bowl?'<section class="mx-card">'+fold40('score','Detailed scorecard',(bat?'<h3>Batting</h3>'+bat:'')+(bowl?'<h3>Bowling</h3>'+bowl:''))+'</section>':'')
 }
 

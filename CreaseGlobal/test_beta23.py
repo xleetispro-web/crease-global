@@ -81,7 +81,7 @@ class TestBeta(unittest.TestCase):
         g=tls.Gateway({'beta':{'host':'beta.example.invalid'}})
         with self.assertRaises(ValueError):beta_edge.host('unsafe.example/path')
         with patch.object(server,'gateway',g):
-            config=dict(HTTP_HOST=g.beta_host,HTTP_ORIGIN='https://'+g.beta_host,REMOTE_ADDR='127.0.0.1')
+            config=dict(HTTP_HOST=g.beta_host,HTTP_ORIGIN='https://'+g.beta_host,REMOTE_ADDR='127.0.0.1',HTTP_X_CREASE_PEER='192.0.2.9')
             self.send(dict(op='users'),403,path='/api/beta',**config)
             config['HTTP_X_CREASE_GATEWAY']=g._proof
             self.send(self.signup,200,path='/api/beta',**config)

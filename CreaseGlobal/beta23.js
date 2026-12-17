@@ -22,6 +22,7 @@ function bind(root,fn){
 }
 export async function entry(ui,mode='login',msg=''){
  const {root,note}=ui,sign=mode==='signup',reset=mode==='reset'
+ ui.track40?.(sign?'Sign up':'Sign in')
  let mail=false
  if(sign||reset){
    const pending=document.createElement('article')
@@ -57,6 +58,37 @@ export async function entry(ui,mode='login',msg=''){
      }catch(e){status.textContent=e.message}
      setTimeout(()=>{send.disabled=false},60000)
    }
+ }
+}
+export async function account40(view,{root,esc,note,panel,chip,title,stat,table,when,show,modal},state){
+ const owner=state.owner,x=owner?null:await request({op:'profile'})
+ const at=t=>t?when(t):'—'
+ const plan=x?.premium?'Premium':owner?'Owner':'Free'
+ const top=title(view,chip(plan))
+ const planCard='<div class="pass40"><small>CREASE GLOBAL   /   '+plan.toUpperCase()+'</small><h2>'+(owner?'Your private workspace':x.premium?'All supported matches':x.remaining+' free '+(x.remaining===1?'match':'matches')+' left')+'</h2>'+
+  '<p>'+(owner?'Manage the site or explore historical matches.':x.premium?'Access through '+at(x.expires)+'. No automatic charge.':'Unlock three different matches. Reopen each one anytime without using another match.')+'</p>'+
+  (owner?'<a href="/admin">Open dashboard ↗</a>':view==='Premium'?'<button data-page="Live">Find a match</button>':'<button data-page="Premium">View Premium</button>')+'</div>'
+ const buy=panel('Premium · ₹199 per month',note('Unlimited supported match predictions, detailed Sixth Sense explanations, player matchups and conditions where available. No ads.')+
+  note('Free scores and permitted commentary stay available. Forecasts are estimates. Availability depends on coverage.')+
+  (x?.checkout?button('checkout',x.premium?'Renew for ₹199':'Continue to secure checkout'):note(owner?'Customer checkout requires a separate customer account.':'Checkout is not available yet.'))+note('One month per verified payment. No automatic renewals.')+'<output role="status"></output>')
+ root.innerHTML='<section class="member40">'+top+planCard+(view==='Premium'?buy:owner?panel('Historical research','<div class="actions wrap">'+['Reviews','Matches','Coverage','Directory','Accuracy','Simulator'].map(k=>'<button data-page="'+k+'">'+(k==='Reviews'?'Replays':k)+'</button>').join('')+'</div>')+
+   '<button data-do="logout">Sign out</button>':panel(x.name,note(x.email+' · '+(x.verified?'Verified':'Email unverified'))+
+   '<details><summary>Edit profile</summary>'+form('rename',nameField,'Update name')+'</details><details><summary>Change password</summary>'+form('change',current+pass,'Save password')+'</details>'+
+   '<details><summary>Request account deletion</summary>'+note('Access ends immediately. Required transaction and security records may remain.')+form('delete',current,'Request deletion')+'</details><button data-do="logout">Sign out</button>')+
+   panel('Payment history',x.history.length?table(['Date','Amount','Status','Expiry'],x.history.map(a=>[at(a.at),'₹'+a.amount,a.status,at(a.expires)])):note('No payments recorded.') )+
+   (x.premium&&!x.cancelled?'<details><summary>End premium at expiry</summary>'+form('cancel40',current,'Confirm cancellation')+'</details>':''))+'</section>'
+ const name=root.querySelector('[name=name]');if(name)name.value=x.name
+ bind(root,async(op,q)=>{
+  if(op==='delete'&&!confirm('Request permanent account deletion and sign out now?'))return
+  await request({op,...q});location.replace('/')
+ })
+ const b=root.querySelector('[data-b="checkout"]')
+ if(b)b.onclick=async()=>{
+  b.disabled=true
+  try{const v=new URL((await request({op:'checkout40'})).url)
+    if(v.protocol!=='https:'||v.host!=='rzp.io'||v.username||v.password)throw Error()
+    location.assign(v.href)
+  }catch{root.querySelector('output').textContent='Checkout could not start. Check payment history before trying again.';b.disabled=false}
  }
 }
 export async function profile({show,esc,note,modal}){

@@ -73,6 +73,8 @@ def init():
         news_weather.init(c)
         import beta23
         beta23.init(c)
+        import audience40
+        audience40.init(c)
         import major_live
         major_live.setup(c)
         integrity.verify(c)

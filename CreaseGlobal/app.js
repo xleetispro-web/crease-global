@@ -17,20 +17,25 @@ const table=(cols,rows)=>`<div class="scroll"><table><thead><tr>${cols.map(x=>'<
 const panel=(title,body,ic='',right='',cls='')=>`<article class="${cls}"><div class="row"><h3>${ic?icon(ic):''}${esc(title)}</h3>${right}</div>${body}</article>`
 const empty=s=>'<div class="empty">'+esc(s)+'</div>', chip=(s,cls='')=>`<span class="chip ${cls}">${esc(s)}</span>`,note=s=>'<p class="note">'+esc(s)+'</p>'
 const stat=(k,v)=>`<div class="stat"><span>${esc(k)}</span><b>${esc(v)}</b></div>`, title=(t,b='')=>`<div class="row heading"><h1>${esc(t)}</h1>${b}</div>`
-let state,view='Match centre',tab='Forecasts',filter={},page=0,listing,scope='Archive',report,coverage,card,accountKey=location.hash.slice(1)||'',busy=false,timer,mode=localStorage.appearance||'dark'
+let state,view='Match centre',tab='Forecasts',filter={},page=0,listing,scope='Archive',report,coverage,card,accountKey=location.hash.slice(1)||'',busy=false,timer,mode=localStorage.appearance||'light'
 const adminPath=location.pathname.replace(/\/$/,'')
 const adminSite=adminPath==='/admin'||adminPath.startsWith('/admin/')
 const destinations={
- Admin:['','Overview'],Users:['/users','Beta users'],Security:['/account/security','My security'],Pitch:['/pitch-library','Pitch library'],Budget:['/budget','Budget'],Activation:['/api-setup','API setup & coverage'],Major:['/feeds','Live feeds & traces'],
+ Analytics:['/analytics','SEO & Visitor Analytics'],Intelligence:['/intelligence','Cricket Intelligence'],
+ Admin:['','Overview'],Users:['/users','Users & Subscriptions'],Security:['/account/security','Account & Security'],Pitch:['/pitch-library','Pitch library'],Budget:['/budget','API & Budget'],Activation:['/api-setup','API setup & coverage'],Major:['/feeds','Live feeds & traces'],
  NewsWeather:['/news-weather','News & weather'],Laboratory:['/validation','Validation & spend'],
- EngineHealth:['/engines','AI engine health'],Training:['/training','Automatic learning'],Players:['/players','Player intelligence'],Updates:['/updates','Private updates'],Records:['/records','Records used'],
- Matches:['/archive','Archive & evidence'],Accounts:['/accounts','Accounts'],Operations:['/operations','Server & backups']
+ EngineHealth:['/engines','AI Engines & Workers'],Training:['/training','AI Training'],Players:['/players','Player intelligence'],Updates:['/updates','Software Updates'],Records:['/records','Records used'],
+ Matches:['/archive','Archive & evidence'],Accounts:['/accounts','Accounts'],Operations:['/operations','Storage & Backups']
 }
 const destination=Object.keys(destinations).find(k=>'/admin'+destinations[k][0]===adminPath)||'Admin'
+const primary40=['Admin','Users','Analytics','EngineHealth','Training','Intelligence','Operations','Budget','Updates','Security']
+const sections40=['Home','Live','Upcoming','Results','Premium','My Account']
+let active40
 function sidebar(){
  const y=$('#ownerNav')
  if(!y)return
- y.innerHTML='<div class="adminBadge">BETA • 20.19</div>'+Object.entries(destinations).map(([key,[path,label]])=>'<a href="/admin'+path+'"'+(destination===key?' aria-current="page"':'')+'>'+label+'</a>').join('')+'<a class="backSite" href="/">← Match centre</a>'
+ y.innerHTML='<div class="adminBadge">OWNER   /   20.20</div>'+primary40.map((key,i)=>'<a href="/admin'+destinations[key][0]+'"'+(destination===key?' aria-current="page"':'')+'>'+icon(['grid','user','bars','wave','replay','ball','down','swap','arrow','shield'][i],16)+E40(destinations[key][1])+'</a>').join('')
+ function E40(v){return esc(v)}
 }
 const signoutChannel=typeof BroadcastChannel==='function'?new BroadcastChannel('crease-sign-out'):null
 if(signoutChannel)signoutChannel.onmessage=e=>{if(e.data==='end')location.reload()}
@@ -42,6 +47,17 @@ const openPasswordSetup=location.search==='?setup=owner'
 sessionStorage.removeItem('cg');history.replaceState(null,'',location.pathname)
 document.documentElement.dataset.mode=mode
 function toast(message){let n=$('#notice');n.hidden=false;n.textContent=message;clearTimeout(timer);timer=setTimeout(()=>n.hidden=true,4400)}
+function track40(page,remove=false){
+ if(adminSite||!remove&&localStorage.measurement!=='yes')return
+ fetch('/api/visit',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json','X-Crease-Client':'web'},body:JSON.stringify({page,consent:!remove,source:document.referrer?(new URL(document.referrer).origin===location.origin?'Internal':/^(www\.)?(google|bing|duckduckgo)\./.test(new URL(document.referrer).hostname)?'Search':'Referral'):'Direct'})}).catch(()=>{})
+}
+$('#privacy40')?.addEventListener('click',()=>{
+ show('Privacy options',note('Optional page visit counts use a first-party cookie for up to 30 days. Essential account and security logs remain active. You can withdraw at any time.')+note('Optional measurement is '+(localStorage.measurement==='yes'?'on.':'off.'))+'<div class="actions wrap"><button id="allow40">Allow measurement</button><button id="decline40">Decline & clear</button></div><a href="/privacy">Read privacy notice</a>')
+ for(const b of modal.querySelectorAll('button'))b.onclick=()=>{
+   if(b.id){const ok=b.id==='allow40';localStorage.measurement=ok?'yes':'no';track40(state?'Home':'Sign in',!ok)}
+   modal.close()
+ }
+})
 function passwordFields(mode){
  const reset=mode==='reset', change=mode==='change', editing=reset||change
  const input=(label,name,autocomplete)=>`<label>${label}<input type="password" required name="${name}" autocomplete="${autocomplete}" maxlength="256" spellcheck="false" autocapitalize="none"></label>`
@@ -57,10 +73,12 @@ function passwordFields(mode){
  </form>`+(editing?note('Saving signs out other owner sessions. Access keys and provider settings stay unchanged.'):'')
 }
 function login(mode='login'){
+  active40?.dispose?.();active40=null
+  document.body.classList.remove('customer40')
   clearAdmin()
   if(modal.open)modal.close()
   state=null;view='Match centre';tab='Forecasts';audited=null;accountKey='';sessionStorage.removeItem('signed');sessionStorage.removeItem('cg');$('nav').innerHTML='';$('.tools').innerHTML=''
-  if(!adminSite&&mode==='login')return import('/beta23.js').then(m=>m.entry({root,esc,note,login}))
+  if(!adminSite&&mode==='login')return import('/beta23.js').then(m=>m.entry({root,esc,note,login,track40}))
   const reset=mode==='reset', key=mode==='key'
   const body=key?'<form id="login" method="post"><input type="password" required name="key" autocomplete="off" placeholder="Access key" aria-label="Access key"><button class="primary">Sign in</button></form>':passwordFields(reset?'reset':'login')
   root.innerHTML='<article class="login ownerLogin"><h1>'+(reset?'Set or reset password':key?'Access key sign-in':adminSite?'Owner sign-in':'Private sign-in')+'</h1>'+body+
@@ -90,7 +108,7 @@ async function submitOwnerPassword(form){
  sessionStorage.setItem('signed','1')
  if(modal.open)modal.close()
  const admin=state?.owner&&view==='Admin'
- if(!admin){state=null;await landing()}
+ if(!admin||primary40.includes(destination)){state=null;await landing()}
  else{await act({panel:'Admin'});render()}
  if(op!=='login')toast('Password saved. You are signed in.')
 }
@@ -125,11 +143,14 @@ async function landing(){
   nav()
   return go(destination,true)
  }
- return go('Home')
+ return go(document.body.dataset.section||'Home',true)
 }
 function nav(){
  $('nav').innerHTML=adminSite?'<strong class="adminLabel">Owner dashboard</strong><a class="backSite" href="/">Match centre ↗</a>':['Home','Reviews','Matches','Coverage',...(state.tier==='Standard'?[]:['Directory','Accuracy','Simulator'])].map(v=>`<button data-page="${v}" class="${(v===view||view==='Match centre'&&v==='Reviews'||view==='Scorecard'&&v==='Matches'||['Activation','Laboratory','NewsWeather','Major'].includes(view)&&v==='Admin')?'active':''}">${({Home:'Match centre',Reviews:'Replays',Matches:'Archive'})[v]||v}</button>`).join('')
- if(state?.beta)$('nav').innerHTML='<button data-page="Home" class="active">Home</button><button data-do="account">My account</button>'
+ if(!adminSite&&(state?.beta||state?.owner)){
+   document.body.classList.add('customer40')
+   $('nav').innerHTML=sections40.map((n,i)=>'<button data-page="'+n+'" '+(view===n?'class="active" aria-current="page"':'')+'>'+icon(['grid','wave','clock','bars','shield','user'][i])+'<span>'+n+'</span></button>').join('')
+ }
  $('.tools').innerHTML=`<button data-do="mode" class="round" aria-label="Switch theme">${icon(mode==='dark'?'sun':'moon')}</button><button data-do="account" class="avatar" aria-label="Account">${esc(state.account[0].toUpperCase())}</button>`
 }
 function team(name,i){return `<div class="team"><span class="shield c${i}">${esc(short(name))}</span><strong>${esc(name)}</strong></div>`}
@@ -534,6 +555,57 @@ async function go(name,initial=false){
  if(adminSite&&!initial&&Object.hasOwn(destinations,name)&&name!==destination){
   location.assign('/admin'+destinations[name][0]);return
  }
+ active40?.dispose?.();active40=null
+ if(modal.open)modal.close()
+ const tools40={root,esc,note,chip,panel,stat,title,table,guard,login,icon,empty,pct,num,when,fmt,passwordFields,show,modal,toast}
+ if(adminSite&&primary40.includes(name)){
+   view=name;nav()
+   const desk=await import('/desk40.js')
+   await desk.open(name,tools40)
+   const target=$('#legacy40')
+   if(target){
+    target.closest('details').addEventListener('toggle',async function(){
+      if(!this.open||target.childNodes.length)return
+      target.innerHTML=empty('Loading details…')
+      try{
+        if(name==='Training'||name==='EngineHealth'){
+          const mod=await import(name==='Training'?'/training28.js':'/engine-health.js')
+          const screen=await (name==='Training'?mod.openTraining:mod.openHealth)(tools40)
+          screen(target)
+        }else{
+          await act({panel:'Admin'})
+          target.innerHTML=admin()
+          if(name==='Operations')for(const block of target.querySelectorAll('article')){
+            if(['Owner password','Viewer access','Access and budgets'].includes(block.querySelector('h3')?.textContent.trim()))block.remove()
+          }
+        }
+      }catch{target.innerHTML=note('Details unavailable. Refresh to retry.')}
+    })
+   }
+   return
+ }
+ if(!adminSite&&(state.owner||state.beta)&&sections40.includes(name)){
+   view=name;nav();window.scrollTo(0,0)
+   const deep=initial&&location.pathname.startsWith('/match/')
+   const competition=initial&&location.pathname.startsWith('/competition/')?document.body.dataset.name:undefined
+   track40(deep?'Match':competition?'Competition':name)
+   root.innerHTML=empty('Loading…')
+   try{
+     if(['My Account','Premium'].includes(name)){
+       const mod=await import('/beta23.js')
+       return await mod.account40(name,tools40,state)
+     }
+     const mod=await import('/major-ui.js')
+     active40=await mod.openBeta({...tools40,section:name,owner:!!state.owner,live:state.owner||!!state.live,
+       fixture:deep?Number(location.pathname.split('/')[2]):0,competition,go:n=>guard(()=>go(n))})
+     if(state?.ads&&!state.premium&&state.ads[name.toLowerCase()]){
+       root.insertAdjacentHTML('beforeend','<aside class="sponsor40">Advertisement · <a rel="sponsored noreferrer noopener" target="_blank" href="'+esc(state.ads.url)+'">'+esc(state.ads.text)+'</a></aside>')
+     }
+   }catch{
+    if(state)root.innerHTML=title(name)+note('This page is temporarily unavailable.')+btn('Try again','data-page="'+name+'"')
+   }
+   return
+ }
  if(adminSite&&['Accounts','Operations'].includes(name))name='Admin'
  if(adminSite&&name==='Budget')name='Laboratory'
  if(adminSite&&['Users','Security','Pitch'].includes(name)){
@@ -635,7 +707,7 @@ async function lookup(n=0){
 }
 setInterval(async()=>{
  if(!state?.beta)return
- try{const x=await api({op:'home'});if(x.live!==state?.live)location.reload()}
+ try{const x=await api({op:'home'});if(x.live!==state?.live||x.premium!==state?.premium)location.reload();else Object.assign(state,x)}
  catch{if(state?.beta)login()}
 },30000)
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
@@ -665,7 +737,7 @@ document.addEventListener('click',e=>guard(async()=>{
  case 'reset':filter={};page=0;return go('Matches')
  case 'switch':return show('Switch match',btn('Browse worldwide archive','data-page="Matches"','primary')+menu((await api({id:state.id,panel:'Switch'})).matches))
  case 'close':return modal.close()
- case 'account':if(state.beta)return (await import('/beta23.js')).profile({show,esc,note,modal});return show(state.account,note(state.owner?'Private owner session':'Viewer session')+btn('Sign out','data-do="logout"'))
+ case 'account':if(!adminSite&&(state.beta||state.owner))return go('My Account');return show(state.account,note(state.owner?'Private owner session':'Viewer session')+btn('Sign out','data-do="logout"'))
  case 'passwordChange':case 'passwordReset':
    if(!adminSite||!state.owner||view!=='Admin')return
    return show(k==='passwordReset'?'Set or reset password':'Change password',passwordFields(k==='passwordReset'?'reset':'change'))

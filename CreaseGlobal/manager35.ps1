@@ -1,4 +1,4 @@
-param([switch]$SelfTest)
+param([switch]$SelfTest,[ValidateSet('manager','file','folder','none')][string]$Picker='none')
 $ErrorActionPreference='Stop'
 Add-Type -AssemblyName System.Windows.Forms,System.Drawing
 [Windows.Forms.Application]::EnableVisualStyles()
@@ -104,7 +104,7 @@ $null=New-Field $dataset 'Label' 'One complete dataset per file. All players and
 $file=New-Field $dataset 'TextBox' '' 16 57 830 35
 Add-Action $dataset 'Select File' 16 101 141 {
     $dlg=New-Object Windows.Forms.OpenFileDialog
-    $dlg.Filter='Training records|*.csv;*.json;*.txt;*.docx;*.zip'
+    $dlg.Filter='Training records|*.csv;*.json;*.txt;*.docx;*.pdf;*.zip'
     if($dlg.ShowDialog() -eq 'OK'){$file.Text=$dlg.FileName}
     $dlg.Dispose()
 }
@@ -117,7 +117,14 @@ $basis=New-Field $dataset 'TextBox' '' 202 251 540 32
 $rights=New-Field $dataset 'CheckBox' 'I verified identities and permission for local retention, backups and research model training.' 16 290 850 48
 Add-Action $dataset 'Import Dataset' 16 351 183 {
     if(!$rights.Checked){$msg.Text='Review storage and training permissions first.';return}
-    Invoke-Lab import @{path=$file.Text;basis=$basis.Text;rights=$rights.Checked} -Async
+    if($script:work){$msg.Text='Wait for the active job first.';return}
+    $params=@{path=$file.Text;basis=$basis.Text;rights=$rights.Checked}
+    $preview=Invoke-Lab preview $params
+    if($preview -notmatch 'Review ID ([a-f0-9]{64})$'){$msg.Text=$preview;return}
+    $params.pin=$Matches[1]
+    if([Windows.Forms.MessageBox]::Show($preview,'Import these records?','YesNo','Question') -eq 'Yes'){
+        Invoke-Lab import $params -Async
+    }
 }
 $null=New-Field $remote 'Label' 'Both computers need the same private synchronized folder and pairing key. Keep the key outside that folder.' 14 15 850 44
 $role=New-Field $remote 'ComboBox' '' 14 62 170 32
@@ -196,6 +203,15 @@ if($SelfTest){
     if($tabs.TabPages.Count -ne 4 -or !$metrics.Text -or !$initial.role){throw 'Manager failed'}
     Write-Output 'Four manager tabs, status, report and controls initialized.'
 }else{
+    if($Picker -ne 'none'){
+        $tabs.SelectedTab=$dataset
+        $form.Add_Shown({
+            if($Picker -in 'file','folder'){
+                $caption=if($Picker -eq 'file'){'Select File'}else{'Select Folder'}
+                foreach($entry in $dataset.Controls){if($entry.Text -eq $caption){$entry.PerformClick();break}}
+            }
+        })
+    }
     $timer.Start()
     $null=$form.ShowDialog()
 }

@@ -1,7 +1,7 @@
 """Approved accounts never receive a legacy key. Identity includes a revocation generation."""
 import re,secrets,time,json,threading
 from collections import deque
-import core,owner_password as pw,membership,public35
+import core,owner_password as pw,membership,public35,accounts40
 attempts=deque()
 serial=threading.Lock()
 def init(c):
@@ -11,6 +11,7 @@ def init(c):
     c.execute("create table if not exists beta_policy(k integer primary key,capacity integer,auto integer,live integer,weather integer,experimental integer)")
     c.execute("insert or ignore into beta_policy values(1,5,0,0,0,0)")
     c.execute("create table if not exists beta_events(at real,account integer,event text)")
+    accounts40.init(c)
 def policy(c):
     x=c.execute("select capacity,auto,live,weather,experimental from beta_policy where k=1").fetchone()
     return dict(zip(('capacity','auto','live','weather','experimental'),[x[0],*map(bool,x[1:])]))
@@ -41,18 +42,19 @@ def take(c,e,p,code):
     r=c.execute('select proof from beta_codes where email=? and purpose=? and expires>?',(e,p,time.time())).fetchone()
     check(r and secrets.compare_digest(r[0],core.digest(code)))
     c.execute('delete from beta_codes where email=?',(e,))
-def seat(c):
-    check(c.execute("select count(*) from beta_accounts where state='Approved'").fetchone()[0]<policy(c)['capacity'])
+def seat(c,mail=None):
+    cap=mail['seats'] if mail else policy(c)['capacity']
+    check(c.execute("select count(*) from beta_accounts where state='Approved'").fetchone()[0]<cap)
 def log(c,i,op):
     c.execute('insert into beta_events values(?,?,?)',(time.time(),i,op))
-def manage(c,q):
+def manage(c,q,gateway=None):
     op=q['op']
     if op=='users':
         return dict(policy=policy(c),users=[dict(r) for r in c.execute('select id,name,email,state,joined,last from beta_accounts order by id desc')],
             audit=[dict(r) for r in c.execute('select * from beta_events order by rowid desc limit 20')],
             codes=[dict(r) for r in c.execute('select email,purpose,expires from beta_codes where expires>?',(time.time(),))])
     if op=='policy':
-        check(type(q['capacity'])==int and 1<=q['capacity']<=25 and q['capacity']>=c.execute("select count(*) from beta_accounts where state='Approved'").fetchone()[0])
+        check(type(q['capacity'])==int and 1<=q['capacity']<=25 and q['capacity']>=c.execute("select count(*) from beta_accounts a left join account40 b using(id) where a.state='Approved' and b.verified is null").fetchone()[0])
         flags=[q[k] for k in ('auto','live','weather','experimental')]
         check(all(type(x)==bool for x in flags) and q['confirm'] is True)
         c.execute('update beta_policy set capacity=?,auto=?,live=?,weather=?,experimental=? where k=1',(q['capacity'],*flags))
@@ -73,21 +75,28 @@ def manage(c,q):
         check(r)
         e=r['email']
     if op in ('invite','recover'):
+        if op=='recover':check(r['state']=='Approved' and not accounts40.verified(c,i))
         code=secrets.token_urlsafe(32)
         c.execute('insert or replace into beta_codes values(?,?,?,?)',(e,op,core.digest(code),time.time()+(900 if i else 86400)))
         log(c,i,op)
         return dict(token=code)
     if op=='erase':
-        check(r['state'] in ('Suspended','Declined','Delete requested'))
+        check(r['state'] in ('Suspended','Blocked','Declined','Delete requested'))
+        accounts40.erase(c,i)
         c.execute('delete from beta_accounts where id=?',(i,))
     else:
-        state={'approve':'Approved','restore':'Approved','suspend':'Suspended','decline':'Declined','revoke':r['state']}[op]
-        if state=='Approved' and r['state']!='Approved':seat(c)
+        state={'approve':'Approved','restore':'Approved','suspend':'Suspended','block':'Blocked','decline':'Declined','revoke':r['state']}[op]
+        if op=='approve':check(r['state']=='Pending')
+        if op=='decline':check(r['state']=='Pending')
+        if op=='restore':check(r['state'] in ('Suspended','Blocked','Declined'))
+        if state=='Approved' and r['state']!='Approved':
+            seat(c,public35.settings(gateway) if accounts40.verified(c,i) else None)
         c.execute('update beta_accounts set state=?,generation=generation+1 where id=?',(state,i))
     c.execute('delete from beta_codes where email=?',(e,))
     log(c,i,op)
     return {}
-def member(c,q,r,mail=None):
+def member(c,q,r,mail=None,env=None):
+    if env is None:env={}
     op=q['op']
     def fields(s):
         check(set(q)=={'op',*s.split()} and all(isinstance(v,str) and len(v)<=256 for v in q.values()))
@@ -108,21 +117,27 @@ def member(c,q,r,mail=None):
                 if policy(c)['auto']:seat(c);state='Approved'
             if not u:
                 i=c.execute('insert into beta_accounts(name,email,salt,verifier,state,joined) values(?,?,?,?,?,?)',(n,e,salt,h,state,time.time())).lastrowid
+                accounts40.registered(c,i,bool(mail),env)
+                env['crease.registered']=True
                 log(c,i,state)
             return {},None
         if op=='login':
             check(right(u,q['password']) and u['state']=='Approved')
             c.execute('update beta_accounts set last=? where id=?',(time.time(),u['id']))
+            accounts40.login(c,env,u['id'],'Login')
+            accounts40.touch(c,u['id'])
+            env['crease.account']=u['id']
             return {},key(u)
         take(c,e,'mail-reset' if mail else 'recover',q['code'])
-        check(u)
+        check(u and u['state']=='Approved' and (mail or not accounts40.verified(c,u['id'])))
         r=u
     else:
         check(r)
-        if op=='profile':return dict(name=r['name'],email=r['email']),None
+        if op=='profile':return accounts40.profile(c,r),None
         if op=='rename':
             fields('name')
             c.execute('update beta_accounts set name=? where id=?',(name(q['name']),r['id']))
+            log(c,r['id'],'Rename')
             return {},None
         fields('current password' if op=='change' else 'current')
         check(right(r,q['current']))
@@ -131,7 +146,10 @@ def member(c,q,r,mail=None):
         c.execute("update beta_accounts set state='Delete requested',generation=generation+1 where id=?",(i,))
     else:
         check(op in ('change','reset'))
+        check(not right(r,q['password']))
         c.execute('update beta_accounts set salt=?,verifier=?,generation=generation+1 where id=?',(*hashpw(q['password']),i))
+        if op=='reset' and mail:
+            c.execute('update account40 set verified=coalesce(verified,?) where id=?',(time.time(),i))
     c.execute('delete from beta_codes where email=?',(r['email'],))
     log(c,i,op)
     return {},None
@@ -152,15 +170,23 @@ def handle(server,env,respond,cookies):
                 pair=server.sessions.get(sid)
                 ident=pair[0] if pair and pair[1]>now and server.active_until.get(sid,0)>now else ''
                 if not membership.limit(server.requests,now,1600):return respond('429 Too Many Requests',{})
-            if op in ('signup','login','reset','change','delete','mail35') and not membership.limit(attempts,now,24):
+                if ident:
+                    if not membership.limit(server.per_session.setdefault(sid,deque()),now,300):
+                        return respond('429 Too Many Requests',{})
+                    server.active_until[sid]=now+1800
+            if op in ('signup','login','reset','change','delete','mail35','cancel40','checkout40') and not membership.limit(attempts,now,24):
                 return respond('429 Too Many Requests',dict(error='Wait a minute before retrying.'))
             with core.db() as c:
                 owner=bool(not env.get('crease.external') and ident and c.execute("select 1 from users where role='owner' and token=?",(ident,)).fetchone())
                 r=who(c,ident)
+                if r:
+                    env['crease.account']=r['id']
+                    accounts40.touch(c,r['id'])
+                    c.commit()
                 cfg=public35.settings(server.gateway) if env.get('crease.external') else None
                 if op=='policy35':return respond('200 OK',dict(mail35=bool(cfg)))
                 if op in ('signup','login','reset','mail35') and cfg:
-                    peer=env.get('HTTP_X_CREASE_PEER','127.0.0.1')
+                    peer=accounts40.peer(env)
                     e=email(q['email'])
                     ok=public35.allow(c,'mail' if op=='mail35' else 'identity',e,peer)
                     if op=='mail35':
@@ -171,18 +197,47 @@ def handle(server,env,respond,cookies):
                 if op=='mail35':return respond('403 Forbidden',{})
                 if op in ('signup','login','reset','profile','change','delete','rename'):
                     if not r and op not in ('signup','login','reset'):return respond('403 Forbidden',{})
-                    result,login=member(c,q,r,cfg)
+                    try:result,login=member(c,q,r,cfg,env)
+                    except ValueError:
+                        if op=='login':
+                            c.rollback()
+                            e=email(q.get('email',''))
+                            u=c.execute('select id from beta_accounts where email=?',(e,)).fetchone()
+                            accounts40.login(c,env,u[0] if u else None,'Failed')
+                            c.commit()
+                        raise
                     c.commit()
+                    if env.get('crease.registered'):
+                        import audience40
+                        audience40.convert(env,server.gateway.secure)
                     if login:
                         with server.lock:
                             session=server.new_session(login,time.monotonic())
                         cookies.append(('Set-Cookie',membership.cookie(server.gateway.secure,session,14400)))
+                elif op in ('unlock40','cancel40','checkout40'):
+                    if not r:return respond('403 Forbidden',{})
+                    if op=='unlock40':
+                        check(set(q)=={'op','fixture'})
+                        try:result=accounts40.unlock(c,r,q['fixture'])
+                        except ValueError:
+                            c.rollback()
+                            return respond('400 Bad Request',dict(error='Check eligibility or remaining free matches.'))
+                    elif op=='cancel40':
+                        check(set(q)=={'op','current'} and right(r,q['current']))
+                        result=accounts40.cancel(c,r)
+                    else:
+                        check(set(q)=={'op'} and cfg and policy(c)['live'] and accounts40.verified(c,r['id']))
+                        purchase=r
                 elif not owner:return respond('403 Forbidden',{})
+                elif op=='users40':result=accounts40.users(c,q,server.gateway)
+                elif op=='manage40':result=accounts40.manage(c,q,server.gateway)
                 elif op in ('updates31','deploy31'):
                     import release31
                     if op=='deploy31':
-                        check(set(q)=={'op','approval'} and type(q['approval'])is str)
+                        check(set(q)<={'op','approval','current'} and type(q['approval'])is str)
+                        accounts40.legacy_guard(c,q)
                         release31.request(core.ROOT,q['approval'])
+                        log(c,0,'Software change requested')
                     else:check(set(q)=={'op'})
                     result=release31.report(core.ROOT)
                 elif op=='players33':
@@ -204,16 +259,28 @@ def handle(server,env,respond,cookies):
                 elif op=='pitch':
                     import pitch23
                     result=pitch23.report(q)
-                elif op=='sessions':
+                elif op in ('sessions','security40'):
+                    if op=='security40':check(set(q)=={'op'})
+                    if q.get('end') is True:
+                        accounts40.legacy_guard(c,q)
+                        log(c,0,'Revoke other owner sessions')
                     with server.lock:
                         ids=[k for k,p in server.sessions.items() if p[0]==ident and k!=sid and p[1]>now and server.active_until.get(k,0)>now]
                         if q.get('end') is True:
                             for k in ids:
                                 server.sessions.pop(k,None);server.per_session.pop(k,None);server.active_until.pop(k,None)
                             ids=[]
-                    result=dict(others=len(ids))
-                else:result=manage(c,q)
-            return respond('200 OK',result)
+                    result=accounts40.security(c,len(ids)) if op=='security40' else dict(others=len(ids))
+                else:
+                    if op!='users':
+                        accounts40.legacy_guard(c,q)
+                        if accounts40.configured(c) and op in ('erase','suspend','decline','block','revoke'):check(q.get('confirm')is True)
+                    result=manage(c,q,server.gateway)
+        # Slow provider IO never holds the auth mutex or the session lock.
+        if op=='checkout40':
+            with core.db()as c:
+                result=accounts40.checkout(c,purchase,server.gateway)
+        return respond('200 OK',result)
     except (ValueError,KeyError,TypeError,UnicodeError,OverflowError,RecursionError,AttributeError):
         return respond('400 Bad Request',dict(error='Check your details, approval, code expiry and beta capacity.'))
     except Exception:return respond('503 Service Unavailable',dict(error='Temporarily unavailable.'))

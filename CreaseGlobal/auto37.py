@@ -17,7 +17,12 @@ def wake():
     import worker
     with LOCK:
         if CHILD is not None and CHILD.poll() is None:return {'status':'Busy'}
-        if worker.offline() or disabled() or not (core.DATA/'six29.db').is_file():return {'status':'Inactive'}
+        if worker.offline() or disabled():return {'status':'Inactive'}
+        if not (core.DATA/'six29.db').is_file():
+            path=core.DATA/'manager35'/'experiments.db'
+            if not path.is_file():return {'status':'Inactive'}
+            with closing(sqlite3.connect(path.as_uri()+'?mode=ro',uri=True,timeout=2))as db:
+                if not db.execute("select 1 from sqlite_master where name='backlog40'").fetchone()or not db.execute('select 1 from backlog40 where fail<6 and due<=?',(time.time(),)).fetchone():return {'status':'Inactive'}
         env=dict(os.environ,CREASE_DATA=str(core.DATA),CREASE_OFFLINE='1',PYTHONUTF8='1')
         flags=subprocess.CREATE_NO_WINDOW|subprocess.BELOW_NORMAL_PRIORITY_CLASS
         CHILD=subprocess.Popen([str(core.ROOT/'runtime/python.exe'),'-B','auto37.py','--check'],cwd=core.ROOT,
@@ -31,10 +36,18 @@ def retry(c,g,err):
 def step(one=False):
     import learn37 as learn,streams37
     if disabled():return 'Paused'
+    if not (core.DATA/'six29.db').is_file()and (core.DATA/'manager35'/'experiments.db').is_file():
+        import imports40
+        return imports40.tick()
     manager35.space(1024**3)
     with closing(mem.open_db())as c:
         learn.init(c)
         with c:mem.store(c,'heartbeat',dict(pid=os.getpid(),at=time.time(),state='Checking'))
+        try:
+            import imports40
+            imports40.tick()
+            with c:c.execute("delete from pending where src='task:imports40'")
+        except Exception as exc:retry(c,'imports40',exc)
         streams37.run(c)
         if disabled():return 'Paused'
         try:

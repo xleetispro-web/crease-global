@@ -145,24 +145,8 @@ def openlab():
     table(c)
     return c
 def dataset(path,basis):
-    check(re.fullmatch(r'[A-Za-z0-9 ._/-]{6,80}',basis),'Provide the agreement reference')
-    root=Path(path)
-    check(root.is_absolute() and not root.is_symlink() and not root.is_junction())
-    files=[]
-    for f in root.iterdir() if root.is_dir() else [root]:
-        if not f.is_file() or f.suffix.lower() not in ('.json','.csv','.txt','.docx','.zip'):continue
-        check(not f.is_symlink() and not f.is_junction() and f.stat().st_size<=12*MB)
-        files.append(f)
-        check(len(files)<=100)
-    check(files and sum(f.stat().st_size for f in files)<=32*MB)
-    space(300*MB)
-    total=0
-    with closing(openlab())as c,c:
-        c.execute('begin immediate')
-        for i,p in enumerate(files):
-            progress('Checking dataset '+str(i+1)+' of '+str(len(files)))
-            total+=ingest(c,parse(p.name,p.read_bytes()),basis)
-    return str(total)+' new attempts imported. Choose Custom Dataset Training.'
+    import imports40
+    return imports40.intake(path,basis)
 def backup():
     with closing(openlab())as db:
         space((local()/'experiments.db').stat().st_size*2)
@@ -304,7 +288,11 @@ def train(mode):
     save(local()/'mode',mode.encode())
     if mode.startswith('Custom'):
         progress('Custom role model and chronological test')
-        with closing(openlab())as c,c:x=custom(c)
+        import imports40
+        with closing(openlab())as c,c:
+            result=imports40.fit(c)
+            x=result.get('posterior')
+            if not x:return 'Additional eligible match dates required. Champion unchanged.'
         return 'Custom player posterior fitted. Training '+str(x['training'])+'  Test '+str(x['test'])+'. Open Model history.'
     check((core.DATA/'library.db').exists() and (core.ROOT/'deliveries.sqlite').exists(),'Install the historical data pack on the laptop first.')
     if mode.startswith('Full'):
@@ -375,9 +363,10 @@ def execute(op,q):
     check(not (core.DATA/'server35.flag').exists(),'Use the laptop for this operation.')
     if op=='train':return train(q['mode'])
     if op=='resume':return train((local()/'mode').read_text())
-    if op=='import':
+    if op in ('preview','import'):
+        import imports40
         check(q['rights'] is True)
-        return dataset(q['path'],q['basis'])
+        return imports40.intake(q['path'],q['basis'],op=='preview',q.get('pin'))
     if op=='backup':return backup()
     if op=='restore':return restore()
     if op=='rollback':return rollback()
