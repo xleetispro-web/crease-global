@@ -21,6 +21,13 @@ class OwnerSetup(unittest.TestCase):
     def send(self,q,code=200,cookie='',path='/api/activation',**extra):
         env=dict(REQUEST_METHOD='POST',HTTP_HOST=server.HOST,PATH_INFO=path,HTTP_X_CREASE_CLIENT='web',
                  HTTP_COOKIE=cookie,CONTENT_TYPE='application/json',HTTP_ORIGIN=server.ORIGIN,HTTP_SEC_FETCH_SITE='same-origin')
+        if (path in ('/api/activation','/api/owner-password','/api/desk','/api/assistant','/api/shield41') or
+                cookie.startswith(('crease_control=','__Host-crease_control=')) or extra.get('HTTP_AUTHORIZATION')):
+            if not server.gateway.secure:
+                env.update(HTTP_HOST='localhost:'+str(server.gateway.port),HTTP_ORIGIN='http://localhost:'+str(server.gateway.port))
+            if path=='/api/owner-password' or (path=='/api' and extra.get('HTTP_AUTHORIZATION')=='Bearer '+self.private):
+                import shield41
+                env.update(HTTP_X_CREASE_FACTOR=shield41.issue_local())
         env.update(extra)
         env['wsgi.input']=io.BytesIO(q if isinstance(q,bytes) else json.dumps(q).encode())
         self.headers={}
@@ -96,7 +103,7 @@ class OwnerSetup(unittest.TestCase):
         self.setup_request(dict(action='saveKey',kind='gnews',secret=self.sample))
         self.setup_request(dict(action='configure',kind='study',config={'rights_ref':self.sample}),400)
         with patch.object(vault,'transform',side_effect=OSError(self.sample)):
-            self.setup_request(dict(action='saveKey',kind='sportmonks',secret=self.sample),400)
+            self.setup_request(dict(action='saveKey',kind='sportmonks',secret=self.sample),403)  # second-factor vault unavailable
     def test_manual_check_consent_and_offline(self):
         q=dict(action='check',kind='telegram')
         with patch('activation_telegram.probe',return_value={'ok':True}) as call:

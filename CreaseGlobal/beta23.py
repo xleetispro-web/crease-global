@@ -177,7 +177,8 @@ def handle(server,env,respond,cookies):
             if op in ('signup','login','reset','change','delete','mail35','cancel40','checkout40') and not membership.limit(attempts,now,24):
                 return respond('429 Too Many Requests',dict(error='Wait a minute before retrying.'))
             with core.db() as c:
-                owner=bool(not env.get('crease.external') and ident and c.execute("select 1 from users where role='owner' and token=?",(ident,)).fetchone())
+                if ident and env.get('crease.private',False)==ident.startswith('b:'):return respond('403 Forbidden',{})
+                owner=bool(env.get('crease.private') and not env.get('crease.external') and ident and c.execute("select 1 from users where role='owner' and token=?",(ident,)).fetchone())
                 r=who(c,ident)
                 if r:
                     env['crease.account']=r['id']

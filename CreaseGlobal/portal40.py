@@ -39,7 +39,7 @@ def page(path,env,respond,template,host):
         routes=permitted(c,o) if public and path not in ('/','/privacy','/robots.txt') else {}
     base=o['canonical']
     if path=='/robots.txt':
-        body='User-agent: *\nDisallow: /admin\nDisallow: /api\nSitemap: '+base+'/sitemap.xml\n' if public else 'User-agent: *\nDisallow: /\n'
+        body='User-agent: *\nDisallow: /api\nSitemap: '+base+'/sitemap.xml\n' if public else 'User-agent: *\nDisallow: /\n'
         return respond('200 OK',body.encode(),'text/plain')
     if path=='/sitemap.xml':
         pages=['/','/privacy',*routes]if public else []
@@ -58,7 +58,7 @@ def page(path,env,respond,template,host):
             for k,v in [('type','website'),('url',h(base+path)),('title',title),('description',desc),('image',h(base+o['sharing']) if o['sharing']else '')]:
                 if v:head+='<meta property="og:'+k+'" content="'+v+'">'
     if path=='/privacy':
-        body='<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+head+'''<link rel="stylesheet" href="/style.css"><main class="shell"><h1>Privacy at Crease Global</h1><article>
+        body='<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+head+'''<link rel="stylesheet" href="/publicbase41.css"><main class="shell"><h1>Privacy at Crease Global</h1><article>
         <h2>Your account</h2><p>We use your email, name, password verifier, match unlocks, access history and payment references to run your account. Secure session cookies are essential. Use My Account to request deletion. Security, anti-abuse and required financial records can survive account closure.</p>
         <h2>Security and optional visits</h2><p>Security logs record time, IP, route category, browser family, device type, account ID and status. Request and optional visitor logs expire after '''+str(days)+''' days. Account access logs have a separate 30-day window. Blocks last until expiry or removal.</p>
         <p>Optional measurements use a random first-party browser cookie for up to 30 days. We count pages, browser and device categories and broad referral groups. No precise location or ad tracking. Change your choice under Privacy options in the footer. Declining deletes measurements linked to the current cookie.</p>

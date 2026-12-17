@@ -107,6 +107,29 @@ class Records:
 @contextmanager
 def durable(folder,name,meta):
     src=folder/name
+    if name=='shield41.db':
+        # Local backups only. Never restore a spent desktop code, TOTP seed or recovery kit.
+        # A freshly recovered Windows profile must re-enrol its authenticator before public use.
+        with TemporaryDirectory(dir=folder.parent,prefix='shield-copy-')as tmp:
+            stage=Path(tmp);protect(stage)
+            clean=stage/name
+            with closing(sqlite3.connect(src.resolve().as_uri()+'?mode=ro',uri=True))as old,closing(sqlite3.connect(clean))as db:
+                old.backup(db)
+                db.execute('pragma trusted_schema=off')
+                db.execute('pragma journal_mode=delete')
+                db.execute('pragma secure_delete=on')
+                import shield41
+                data=shield41.decode(db.execute('select seal from state where id=1').fetchone()[0])
+                data.update(mode='windows',recovery=[],last=-1)
+                data.pop('seed',None)
+                with db:
+                    db.execute('delete from windows')
+                    shield41.save(db,data)
+                    shield41.note(db,'Windows','owner','Recovery copy · enrol a fresh authenticator',1)
+                db.execute('vacuum')
+                check(db.execute('pragma quick_check').fetchone()==('ok',))
+            yield clean,clean.stat().st_size
+        return
     if name!='crease.db':
         yield src,meta[0]
         return
@@ -229,6 +252,11 @@ def review(root):
     print('Recovered ledger',head)
     print('Check against your independent ledger record. Restored users, provider permissions,')
     print('outbox, inbox and scheduled sources may be stale. Review them offline first.')
+    if (data/'shield41.db').exists():
+        import shield41,core
+        check(core.DATA.resolve()==data.resolve(),'Review from the matching installed Windows account.')
+        with shield41.store()as (_,d):
+            check(d.get('mode')=='totp','Link a new authenticator with Owner security.cmd setup before accepting this recovery.')
     if input('Type REVIEWED to allow startup with these restored settings. ')=='REVIEWED':
         flag.unlink()
         print('Review recorded. No programs or scheduled jobs were started.')

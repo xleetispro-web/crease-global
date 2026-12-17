@@ -61,6 +61,12 @@ def summary(c,view):
     feed=dict(status=status.get('status'),last=status.get('last_ok'),count=status.get('counts',{}).get('Live'))
     free=round(shutil.disk_usage(core.DATA).free/1024**3,1)
     if free<5:alerts.append('Low disk space')
+    import condition_ledger
+    eligible=condition_ledger._policy(core.DATA,now)
+    x['target41']=c.execute('select target from live_controls').fetchone()[0]
+    x['reason41']=('Only signed, paired live settlements with pre-event publication times count. '
+        +('Active study · '+str(len(eligible['matches']))+' authorized innings.' if eligible else
+          'Waiting for an authorized two-source settlement study. Single-source shadows are excluded.'))
     x.update(counts=acct.counts(c),engine=engine_global.VERSION,verified=major_live.verified(c,now),
         feed=feed,free=free,alerts=alerts,backlog=sum(r['n'] for r in net.get('queue',[]) if r['state']!='Ack'),
         local=dict(at=local.stat().st_mtime,size=local.stat().st_size,name=local.name)if local else None,

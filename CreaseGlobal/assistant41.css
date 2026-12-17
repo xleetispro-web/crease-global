@@ -1,0 +1,32 @@
+.assistant41{max-width:930px;margin-inline:auto;overflow-wrap:anywhere;line-height:1.55}
+.assistant41 :is(.a41main,.a41box,.a41entry,.a41sample){display:grid;min-width:0;gap:.8rem}
+.assistant41 :is(.a41box,details,.a41metrics){border:1px solid var(--line);border-radius:var(--r);background:var(--surface);padding:1rem}
+.assistant41 :is(p,h3,small){margin:0;color:inherit}
+.assistant41 small{font-size:.85rem;color:var(--sub)}
+.assistant41 summary{cursor:pointer;font-weight:650;line-height:1.75}
+.assistant41 details[open]>summary{margin-bottom:.85rem}
+.assistant41 .a41main>*{min-width:0}
+.assistant41 .a41metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:.7rem}
+.assistant41 .a41metrics strong{font-size:1.06rem;display:block}
+.assistant41 .a41row{display:flex;flex-wrap:wrap;align-items:center;gap:.65rem}
+.assistant41 .a41row h3{margin-right:auto}
+.assistant41 .a41forms{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:.75rem;align-items:end;margin:8px 0}
+.assistant41 :is(input:not([type=checkbox]),select,textarea){display:block;color:var(--text);min-width:0;width:100%;background:var(--bg);border:1px solid var(--line);border-radius:.65rem;padding:.7rem;font:inherit;margin-top:5px}
+.assistant41 textarea{resize:vertical}
+.assistant41 .a41check{display:flex;gap:10px;align-items:flex-start;margin:.6rem 0}
+.assistant41 input[type=checkbox]{flex:0 0 auto;width:18px;height:18px;accent-color:var(--green)}
+.assistant41 .a41entry{border-top:1px solid var(--line);padding:.8rem 0;gap:.25rem}
+.assistant41 button{cursor:pointer;max-width:100%;white-space:normal;width:fit-content}
+.assistant41 .a41status:not(:empty){position:sticky;top:10px;z-index:2;border-radius:.5rem;background:var(--hover);padding:.75rem;margin-bottom:.8rem}
+.assistant41 .a41draft{border-color:var(--green)}
+.assistant41 .a41result{white-space:pre-wrap;max-height:300px;overflow:auto}
+.assistant41 .a41sample{border:1px solid var(--line);border-left:5px solid var(--green);padding:1rem;border-radius:.6rem}
+.assistant41 .a41sample.light{background:#fff;color:#162438}
+.assistant41 .a41sample.dark{background:#09121f;color:#f9fbfc}
+.assistant41 .a41sample small{color:inherit}
+.assistant41 .a41sample.compact{gap:.25rem}
+.assistant41 .a41sample.spacious{gap:1.4rem}
+.assistant41 .a41sample :is(canvas,img){display:block;width:auto;max-width:100%;max-height:210px;object-fit:contain}
+.assistant41 .a41sample .logo{width:auto;height:50px}
+.assistant41 .a41change{display:grid;grid-template-columns:minmax(70px,24%) 1fr;border-top:1px solid var(--line);gap:.65rem;padding-top:.55rem}
+@media(max-width:480px){.assistant41 .a41change{grid-template-columns:1fr}.assistant41 button{width:100%}}

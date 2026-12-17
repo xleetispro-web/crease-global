@@ -12,7 +12,7 @@ def config(profile,token):
         raise ValueError('Check the external certificate, trust, hostname and file pins.')
     return '\nhttps://'+name+''' {
     tls "'''+cert.as_posix()+'" "'+key.as_posix()+'''"
-    @allowed path / /favicon.ico /app.js /beta23.js /style.css /Inter.ttf /stadium.jpg /forecast17.js /major-ui.js /api /api/beta /api/matches /api/visit /api/payments/notify /match40.css /robots.txt /sitemap.xml /privacy /match/* /competition/*
+    @allowed path / /favicon.ico /customer41.js /publicmatch41.js /probability41.js /customer41.css /publicbase41.css /Inter.ttf /stadium.jpg /site.json /logo.png /banner.png /api /api/beta /api/matches /api/visit /api/payments/notify /match40.css /robots.txt /sitemap.xml /privacy /match/* /competition/*
     handle @allowed {
         reverse_proxy 127.0.0.1:8765 {
             header_up -Forwarded

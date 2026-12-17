@@ -17,7 +17,7 @@ class Routes(unittest.TestCase):
             self.cookies[k]=self.fixture.headers['Set-Cookie'].split(';',1)[0]
     def get(self,path,name=None,code=200):
         g=self.server.gateway
-        env=dict(PATH_INFO=path,REQUEST_METHOD='GET',HTTP_HOST=g.host,REMOTE_ADDR='127.0.0.1',
+        env=dict(PATH_INFO=path,REQUEST_METHOD='GET',HTTP_HOST='localhost:8765',REMOTE_ADDR='127.0.0.1',
                  HTTP_COOKIE=self.cookies.get(name,''),**{'wsgi.input':io.BytesIO(b'')})
         out=[]
         body=b''.join(self.server.app(env,lambda status,headers:out.extend((int(status[:3]),dict(headers)))))
@@ -28,8 +28,8 @@ class Routes(unittest.TestCase):
         return self.fixture.call(q,cookie=self.cookies.get(role),web=True,status=code,headers=dict(PATH_INFO=path,**headers))
     def test_pages(self):
         for u in self.server.ADMIN_ROUTES:
-            if u=='/admin/updates':self.get(u,None,401)
-            else:self.assertIn(b'/app.js',self.get(u))
+            if u in ('/admin','/admin/login'):self.assertIn(b'/signin41.js',self.get(u))
+            else:self.get(u,None,401)
             self.assertIn(b'/app.js',self.get(u+'/',"owner"))
             self.assertNotIn(b'/app.js',self.get(u,'viewer',403))
         self.get('/admin/unknown','owner',404)

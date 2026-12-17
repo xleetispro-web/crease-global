@@ -17,24 +17,24 @@ const table=(cols,rows)=>`<div class="scroll"><table><thead><tr>${cols.map(x=>'<
 const panel=(title,body,ic='',right='',cls='')=>`<article class="${cls}"><div class="row"><h3>${ic?icon(ic):''}${esc(title)}</h3>${right}</div>${body}</article>`
 const empty=s=>'<div class="empty">'+esc(s)+'</div>', chip=(s,cls='')=>`<span class="chip ${cls}">${esc(s)}</span>`,note=s=>'<p class="note">'+esc(s)+'</p>'
 const stat=(k,v)=>`<div class="stat"><span>${esc(k)}</span><b>${esc(v)}</b></div>`, title=(t,b='')=>`<div class="row heading"><h1>${esc(t)}</h1>${b}</div>`
-let state,view='Match centre',tab='Forecasts',filter={},page=0,listing,scope='Archive',report,coverage,card,accountKey=location.hash.slice(1)||'',busy=false,timer,mode=localStorage.appearance||'light'
+let state,view='Match centre',tab='Forecasts',filter={},page=0,listing,scope='Archive',report,coverage,card,accountKey='',busy=false,timer,mode=localStorage.appearance||'light'
 const adminPath=location.pathname.replace(/\/$/,'')
 const adminSite=adminPath==='/admin'||adminPath.startsWith('/admin/')
 const destinations={
  Analytics:['/analytics','SEO & Visitor Analytics'],Intelligence:['/intelligence','Cricket Intelligence'],
- Admin:['','Overview'],Users:['/users','Users & Subscriptions'],Security:['/account/security','Account & Security'],Pitch:['/pitch-library','Pitch library'],Budget:['/budget','API & Budget'],Activation:['/api-setup','API setup & coverage'],Major:['/feeds','Live feeds & traces'],
+ Assistant:['/assistant','Gemini Admin Assistant'],Admin:['','Overview'],Users:['/users','Users & Subscriptions'],Security:['/account/security','Account & Security'],Pitch:['/pitch-library','Pitch library'],Budget:['/budget','API & Budget'],Activation:['/api-setup','API setup & coverage'],Major:['/feeds','Live feeds & traces'],
  NewsWeather:['/news-weather','News & weather'],Laboratory:['/validation','Validation & spend'],
  EngineHealth:['/engines','AI Engines & Workers'],Training:['/training','AI Training'],Players:['/players','Player intelligence'],Updates:['/updates','Software Updates'],Records:['/records','Records used'],
  Matches:['/archive','Archive & evidence'],Accounts:['/accounts','Accounts'],Operations:['/operations','Storage & Backups']
 }
 const destination=Object.keys(destinations).find(k=>'/admin'+destinations[k][0]===adminPath)||'Admin'
-const primary40=['Admin','Users','Analytics','EngineHealth','Training','Intelligence','Operations','Budget','Updates','Security']
+const primary40=['Admin','Users','Analytics','EngineHealth','Training','Intelligence','Assistant','Operations','Budget','Updates','Security']
 const sections40=['Home','Live','Upcoming','Results','Premium','My Account']
 let active40
 function sidebar(){
  const y=$('#ownerNav')
  if(!y)return
- y.innerHTML='<div class="adminBadge">OWNER   /   20.20</div>'+primary40.map((key,i)=>'<a href="/admin'+destinations[key][0]+'"'+(destination===key?' aria-current="page"':'')+'>'+icon(['grid','user','bars','wave','replay','ball','down','swap','arrow','shield'][i],16)+E40(destinations[key][1])+'</a>').join('')
+ y.innerHTML='<div class="adminBadge">OWNER   /   20.21</div>'+primary40.map((key,i)=>'<a href="/admin'+destinations[key][0]+'"'+(destination===key?' aria-current="page"':'')+'>'+icon(['grid','user','bars','wave','replay','ball','sun','down','swap','arrow','shield'][i],16)+E40(destinations[key][1])+'</a>').join('')
  function E40(v){return esc(v)}
 }
 const signoutChannel=typeof BroadcastChannel==='function'?new BroadcastChannel('crease-sign-out'):null
@@ -69,10 +69,12 @@ function passwordFields(mode){
   ${input(editing?'New password':'Owner password','password',editing?'new-password':'current-password')}
   ${editing?'<small>Use 15 to 128 characters. A phrase with spaces works.</small>'+input('Confirm new password','confirm','new-password'):''}
   <div role="alert" hidden></div>
+  <label>Second factor<input required type="password" name="factor" maxlength="32" autocomplete="one-time-code"></label><small>Use your authenticator or open Owner security.cmd for a Windows code.</small>
   <button class="primary" type="submit">${reset?'Save password and sign in':change?'Change password':'Sign in'}</button>
  </form>`+(editing?note('Saving signs out other owner sessions. Access keys and provider settings stay unchanged.'):'')
 }
 function login(mode='login'){
+  if(adminSite){location.replace('/admin');return}
   active40?.dispose?.();active40=null
   document.body.classList.remove('customer40')
   clearAdmin()
@@ -96,8 +98,9 @@ async function submitOwnerPassword(form){
  }
  submit.disabled=true
  try{
+   const factor=q.factor;delete q.factor
    const r=await fetch('/api/owner-password',{method:'POST',credentials:'same-origin',cache:'no-store',redirect:'error',
-      headers:{'X-Crease-Client':'web','Content-Type':'application/json'},body:JSON.stringify({op,...q})})
+      headers:{'X-Crease-Client':'web','X-Crease-Factor':factor,'Content-Type':'application/json'},body:JSON.stringify({op,...q})})
    const data=await r.json()
    if(!r.ok||data.ok!==true)throw Error(data.error||'Sign-in failed.')
  }catch(e){
@@ -146,7 +149,7 @@ async function landing(){
  return go(document.body.dataset.section||'Home',true)
 }
 function nav(){
- $('nav').innerHTML=adminSite?'<strong class="adminLabel">Owner dashboard</strong><a class="backSite" href="/">Match centre ↗</a>':['Home','Reviews','Matches','Coverage',...(state.tier==='Standard'?[]:['Directory','Accuracy','Simulator'])].map(v=>`<button data-page="${v}" class="${(v===view||view==='Match centre'&&v==='Reviews'||view==='Scorecard'&&v==='Matches'||['Activation','Laboratory','NewsWeather','Major'].includes(view)&&v==='Admin')?'active':''}">${({Home:'Match centre',Reviews:'Replays',Matches:'Archive'})[v]||v}</button>`).join('')
+ $('nav').innerHTML=adminSite?'<strong class="adminLabel">Owner dashboard</strong><a class="backSite" href="/__customer__">Match centre ↗</a>':['Home','Reviews','Matches','Coverage',...(state.tier==='Standard'?[]:['Directory','Accuracy','Simulator'])].map(v=>`<button data-page="${v}" class="${(v===view||view==='Match centre'&&v==='Reviews'||view==='Scorecard'&&v==='Matches'||['Activation','Laboratory','NewsWeather','Major'].includes(view)&&v==='Admin')?'active':''}">${({Home:'Match centre',Reviews:'Replays',Matches:'Archive'})[v]||v}</button>`).join('')
  if(!adminSite&&(state?.beta||state?.owner)){
    document.body.classList.add('customer40')
    $('nav').innerHTML=sections40.map((n,i)=>'<button data-page="'+n+'" '+(view===n?'class="active" aria-current="page"':'')+'>'+icon(['grid','wave','clock','bars','shield','user'][i])+'<span>'+n+'</span></button>').join('')
@@ -551,7 +554,7 @@ function render(){
 }
 async function go(name,initial=false){
  if(!adminSite&&name!=='Matches'&&Object.hasOwn(destinations,name))throw Error('Open the owner dashboard separately.')
- if(adminSite&&!initial&&name==='Home'){location.assign('/');return}
+ if(adminSite&&!initial&&name==='Home'){location.assign('/__customer__');return}
  if(adminSite&&!initial&&Object.hasOwn(destinations,name)&&name!==destination){
   location.assign('/admin'+destinations[name][0]);return
  }
@@ -560,8 +563,21 @@ async function go(name,initial=false){
  const tools40={root,esc,note,chip,panel,stat,title,table,guard,login,icon,empty,pct,num,when,fmt,passwordFields,show,modal,toast}
  if(adminSite&&primary40.includes(name)){
    view=name;nav()
+   const send41=path=>async q=>{
+     const r=await fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json','X-Crease-Client':'web'},cache:'no-store',redirect:'error',body:JSON.stringify(q)})
+     if(r.status===401){login();throw Error('Please sign in again')}
+     const z=await r.json()
+     if(!r.ok||z.error)throw Error(z.error||'Request declined')
+     return z
+   }
+   if(name==='Assistant')return (await import('/assistant41.js')).mount(root,send41('assistant'))
    const desk=await import('/desk40.js')
    await desk.open(name,tools40)
+   if(name==='Security'){
+     const box=document.createElement('article');box.id='security41'
+     root.querySelector('.desk40').append(box)
+     await (await import('/shield41.js')).mount(box,send41('shield41'))
+   }
    const target=$('#legacy40')
    if(target){
     target.closest('details').addEventListener('toggle',async function(){

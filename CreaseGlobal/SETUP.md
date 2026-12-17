@@ -1,6 +1,16 @@
-# Crease Global 20.20 | Windows private release
+# Crease Global 20.21 | Windows private release
 
-[Local site](http://127.0.0.1:8765/) · [Owner dashboard](http://127.0.0.1:8765/admin) · [Training Manager](MANAGER35.md) · [Verified subscriptions](COMMERCE40.md) · [Updates and recovery](RECOVERY40.md)
+[Local site](http://127.0.0.1:8765/) · [Owner dashboard](http://localhost:8765/admin) · [Training Manager](MANAGER35.md) · [Verified subscriptions](COMMERCE40.md) · [Updates and recovery](RECOVERY40.md)
+
+## Private access and release boundary
+
+Open the owner dashboard link above from this Windows desktop. The customer origin is separate. Use your existing password or access key and a fresh code from **Owner security.cmd**. Set a password first with **Owner password.cmd** if needed. Password recovery still requires a second factor. Open a terminal in the installation directory and run the PowerShell command `& '.\Owner security.cmd' setup` to link an authenticator and save the single-use recovery kit offline. Use the recover or unlock argument only on the trusted Windows desktop. These console steps require the local owner profile and password.
+
+The default private path is /admin. To customize it place a single lowercase path segment in private/portal41.txt using 4 to 49 letters, digits or hyphens starting with a letter. Use the private loopback IP on port 8443 when pinned TLS is enabled. The external virtual host cannot serve owner routes. Never forward the private listener to customers. Use Server guard41.ps1 in inspection mode on the intended server, without arguments. After reviewing ownership, its optional -ProtectInternalListener switch adds a local firewall rule scoped to the internal Python executable and port, subject to Windows confirmation. Verify NLA, trusted RDP source ranges, application folder ACLs and reboot recovery before enabling a public vhost.
+
+A protected local recovery copy drops older authenticator seeds and recovery codes. Before accepting a restore that includes the shield, run Owner security.cmd setup in the restored copy. A new authenticator is required. Keep the archive and digest offline. Do not expose any backup through a web root.
+
+Use Gemini Admin Assistant to stage a constrained website change. Approve only after reviewing the preview and the price impact. The initial INR 100 cap is shared within the existing Gemini allowance. Only typed settings and preset components can be published. Source changes require the signed software workflow. No unrestricted shell is available. Existing checkout prices remain attached to their original order.
 
 Use the installed profile. Never extract over an existing installation. For another PC unpack the code ZIP to a new private folder and provision the matching, separately verified history and pitch files before Install.cmd. Keep database files, cryptographic keys and the trained model store off GitHub. Follow the current safeguards below in preference to older migration and pilot notes.
 
@@ -21,7 +31,7 @@ The local home page accepts beta registration. Select Owner sign-in to reuse an 
 
 For an authorized Windows target configure private HTTPS first. Stop the supervisor, run runtime\python.exe -B beta_edge.py from the installation, supply the authorized DNS name and trusted certificate and key paths, validate and restart. Public beta routes use HTTPS 443. Administration stays on local HTTPS 8443. Keep 8765 internal. Remove the listener via the same script. Do not expose a machine or move DPAPI credentials between machines without an approved target and secure re-entry. Review access rights, invitations, terms, backups and monitoring before opening the firewall. No beta listener is enabled by default.
 
-[Match centre](http://127.0.0.1:8765/) and [owner administration](http://127.0.0.1:8765/admin) now have separate navigation. [API setup & coverage](http://127.0.0.1:8765/admin/api-setup) holds masked provider credentials and field checks. Use the existing owner login. Authentication and recovery stay enabled. The normal site uses a restricted read-only match projection. The private live feed remains owner-only under the current licence. Archive viewers retain their tier permissions. Find publication records on Live feeds & traces and reconstructed evidence under Records used.
+[Match centre](http://127.0.0.1:8765/) and [owner administration](http://localhost:8765/admin) now have separate navigation. [API setup & coverage](http://localhost:8765/admin/api-setup) holds masked provider credentials and field checks. Use the existing owner login. Authentication and recovery stay enabled. The normal site uses a restricted read-only match projection. The private live feed remains owner-only under the current licence. Archive viewers retain their tier permissions. Find publication records on Live feeds & traces and reconstructed evidence under Records used.
 
 The maximum API ceiling is ₹9,000 monthly. The default 80% alert is ₹7,200. Gemini has a ₹500 limit within the total. A ₹3,625 declared Sportmonks provision rolls forward until replaced or explicitly cleared. Account invoices and third-party use require separate reconciliation. These limits supersede older budget examples. Keep the separate pitch-profiles.sqlite alongside the three databases for ground features. Do not extract over a running installation.
 

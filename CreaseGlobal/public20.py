@@ -442,7 +442,7 @@ def beta(q,live=False,weather=False,experimental=False,access=None):
                     observe=lambda name,fn,state,evidence:fn(state,evidence)),q)
     keys='id title score format gender league venue start status result received stamp innings batting_team season'
     def card(f):
-        return dict(fields(f,keys),teams=f['teams'],periods=f['periods'],equation=f['equation'])
+        return dict(fields(f,keys),interrupted=f.get('provider_status') in ('Rain','Interrupted','Delay','Delayed','Tea Break','Lunch','Stumps','Innings Break'),teams=f['teams'],periods=f['periods'],equation=f['equation'])
     out=dict(fields(data,'status enabled page pages total last_ok'),counts=data['counts'],coverage=data['coverage'])
     for k in ('rows','soon','recent'):out[k]=[card(v) for v in data[k]]
     f=data.get('detail')

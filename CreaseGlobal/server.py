@@ -9,7 +9,7 @@ if hashlib.sha256(wheel.read_bytes()).hexdigest()!='c56d67fd6e87c2ee598b76abdd4e
 sys.path.insert(0,str(wheel))
 from waitress import serve
 
-import membership,tls_settings
+import membership,tls_settings,surface41,shield41
 import owner_password,beta23,audience40,accounts40
 gateway=tls_settings.load(DATA)
 HOST=gateway.host
@@ -55,9 +55,10 @@ def new_session(identity,now):
 
 def password_request(env,respond,cookies):
     global launch
-    q={}
+    q={};ticket=None;ok=False
     try:
         q=owner_password.parse(env)
+        ticket=shield41.begin(env,'owner-reset' if q['op']=='reset' else 'owner')
         # Bound memory for scrypt without holding the shared request lock.
         with owner_password.mutex:
             now=time.monotonic()
@@ -67,7 +68,7 @@ def password_request(env,respond,cookies):
                 active=pair[0] if pair and pair[1]>now and active_until.get(sid,0)>now else None
             if q['op']=='change' and not active:
                 raise owner_password.Denied('Sign in as the owner first.')
-            with core.db() as c:
+            with shield41.verification(env),core.db() as c:
                 identity=owner_password.authenticate(c,core.DATA,q,active,now)
             with lock:
                 if q['op']!='login':
@@ -76,14 +77,17 @@ def password_request(env,respond,cookies):
                         if pair[0]==identity:
                             sessions.pop(k,None);per_session.pop(k,None);active_until.pop(k,None)
                 session=new_session(identity,time.monotonic())
-            cookies.append(('Set-Cookie',membership.cookie(gateway.secure,session,14400)))
+            cookies.append(('Set-Cookie',membership.cookie(gateway.secure,session,14400,True)))
+            ok=True
             accounts40.owner_event(env,q['op'],True)
             return respond('200 OK',{'ok':True})
+    except shield41.Denied as exc:return respond(exc.status,exc.body)
     except owner_password.Denied as exc:
         accounts40.owner_event(env,q.get('op') if isinstance(q,dict) else None,False)
         return respond(exc.status,{'error':str(exc)})
     except Exception:
         return respond('503 Service Unavailable',{'error':'Password service unavailable. Check the Windows owner profile.'})
+    finally:shield41.finish(ticket,ok)
 
 def monitor():
     import feed
@@ -106,24 +110,38 @@ def static(name):
 def compressed(name):
     return gzip.compress(static(name)[0],compresslevel=6)
 def app(env,start):
+    env=env.copy()
+    try:return serve_request(env,start)
+    except (RuntimeError,OSError,sqlite3.Error,ValueError,TypeError,KeyError):
+        logging.error('HTTP service unavailable · check local dependencies.')
+        start('503 Service Unavailable',[('Cache-Control','no-store'),('Content-Type','application/json')])
+        return [b'{}']
+
+def serve_request(env,start):
+    try:return kernel(env,start)
+    except shield41.Denied as e:
+        start(e.status,[('Cache-Control','no-store'),('Content-Type','application/json')])
+        return [json.dumps(e.body).encode()]
+
+def kernel(env,start):
     global launch
     cookies=[]
     web=env.get('HTTP_X_CREASE_CLIENT')=='web'
     def respond(status,value,kind='application/json'):
         data=value if isinstance(value,bytes) else json.dumps(value,allow_nan=False,separators=(',',':'),ensure_ascii=False).encode()
         cache='no-store'
-        extra=cookies+[('Permissions-Policy','camera=(), microphone=(), geolocation=()'),('Cross-Origin-Resource-Policy','same-origin')]
+        extra=cookies+[('X-Frame-Options','DENY'),('Cross-Origin-Opener-Policy','same-origin'),('Permissions-Policy','camera=(), microphone=(), geolocation=()'),('Cross-Origin-Resource-Policy','same-origin')]
         if gateway.secure:extra.append(('Strict-Transport-Security','max-age=86400'))
         if not env.get('crease.index'):extra.append(('X-Robots-Tag','noindex, nofollow'))
-        if status=='200 OK' and kind not in ('application/json','text/html','text/plain','application/xml'):
+        if status=='200 OK' and not env.get('crease.private') and kind not in ('image/png','application/json','text/html','text/plain','application/xml'):
             _,etag=static(path[1:])
             cache='private, max-age=86400' if kind in ('image/jpeg','font/ttf') else 'private, no-cache'
             extra.append(('ETag',etag))
             if env.get('HTTP_IF_NONE_MATCH')==etag:status,data='304 Not Modified',b''
-        if len(data)>1100 and kind!='image/jpeg' and not (isinstance(value,dict) and (value.get('token') or value.get('session') or cookies)):
+        if len(data)>1100 and kind not in ('image/jpeg','image/png') and not (isinstance(value,dict) and (value.get('token') or value.get('session') or cookies)):
             extra.append(('Vary','Accept-Encoding'))
             if 'gzip' in env.get('HTTP_ACCEPT_ENCODING',''):
-                data=compressed(path[1:]) if path in ('/app.js','/style.css','/Inter.ttf') else gzip.compress(data,compresslevel=2)
+                data=compressed(path[1:]) if path in ('/customer41.js','/customer41.css','/Inter.ttf','/publicbase41.css') else gzip.compress(data,compresslevel=2)
                 extra.append(('Content-Encoding','gzip'))
         audience40.record(env,int(status[:3]))
         start(status,extra+[('Content-Type',kind+'; charset=utf-8'),('Cache-Control',cache),
@@ -131,60 +149,22 @@ def app(env,start):
           ('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'; worker-src 'none'")])
         return [data]
     path=env['PATH_INFO']
-    if not gateway.accepts(env):
-        return respond('403 Forbidden',{})
-    external=bool(getattr(gateway,'beta_host',None) and env.get('HTTP_HOST')==gateway.beta_host)
     try:
-        if not audience40.audience(env,external):return respond('403 Forbidden',{})
+        if not surface41.gateway(gateway,env):return respond('403 Forbidden',{})
     except (ValueError,TypeError,sqlite3.Error):return respond('403 Forbidden',{})
-    listing=path.startswith(('/match/','/competition/'))
-    if external:
-        if path=='/api/payments/notify' and env['REQUEST_METHOD']=='POST':
-            env['crease.external']=True
-            return accounts40.notify(env,respond)
-        if (not listing and path not in ('/','/match40.css','/api/visit','/robots.txt','/sitemap.xml','/privacy','/favicon.ico','/app.js','/beta23.js','/style.css','/Inter.ttf','/stadium.jpg','/forecast17.js','/major-ui.js','/api','/api/beta','/api/matches')) or env.get('HTTP_AUTHORIZATION'):
-            return respond('403 Forbidden',{})
-        if env['REQUEST_METHOD']=='POST' and not web:return respond('403 Forbidden',{})
-        env['crease.external']=True
+    external=env['crease.external']
+    private=env['crease.private']
+    if not private and env.get('HTTP_AUTHORIZATION'):return respond('403 Forbidden',{})
     if env['REQUEST_METHOD']=='GET':
-        route=path[:-1] if path.endswith('/') and path!='/' else path
-        if path in ('/robots.txt','/sitemap.xml','/privacy') or listing or (external and path=='/'):
-            import portal40
-            return portal40.page(path,env,respond,static('index.html')[0],gateway.beta_host if external else None)
-        if path=='/match40.css':return respond('200 OK',static('match40.css')[0],'text/css')
-        if route in ADMIN_ROUTES or path in ADMIN_ASSETS:
-            role=page_access(env)
-            if role==403:
-                return respond('403 Forbidden',b'<!doctype html><meta charset="utf-8"><title>Private</title><link rel="stylesheet" href="/style.css"><main class="shell"><h1>Owner access required</h1><a href="/">Return to match centre</a></main>','text/html')
-            if (path in ADMIN_ASSETS or route=='/admin/updates') and role!=200:return respond('401 Unauthorized',{})
-            if route in ADMIN_ROUTES:
-                # The guest document has no owner data or administration markup.
-                return respond('200 OK',static('index.html')[0],'text/html')
-        if path=='/favicon.ico':return respond('204 No Content',b'')
-        if path=='/health':return respond('200 OK',{'up':True})
-        if path in ('/stadium.jpg','/Inter.ttf'):
-            return respond('200 OK',static(path[1:])[0],'image/jpeg' if path.endswith('.jpg') else 'font/ttf')
-        if path in ('/beta23.js','/pitch23.js','/training28.js','/desk40.js'):return respond('200 OK',static(path[1:])[0],'text/javascript')
-        if path=='/engine-health.js':
-            return respond('200 OK',static('engine-health.js')[0],'text/javascript')
-        if path=='/major-ui.js':
-            return respond('200 OK',static('major-ui.js')[0],'text/javascript')
-        if path=='/radar19.js':
-            return respond('200 OK',static('radar19.js')[0],'text/javascript')
-        if path=='/forecast17.js':
-            return respond('200 OK',static('forecast17.js')[0],'text/javascript')
-        if path=='/evidence-form.js':
-            return respond('200 OK',static('evidence-form.js')[0],'text/javascript')
-        if path=='/news-weather.js':
-            return respond('200 OK',static('news-weather.js')[0],'text/javascript')
-        if path=='/laboratory.js':
-            return respond('200 OK',static('laboratory.js')[0],'text/javascript')
-        if path=='/activation.js':
-            return respond('200 OK',static('activation.js')[0],'text/javascript')
-        if path in ('/','/app.js','/style.css'):
-            name,kind={'/':('index.html','text/html'),'/app.js':('app.js','text/javascript'),'/style.css':('style.css','text/css')}[path]
-            return respond('200 OK',static(name)[0],kind)
-    if path not in ('/api/beta','/api','/api/activation','/api/owner-password','/api/matches','/api/desk','/api/visit') or env['REQUEST_METHOD']!='POST':return respond('404 Not Found',{})
+        return surface41.page(sys.modules[__name__],env,respond)
+    if env['REQUEST_METHOD']!='POST':return respond('404 Not Found',{})
+    if external and path=='/api/payments/notify':return accounts40.notify(env,respond)
+    if path not in ('/api/beta','/api','/api/matches','/api/visit'):
+        if not private or path not in ('/api/activation','/api/owner-password','/api/desk','/api/assistant','/api/shield41'):
+            return respond('403 Forbidden',{})
+    if not web and private and not env.get('HTTP_AUTHORIZATION') and path!='/api/owner-password':return respond('401 Unauthorized',{})
+    if (not web and not (private and path=='/api' and env.get('HTTP_AUTHORIZATION'))) or env.get('QUERY_STRING'):
+        return respond('403 Forbidden',{})
     if web and (env.get('HTTP_ORIGIN')!=('https://'+gateway.beta_host if external else ORIGIN) or env.get('CONTENT_TYPE','').split(';')[0].lower()!='application/json'):
         return respond('403 Forbidden',{'error':'Invalid request origin or type'})
     if env.get('HTTP_SEC_FETCH_SITE')=='cross-site':return respond('403 Forbidden',{})
@@ -197,7 +177,7 @@ def app(env,start):
             q=json.loads(env['wsgi.input'].read(513),object_pairs_hook=membership.no_duplicates)
             return respond('200 OK',audience40.visit(q,env,cookies,gateway.secure))
         except (ValueError,KeyError,TypeError,sqlite3.Error,RecursionError):return respond('400 Bad Request',{})
-    if path=='/api/beta':return beta23.handle(sys.modules[__name__],env,respond,cookies)
+    if path=='/api/beta':return surface41.member(sys.modules[__name__],env,respond,cookies)
     if path=='/api/owner-password':
         with lock:
             if not membership.limit(requests,now,1600):
@@ -206,8 +186,6 @@ def app(env,start):
     with lock:
         if not membership.limit(requests,now,1600):return respond('429 Too Many Requests',{'error':'Please pause requests'})
         token=membership.session_key(env,gateway.secure)
-        unlock=launch and now<launch[1] and secrets.compare_digest(token.encode(),launch[0].encode())
-        if unlock: launch=None
         for k in list(sessions):
             if sessions[k][1]<=now or active_until.get(k,now+1)<=now:
                 del sessions[k];per_session.pop(k,None);active_until.pop(k,None)
@@ -216,12 +194,26 @@ def app(env,start):
             if not membership.limit(per_session.setdefault(sid,deque()),now,300):
                 return respond('429 Too Many Requests',{'error':'Session request limit reached'})
             active_until[sid]=now+1800
-        elif not unlock:
-            if not env.get('HTTP_AUTHORIZATION') or not token:return respond('401 Unauthorized',{'error':'Access key required'})
+        else:
+            if private and not token and 'crease_local=' in env.get('HTTP_COOKIE',''):return respond('403 Forbidden',{})
+            if not env.get('HTTP_AUTHORIZATION') or not token:return respond('401 Unauthorized',{})
             while mistakes and mistakes[0]<=now-60:mistakes.popleft()
             if len(mistakes)>=20:return respond('429 Too Many Requests',{'error':'Wait before trying again'})
         identity=sessions.get(sid,(sid,))[0]
-    if external and not identity.startswith('b:'):return respond('403 Forbidden',{})
+    if not private and not identity.startswith('b:'):return respond('403 Forbidden',{})
+    if private and identity.startswith('b:'):return respond('403 Forbidden',{})
+    if identity==sid:
+        if path!='/api':return respond('403 Forbidden',{})
+        ticket=shield41.begin(env,'owner')
+        ok=False
+        try:
+            with core.db()as c:
+                row=c.execute("select role from users where token=?",(identity,)).fetchone()
+                if not row:return respond('401 Unauthorized',{})
+                if row[0]=='owner':shield41.factor(env)
+                elif row[0]!='viewer':return respond('403 Forbidden',{})
+                ok=True
+        finally:shield41.finish(ticket,ok)
     if identity.startswith('b:'):
         if not web or env.get('HTTP_AUTHORIZATION') or env.get('QUERY_STRING') or env.get('HTTP_SEC_FETCH_SITE','same-origin')!='same-origin':
             return respond('403 Forbidden',{})
@@ -242,10 +234,10 @@ def app(env,start):
                 with core.db()as c:
                     plan=accounts40.summary(c,person)
                     if not plan['premium']:plan['ads']=audience40.get(c,'sponsor',False)
-                return respond('200 OK',dict(account=person['name'],owner=False,beta=True,live=flags['live'],tier='Premium'if plan['premium']else 'Free',**plan))
+                return respond('200 OK',dict(account=person['name'],live=flags['live'],tier='Premium'if plan['premium']else 'Free',**plan))
             if path=='/api/matches' and isinstance(q,dict):
                 import public20
-                if not flags['live'] and (q.get('action')!='reviewCase' or q.get('sample') not in ('early','late')):
+                if not flags['live'] or q.get('action')!='matchCentre':
                     return respond('403 Forbidden',{})
                 with core.db()as c:access=accounts40.access(c,person,q.get('fixture'))
                 out=public20.beta(q,live=flags['live'],weather=flags['weather'],experimental=flags['experimental'],access=access)
@@ -257,7 +249,7 @@ def app(env,start):
         except PermissionError:return respond('403 Forbidden',{})
         except (KeyError,TypeError,ValueError,RecursionError,OverflowError,AttributeError):
             return respond('400 Bad Request',{})
-    if path in ('/api/activation','/api/matches','/api/desk'):
+    if path in ('/api/activation','/api/matches','/api/desk','/api/assistant','/api/shield41'):
         # Account keys and launch links are for login. Only an established browser session may manage secrets.
         if (not web or env.get('HTTP_AUTHORIZATION') or env.get('QUERY_STRING') or
                 env.get('HTTP_SEC_FETCH_SITE','same-origin')!='same-origin'):
@@ -268,6 +260,7 @@ def app(env,start):
         with core.db() as c:
             if not c.execute("select 1 from users where token=? and role='owner'",(identity,)).fetchone():
                 return respond('403 Forbidden',{'error':'Owner access required.'})
+        if path in ('/api/assistant','/api/shield41'):return surface41.control(env,respond)
         if path=='/api/desk':
             import desk40
             return desk40.handle(env,respond,gateway)
@@ -301,7 +294,6 @@ def app(env,start):
             if view and not c.execute('select 1 from matches m join predictions p using(id,pos) where m.id=?',(q.get('id','ipl24'),)).fetchone():
                 c.rollback()
                 c.execute('begin immediate')
-            if unlock:identity=c.execute("select token from users where role='owner'").fetchone()[0]
             u=c.execute("select name,role from users where token=? and role in ('owner','viewer')",(identity,)).fetchone()
             if not u:
                 with lock:mistakes.append(now)
@@ -309,7 +301,7 @@ def app(env,start):
             if q.get('op')=='logout':
                 with lock:
                     sessions.pop(sid,None);per_session.pop(sid,None);active_until.pop(sid,None)
-                if web:cookies.append(('Set-Cookie',membership.cookie(gateway.secure,'',0)))
+                if web:cookies.append(('Set-Cookie',membership.cookie(gateway.secure,'',0,True)))
                 return respond('200 OK',{})
             privileged=q.get('op') in CONTROL_OPS or q.get('panel') in ('Admin','Engines')
             if (privileged or q.get('op') in ('next','open')) and u['role']!='owner':
@@ -353,10 +345,10 @@ def app(env,start):
                 for k,pair in list(sessions.items()):
                     if pair[0]==invalidate[0]:
                         sessions.pop(k,None);per_session.pop(k,None);active_until.pop(k,None)
-        if unlock or identity==sid:
+        if identity==sid:
             with lock:
                 session=new_session(identity,now)
-            if web:cookies.append(('Set-Cookie',membership.cookie(gateway.secure,session,14400)))
+            if web:cookies.append(('Set-Cookie',membership.cookie(gateway.secure,session,14400,True)))
             else:result['session']=session
         if q.get('op')=='home':return respond('200 OK',result)
         import operations
@@ -401,10 +393,9 @@ if __name__=='__main__':
         threading.Thread(target=worker.monitor,args=(health,),daemon=True).start()
         threading.Thread(target=monitor,daemon=True).start()
         if '--silent' not in sys.argv:
-            launch=(secrets.token_urlsafe(30),time.monotonic()+60)
             def open_private():
-                if gateway.ready(timeout=8) and launch:webbrowser.open(ORIGIN+'/#'+launch[0])
+                if gateway.ready(timeout=8):webbrowser.open(ORIGIN+'/')
             threading.Thread(target=open_private,daemon=True).start()
         print('Crease running at',ORIGIN,flush=True)
-        serve(app,host='127.0.0.1',port=8765,max_request_body_size=262145,threads=4)
+        serve(app,host='127.0.0.1',port=8765,max_request_body_size=491521,threads=4)
     

@@ -9,6 +9,12 @@ PRICE=199
 PAISE=100*PRICE
 DAY=86400
 TRIAL=3
+def terms(c):
+    import assistant41
+    return assistant41.latest(c)[1]
+def quoted(c,ref):
+    item=c.execute('select paise from orderprices41 where ref=?',(ref,)).fetchone()
+    return item[0] if item else PAISE
 COMMERCE='commerce40.dpapi'
 attempts=deque()
 def check(x):
@@ -27,6 +33,7 @@ def init(c):
       """create table if not exists orders40(ref text primary key,account integer,merchant text,
         link text unique,created real,deadline real,status text,url blob,payment text unique,paid real,
         start real,expires real,refunded integer default 0)""",
+      'create table if not exists orderprices41(ref text primary key,paise integer check(paise between 100 and 499900))',
       'create index if not exists pay40_account on orders40(account,status,expires)',
       """create table if not exists verified40(merchant text,event text,sha text unique,at real,
         primary key(merchant,event)) without rowid""",
@@ -105,7 +112,8 @@ def summary(c,r):
     premium=bool(expiry and expiry>now and r['state']=='Approved')
     prepaid=c.execute("select max(expires) from orders40 where account=? and status='Paid' and start>?",(i,now)).fetchone()[0]
     if prepaid and premium:expiry=max(expiry,prepaid)
-    return dict(remaining=max(0,TRIAL-used),used=used,premium=premium,expires=expiry,price=PRICE,
+    offer=terms(c)
+    return dict(remaining=max(0,offer["free"]-used),used=used,premium=premium,expires=expiry,price=offer["price"],
                 checkout=bool(r['state']=='Approved' and (expiry or 0)<=now+7*DAY and not prepaid and verified(c,i)
                     and config() and c.execute('select live from beta_policy where k=1').fetchone()[0]),
                 ads=False,manual=True)
@@ -142,7 +150,7 @@ def profile(c,r):
         label=item['status']
         if label in ('Pending','Creating')and now>=item['deadline']:label='Expired'
         if label=='Paid' and item['refunded']:label='Partially refunded'
-        history.append(dict(at=item['paid']or item['created'],amount=PRICE,status=label,
+        history.append(dict(at=item['paid']or item['created'],amount=quoted(c,item["ref"])//100,status=label,
                             expires=item['expires'],refund=item['refunded']/100))
     cancellation=c.execute('select cancelled from account40 where id=?',(i,)).fetchone()
     out.update(history=history,cancelled=bool(out['premium'] and cancellation and cancellation[0]))
@@ -194,7 +202,7 @@ def counts(c):
       count(case when state='Approved' and activity>=:month then 1 end),
       count(case when deadline>:now then 1 end),count(case when deadline>:now and deadline<=:cut then 1 end),
       count(case when state='Approved' then 1 end) from records""",dict(now=now,month=now-30*DAY,cut=now+7*DAY)).fetchone()
-    money=c.execute("select coalesce(sum(?-refunded),0)from orders40 where paid is not null",(PAISE,)).fetchone()[0]
+    money=c.execute("select coalesce(sum(coalesce((select paise from orderprices41 p where p.ref=orders40.ref),?)-refunded),0)from orders40 where paid is not null",(PAISE,)).fetchone()[0]
     return dict(registered=reg,active=active,premium=paying,expiring=soon,free=approved-paying,revenue=money/100)
 def users(c,q,gateway):
     import beta23
@@ -247,7 +255,7 @@ def manage(c,q,gateway):
     return dict(ok=True)
 def security(c,others):
     retain(c)
-    return dict(others=others,password=configured(c),twofactor=False,recovery='Windows one-time code',
+    return dict(others=others,password=configured(c),twofactor=True,recovery='Windows one-time code',
                 events=audit_rows(c),logins=logins(c,0),retention=retention(c))
 
 def config(gateway=None):
@@ -288,9 +296,9 @@ def configure():
 def valid_url(url):
     check(re.fullmatch(r'https://rzp\.io/(?:rzp|i)/[A-Za-z0-9_-]{4,100}',url))
     return url
-def payment_link(v,ref,deadline):
+def payment_link(v,ref,deadline,expected=PAISE):
     # Fixed endpoint. No redirects, browser secrets, network retries or merchant-set amounts.
-    payload=dict(amount=PAISE,currency='INR',description='Crease Global Premium - one month',
+    payload=dict(amount=expected,currency='INR',description='Crease Global Premium - one month',
             reference_id=ref,accept_partial=False,expire_by=deadline,reminder_enable=False,
             notify=dict(sms=False,email=False))
     token=base64.b64encode((v['key']+':'+v['secret']).encode()).decode()
@@ -304,10 +312,10 @@ def payment_link(v,ref,deadline):
         check(len(raw)<=131072)
         return json.loads(raw,object_pairs_hook=membership.no_duplicates)
     finally:con.close()
-def amount(item):
-    check(item['currency']=='INR' and type(item['amount'])is int and item['amount']==PAISE)
-def link_identity(link):
-    amount(link)
+def amount(item,expected=PAISE):
+    check(item['currency']=='INR' and type(item['amount'])is int and item['amount']==expected)
+def link_identity(link,expected=PAISE):
+    amount(link,expected)
     check(link['accept_partial']is False and re.fullmatch(r'plink_[a-zA-Z0-9]{6,60}',link['id']))
     check(re.fullmatch(r'[0-9a-f]{32}',link['reference_id']))
 def checkout(c,r,gateway):
@@ -328,10 +336,12 @@ def checkout(c,r,gateway):
     ref=secrets.token_hex(16);deadline=int(now)+3600
     c.execute("""insert into orders40(ref,account,merchant,created,deadline,status)
                  values(?,?,?,?,?,'Creating')""",(ref,i,v['merchant'],now,deadline))
+    expected=100*terms(c)['price']
+    c.execute('insert into orderprices41 values(?,?)',(ref,expected))
     c.commit()
     # No DB lock held while contacting the gateway. A lost response cannot trigger a second payable link.
-    link=payment_link(v,ref,deadline)
-    link_identity(link)
+    link=payment_link(v,ref,deadline) if expected==PAISE else payment_link(v,ref,deadline,expected)
+    link_identity(link,expected)
     check(link['reference_id']==ref and link['status']=='created' and link['amount_paid']==0
           and link['expire_by']==deadline)
     url=valid_url(link['short_url'])
@@ -354,13 +364,15 @@ def following_month(t):
 def refunds(c,merchant,payment):
     total=c.execute('select coalesce(sum(amount),0) from refunds40 where merchant=? and payment=?',
                     (merchant,payment)).fetchone()[0]
-    check(total<=PAISE)
+    ref=c.execute('select ref from orders40 where merchant=? and payment=?',(merchant,payment)).fetchone()
+    expected=quoted(c,ref[0]) if ref else 499900
+    check(total<=expected)
     c.execute("""update orders40 set refunded=?,status=case when ?=? then 'Refunded' else 'Paid' end
-              where merchant=? and payment=?""",(total,total,PAISE,merchant,payment))
+              where merchant=? and payment=?""",(total,total,expected,merchant,payment))
     return total
 def refund(c,item,merchant,now):
     check(item['currency']=='INR' and item['status']=='processed' and type(item['amount'])is int
-        and 0<item['amount']<=PAISE and re.fullmatch(r'rfnd_[a-zA-Z0-9]{6,60}',item['id'])
+        and 0<item['amount']<=499900 and re.fullmatch(r'rfnd_[a-zA-Z0-9]{6,60}',item['id'])
         and re.fullmatch(r'pay_[a-zA-Z0-9]{6,60}',item['payment_id']))
     pid=item['payment_id']
     if not c.execute('select 1 from orders40 where merchant=? and payment=?',(merchant,pid)).fetchone():
@@ -374,8 +386,9 @@ def refund(c,item,merchant,now):
     refunds(c,merchant,pid)
 def paid(c,payload,row,now):
     link=payload['payment_link']['entity'];p=payload['payment']['entity']
-    amount(p)
-    check(link['status']=='paid' and link['amount_paid']==PAISE and
+    expected=quoted(c,row["ref"])
+    amount(p,expected)
+    check(link['status']=='paid' and link['amount_paid']==expected and
           p['status']=='captured' and p['captured']is True and re.fullmatch(r'pay_[a-zA-Z0-9]{6,60}',p['id'])
           and re.fullmatch(r'order_[a-zA-Z0-9]{6,60}',p['order_id']) and p['order_id']==link['order_id'])
     check(type(p['created_at'])is int and row['created']-300<=p['created_at']<=min(row['deadline']+300,now+300))
@@ -410,10 +423,10 @@ def process(c,v,event,signature,raw):
         refund(c,payload['refund']['entity'],merchant,now)
     else:
         link=payload['payment_link']['entity']
-        link_identity(link)
         row=c.execute('select * from orders40 where merchant=? and ref=? and link=?',
                       (merchant,link['reference_id'],link['id'])).fetchone()
         check(row and row['created']-300<=body['created_at'])
+        link_identity(link,quoted(c,row['ref']))
         if kind=='payment_link.paid':paid(c,payload,row,now)
         else:
             state={'payment_link.expired':'expired','payment_link.cancelled':'cancelled'}[kind]

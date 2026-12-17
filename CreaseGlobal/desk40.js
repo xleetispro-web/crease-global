@@ -103,7 +103,7 @@ export async function open(view,ui){
  if(view==='Updates'){
   const u=await request({op:'updates31'})
   const act=(token,label)=>confirmAction(label,current=>request({op:'deploy31',approval:token,current}),N('Processing pauses briefly while the supervisor creates a backup and verifies the package.'))
-  render('Software updates',P('Installed release',metrics({'Crease Global':'20.20','Integrity':u.ok?'Verified':'Check files','Free space':fmt(u.free)+' MiB','Backup':u.backup||'Before update'})+N('Installed package · '+u.installed))+
+  render('Software updates',P('Installed release',metrics({'Crease Global':'20.21','Integrity':u.ok?'Verified':'Check files','Free space':fmt(u.free)+' MiB','Backup':u.backup||'Before update'})+N('Installed package · '+u.installed))+
    P('Available release',N(u.available||'No staged release')+N(u.notes||u.status)+N(u.compatible?'Compatible package verified':'No compatible change approved')+A(B('install','Install update',true,!u.approval)+B('rollback','Rollback',false,!u.rollback)+B('refresh','Refresh status'))+N('Only signed, compatible packages may be applied. Training stays separate. Recovery runs if startup checks fail.'))+
    more('Previous releases',table(['Version','Time','Status','Backup'],u.history.map(x=>[x.version,at(x.at),x.status,x.backup]))))
   on('install',()=>act(u.approval,'Install approved update'));on('rollback',()=>act(u.rollback,'Restore previous software'));on('refresh',()=>location.reload())
@@ -113,14 +113,14 @@ export async function open(view,ui){
  const d=x.network||{},s=d.study||{},workers=d.workers||[],jobs=(s.jobs||[]).filter(j=>j.finished),metrics6=s.metrics||[],m=x.manager,backup=x.backup||{},fb=backup.firebase||{},last=jobs[0],cost=x.cost
  const names=['Gradient boosting','Bayesian','Sequential','State bootstrap','Context intelligence','Sixth Sense AI','Combined']
  const model='league-delta39a'
- const headlines=metrics({'Production':x.engine,'Latest lab fit':at(last?.finished),'Previous Brier':num(metrics6[6]?.[0]),'Selected Brier':num(metrics6[6]?.[1]),'Test attempts':fmt(s.positions||0),'Live verified':x.verified??'—'})
+ const headlines=metrics({'Production':x.engine,'Latest lab fit':at(last?.finished),'Previous Brier':num(metrics6[6]?.[0]),'Selected Brier':num(metrics6[6]?.[1]),'Test attempts':fmt(s.positions||0),'Live verified':x.verified==null?'Refreshing':String(x.verified)+' / '+String(x.target41)})
  const controls=links(['Live provider setup','/api-setup'],['News & weather','/news-weather'],['Validation & spend','/validation'],['Feed monitoring','/feeds'])
  const alerts=(x.alerts||[]).map(t=>'<p class="alert40">'+E(t)+'</p>').join('')
  const overview=metrics({'Worker heartbeat':at(d.master?.at),'Jobs running':workers.filter(w=>w.status==='Running').length,'Workers checked':workers.filter(w=>w.last_ok).length+' / 18','Queue backlog':x.backlog,'Last archive sync':at(x.relay?.last_sync),'Storage free':x.free+' GiB'})
  if(view==='Admin'){
   render('Overview',counts(x.counts)+metrics({'Online · opt-in':x.online,'Live matches':x.feed.count,'Live feed':x.feed.status,'Website':'Responding','API estimate':'₹'+cost.estimated.toFixed(2),'Latest backup':at(x.local?.at)})+
-   pair(P('Learning activity',N('Historical next-delivery wicket study. Lower Brier is better.')+headlines+N('Latest study evaluated '+Math.min(6,metrics6.length)+' engines. Current inference count requires an active forecast.')+link('Engines & workers','/engines'),'wave'),P('System health',overview+alerts+link('Storage & backups','/operations'),'shield'))+
-   more('Advanced operations','<div id="legacy40"></div>'),'Private · 20.20')
+   pair(P('Learning activity',N('Historical next-delivery wicket study. Lower Brier is better.')+headlines+N(x.reason41)+N('Latest study evaluated '+Math.min(6,metrics6.length)+' engines. Current inference count requires an active forecast.')+link('Engines & workers','/engines'),'wave'),P('System health',overview+alerts+link('Storage & backups','/operations'),'shield'))+
+   more('Advanced operations','<div id="legacy40"></div>'),'Private · 20.21')
   return
  }
  if(view==='Budget'){
@@ -143,12 +143,12 @@ export async function open(view,ui){
   const engines=names.map((name,i)=>{
    const r=metrics6[i],delta=r?.[0]?(r[0]-r[1])/r[0]:null
    return more(name+'   ·   '+state+'   ·   '+num(r?.[0])+' → '+num(r?.[1]),
-    metrics({'Lab version':model,'Fit attempts':fmt(x.fitted),'Log loss':num(r?.[3]),'Relative Brier change':delta==null?'—':(delta*100).toFixed(4)+'% lower','Candidate live weight':'0%','Latest job':last?.job})+
+    metrics({'Lab version':model,'Fit attempts':fmt(x.fitted),'Log loss':num(r?.[3]),'Relative Brier change':delta==null?'—':(delta*100).toFixed(4)+'% lower','Candidate live weight':'0%','Last fit':at(last?.finished),'Latest job':last?.job})+
     N('Latest across each cohort. Production weights vary with the forecast. See the actual match trace for effective weights.')+history(i)+
     N(workers.filter(w=>w.training).map(w=>w.label+' · '+w.fields.join(', ')).join(' • ')))
   }).join('')
   const matrix=table(['Feature group','Data processed','Nonzero fit cells',...names.slice(0,6)],workers.map(w=>[w.label,fmt(w.processed),w.training||'—',...names.slice(0,6).map((_,i)=>!w.training?'—':x.effects[w.i]?.[i]==null?'Fit':num(x.effects[w.i][i]))]))
-  render('AI engines & workers',headlines+P('Wicket risk · chronological replay',engines)+P('Worker contributions',N('Numbers are changes in test Brier when adding a feature group. Negative is better. Fit means the design contained active cells but no isolated effect was measured. A dash means no demonstrated fit in this study. Groups overlap and cannot be added. Autonomous Research is the joint final block with disagreement, contact, weather and pitch.  All candidate production weights are zero.')+matrix)+
+  render('AI engines & workers',headlines+N(x.reason41)+P('Wicket risk · chronological replay',engines)+P('Worker contributions',N('Numbers are changes in test Brier when adding a feature group. Negative is better. Fit means the design contained active cells but no isolated effect was measured. A dash means no demonstrated fit in this study. Groups overlap and cannot be added. Autonomous Research is the joint final block with disagreement, contact, weather and pitch.  All candidate production weights are zero.')+matrix)+
    P('Supervisor',overview+alerts+table(['Worker','Status','Last success','Next due','Queue','Missing','Retries','Error'],workers.map(w=>[w.label,w.status,at(w.last_ok),at(w.due),w.pending,w.missing,w.retries,w.error])))+
    more('Live execution and model traces','<div id="legacy40"></div>'))
   return
@@ -161,9 +161,9 @@ export async function open(view,ui){
      N(r.reason||r.scope||'')+(r.scores?metrics({'Fit':r.fit,'Calibrate':r.cal,'Validate':r.validation.rows,'Test':r.test})+
      table(['Model','Test n','Brier','Log loss','ECE','Lab weight'],Object.entries(r.scores).map(([k,v])=>[k,v.n,num(v.brier),num(v.logloss),num(v.ece),num(r.weights?.[k])]))+N('Model digest · '+r.artifact):''))).join('')
   const details=files.posterior?N('Separate role study · '+fmt(files.posterior.training)+' fit / '+fmt(files.posterior.test)+' test · baseline '+num(files.posterior.brier[0])+' → '+num(files.posterior.brier[1])):''
-  render('AI training',P('Training Manager',metrics({'Machine':m.role,'Manager':m.active?'Working':'Idle','Automatic':m.automatic?'On':'Off','Site link':m.paired?'Paired':'Unpaired','Last change':at(m.at),'Sync':at(m.sync)})+N(m.state)+A(Object.entries(actions).map(([k,v])=>B(k,v,k==='train',m.role==='Server'&&['file','manager','folder','train','custom','resume'].includes(k))).join('')+B('accuracy','View accuracy report')+B('refresh','Refresh'))+N('File and folder pickers open on the local Windows desktop. Automatic checks run every three minutes. Heavy fits need eligible new data.'))+
+  render('AI training',P('Training Manager',metrics({'Machine':m.role,'Manager':m.active?'Working':'Idle','Automatic':m.automatic?'On':'Off','Site link':m.paired?'Paired':'Unpaired','Last change':at(m.at),'Sync':at(m.sync)})+N(m.state)+N('Resume continues the last manual job. If no job was saved, it restores automatic checks. No change runs a new fit until eligible data exists in automatic mode.')+A(Object.entries(actions).map(([k,v])=>B(k,v,k==='train',m.role==='Server'&&['file','manager','folder','train','custom','resume'].includes(k))).join('')+B('accuracy','View accuracy report')+B('refresh','Refresh'))+N('File and folder pickers open on the local Windows desktop. Automatic checks run every three minutes. Heavy fits need eligible new data.'))+
    P('Completed learning',headlines+history(6)+link('View all six engines','/engines'))+
-   P('Imported datasets',table(['File','Date','Bytes','Games','Rows','New','Duplicates','Features','Result'],(files.files||[]).map(v=>[v.name,at(v.at),v.size,v.matches,v.rows,v.added,v.rows-v.added,v.features,v.result]))+
+   P('Imported datasets',table(['File','Date','Bytes','Games','Rows','New','Duplicates','Features','Local scan','Result'],(files.files||[]).map(v=>[v.name,at(v.at),v.size,v.matches,v.rows,v.added,v.rows-v.added,v.features,v.defender_scanned?fmt(v.defender_scanned)+' scanned · '+fmt(v.not_scanned||0)+' unchecked':'Not scanned',v.result]))+
     N(files.state||'Only completed fits count as training.')+importHistory+details+table(['Digest','Fit per eligible engine','Calibration','Validation','Test'],Object.entries(files.used||{}).map(([k,v])=>[k.slice(0,12),v.fit,v.cal,v.validation,v.test])))+
    more('Source permissions, accuracy history & league profiles','<div id="legacy40"></div>'))
   for(const k in actions)on(k,()=>run(k==='auto'?m.automatic?'off':'on':k))

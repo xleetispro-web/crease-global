@@ -362,7 +362,13 @@ def execute(op,q):
         return 'Previous research staging package restored. Champion unchanged.'
     check(not (core.DATA/'server35.flag').exists(),'Use the laptop for this operation.')
     if op=='train':return train(q['mode'])
-    if op=='resume':return train((local()/'mode').read_text())
+    if op=='resume':
+        saved=local()/'mode'
+        if not saved.is_file():
+            # No interrupted manual fit. Restore the ordinary low-priority autoscheduler.
+            main('auto',{'value':True})
+            return 'Automatic training resumed. No interrupted manual fit. Waiting for eligible changes.'
+        return train(saved.read_text())
     if op in ('preview','import'):
         import imports40
         check(q['rights'] is True)

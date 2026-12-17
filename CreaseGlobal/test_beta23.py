@@ -27,13 +27,13 @@ class TestBeta(unittest.TestCase):
         self.assertEqual(r['state'],'Pending')
         self.ownerop('approve',id=r['id'])
         u=self.signin()
-        self.assertTrue(self.send(dict(op='home'),200,u,'/api')['beta'])
+        self.assertNotIn('owner',self.send(dict(op='home'),200,u,'/api'))
         self.beta(dict(op='users'),403,u)
         self.beta(dict(op='profile',id=3),200,u)
         for path in ['/api/activation','/api','/api/matches']:
             self.send(dict(action='matchCentre'),403,u,path)
         replay=dict(action='reviewCase',sample='early')
-        self.assertTrue(self.send(replay,200,u,'/api/matches')['review']['replay'])
+        self.send(replay,403,u,'/api/matches')
         self.ownerop('suspend',id=r['id'])
         self.send(replay,401,u,'/api/matches')
         self.beta(self.login,400)
@@ -86,12 +86,12 @@ class TestBeta(unittest.TestCase):
             config['HTTP_X_CREASE_GATEWAY']=g._proof
             self.send(self.signup,200,path='/api/beta',**config)
             self.send(dict(op='home'),403,path='/api/owner-password',**config)
-            secured=self.owner.replace('crease_local=','__Host-crease=')
+            secured=self.owner.replace('crease_control=','__Host-crease=')
             self.send(dict(op='users'),403,secured,path='/api/beta',**config)
             self.send(dict(op='home'),403,secured,path='/api',**config)
             self.send(dict(op='home'),403,path='/api',**(config|{'HTTP_ORIGIN':'https://wrong.example'}))
             self.send(dict(op='login'),403,path='/api',**(config|{'HTTP_AUTHORIZATION':'Bearer denied'}))
     def test_limit(self):
         with patch.object(beta23,'right',return_value=False):
-            for _ in range(24):self.beta(self.login,400)
+            for _ in range(3):self.beta(self.login,400)
             self.beta(self.login,429)

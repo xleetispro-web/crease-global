@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Crease Global · Owner sign-in</title><link rel="stylesheet" href="/signin41.css"><script type="module" src="/signin41.js"></script></head>
+<body><main data-destination="/admin">
+<div class="brand"><svg viewBox="0 0 48 44" width="40" height="40" aria-hidden="true"><path d="M15 3H47L42 12H20L9 32L3 22Z M19 17H38L33 26H14Z M12 31H30L40 31L35 40H7Z" fill="currentColor"/></svg> CREASE GLOBAL</div>
+<section><span>PRIVATE PORTAL</span><h1>Owner sign-in</h1>
+<form method="post" autocomplete="on">
+<label hidden>Windows reset code<input type="password" autocomplete="one-time-code" name="code" maxlength="8" inputmode="numeric" disabled></label>
+<label><b>Password</b><input type="password" name="password" required maxlength="128" autocomplete="current-password" autofocus></label>
+<label hidden>Confirm new password<input type="password" name="confirm" disabled maxlength="128" autocomplete="new-password"></label>
+<label>Second factor<input type="password" name="factor" autocomplete="one-time-code" autocapitalize="characters" required minlength="6" maxlength="32"></label>
+<p>Use your authenticator or recovery code. For a one-time Windows code, open <strong>Owner security.cmd</strong> on this PC.</p>
+<p hidden id="resetNote">Open <strong>Owner password.cmd</strong> for a separate reset code. Use a new password of 15–128 characters.</p>
+<output role="alert"></output><button type="submit">Sign in</button></form>
+<nav><button id="key">Use access key</button><button id="reset">Set or reset password</button></nav>
+</section></main></body></html>

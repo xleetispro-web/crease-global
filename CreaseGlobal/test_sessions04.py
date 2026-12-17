@@ -51,6 +51,12 @@ class Sessions(TestCase):
         gateway=self.server.gateway
         env=dict(PATH_INFO="/api",HTTP_HOST=gateway.host,HTTP_ORIGIN=gateway.origin,
                  REQUEST_METHOD="POST",REMOTE_ADDR="127.0.0.1",CONTENT_TYPE="application/json")
+        if not gateway.secure:env.update(HTTP_HOST="localhost:8765",HTTP_ORIGIN="http://localhost:8765")
+        if key and key==self.owner and not (headers or {}).get("HTTP_HOST"):
+            import shield41
+            if not hasattr(self,"_otp"):self._otp=shield41.issue_local()
+            env['HTTP_X_CREASE_FACTOR']=self._otp
+            if not headers:del self._otp
         if gateway.secure:env["HTTP_X_CREASE_GATEWAY"]=gateway._proof
         if web:env["HTTP_X_CREASE_CLIENT"]="web"
         if cookie is not None:env["HTTP_COOKIE"]=cookie
@@ -90,7 +96,7 @@ class Sessions(TestCase):
                 data=self.call(dict(panel="Forecasts"),self.owner,web=True)
                 self.assertTrue(data["owner"])
                 self.assertNotIn("session",data)
-                name="__Host-crease" if use_tls else "crease_local"
+                name="__Host-crease_control" if use_tls else "crease_control"
                 item=SimpleCookie(self.headers["Set-Cookie"])[name]
                 self.assertEqual((item["path"],item["samesite"],item["max-age"]),("/","Strict","14400"))
                 self.assertTrue(item["httponly"])
@@ -117,7 +123,7 @@ class Sessions(TestCase):
         self.call({},self.owner,400,raw=b'{"page":true}')
         self.call({},self.owner,400,raw=b'[]')
         self.call({},self.owner,404,headers={"REQUEST_METHOD":"GET"})
-        self.call({},self.owner,404,headers={"PATH_INFO":"/unknown"})
+        self.call({},self.owner,403,headers={"PATH_INFO":"/unknown"})
         self.gateway(True)
         self.call({},self.owner,403,web=True,headers={"HTTP_X_CREASE_GATEWAY":None})
 
@@ -141,10 +147,8 @@ class Sessions(TestCase):
             self.assertNotIn(sid,self.server.active_until)
             self.assertNotIn(sid,self.server.per_session)
 
-    def test_launch_is_single_use_and_time_limited(self):
+    def test_retired_launch_cannot_issue_session(self):
         self.server.launch=("local-fixture",time.monotonic()+60)
-        session=self.action("local-fixture")["session"]
-        self.assertTrue(self.action(session)["owner"])
         self.action("local-fixture",401)
         self.server.launch=("stale-fixture",time.monotonic()-1)
         self.action("stale-fixture",401)

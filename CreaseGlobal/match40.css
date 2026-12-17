@@ -20,7 +20,6 @@
 #betaCentre .mx-between {display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 #betaCentre .mx-mast {margin:0 0 20px;justify-content:flex-start;gap:8px 15px}
 #betaCentre .mx-mast .mx-note {margin:0 0 0 auto}
-#betaCentre .mx-owner {font-size:12px;padding:4px 9px;background:var(--mint);color:var(--leaf);border-radius:9px;font-weight:600}
 #betaCentre .mx-heading {margin:clamp(22px,3vw,34px) 0 12px}
 #betaCentre .mx-note {font-size:13px;line-height:1.55;color:var(--muted);margin-top:12px}
 #betaCentre .mx-message {border-radius:12px;background:var(--mint);color:var(--ink);padding:12px 18px;margin-bottom:14px}
@@ -39,7 +38,7 @@
 #betaCentre .mx-blank-card {padding:56px 20px;border:1px solid var(--rule);border-radius:20px;text-align:center;background:var(--paper);color:var(--muted)}
 #betaCentre .mx-blank-card h3 {justify-content:center;color:var(--ink);margin:12px 0 8px}
 #betaCentre .mx-blank-card svg {width:32px;height:32px;color:var(--leaf)}
-#betaCentre :is(.mx-card,.mx-game,.mx-rail,.mx-replay) {display:block;min-width:0;width:100%;background:var(--paper);color:var(--ink);border-radius:18px;border:1px solid var(--rule);padding:var(--pad);box-shadow:var(--drop)}
+#betaCentre :is(.mx-card,.mx-game,.mx-rail) {display:block;min-width:0;width:100%;background:var(--paper);color:var(--ink);border-radius:18px;border:1px solid var(--rule);padding:var(--pad);box-shadow:var(--drop)}
 #betaCentre .mx-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap)}
 #betaCentre .mx-grid .mx-game {padding:20px 20px 12px}
 #betaCentre .mx-game {text-align:left;white-space:normal;font-weight:500;font-size:14px;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0}
@@ -95,9 +94,6 @@
 #betaCentre .mx-access p {font-size:16px;line-height:1.6;color:#d3e6dd;max-width:28em}
 #betaCentre .mx-access .mx-button {margin-top:24px;background:#c4fa68;color:#102620}
 #betaCentre .mx-access+.mx-message {margin-top:18px}
-#betaCentre .mx-replay {margin:14px 0;color:var(--muted)}
-#betaCentre .mx-replay h2 {margin:8px 0;color:var(--ink)}
-#betaCentre .mx-replay span {font-size:16px;color:var(--muted)}
 #betaCentre .mx-deliveries {display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:14px 0 4px}
 #betaCentre .mx-deliveries b {color:var(--muted);font-size:13px;margin-right:6px}
 #betaCentre .mx-deliveries span {display:grid;place-items:center;width:30px;height:30px;border-radius:50%;font-size:12px;font-weight:680;background:var(--paper);border:1px solid var(--rule)}

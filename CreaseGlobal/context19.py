@@ -72,7 +72,7 @@ def gate(c,cfg,now):
 
 def charge(c,cfg,kind,now):
     """Called inside begin immediate, also for the single shared glossary."""
-    check(c.in_transaction and kind in ('language17','extract','probe'))
+    check(c.in_transaction and kind in ('language17','extract','probe','assistant41'))
     month=gate(c,cfg,now)
     live_costs.reserve(c,core.DATA,g.HOST,now)
     check(c.execute("update call_costs set milli_inr=milli_inr+? where month=? and service='ai'",

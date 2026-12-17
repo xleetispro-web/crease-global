@@ -9,6 +9,8 @@ import core, owner_password as p, server, test_sessions04
 
 class Passwords(unittest.TestCase):
     def setUp(self):
+        # Isolate the original password verifier's own limits from the stricter durable gate tested separately.
+        self.enterContext(patch('shield41.begin',return_value=None))
         self.app=test_sessions04.Sessions('test_cookie_lifetime_web_and_logout')
         self.addCleanup(self.app.doCleanups)
         self.app.setUp()
@@ -21,6 +23,10 @@ class Passwords(unittest.TestCase):
         g=server.gateway
         env=dict(HTTP_HOST=g.host, HTTP_ORIGIN=g.origin,HTTP_X_CREASE_CLIENT='web',HTTP_SEC_FETCH_SITE='same-origin',
                  CONTENT_TYPE='application/json',REMOTE_ADDR='127.0.0.1',PATH_INFO='/api/owner-password',REQUEST_METHOD='POST')
+        import shield41
+        if not g.secure:env.update(HTTP_HOST='localhost:8765',HTTP_ORIGIN='http://localhost:8765')
+        if not hasattr(self,'factor'):self.factor=shield41.issue_local()
+        env['HTTP_X_CREASE_FACTOR']=self.factor
         if cookie:env['HTTP_COOKIE']=cookie
         if g.secure:env['HTTP_X_CREASE_GATEWAY']=g._proof
         env.update(headers or {})
@@ -35,6 +41,7 @@ class Passwords(unittest.TestCase):
         if code!=200:
             self.assertNotIn('Set-Cookie',head)
             return code
+        if hasattr(self,'factor'):del self.factor
         self.assertEqual(json.loads(result),dict(ok=True))
         self.assertIn('HttpOnly',head['Set-Cookie'])
         self.assertIn('SameSite=Strict',head['Set-Cookie'])
@@ -122,6 +129,8 @@ class Passwords(unittest.TestCase):
     def test_key_binding(self):
         self.http(self.reset())
         key=secrets.token_urlsafe(32)
+        import shield41
+        self.factor=shield41.issue_local()
         p.vault.write(self.base/'owner.dpapi',key)
         self.http(self.login(),expected=503)
         with core.db() as db:db.execute("UPDATE users SET token=? WHERE role='owner'",(core.digest(key),))

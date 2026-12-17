@@ -75,6 +75,8 @@ def init():
         beta23.init(c)
         import audience40
         audience40.init(c)
+        import assistant41
+        assistant41.init(c)
         import major_live
         major_live.setup(c)
         integrity.verify(c)
