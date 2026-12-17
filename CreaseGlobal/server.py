@@ -1,0 +1,376 @@
+﻿import gzip,functools,sys, time, secrets, threading, webbrowser, logging, json, sqlite3
+from collections import deque
+import core, world, intelligence, worker, audit
+from core import ROOT, DATA
+wheel=ROOT/'waitress-3.0.2-py3-none-any.whl'
+import hashlib
+if hashlib.sha256(wheel.read_bytes()).hexdigest()!='c56d67fd6e87c2ee598b76abdd4e96cfad1f24cacdea5078d382b1f9d7b5ed2e':
+    raise RuntimeError('Invalid server dependency')
+sys.path.insert(0,str(wheel))
+from waitress import serve
+
+import membership,tls_settings
+import owner_password,beta23
+gateway=tls_settings.load(DATA)
+HOST=gateway.host
+ORIGIN=gateway.origin
+mistakes=deque()
+per_session={}
+active_until={}
+lock=threading.Lock()
+requests=deque()
+launch=None
+sessions={}
+health={}
+ADMIN_ROUTES=frozenset(('/admin','/admin/login','/admin/api-setup','/admin/feeds',
+    '/admin/news-weather','/admin/validation','/admin/engines','/admin/training','/admin/records',
+    '/admin/users','/admin/account/security','/admin/pitch-library','/admin/budget','/admin/archive','/admin/accounts','/admin/operations'))
+ADMIN_ASSETS=frozenset(('/activation.js','/engine-health.js','/radar19.js',
+    '/training28.js','/pitch23.js','/news-weather.js','/laboratory.js','/evidence-form.js'))
+CONTROL_OPS=frozenset(('backup','verify','add','access','revoke','rotate','settings','news','condition'))
+
+def page_access(env):
+    """GET navigations use only the existing HttpOnly cookie. Never consume launch keys."""
+    if env.get('HTTP_AUTHORIZATION'):return 401
+    request=dict(env,HTTP_X_CREASE_CLIENT='web')
+    sid=core.digest(membership.session_key(request,gateway.secure))
+    now=time.monotonic()
+    with lock:
+        pair=sessions.get(sid)
+        if not pair or now>=pair[1] or now>=active_until.get(sid,0):return 401
+    with core.db() as c:
+        if not c.execute("select 1 from users where token=? and role='owner'",(pair[0],)).fetchone():return 403
+    return 200
+
+def new_session(identity,now):
+    # Caller holds lock. The client never chooses the session identifier.
+    session=secrets.token_urlsafe(32)
+    if len(sessions)>=2048:
+        k=next(iter(sessions))
+        sessions.pop(k,None);active_until.pop(k,None);per_session.pop(k,None)
+    sid=core.digest(session)
+    sessions[sid]=(identity,now+14400)
+    active_until[sid]=now+1800
+    return session
+
+def password_request(env,respond,cookies):
+    global launch
+    try:
+        q=owner_password.parse(env)
+        # Bound memory for scrypt without holding the shared request lock.
+        with owner_password.mutex:
+            now=time.monotonic()
+            sid=core.digest(membership.session_key(env,gateway.secure))
+            with lock:
+                pair=sessions.get(sid)
+                active=pair[0] if pair and pair[1]>now and active_until.get(sid,0)>now else None
+            if q['op']=='change' and not active:
+                raise owner_password.Denied('Sign in as the owner first.')
+            with core.db() as c:
+                identity=owner_password.authenticate(c,core.DATA,q,active,now)
+            with lock:
+                if q['op']!='login':
+                    launch=None
+                    for k,pair in list(sessions.items()):
+                        if pair[0]==identity:
+                            sessions.pop(k,None);per_session.pop(k,None);active_until.pop(k,None)
+                session=new_session(identity,time.monotonic())
+            cookies.append(('Set-Cookie',membership.cookie(gateway.secure,session,14400)))
+            return respond('200 OK',{'ok':True})
+    except owner_password.Denied as exc:
+        return respond(exc.status,{'error':str(exc)})
+    except Exception:
+        return respond('503 Service Unavailable',{'error':'Password service unavailable. Check the Windows owner profile.'})
+
+def monitor():
+    import feed
+    while True:
+        try:
+            import wire_commentary
+            health.update(feeds=feed.scan(),checked=time.time())
+            wire=wire_commentary.flush()
+            if wire["saved"] or wire["skipped"]:
+                health.update(wire=dict(status="Checked",**wire),wire_checked=time.time())
+        except Exception:logging.exception('Feed check failed')
+        time.sleep(3)
+
+@functools.lru_cache(maxsize=5)
+def static(name):
+    body=(ROOT/name).read_bytes()
+    return body,'"'+hashlib.sha256(body).hexdigest()+'"'
+
+@functools.lru_cache(maxsize=4)
+def compressed(name):
+    return gzip.compress(static(name)[0],compresslevel=6)
+def app(env,start):
+    global launch
+    cookies=[]
+    web=env.get('HTTP_X_CREASE_CLIENT')=='web'
+    def respond(status,value,kind='application/json'):
+        data=value if isinstance(value,bytes) else json.dumps(value,allow_nan=False,separators=(',',':'),ensure_ascii=False).encode()
+        cache='no-store'
+        extra=cookies+[('Permissions-Policy','camera=(), microphone=(), geolocation=()'),('Cross-Origin-Resource-Policy','same-origin')]
+        if gateway.secure:extra.append(('Strict-Transport-Security','max-age=86400'))
+        if status=='200 OK' and kind not in ('application/json','text/html'):
+            _,etag=static(path[1:])
+            cache='private, max-age=86400' if kind in ('image/jpeg','font/ttf') else 'private, no-cache'
+            extra.append(('ETag',etag))
+            if env.get('HTTP_IF_NONE_MATCH')==etag:status,data='304 Not Modified',b''
+        if len(data)>1100 and kind!='image/jpeg' and not (isinstance(value,dict) and (value.get('token') or value.get('session') or cookies)):
+            extra.append(('Vary','Accept-Encoding'))
+            if 'gzip' in env.get('HTTP_ACCEPT_ENCODING',''):
+                data=compressed(path[1:]) if path in ('/app.js','/style.css','/Inter.ttf') else gzip.compress(data,compresslevel=2)
+                extra.append(('Content-Encoding','gzip'))
+        start(status,extra+[('Content-Type',kind+'; charset=utf-8'),('Cache-Control',cache),
+          ('X-Content-Type-Options','nosniff'),('Referrer-Policy','no-referrer'),
+          ('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'; worker-src 'none'")])
+        return [data]
+    path=env['PATH_INFO']
+    if not gateway.accepts(env):
+        return respond('403 Forbidden',{})
+    external=bool(getattr(gateway,'beta_host',None) and env.get('HTTP_HOST')==gateway.beta_host)
+    if external:
+        if path not in ('/','/favicon.ico','/app.js','/beta23.js','/style.css','/Inter.ttf','/stadium.jpg','/forecast17.js','/major-ui.js','/api','/api/beta','/api/matches') or env.get('HTTP_AUTHORIZATION'):
+            return respond('403 Forbidden',{})
+        if env['REQUEST_METHOD']=='POST' and not web:return respond('403 Forbidden',{})
+        env['crease.external']=True
+    if env['REQUEST_METHOD']=='GET':
+        route=path[:-1] if path.endswith('/') and path!='/' else path
+        if route in ADMIN_ROUTES or path in ADMIN_ASSETS:
+            role=page_access(env)
+            if role==403:
+                return respond('403 Forbidden',b'<!doctype html><meta charset="utf-8"><title>Private</title><link rel="stylesheet" href="/style.css"><main class="shell"><h1>Owner access required</h1><a href="/">Return to match centre</a></main>','text/html')
+            if path in ADMIN_ASSETS and role!=200:return respond('401 Unauthorized',{})
+            if route in ADMIN_ROUTES:
+                # The guest document has no owner data or administration markup.
+                return respond('200 OK',static('index.html')[0],'text/html')
+        if path=='/favicon.ico':return respond('204 No Content',b'')
+        if path=='/health':return respond('200 OK',{'up':True})
+        if path in ('/stadium.jpg','/Inter.ttf'):
+            return respond('200 OK',static(path[1:])[0],'image/jpeg' if path.endswith('.jpg') else 'font/ttf')
+        if path in ('/beta23.js','/pitch23.js','/training28.js'):return respond('200 OK',static(path[1:])[0],'text/javascript')
+        if path=='/engine-health.js':
+            return respond('200 OK',static('engine-health.js')[0],'text/javascript')
+        if path=='/major-ui.js':
+            return respond('200 OK',static('major-ui.js')[0],'text/javascript')
+        if path=='/radar19.js':
+            return respond('200 OK',static('radar19.js')[0],'text/javascript')
+        if path=='/forecast17.js':
+            return respond('200 OK',static('forecast17.js')[0],'text/javascript')
+        if path=='/evidence-form.js':
+            return respond('200 OK',static('evidence-form.js')[0],'text/javascript')
+        if path=='/news-weather.js':
+            return respond('200 OK',static('news-weather.js')[0],'text/javascript')
+        if path=='/laboratory.js':
+            return respond('200 OK',static('laboratory.js')[0],'text/javascript')
+        if path=='/activation.js':
+            return respond('200 OK',static('activation.js')[0],'text/javascript')
+        if path in ('/','/app.js','/style.css'):
+            name,kind={'/':('index.html','text/html'),'/app.js':('app.js','text/javascript'),'/style.css':('style.css','text/css')}[path]
+            return respond('200 OK',static(name)[0],kind)
+    if path not in ('/api/beta','/api','/api/activation','/api/owner-password','/api/matches') or env['REQUEST_METHOD']!='POST':return respond('404 Not Found',{})
+    if web and (env.get('HTTP_ORIGIN')!=('https://'+gateway.beta_host if external else ORIGIN) or env.get('CONTENT_TYPE','').split(';')[0].lower()!='application/json'):
+        return respond('403 Forbidden',{'error':'Invalid request origin or type'})
+    if env.get('HTTP_SEC_FETCH_SITE')=='cross-site':return respond('403 Forbidden',{})
+    now=time.monotonic()
+    if path=='/api/beta':return beta23.handle(sys.modules[__name__],env,respond,cookies)
+    if path=='/api/owner-password':
+        with lock:
+            if not membership.limit(requests,now,1600):
+                return respond('429 Too Many Requests',{'error':'Please pause requests'})
+        return password_request(env,respond,cookies)
+    with lock:
+        if not membership.limit(requests,now,1600):return respond('429 Too Many Requests',{'error':'Please pause requests'})
+        token=membership.session_key(env,gateway.secure)
+        unlock=launch and now<launch[1] and secrets.compare_digest(token.encode(),launch[0].encode())
+        if unlock: launch=None
+        for k in list(sessions):
+            if sessions[k][1]<=now or active_until.get(k,now+1)<=now:
+                del sessions[k];per_session.pop(k,None);active_until.pop(k,None)
+        sid=core.digest(token)
+        if sid in sessions:
+            if not membership.limit(per_session.setdefault(sid,deque()),now,300):
+                return respond('429 Too Many Requests',{'error':'Session request limit reached'})
+            active_until[sid]=now+1800
+        elif not unlock:
+            if not env.get('HTTP_AUTHORIZATION') or not token:return respond('401 Unauthorized',{'error':'Access key required'})
+            while mistakes and mistakes[0]<=now-60:mistakes.popleft()
+            if len(mistakes)>=20:return respond('429 Too Many Requests',{'error':'Wait before trying again'})
+        identity=sessions.get(sid,(sid,))[0]
+    if external and not identity.startswith('b:'):return respond('403 Forbidden',{})
+    if identity.startswith('b:'):
+        if not web or env.get('HTTP_AUTHORIZATION') or env.get('QUERY_STRING') or env.get('HTTP_SEC_FETCH_SITE','same-origin')!='same-origin':
+            return respond('403 Forbidden',{})
+        with core.db() as c:
+            person=beta23.who(c,identity)
+            if not person:return respond('401 Unauthorized',{})
+            flags=beta23.policy(c)
+        try:
+            q=json.loads(env['wsgi.input'].read(4097),object_pairs_hook=membership.no_duplicates)
+            if path=='/api' and q=={'op':'logout'}:
+                with lock:
+                    sessions.pop(sid,None);per_session.pop(sid,None);active_until.pop(sid,None)
+                cookies.append(('Set-Cookie',membership.cookie(gateway.secure,'',0)))
+                return respond('200 OK',{})
+            if path=='/api' and q=={'op':'home'}:
+                return respond('200 OK',dict(account=person['name'],owner=False,beta=True,live=flags['live'],tier='Beta'))
+            if path=='/api/matches' and isinstance(q,dict):
+                import public20
+                if not flags['live'] and (q.get('action')!='reviewCase' or q.get('sample') not in ('early','late')):
+                    return respond('403 Forbidden',{})
+                out=public20.beta(q,live=flags['live'],weather=flags['weather'],experimental=flags['experimental'])
+                with core.db() as c:
+                    if not beta23.who(c,identity) or flags!=beta23.policy(c):return respond('403 Forbidden',{})
+                return respond('200 OK',out)
+            return respond('403 Forbidden',{})
+        except PermissionError:return respond('403 Forbidden',{})
+        except (KeyError,TypeError,ValueError,RecursionError,OverflowError,AttributeError):
+            return respond('400 Bad Request',{})
+    if path in ('/api/activation','/api/matches'):
+        # Account keys and launch links are for login. Only an established browser session may manage secrets.
+        if (not web or env.get('HTTP_AUTHORIZATION') or env.get('QUERY_STRING') or
+                env.get('HTTP_SEC_FETCH_SITE','same-origin')!='same-origin'):
+            return respond('403 Forbidden',{'error':'Use the owner setup page.'})
+        with lock:
+            if sid not in sessions or sessions[sid][0]!=identity:
+                return respond('401 Unauthorized',{'error':'Sign in again.'})
+        with core.db() as c:
+            if not c.execute("select 1 from users where token=? and role='owner'",(identity,)).fetchone():
+                return respond('403 Forbidden',{'error':'Owner access required.'})
+        if path=='/api/matches':
+            try:
+                import public20
+                raw=env['wsgi.input'].read(4097)
+                if len(raw)>4096:return respond('413 Payload Too Large',{})
+                q=json.loads(raw,object_pairs_hook=membership.no_duplicates)
+                if type(q)!=dict:raise ValueError()
+                return respond('200 OK',public20.handle(q,owner=True))
+            except (ValueError,TypeError,RecursionError,KeyError,AttributeError,OverflowError):
+                return respond('400 Bad Request',{'error':'Invalid match request.'})
+            except Exception:
+                logging.exception('Read-only match data unavailable')
+                return respond('503 Service Unavailable',{'error':'Match data temporarily unavailable.'})
+        import activation
+        status,reply=activation.request(env,health)
+        return respond(status,reply)
+    try:
+        raw=env['wsgi.input'].read(4097)
+        if len(raw)>4096:return respond('413 Payload Too Large',{})
+        q=json.loads(raw,object_pairs_hook=membership.no_duplicates)
+        core.require(isinstance(q,dict) and all(
+            type(v)==int if k in ('pos','stake','page','number','monthly_cents','daily_requests','viewer_simulator') else isinstance(v,str) and len(v)<={'competition':220,'link':600,'summary':320,'subject':90,'speaker':100,'fixture':250,'venue':120,'bowler':120}.get(k,80)
+            for k,v in q.items()))
+        with core.db() as c:
+            read=q.get('op') in ('search','card','coverage','research','directory','profile','upcoming','audit')
+            view=q.get('op','view')=='view'
+            c.execute('begin' if read or view else 'begin immediate')
+            if view and not c.execute('select 1 from matches m join predictions p using(id,pos) where m.id=?',(q.get('id','ipl24'),)).fetchone():
+                c.rollback()
+                c.execute('begin immediate')
+            if unlock:identity=c.execute("select token from users where role='owner'").fetchone()[0]
+            u=c.execute("select name,role from users where token=? and role in ('owner','viewer')",(identity,)).fetchone()
+            if not u:
+                with lock:mistakes.append(now)
+                return respond('401 Unauthorized',{'error':'Access key required'})
+            if q.get('op')=='logout':
+                with lock:
+                    sessions.pop(sid,None);per_session.pop(sid,None);active_until.pop(sid,None)
+                if web:cookies.append(('Set-Cookie',membership.cookie(gateway.secure,'',0)))
+                return respond('200 OK',{})
+            privileged=q.get('op') in CONTROL_OPS or q.get('panel') in ('Admin','Engines')
+            if (privileged or q.get('op') in ('next','open')) and u['role']!='owner':
+                return respond('403 Forbidden',{'error':'Owner access required.'})
+            membership.check(c,u,q)
+            if read:
+                op=q['op']
+                if op=='search':result=world.search(q)
+                if op in ('directory','profile'):
+                    import directory
+                    result=directory.query(q) if op=='directory' else directory.profile(q)
+                if op=='card':
+                    import oversight
+                    result=world.scorecard(q.get('game',''),q.get('number',1))
+                    if not result['game']['reason']:
+                        result['pre']=oversight.preview(dict(result['game'],teams=result['info']['teams']))
+                if op=='upcoming':
+                    import operations,oversight
+                    page=q.get('page',0)
+                    core.require(0<=page<100)
+                    rows=operations.fixtures(core.DATA)
+                    result=dict(items=oversight.upcoming(rows[page*20:page*20+20]),page=page,total=len(rows))
+                if op=='audit':
+                    import horizon_audit
+                    result=dict(metrics=horizon_audit.metrics(c))
+                if op=='coverage':result=world.coverage_page(q)
+                if op=='research':result=dict(world.research(),ledger=audit.metrics(c))
+                return respond('200 OK',result)
+            invalidate=None
+            if u['role']=='owner' and q.get('op') in ('access','rotate','revoke'):
+                invalidate=c.execute("select token from users where name=? and role='viewer'",(q.get('name'),)).fetchone()
+            if q.get('op')=='home':
+                core.require(set(q)<={'op','panel'})
+                result=dict(account=u['name'],owner=u['role']=='owner',tier=membership.check(c,u,q),panel='Home')
+            else:result=core.action(c,u,q)
+        if q.get('op') in ('news','condition'):
+            import live_validation
+            live_validation.publish(result['id'])
+        if invalidate:
+            with lock:
+                for k,pair in list(sessions.items()):
+                    if pair[0]==invalidate[0]:
+                        sessions.pop(k,None);per_session.pop(k,None);active_until.pop(k,None)
+        if unlock or identity==sid:
+            with lock:
+                session=new_session(identity,now)
+            if web:cookies.append(('Set-Cookie',membership.cookie(gateway.secure,session,14400)))
+            else:result['session']=session
+        if q.get('op')=='home':return respond('200 OK',result)
+        import operations
+        panel=q.get('panel','')
+        if not panel:result['fixtures']=operations.fixtures(core.DATA)
+        if result['owner'] and panel=='Admin':
+            import source_health
+            result['health']=dict(health,resources=operations.health(core.DATA),sourceStats=source_health.report(core.DATA,time.time()))
+        import evidence
+        if panel in ('','Sources','Intelligence','Admin'):
+            import sports_news
+            result['evidence']=evidence.read(core.DATA,result['id'])[:150] if result['status']=='Live' else []
+            if panel=='Sources':
+                result['reliability']=sports_news.reliability(result['newsBoard'])
+                for r in result['evidence']:
+                    r.update(sports_news.triage(r['title']))
+                    import contextual
+                    r['review']=contextual.suggest(r['title'])
+            else:result['modules']=intelligence.status(result)
+        if not privileged:
+            for field in ('settings','usage','backupProof','access','users','audit','predictionLog',
+                          'size','chain','health','token','conditionTraining'):
+                result.pop(field,None)
+        return respond('200 OK',result)
+    except membership.Denied as e:return respond('403 Forbidden',{'error':str(e)})
+    except (RecursionError,UnicodeError):return respond('400 Bad Request',{'error':'Invalid encoding or structure'})
+    except sqlite3.IntegrityError:return respond('409 Conflict',{'error':'Already recorded'})
+    except KeyError:return respond('400 Bad Request',{'error':'Missing field'})
+    except ValueError as e:return respond('400 Bad Request',{'error':str(e)[:120]})
+    except Exception:
+        logging.exception('Request failed')
+        return respond('500 Server Error',{'error':'Service error. Check local log.'})
+
+if __name__=='__main__':
+    with gateway.service():
+        core.init()
+        from logging.handlers import RotatingFileHandler
+        logging.basicConfig(handlers=[RotatingFileHandler(DATA/'server.log',maxBytes=2000000,backupCount=3)],level=logging.INFO,format='%(asctime)s %(levelname)s %(message)s')
+        import maintenance,live_validation
+        threading.Thread(target=live_validation.monitor,daemon=True).start()
+        threading.Thread(target=maintenance.monitor,args=(health,),daemon=True).start()
+        threading.Thread(target=worker.monitor,args=(health,),daemon=True).start()
+        threading.Thread(target=monitor,daemon=True).start()
+        if '--silent' not in sys.argv:
+            launch=(secrets.token_urlsafe(30),time.monotonic()+60)
+            def open_private():
+                if gateway.ready(timeout=8) and launch:webbrowser.open(ORIGIN+'/#'+launch[0])
+            threading.Thread(target=open_private,daemon=True).start()
+        print('Crease running at',ORIGIN,flush=True)
+        serve(app,host='127.0.0.1',port=8765,max_request_body_size=262145,threads=4)
+    

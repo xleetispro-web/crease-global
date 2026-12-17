@@ -1,0 +1,278 @@
+"""Display-only, private Major trial conditions. No inference, billing, credential or feed writes."""
+from collections import defaultdict
+from datetime import datetime, timezone
+from http.client import HTTPException
+import json
+import math
+import sqlite3
+import threading
+import time
+
+import conditions
+import core
+import live_costs
+import major_http as net
+import meteo_live as met
+import news_labels
+import rss_live as rss
+import worker
+
+INTERVAL = 900
+DAY_MAX = 96
+LOCK = threading.Lock()
+# Wikidata Q1354676, 15°18'6.8"N, 61°23'3.1"W. Fixed venue, never city geocoding.
+WINDSOR = dict(venue='Windsor Park, Roseau, Dominica',lat=15.301889,lon=-61.384194,
+               source='https://www.wikidata.org/wiki/Q1354676')
+# Exact Sportmonks Cricket v2 /venues records checked 16 Dec 2026. The two spaces
+# in Jolimont are intentional. A changed record requires fresh confirmation.
+ALIASES = {
+    (105,'Boland Park','Paarl',146): (dict(venue='Boland Park, Paarl',lat=-33.741281,lon=18.998247,
+        source='https://www.wikidata.org/wiki/Q4938914'),('South Africa',)),
+    (12,'Manuka Oval','Manuka,  Canberra, Australian Capital Territory',98): (dict(venue='Manuka Oval, Canberra',lat=-35.318111,lon=149.134694,
+        source='https://www.wikidata.org/wiki/Q1891865'),('Australia',)),
+    (14,'Bellerive Oval','Bellerive, Hobart, Tasmania',98): (dict(venue='Bellerive Oval, Hobart',lat=-42.877222,lon=147.373611,
+        source='https://www.wikidata.org/wiki/Q1134044'),('Australia',)),
+    (116,'Windsor Park','Roseau',380155): (WINDSOR,('Dominica',)),
+    (46,'Wankhede Stadium','Mumbai',153732): (met.CATALOG['Wankhede Stadium, Mumbai'],('India',)),
+    (64,'Eden Gardens','Kolkata',153732): (met.CATALOG['Eden Gardens, Kolkata'],('India',)),
+    (34,"Lord's",'London',462): (met.CATALOG["Lord's"],('England','United Kingdom')),
+    (11,'Melbourne Cricket Ground','Jolimont,  Melbourne, Victoria',98):
+        (met.CATALOG['Melbourne Cricket Ground'],('Australia',))}
+ERRORS = (sqlite3.Error,OSError,HTTPException,KeyError,ValueError,TypeError,IndexError,OverflowError,AttributeError)
+
+
+def site(f):
+    """Return an independently fixed stadium only on an unambiguous provider identity."""
+    vid,cid = f.get('venue_id'),f.get('country_id')
+    name,city = f.get('venue'),f.get('city')
+    if type(vid) is not int or type(cid) is not int or type(name) is not str or type(city) is not str:
+        return None
+    record = ALIASES.get((vid,name,city,cid))
+    if not record or (f.get('country') and f['country'] not in record[1]):
+        return None
+    return dict(record[0])
+
+
+def _time(t):
+    return datetime.fromtimestamp(t,timezone.utc).strftime('%Y-%m-%d %H:%M UTC')
+
+
+def _recent(f,now):
+    start,at = f.get('start'),f.get('received')
+    sides = f.get('teams')
+    days = 7 if f.get('format') in ('Test','First-class') else 1
+    return bool(f.get('status')=='Live' and f.get('source')=='Sportmonks'
+        and all(type(x) in (int,float) and math.isfinite(x) and x>0 for x in (start,at,now))
+        and 0<=now-at<90 and 0<=now-start<days*86400
+        and f.get('date')==datetime.fromtimestamp(start,timezone.utc).date().isoformat()
+        and type(sides) is list and len(sides)==2 and all(type(s) is str and s for s in sides)
+        and sides[0].casefold()!=sides[1].casefold() and ' vs '.join(sides)==f.get('title'))
+
+
+def _identity(f):
+    return [f.get(k) for k in ('id','venue_id','venue','city','country_id','country','start','teams','league_id','format','date')]
+
+
+def _active(c,f,now,pin):
+    """Recheck the current cache entry and permission, even after network return."""
+    net.exact(pin and not worker.offline() and net.pin(core.DATA)==pin and now<net.STOP)
+    cfg = c.execute("select enabled,pin,until,last_live from major_ctl where k=1").fetchone()
+    net.exact(cfg and cfg[0] and cfg[1]==pin and now<cfg[2] and cfg[3] and 0<=now-cfg[3]<90)
+    current = c.execute("select detail,received from major_fixtures where id=? and status='Live'",(f['id'],)).fetchone()
+    net.exact(current and current[0] and cfg[3]>=current[1]-2)
+    active = json.loads(current[0])
+    net.exact(current[1]==active.get('received') and _recent(active,now) and _identity(f)==_identity(active))
+    return active
+
+
+def _location(station,pin):
+    loc = met._loc(station,worker.WEATHER)
+    return 'major-'+loc,conditions.digest(['major-private-weather-v1',pin,station,net.STOP])
+
+
+def _fixture25(c,f,now,pin):
+    if f.get('status')!='Upcoming':return _active(c,f,now,pin)
+    net.check(c,now,pin,False)
+    row=c.execute("select summary,received from major_fixtures where id=? and status='Upcoming'",(f['id'],)).fetchone()
+    net.exact(row and row[1]==f['received'] and 0<=now-row[1]<86400 and json.loads(row[0])==f)
+    net.exact(f['provider_status']=='NS' and 0<f['start']-now<=21600 and site(f)
+        and f['date']==datetime.fromtimestamp(f['start'],timezone.utc).date().isoformat()
+        and len(f['teams'])==2 and len(set(f['teams']))==2 and ' vs '.join(f['teams'])==f['title'])
+    net.exact(not c.execute('select paused from live_controls').fetchone()[0])
+    return f
+
+def upcoming25(c,now):
+    return c.execute("select summary from major_fixtures where status='Upcoming' and start>? and start<=? and received between ? and ? order by start limit 12",
+                     (now,now+21600,now-86400,now)).fetchall()
+
+def _reserve(f,station,pin):
+    with core.db() as c:
+        c.execute('begin immediate')
+        now = time.time()
+        _fixture25(c,f,now,pin)
+        net.check(c,now,pin,False)
+        b = live_costs.budget(c,core.DATA,now)
+        net.exact(not any(s['per_thousand'] for s in b['services'] if s['key']=='openmeteo'))
+        count = c.execute('select count(*) from usage where day=? and host=?',(worker.day(),worker.WEATHER)).fetchone()[0]
+        net.exact(worker.policy29.active() or count<DAY_MAX)
+        # Coordinate with the existing weather worker; segregate the cache by permission.
+        if not conditions.due(c,'weather:'+met._loc(station,worker.WEATHER),3600 if f['status']=='Upcoming' else INTERVAL,now):
+            return None
+        live_costs.reserve(c,core.DATA,worker.WEATHER,now)
+        net.track(c,worker.WEATHER,now)
+        return now
+
+
+def refresh():
+    """Bounded to the owner-enabled private trial. No global scheduler or paid route."""
+    stats = dict(requests=0,fresh=0,blocked=0)
+    if worker.offline() or not LOCK.acquire(False):
+        return stats
+    try:
+        pin = net.pin(core.DATA)
+        with core.db() as c:
+            now = time.time()
+            net.check(c,now,pin,False)
+            rows = c.execute("""select detail from major_fixtures where status='Live'
+                and detail is not null and received between ? and ? order by received desc limit 64""",
+                (now-90,now)).fetchall()
+            rows.extend(upcoming25(c,now))
+        for raw, in rows:
+            try:
+                f = json.loads(raw)
+                station = site(f)
+                if not station or (f.get('status')!='Upcoming' and not _recent(f,now)):
+                    continue
+                key,scope = _location(station,pin)
+                attempted = _reserve(f,station,pin)
+                if attempted is None:
+                    continue
+                stats['requests'] += 1
+                def check():
+                    with core.db() as c:
+                        _fixture25(c,f,time.time(),pin)
+                        b = live_costs.budget(c,core.DATA,time.time())
+                        net.exact(b['level'] not in ('Review','Stop') and
+                                  not any(s['per_thousand'] for s in b['services'] if s['key']=='openmeteo'))
+                check()
+                # Only the fixed public Open-Meteo grid coordinates leave the host.
+                # _get rechecks permission both before dispatch and on response.
+                sample = met._get(station,check,strict=True)
+                check()
+                met._remember(key,scope,attempted,sample,'')
+                import situation
+                if f['status']=='Live':situation.refresh(f['id'])
+                stats['fresh'] += 1
+            except ERRORS:
+                stats['blocked'] += 1
+    except ERRORS:
+        stats['blocked'] += 1
+    finally:
+        LOCK.release()
+    return stats
+
+
+def _weather(c,f,now,pin):
+    station = site(f)
+    if not station:
+        return ''
+    key,scope = _location(station,pin)
+    if not c.execute("select 1 from sqlite_master where type='table' and name='weather_location'").fetchone():
+        return ''
+    attempt,sample,error = met._stored(c,key,scope)
+    if not attempt or error or not attempt<=sample.get('received',0)<=now<attempt+INTERVAL*2:
+        return ''
+    report = met._reading(station,attempt,sample,error,now)
+    # Do not imply that a future hourly forecast is a current station reading.
+    blocks = [report[k] for k in ('estimate','forecast') if report[k]]
+    if not blocks:
+        return ''
+    summary,_ = met._summary(dict(blocks=blocks),net.STOP)
+    return (summary+' · received '+_time(sample['received'])+
+            '. Model grid near '+station['venue']+'. Ground dew and ball condition unknown.')
+
+
+def _games(c,f):
+    day = datetime.fromtimestamp(f['start'],timezone.utc).replace(hour=0,minute=0,second=0,microsecond=0).timestamp()
+    choices = c.execute("""select id,summary from major_fixtures where start>=? and start<? limit 257""",
+                        (day,day+86400)).fetchall()
+    if len(choices)>256:
+        return []
+    games = []
+    for key,raw in choices:
+        data = json.loads(raw)
+        if not data.get('title') or not data.get('venue'):
+            continue
+        games.append((key,dict(name=data['title'],venue=data['venue'],gender=data.get('gender'),
+                               date=f['date'],competition=data.get('league') or '')))
+    return games
+
+
+def _news(c,f,now):
+    """Use only current licensed snippets. No external model or article retrieval."""
+    if f.get('gender') not in ('male','female') or f.get('venue') in ('','Unknown','Unconfirmed',None):
+        return {}
+    rows = []
+    grants = 0
+    with rss.LOCK:
+        for source in rss.SOURCES:
+            policy = rss._cfg(core.DATA,source)
+            if not policy['enabled'] or not policy['ai']:
+                continue
+            grants += 1
+            for item in rss._fresh(core.DATA,source,rss._read(core.DATA,source),policy,now):
+                if now-item['published']<86400:
+                    rows.append((source,item))
+    if not grants:
+        return {'News':'No RSS permission for automated analysis. Private reading stays separate.'}
+    games = _games(c,f)
+    matched = {}
+    for source,item in sorted(rows,key=lambda x:(x[1]['received'],x[0])):
+        if [k for k,m in games if rss._matches(m,item)]==[f['id']]:
+            matched.setdefault(rss._sig(item['title']),(source,item))
+    if not matched:
+        return {'News':'No unique current match in authorized RSS headlines.'}
+    newest = max(matched.values(),key=lambda x:x[1]['published'])
+    out = {'News':f"{len(matched)} licensed RSS matches for review. Latest from {rss.SOURCES[newest[0]]['label']} · "+
+                   _time(newest[1]['published'])+'. Unverified, no model weight.'}
+    topics = defaultdict(set)
+    for src,item in matched.values():
+        for label in news_labels.extract(item['title']):
+            k = label['category']
+            if k in news_labels.VOICES or label['kind']=='opinion':
+                topics['Experts'].add(k)
+            elif k=='Pitch' and label['claim']!='unknown' and label['kind']=='report':
+                topics[k].add(label['claim'])
+            elif k in news_labels.SIDES:
+                topics['Teams'].add(k)
+    if topics['Pitch']:
+        phrase = 'conflicting descriptions' if len(topics['Pitch'])>1 else next(iter(topics['Pitch']))
+        out['Pitch'] = 'Licensed headline for review · '+phrase+'. No measured pitch evidence.'
+    if topics['Experts']:
+        out['Experts'] = 'Opinion references only · '+', '.join(sorted(topics['Experts']))+'. No predictive weight.'
+    if topics['Teams']:
+        out['News'] += ' Topics for review · '+', '.join(sorted(topics['Teams']))+'.'
+    return out
+
+
+def context(c,fixture,now):
+    """No network or provider write from the owner page. Never change a prediction."""
+    try:
+        pin = net.pin(core.DATA)
+        if not _recent(fixture,now):
+            return {}
+        _active(c,fixture,now,pin)
+    except ERRORS:
+        return {}
+    out = {}
+    try:
+        message = _weather(c,fixture,now,pin)
+        if message:
+            out['Weather'] = message
+    except ERRORS:
+        pass
+    try:
+        out.update(_news(c,fixture,now))
+    except ERRORS:
+        pass
+    return out

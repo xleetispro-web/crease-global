@@ -1,0 +1,106 @@
+// Owner-only laboratory. Keep the public application bundle independent of the research dashboard.
+export async function openLab({esc,note,chip,panel,stat,title,table,guard,toast,login}){
+ let data,box,screen='Summary'
+ const money=x=>'₹'+Number(x).toLocaleString('en-IN',{maximumFractionDigits:3})
+ const n=(x,d=3)=>x==null?'—':Number(x).toFixed(d)
+ const utc=t=>t?new Date(t*1000).toISOString().slice(0,-1).replace('T',' '):'—'
+ const b=(name,attr,on=false)=>`<button type="button" ${attr} class="${on?'primary':''}">${esc(name)}</button>`
+ const input=(name,label,value,min,max,opt=false)=>`<label>${esc(label)}<input name="${name}" type="number" min="${min}" max="${max}" step="1" value="${esc(value)}" ${opt?'':'required'}></label>`
+ const show=(cols,rows,empty)=>rows.length?table(cols,rows):note(empty)
+ const action=(k,name)=>b(name,'data-operation="'+k+'"')
+ async function call(q){
+  const response=await fetch('/api/activation',{method:'POST',credentials:'same-origin',cache:'no-store',
+   headers:{'X-Crease-Client':'web','Content-Type':'application/json'},body:JSON.stringify(q)})
+  if(response.status===401){login();throw Error('Please sign in again')}
+  const ret=await response.json()
+  if(!response.ok)throw Error(q.action==='budget'?'Review the month, whole-rupee amounts and ₹9,000 maximum.':ret.error||'Unable to fetch owner report')
+  data=ret.laboratory
+ }
+ await call({action:'laboratory'})
+ function summary(){
+  const z=data.report,i=data.intake,r=data.news
+  return `<div class="metrics">${stat('Eligible matches',z.games+' / '+data.budget.target)}${stat('Eligible calls',z.eligible)}${stat('Server publications',i.published)}${stat('Median event lag',z.median==null?'—':n(z.median,2)+' s')}</div>`+
+  panel('Prospective validation',note(data.authorized?'Study permission covers '+data.allowlist+' innings. '+(data.asof?'Last assessment '+utc(data.asof)+' UTC.':'Awaiting the first assessment.'):'Set up an approved study under Live API setup → Cricket. Two independently verified delivery clocks are required. A provider update time cannot qualify.')+
+  note('The pilot counts distinct games with at least one eligible call. Replays, late publications and positions without qualifying event times are excluded. Refresh after new outcomes. A larger sample is needed for subgroup conclusions.')+
+  `<div class="actions">${b('Live API setup','data-page="Activation"')}${b('Review spending','data-screen="Budget"')}</div>`,'shield',chip(data.reviewing?'Scoring…':data.authorized?'Approved scope':'No approved study'))+
+  '<div class="pair">'+panel('Feed quality',table(['Observation','Value'],[['Distinct snapshots',i.receipts],['Started after first ball',i.joinedLate],['Unobserved positions',i.missed],['Feed suspensions',i.suspended],['Mean snapshot age',i.age==null?'—':n(i.age,1)+' s'],['p95 event to local receipt',z.p95==null?'—':n(z.p95,2)+' s']])+note('Snapshot age uses the older feed update. Gaps count deliveries already present when the score jumped. Their individual predictions cannot be reconstructed.'),'wave')+
+  panel('News research',table(['Observation','Reports'],[['Captured',r.total],['In date',r.active],['From news feeds',r.headlines],['Reviewed or manual',r.manual]])+note('Last processed '+utc(r.last)+' UTC. Only reviewed, corroborated, pre-event signals qualify for the news experiment.'),'grid')+'</div>'+
+  panel('Competition coverage',show(['Competition','Format','Division','Games'],z.groups,'No eligible matches yet. The same match counts once across its two innings.'),'ball')+
+  panel('Excluded from scoring',show(['Reason','Count'],Object.entries(z.excluded).map(([k,v])=>[k.replaceAll('_',' '),v]),'No scored exclusions in this scope.'))
+ }
+ function scores(){
+  const r=data.report
+  return panel('Scoring and calibration',note('Brier and log loss use the same eligible events. MAE is in runs. Bias is prediction minus outcome. Coverage is the fraction inside the published interval. A lower loss is better. Counts can differ by target.')+
+   `<label>Filter metrics <input id="metricSearch" placeholder="Wicket, 5, News, Competition…" autocomplete="off"></label><div id="metricTable">${metrics('')}</div>`,'bars')+
+   panel('Wicket calibration',show(['Predicted band','Calls','Mean probability','Observed rate'],r.calibration.map(([k,c,p,y])=>[k*10+'–'+(k+1)*10+'%',c,n(p),n(y)]),'Awaiting independently timed events.')+note('Recent drift · '+r.drift.state+(r.drift.change==null?'':' · Brier change '+n(r.drift.change,5))))
+ }
+ function metrics(t){
+  return show(['Method and target','Metric','Calls','Games','Loss','Log loss','Bias','Coverage'],data.report.metrics.filter(x=>x[0].toLowerCase().includes(t.trim().toLowerCase())).map(x=>[...x.slice(0,4),...x.slice(4).map(y=>n(y,5))]),'No qualifying calls for this selection.')
+ }
+ function events(){
+  return panel('Recent eligible deliveries',show(['Innings','Ball attempt','Rev','Available UTC','Delivery UTC','Received UTC','Wicket p','Runs','Wicket'],data.report.recent.map(x=>[...x.slice(0,3),...x.slice(3,6).map(utc),n(x[6],4),x[7],x[8]?'Yes':'No']),'No independently timed settlement yet.')+note('The published time is when the server first read back the committed version. It does not measure when a browser rendered it. Only one revision can score per position.'),'clock')+
+  panel('Latest server observations',show(['Innings','Ball attempt','Revision','Available UTC'],data.intake.latest.map(x=>[...x.slice(0,3),utc(x[3])]),'Waiting for a verified live match.')+note('This list includes unscored publications. A rejected update cannot replace an earlier eligible forecast.'))
+ }
+ function learning(){
+  const d=data.decisions
+  return panel('News study',note('Weekly training compares the frozen forecast, facts, attributed opinions and their combination. Each division and format needs at least 50 matches, 30 dates and 600 eligible positions before further checks. A model may enter the research comparison after beating the baseline and incumbent on separate dates. Official forecasts remain independent.')+
+   `<div class="actions">${action('pauseStudy',data.budget.paused?'Resume news study':'Pause news study')}${action('rollbackStudy','Restore news baseline')}</div>`+
+   note('A rollback retires the active research models and pauses training. It leaves forecast history intact.')+
+   show(['Decision UTC','Group','State','Games','Fit / select / test','Selection','Reason'],d.map(v=>[utc(v.created),v.cohort,v.state,v.games??'—',v.split?.join(' / ')||'—',v.winner||'—',v.reason]),'No authorized training decision yet.'),'shield',chip(data.budget.paused?'Paused':'Research only'))+
+   panel('Held-out contribution',show(['Group','Variant','Last date','Games','Δ Brier','Δ log loss','Δ run MAE'],d.flatMap(v=>Object.entries(v.holdout||{}).filter(([_,x])=>x).map(([k,x])=>[v.cohort,k,v.through,x.games,...x.delta.map(a=>n(a,6))])),'No independent holdout has been consumed.')+note('Negative values indicate lower average loss than the same forecast with the news adjustment disabled.'))
+ }
+ function budget(){
+  const t=data.budget
+  return `<div class="metrics">${stat('Monthly cap',money(t.cap))}${stat('Estimated / committed',money(t.estimated))}${stat('Remaining',money(t.remaining))}${stat('Reported invoices',t.reported?money(t.recorded):'Unknown')}</div>`+
+   '<div class="metrics">'+stat('Fixed commitments',money(t.fixed))+stat('Metered estimate',money(t.metered))+stat('Pending cost holds',money(t.reserved))+stat('Alert threshold',money(t.alert_inr))+'</div>'+
+   panel('Monthly plan',note('Gemini ceiling '+money(t.gemini.cap)+' · counted '+money(t.gemini.estimated)+' · remaining '+money(t.gemini.remaining)+' · uncommitted reserve '+money(t.uncommitted))+
+     note('Gemini includes text extraction and review. Search and tools are off. The allowance is independent of your account credit balance.')+
+     note(t.renewal)+note('Existing Windows Server and ChatGPT are outside this cap. Amounts unknown. External invoices, renewal and other clients remain independent.'))+
+   panel('Monthly spending',note('India time · '+t.month+'. The app counts local requests and approved cricket commitments. Record other contracts, taxes and actual invoices in INR. There is no supplier billing connection. Zero pauses metered requests. The cap cannot cancel charges outside the app.')+
+   `<form data-budget="policy" class="vertical"><div class="condInputs">${input('cap','Monthly INR ceiling',t.cap,0,9000)}${input('alert','Alert at %',t.alert,1,100)}${input('target','Pilot target · games',t.target,50,10000)}</div>
+   <p>Maximum ₹9,000 monthly. A lower personal cap is allowed. At 80% on the maximum, the alert is ₹7,200.</p>
+   <button class="primary">Save controls</button></form>`,'shield',chip(t.level))+
+   panel('Service totals',table(['Provider','Calls','Contract floor','Declared / rolled','Per 1,000 calls','Invoice','Metered','Reserved','Counted'],t.services.map(r=>[r.label,r.calls,money(r.floor),money(r.committed),money(r.per_thousand),r.actual==null?'—':money(r.actual),money(r.metered),money(r.reserved),money(r.estimated)]))+
+    note('Sportmonks planning amounts carry over in India time. A reported invoice replaces the ₹3,625 planning provision for that month. Record a zero commitment only after cancellation. Other manual contracts must be renewed in this ledger monthly. Enter prices including taxes, FX and card fees. New calls count on top of an invoice. Unit prices persist until edited.')+
+    `<form data-budget="service" class="vertical"><div class="condInputs"><label>Service<select name="key">${t.services.map(r=>'<option value="'+esc(r.key)+'">'+esc(r.label)+'</option>').join('')}</select></label>
+    ${input('committed','Monthly contract · INR',0,0,100000000)}${input('per_thousand','INR per 1,000 future calls',0,0,10000000)}${input('actual','Invoice · blank if unknown','',0,100000000,true)}</div>
+    <button>Record monthly amount</button></form>`)+
+   panel('Previous months',table(['Month','Reported invoices','Tracked total'],t.previous.map(r=>[r.month,r.reported?money(r.recorded):'—',money(r.estimated)])))
+ }
+ function choose(){
+  const f=box.querySelector('[data-budget="service"]')
+  if(!f)return
+  const r=data.budget.services.find(x=>x.key===f.elements.key.value)
+  for(const k of ['committed','per_thousand','actual'])f.elements[k].value=r[k]??''
+ }
+ function draw(){
+  const t=data.budget
+  box.innerHTML=title('Live validation lab',b('Back to Admin','data-page="Admin"'))+
+   `<div class="actions" style="flex-wrap:wrap;margin-bottom:16px">${chip(data.offline?'Offline mode':data.daily?data.calls+' / '+data.daily+' requests today':'Polling off')}${chip(t.level+' · '+money(t.estimated)+' / '+money(t.cap))}${action('laboratory','Refresh results')}</div>
+   <div class="actions" style="flex-wrap:wrap;margin-bottom:18px">${['Summary','Scores','Deliveries','Learning','Budget'].map(k=>b(k,'data-screen="'+k+'"',k===screen)).join('')}</div>`+
+   ({Summary:summary,Scores:scores,Deliveries:events,Learning:learning,Budget:budget})[screen]()
+  choose()
+ }
+ return root=>{
+  root.innerHTML='<section id="labOwner"></section>';box=root.firstElementChild;draw()
+  box.addEventListener('input',e=>{if(e.target.id==='metricSearch')box.querySelector('#metricTable').innerHTML=metrics(e.target.value)})
+  box.addEventListener('change',e=>{if(e.target.name==='key')choose()})
+  box.addEventListener('click',e=>{
+   const target=e.target.closest('button[type=button]');if(!target||target.dataset.page)return
+   guard(async()=>{
+    if(target.dataset.screen){screen=target.dataset.screen;draw();return}
+    const action=target.dataset.operation
+    if(action!=='laboratory'&&!confirm('Change the news study? This can pause all active research corrections.'))return
+    await call(action==='laboratory'?{action}:{action,confirm:true});draw()
+   })
+  })
+  box.addEventListener('submit',e=>{
+   e.preventDefault()
+   const f=e.target,q=Object.fromEntries(new FormData(f)),month=data.budget.month
+   guard(async()=>{
+    const settings=f.dataset.budget==='policy'?{month,cap:+q.cap,alert:+q.alert,target:+q.target,higher:!!q.higher}:{month,key:q.key,committed:+q.committed,per_thousand:+q.per_thousand,actual:q.actual===''?null:+q.actual}
+    await call({action:'budget',settings});draw();toast('Local monthly settings saved')
+   })
+  })
+ }
+}
