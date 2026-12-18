@@ -1,0 +1,1638 @@
+{
+  "timestamp_utc": "2026-12-15T15:01:35.898560+00:00",
+  "host": {
+    "os": "Windows",
+    "version": [
+      10,
+      0,
+      26300
+    ],
+    "python": "3.14.11",
+    "logical_processors": 12,
+    "available_processors": 12,
+    "ram_bytes": 34029125632,
+    "process_bits": 64
+  },
+  "groups": {
+    "Hundred_female": {
+      "matches": [
+        "1521220",
+        "1521221",
+        "1521206",
+        "1521202",
+        "1521201",
+        "1521227",
+        "1521207",
+        "1521223",
+        "1521199",
+        "1521208"
+      ],
+      "timing": {
+        "n": 77,
+        "wall_ms": {
+          "p50": 57.6979,
+          "p95": 99.2574,
+          "mean": 62.6813,
+          "max": 311.3713
+        },
+        "cpu_ms": {
+          "p50": 62.5,
+          "p95": 93.75,
+          "mean": 62.0942,
+          "max": 296.875
+        },
+        "simulation_wall_ms": {
+          "p50": 57.3426,
+          "p95": 98.9593,
+          "mean": 62.2475,
+          "max": 305.5569
+        },
+        "ensemble_wall_ms": {
+          "p50": 0.3527,
+          "p95": 0.7023,
+          "mean": 0.4337,
+          "max": 5.8144
+        },
+        "working_set_bytes": {
+          "p50": 80048128,
+          "p95": 80990208,
+          "mean": 79992699.013,
+          "max": 81027072
+        }
+      },
+      "accuracy": {
+        "paired_ball_ensemble_brier": {
+          "n": 77,
+          "mean": 0.6569715378132126
+        },
+        "paired_ball_sim_brier": {
+          "n": 77,
+          "mean": 0.6677600968031154
+        },
+        "paired_innings_ensemble_coverage": {
+          "n": 77,
+          "mean": 0.7142857142857143
+        },
+        "paired_innings_ensemble_mae": {
+          "n": 77,
+          "mean": 12.373085423051032
+        },
+        "paired_innings_sim_coverage": {
+          "n": 77,
+          "mean": 0.6233766233766234
+        },
+        "paired_innings_sim_mae": {
+          "n": 77,
+          "mean": 11.753506493506494
+        },
+        "paired_next_ensemble_coverage": {
+          "n": 77,
+          "mean": 0.8961038961038961
+        },
+        "paired_next_ensemble_mae": {
+          "n": 77,
+          "mean": 2.776916476397778
+        },
+        "paired_next_sim_coverage": {
+          "n": 77,
+          "mean": 0.8571428571428571
+        },
+        "paired_next_sim_mae": {
+          "n": 77,
+          "mean": 2.7664155844155847
+        },
+        "sim_ball_brier": {
+          "n": 77,
+          "mean": 0.6677600968031154
+        },
+        "sim_chase_brier": {
+          "n": 37,
+          "mean": 0.14515248648648643
+        },
+        "sim_innings_coverage": {
+          "n": 77,
+          "mean": 0.6233766233766234
+        },
+        "sim_innings_mae": {
+          "n": 77,
+          "mean": 11.753506493506494
+        },
+        "wicket_brier": {
+          "n": 77,
+          "mean": 0.07280976524194037
+        }
+      },
+      "first_wall_ms": 311.3713
+    },
+    "Hundred_male": {
+      "matches": [
+        "1521253",
+        "1521247",
+        "1521259",
+        "1521251",
+        "1521238",
+        "1521255",
+        "1521248",
+        "1521232",
+        "1521241",
+        "1521264"
+      ],
+      "timing": {
+        "n": 78,
+        "wall_ms": {
+          "p50": 61.0288,
+          "p95": 95.4504,
+          "mean": 60.3226,
+          "max": 107.1003
+        },
+        "cpu_ms": {
+          "p50": 62.5,
+          "p95": 93.75,
+          "mean": 59.2949,
+          "max": 109.375
+        },
+        "simulation_wall_ms": {
+          "p50": 60.6283,
+          "p95": 95.2498,
+          "mean": 59.8662,
+          "max": 100.2224
+        },
+        "ensemble_wall_ms": {
+          "p50": 0.3597,
+          "p95": 0.6322,
+          "mean": 0.4564,
+          "max": 6.8779
+        },
+        "working_set_bytes": {
+          "p50": 81960960,
+          "p95": 82264064,
+          "mean": 81952873.0256,
+          "max": 82296832
+        }
+      },
+      "accuracy": {
+        "paired_10_ensemble_coverage": {
+          "n": 60,
+          "mean": 0.9333333333333333
+        },
+        "paired_10_ensemble_mae": {
+          "n": 60,
+          "mean": 9.122751998784285
+        },
+        "paired_10_sim_coverage": {
+          "n": 60,
+          "mean": 0.8166666666666667
+        },
+        "paired_10_sim_mae": {
+          "n": 60,
+          "mean": 8.739316666666667
+        },
+        "paired_6_ensemble_coverage": {
+          "n": 60,
+          "mean": 0.8666666666666667
+        },
+        "paired_6_ensemble_mae": {
+          "n": 60,
+          "mean": 8.16031488797577
+        },
+        "paired_6_sim_coverage": {
+          "n": 60,
+          "mean": 0.7833333333333333
+        },
+        "paired_6_sim_mae": {
+          "n": 60,
+          "mean": 8.467500000000003
+        },
+        "paired_ball_ensemble_brier": {
+          "n": 78,
+          "mean": 0.6407724407968084
+        },
+        "paired_ball_sim_brier": {
+          "n": 78,
+          "mean": 0.6434325306133337
+        },
+        "paired_next_ensemble_coverage": {
+          "n": 78,
+          "mean": 0.9102564102564102
+        },
+        "paired_next_ensemble_mae": {
+          "n": 78,
+          "mean": 3.046598953017126
+        },
+        "paired_next_sim_coverage": {
+          "n": 78,
+          "mean": 0.8205128205128205
+        },
+        "paired_next_sim_mae": {
+          "n": 78,
+          "mean": 3.082923076923077
+        },
+        "sim_ball_brier": {
+          "n": 78,
+          "mean": 0.6434325306133337
+        },
+        "sim_chase_brier": {
+          "n": 38,
+          "mean": 0.24835299999999996
+        },
+        "sim_innings_coverage": {
+          "n": 78,
+          "mean": 0.8076923076923077
+        },
+        "sim_innings_mae": {
+          "n": 78,
+          "mean": 8.565217948717946
+        },
+        "wicket_brier": {
+          "n": 78,
+          "mean": 0.024830780323299533
+        }
+      },
+      "first_wall_ms": 107.1003
+    },
+    "ListA_female": {
+      "matches": [
+        "1513538",
+        "1513574",
+        "1513566",
+        "1513552",
+        "1513581",
+        "1513551",
+        "1513537",
+        "1513598",
+        "1513573",
+        "1513564"
+      ],
+      "timing": {
+        "n": 75,
+        "wall_ms": {
+          "p50": 152.9832,
+          "p95": 262.7944,
+          "mean": 161.4909,
+          "max": 278.0418
+        },
+        "cpu_ms": {
+          "p50": 156.25,
+          "p95": 265.625,
+          "mean": 158.75,
+          "max": 281.25
+        },
+        "simulation_wall_ms": {
+          "p50": 152.3057,
+          "p95": 262.5669,
+          "mean": 160.6973,
+          "max": 277.7382
+        },
+        "ensemble_wall_ms": {
+          "p50": 0.6686,
+          "p95": 1.6794,
+          "mean": 0.7936,
+          "max": 7.8356
+        },
+        "working_set_bytes": {
+          "p50": 84586496,
+          "p95": 86032384,
+          "mean": 84705771.52,
+          "max": 86036480
+        }
+      },
+      "accuracy": {
+        "paired_10_ensemble_coverage": {
+          "n": 75,
+          "mean": 0.8133333333333334
+        },
+        "paired_10_ensemble_mae": {
+          "n": 75,
+          "mean": 10.72810768296397
+        },
+        "paired_10_sim_coverage": {
+          "n": 75,
+          "mean": 0.6266666666666667
+        },
+        "paired_10_sim_mae": {
+          "n": 75,
+          "mean": 11.299159999999999
+        },
+        "paired_6_ensemble_coverage": {
+          "n": 75,
+          "mean": 0.8
+        },
+        "paired_6_ensemble_mae": {
+          "n": 75,
+          "mean": 6.880739325101775
+        },
+        "paired_6_sim_coverage": {
+          "n": 75,
+          "mean": 0.72
+        },
+        "paired_6_sim_mae": {
+          "n": 75,
+          "mean": 6.987546666666667
+        },
+        "paired_ball_ensemble_brier": {
+          "n": 75,
+          "mean": 0.6029585750759572
+        },
+        "paired_ball_sim_brier": {
+          "n": 75,
+          "mean": 0.5965188972131373
+        },
+        "paired_current_ensemble_coverage": {
+          "n": 75,
+          "mean": 0.8533333333333334
+        },
+        "paired_current_ensemble_mae": {
+          "n": 75,
+          "mean": 2.01437339876014
+        },
+        "paired_current_sim_coverage": {
+          "n": 75,
+          "mean": 0.84
+        },
+        "paired_current_sim_mae": {
+          "n": 75,
+          "mean": 1.9983466666666672
+        },
+        "paired_next_ensemble_coverage": {
+          "n": 75,
+          "mean": 0.9333333333333333
+        },
+        "paired_next_ensemble_mae": {
+          "n": 75,
+          "mean": 2.118116360178112
+        },
+        "paired_next_sim_coverage": {
+          "n": 75,
+          "mean": 0.8533333333333334
+        },
+        "paired_next_sim_mae": {
+          "n": 75,
+          "mean": 2.263599999999999
+        },
+        "sim_ball_brier": {
+          "n": 75,
+          "mean": 0.5965188972131373
+        },
+        "sim_chase_brier": {
+          "n": 37,
+          "mean": 0.3447373243243243
+        },
+        "sim_innings_coverage": {
+          "n": 75,
+          "mean": 0.4
+        },
+        "sim_innings_mae": {
+          "n": 75,
+          "mean": 38.57249333333333
+        },
+        "wicket_brier": {
+          "n": 75,
+          "mean": 0.0006641536951197638
+        }
+      },
+      "first_wall_ms": 225.8344
+    },
+    "ListA_male": {
+      "matches": [
+        "1513525",
+        "1513505",
+        "1513515",
+        "1513453",
+        "1513470",
+        "1513520",
+        "1513512",
+        "1513482",
+        "1513493",
+        "1547437"
+      ],
+      "timing": {
+        "n": 79,
+        "wall_ms": {
+          "p50": 162.2678,
+          "p95": 248.743,
+          "mean": 160.7019,
+          "max": 309.715
+        },
+        "cpu_ms": {
+          "p50": 156.25,
+          "p95": 250.0,
+          "mean": 157.4367,
+          "max": 296.875
+        },
+        "simulation_wall_ms": {
+          "p50": 161.5322,
+          "p95": 248.4276,
+          "mean": 159.8349,
+          "max": 309.4852
+        },
+        "ensemble_wall_ms": {
+          "p50": 0.6895,
+          "p95": 1.8188,
+          "mean": 0.867,
+          "max": 14.7309
+        },
+        "working_set_bytes": {
+          "p50": 87814144,
+          "p95": 88317952,
+          "mean": 87701426.2278,
+          "max": 88317952
+        }
+      },
+      "accuracy": {
+        "paired_10_ensemble_coverage": {
+          "n": 79,
+          "mean": 0.8354430379746836
+        },
+        "paired_10_ensemble_mae": {
+          "n": 79,
+          "mean": 11.974612494430056
+        },
+        "paired_10_sim_coverage": {
+          "n": 79,
+          "mean": 0.6455696202531646
+        },
+        "paired_10_sim_mae": {
+          "n": 79,
+          "mean": 13.5886582278481
+        },
+        "paired_12_ensemble_coverage": {
+          "n": 79,
+          "mean": 0.7721518987341772
+        },
+        "paired_12_ensemble_mae": {
+          "n": 79,
+          "mean": 14.108087198029487
+        },
+        "paired_12_sim_coverage": {
+          "n": 79,
+          "mean": 0.6075949367088608
+        },
+        "paired_12_sim_mae": {
+          "n": 79,
+          "mean": 15.938632911392403
+        },
+        "paired_6_ensemble_coverage": {
+          "n": 79,
+          "mean": 0.8227848101265823
+        },
+        "paired_6_ensemble_mae": {
+          "n": 79,
+          "mean": 7.945712325261042
+        },
+        "paired_6_sim_coverage": {
+          "n": 79,
+          "mean": 0.7468354430379747
+        },
+        "paired_6_sim_mae": {
+          "n": 79,
+          "mean": 8.388620253164554
+        },
+        "paired_ball_ensemble_brier": {
+          "n": 79,
+          "mean": 0.6122837609862538
+        },
+        "paired_ball_sim_brier": {
+          "n": 79,
+          "mean": 0.6133239808962365
+        },
+        "paired_chase_ensemble_brier": {
+          "n": 39,
+          "mean": 0.16971295923163773
+        },
+        "paired_chase_sim_brier": {
+          "n": 39,
+          "mean": 0.34118046153846165
+        },
+        "paired_current_ensemble_coverage": {
+          "n": 79,
+          "mean": 0.8354430379746836
+        },
+        "paired_current_ensemble_mae": {
+          "n": 79,
+          "mean": 2.5939260676045732
+        },
+        "paired_current_sim_coverage": {
+          "n": 79,
+          "mean": 0.8227848101265823
+        },
+        "paired_current_sim_mae": {
+          "n": 79,
+          "mean": 2.5001392405063285
+        },
+        "paired_innings_ensemble_coverage": {
+          "n": 79,
+          "mean": 0.7215189873417721
+        },
+        "paired_innings_ensemble_mae": {
+          "n": 79,
+          "mean": 40.27810351463339
+        },
+        "paired_innings_sim_coverage": {
+          "n": 79,
+          "mean": 0.3670886075949367
+        },
+        "paired_innings_sim_mae": {
+          "n": 79,
+          "mean": 45.59208860759494
+        },
+        "paired_next_ensemble_coverage": {
+          "n": 79,
+          "mean": 0.8481012658227848
+        },
+        "paired_next_ensemble_mae": {
+          "n": 79,
+          "mean": 2.670284804332016
+        },
+        "paired_next_sim_coverage": {
+          "n": 79,
+          "mean": 0.7721518987341772
+        },
+        "paired_next_sim_mae": {
+          "n": 79,
+          "mean": 2.812873417721519
+        },
+        "sim_ball_brier": {
+          "n": 79,
+          "mean": 0.6133239808962365
+        },
+        "sim_chase_brier": {
+          "n": 39,
+          "mean": 0.34118046153846165
+        },
+        "sim_innings_coverage": {
+          "n": 79,
+          "mean": 0.3670886075949367
+        },
+        "sim_innings_mae": {
+          "n": 79,
+          "mean": 45.59208860759494
+        },
+        "wicket_brier": {
+          "n": 79,
+          "mean": 0.02413678916563391
+        }
+      },
+      "first_wall_ms": 239.0042
+    },
+    "ODI_female": {
+      "matches": [
+        "1528716",
+        "1496552",
+        "1478915",
+        "1526569",
+        "1491710",
+        "1496553",
+        "1528280",
+        "1549210",
+        "1528281",
+        "1528279"
+      ],
+      "timing": {
+        "n": 73,
+        "wall_ms": {
+          "p50": 155.9914,
+          "p95": 252.9084,
+          "mean": 159.1682,
+          "max": 276.6696
+        },
+        "cpu_ms": {
+          "p50": 156.25,
+          "p95": 250.0,
+          "mean": 155.6079,
+          "max": 281.25
+        },
+        "simulation_wall_ms": {
+          "p50": 153.7891,
+          "p95": 252.6767,
+          "mean": 158.2873,
+          "max": 276.4218
+        },
+        "ensemble_wall_ms": {
+          "p50": 0.6807,
+          "p95": 1.6706,
+          "mean": 0.8809,
+          "max": 11.8847
+        },
+        "working_set_bytes": {
+          "p50": 88977408,
+          "p95": 89006080,
+          "mean": 88822152.7671,
+          "max": 89006080
+        }
+      },
+      "accuracy": {
+        "paired_10_ensemble_coverage": {
+          "n": 72,
+          "mean": 0.7777777777777778
+        },
+        "paired_10_ensemble_mae": {
+          "n": 72,
+          "mean": 9.737335428023702
+        },
+        "paired_10_sim_coverage": {
+          "n": 72,
+          "mean": 0.6805555555555556
+        },
+        "paired_10_sim_mae": {
+          "n": 72,
+          "mean": 10.738680555555556
+        },
+        "paired_12_ensemble_coverage": {
+          "n": 72,
+          "mean": 0.7916666666666666
+        },
+        "paired_12_ensemble_mae": {
+          "n": 72,
+          "mean": 11.073725386648157
+        },
+        "paired_12_sim_coverage": {
+          "n": 72,
+          "mean": 0.6944444444444444
+        },
+        "paired_12_sim_mae": {
+          "n": 72,
+          "mean": 11.875861111111114
+        },
+        "paired_6_ensemble_coverage": {
+          "n": 72,
+          "mean": 0.8888888888888888
+        },
+        "paired_6_ensemble_mae": {
+          "n": 72,
+          "mean": 6.85882593313104
+        },
+        "paired_6_sim_coverage": {
+          "n": 72,
+          "mean": 0.6944444444444444
+        },
+        "paired_6_sim_mae": {
+          "n": 72,
+          "mean": 7.15504166666667
+        },
+        "paired_ball_ensemble_brier": {
+          "n": 72,
+          "mean": 0.6437188179728751
+        },
+        "paired_ball_sim_brier": {
+          "n": 72,
+          "mean": 0.6453069205488711
+        },
+        "paired_chase_ensemble_brier": {
+          "n": 33,
+          "mean": 0.10650190606222307
+        },
+        "paired_chase_sim_brier": {
+          "n": 33,
+          "mean": 0.18359409090909093
+        },
+        "paired_current_ensemble_coverage": {
+          "n": 72,
+          "mean": 0.9027777777777778
+        },
+        "paired_current_ensemble_mae": {
+          "n": 72,
+          "mean": 2.0327965675124955
+        },
+        "paired_current_sim_coverage": {
+          "n": 72,
+          "mean": 0.8611111111111112
+        },
+        "paired_current_sim_mae": {
+          "n": 72,
+          "mean": 2.0165000000000006
+        },
+        "paired_innings_ensemble_coverage": {
+          "n": 72,
+          "mean": 0.875
+        },
+        "paired_innings_ensemble_mae": {
+          "n": 72,
+          "mean": 26.080780036043077
+        },
+        "paired_innings_sim_coverage": {
+          "n": 72,
+          "mean": 0.5972222222222222
+        },
+        "paired_innings_sim_mae": {
+          "n": 72,
+          "mean": 24.21737500000001
+        },
+        "paired_next_ensemble_coverage": {
+          "n": 72,
+          "mean": 0.9444444444444444
+        },
+        "paired_next_ensemble_mae": {
+          "n": 72,
+          "mean": 2.16740052507945
+        },
+        "paired_next_sim_coverage": {
+          "n": 72,
+          "mean": 0.8888888888888888
+        },
+        "paired_next_sim_mae": {
+          "n": 72,
+          "mean": 2.1555694444444438
+        },
+        "sim_ball_brier": {
+          "n": 73,
+          "mean": 0.6404617903051609
+        },
+        "sim_chase_brier": {
+          "n": 34,
+          "mean": 0.17819426470588237
+        },
+        "sim_innings_coverage": {
+          "n": 73,
+          "mean": 0.6027397260273972
+        },
+        "sim_innings_mae": {
+          "n": 73,
+          "mean": 23.894698630137
+        },
+        "wicket_brier": {
+          "n": 73,
+          "mean": 0.03953439912733794
+        }
+      },
+      "first_wall_ms": 275.2171
+    },
+    "ODI_male": {
+      "matches": [
+        "1546003",
+        "1544129",
+        "1528703",
+        "1555117",
+        "1529235",
+        "1529227",
+        "1561102",
+        "1507716",
+        "1525656",
+        "1525655"
+      ],
+      "timing": {
+        "n": 73,
+        "wall_ms": {
+          "p50": 154.9889,
+          "p95": 262.3523,
+          "mean": 160.0863,
+          "max": 274.4697
+        },
+        "cpu_ms": {
+          "p50": 156.25,
+          "p95": 265.625,
+          "mean": 158.8185,
+          "max": 281.25
+        },
+        "simulation_wall_ms": {
+          "p50": 154.7044,
+          "p95": 262.0824,
+          "mean": 159.1715,
+          "max": 274.2339
+        },
+        "ensemble_wall_ms": {
+          "p50": 0.6768,
+          "p95": 1.5728,
+          "mean": 0.9149,
+          "max": 17.6023
+        },
+        "working_set_bytes": {
+          "p50": 89718784,
+          "p95": 90169344,
+          "mean": 89568915.2877,
+          "max": 90169344
+        }
+      },
+      "accuracy": {
+        "paired_10_ensemble_coverage": {
+          "n": 73,
+          "mean": 0.6712328767123288
+        },
+        "paired_10_ensemble_mae": {
+          "n": 73,
+          "mean": 14.246632511457653
+        },
+        "paired_10_sim_coverage": {
+          "n": 73,
+          "mean": 0.4931506849315068
+        },
+        "paired_10_sim_mae": {
+          "n": 73,
+          "mean": 15.061438356164388
+        },
+        "paired_12_ensemble_coverage": {
+          "n": 73,
+          "mean": 0.6438356164383562
+        },
+        "paired_12_ensemble_mae": {
+          "n": 73,
+          "mean": 16.225449995132674
+        },
+        "paired_12_sim_coverage": {
+          "n": 73,
+          "mean": 0.5068493150684932
+        },
+        "paired_12_sim_mae": {
+          "n": 73,
+          "mean": 17.293876712328775
+        },
+        "paired_6_ensemble_coverage": {
+          "n": 73,
+          "mean": 0.7397260273972602
+        },
+        "paired_6_ensemble_mae": {
+          "n": 73,
+          "mean": 8.81380656507019
+        },
+        "paired_6_sim_coverage": {
+          "n": 73,
+          "mean": 0.6301369863013698
+        },
+        "paired_6_sim_mae": {
+          "n": 73,
+          "mean": 9.65380821917808
+        },
+        "paired_ball_ensemble_brier": {
+          "n": 73,
+          "mean": 0.569148340667272
+        },
+        "paired_ball_sim_brier": {
+          "n": 73,
+          "mean": 0.5809894036030555
+        },
+        "paired_chase_ensemble_brier": {
+          "n": 34,
+          "mean": 0.1512744383327416
+        },
+        "paired_chase_sim_brier": {
+          "n": 34,
+          "mean": 0.1781474411764706
+        },
+        "paired_current_ensemble_coverage": {
+          "n": 73,
+          "mean": 0.821917808219178
+        },
+        "paired_current_ensemble_mae": {
+          "n": 73,
+          "mean": 2.3196796336659524
+        },
+        "paired_current_sim_coverage": {
+          "n": 73,
+          "mean": 0.7945205479452054
+        },
+        "paired_current_sim_mae": {
+          "n": 73,
+          "mean": 2.3082739726027404
+        },
+        "paired_innings_ensemble_coverage": {
+          "n": 73,
+          "mean": 0.6986301369863014
+        },
+        "paired_innings_ensemble_mae": {
+          "n": 73,
+          "mean": 37.7769988174683
+        },
+        "paired_innings_sim_coverage": {
+          "n": 73,
+          "mean": 0.4246575342465753
+        },
+        "paired_innings_sim_mae": {
+          "n": 73,
+          "mean": 41.96842465753424
+        },
+        "paired_next_ensemble_coverage": {
+          "n": 73,
+          "mean": 0.8356164383561644
+        },
+        "paired_next_ensemble_mae": {
+          "n": 73,
+          "mean": 3.034811067282921
+        },
+        "paired_next_sim_coverage": {
+          "n": 73,
+          "mean": 0.726027397260274
+        },
+        "paired_next_sim_mae": {
+          "n": 73,
+          "mean": 3.1433835616438355
+        },
+        "sim_ball_brier": {
+          "n": 73,
+          "mean": 0.5809894036030555
+        },
+        "sim_chase_brier": {
+          "n": 34,
+          "mean": 0.1781474411764706
+        },
+        "sim_innings_coverage": {
+          "n": 73,
+          "mean": 0.4246575342465753
+        },
+        "sim_innings_mae": {
+          "n": 73,
+          "mean": 41.96842465753424
+        },
+        "wicket_brier": {
+          "n": 73,
+          "mean": 0.026608095580695542
+        }
+      },
+      "first_wall_ms": 245.617
+    },
+    "T20_female": {
+      "matches": [
+        "1490706",
+        "1554979",
+        "1544600",
+        "1531157",
+        "1557551",
+        "1515213",
+        "1539506",
+        "1491701",
+        "1478914",
+        "1490702"
+      ],
+      "timing": {
+        "n": 75,
+        "wall_ms": {
+          "p50": 74.1237,
+          "p95": 113.4921,
+          "mean": 70.0589,
+          "max": 120.0416
+        },
+        "cpu_ms": {
+          "p50": 78.125,
+          "p95": 109.375,
+          "mean": 70.2083,
+          "max": 125.0
+        },
+        "simulation_wall_ms": {
+          "p50": 73.4246,
+          "p95": 112.958,
+          "mean": 69.3447,
+          "max": 119.8107
+        },
+        "ensemble_wall_ms": {
+          "p50": 0.4175,
+          "p95": 0.8959,
+          "mean": 0.7142,
+          "max": 22.3456
+        },
+        "working_set_bytes": {
+          "p50": 90234880,
+          "p95": 90275840,
+          "mean": 90165466.4533,
+          "max": 90275840
+        }
+      },
+      "accuracy": {
+        "paired_10_ensemble_coverage": {
+          "n": 58,
+          "mean": 0.8103448275862069
+        },
+        "paired_10_ensemble_mae": {
+          "n": 58,
+          "mean": 13.592592821041297
+        },
+        "paired_10_sim_coverage": {
+          "n": 58,
+          "mean": 0.5517241379310345
+        },
+        "paired_10_sim_mae": {
+          "n": 58,
+          "mean": 14.922706896551722
+        },
+        "paired_12_ensemble_coverage": {
+          "n": 40,
+          "mean": 0.875
+        },
+        "paired_12_ensemble_mae": {
+          "n": 40,
+          "mean": 12.533931863885964
+        },
+        "paired_12_sim_coverage": {
+          "n": 40,
+          "mean": 0.6
+        },
+        "paired_12_sim_mae": {
+          "n": 40,
+          "mean": 14.568675000000002
+        },
+        "paired_6_ensemble_coverage": {
+          "n": 58,
+          "mean": 0.8275862068965517
+        },
+        "paired_6_ensemble_mae": {
+          "n": 58,
+          "mean": 9.140023386061024
+        },
+        "paired_6_sim_coverage": {
+          "n": 58,
+          "mean": 0.6379310344827587
+        },
+        "paired_6_sim_mae": {
+          "n": 58,
+          "mean": 9.821293103448276
+        },
+        "paired_ball_ensemble_brier": {
+          "n": 75,
+          "mean": 0.5896910446025188
+        },
+        "paired_ball_sim_brier": {
+          "n": 75,
+          "mean": 0.5933694059088598
+        },
+        "paired_chase_ensemble_brier": {
+          "n": 35,
+          "mean": 0.19546168034610123
+        },
+        "paired_chase_sim_brier": {
+          "n": 35,
+          "mean": 0.28689480000000006
+        },
+        "paired_innings_ensemble_coverage": {
+          "n": 75,
+          "mean": 0.76
+        },
+        "paired_innings_ensemble_mae": {
+          "n": 75,
+          "mean": 18.088189368600762
+        },
+        "paired_innings_sim_coverage": {
+          "n": 75,
+          "mean": 0.4533333333333333
+        },
+        "paired_innings_sim_mae": {
+          "n": 75,
+          "mean": 18.66946666666668
+        },
+        "paired_next_ensemble_coverage": {
+          "n": 75,
+          "mean": 0.88
+        },
+        "paired_next_ensemble_mae": {
+          "n": 75,
+          "mean": 2.9605350012763854
+        },
+        "paired_next_sim_coverage": {
+          "n": 75,
+          "mean": 0.7733333333333333
+        },
+        "paired_next_sim_mae": {
+          "n": 75,
+          "mean": 3.063720000000001
+        },
+        "sim_ball_brier": {
+          "n": 75,
+          "mean": 0.5933694059088598
+        },
+        "sim_chase_brier": {
+          "n": 35,
+          "mean": 0.28689480000000006
+        },
+        "sim_innings_coverage": {
+          "n": 75,
+          "mean": 0.4533333333333333
+        },
+        "sim_innings_mae": {
+          "n": 75,
+          "mean": 18.66946666666668
+        },
+        "wicket_brier": {
+          "n": 75,
+          "mean": 0.051294497873607195
+        }
+      },
+      "first_wall_ms": 119.5435
+    },
+    "T20_male": {
+      "matches": [
+        "1546676",
+        "1528300",
+        "1496575",
+        "1534216",
+        "1512886",
+        "1534059",
+        "1528306",
+        "1516545",
+        "1541809",
+        "1557523"
+      ],
+      "timing": {
+        "n": 79,
+        "wall_ms": {
+          "p50": 71.7295,
+          "p95": 117.6942,
+          "mean": 73.6561,
+          "max": 158.4206
+        },
+        "cpu_ms": {
+          "p50": 78.125,
+          "p95": 125.0,
+          "mean": 72.7848,
+          "max": 171.875
+        },
+        "simulation_wall_ms": {
+          "p50": 71.3786,
+          "p95": 117.2843,
+          "mean": 72.8744,
+          "max": 130.3206
+        },
+        "ensemble_wall_ms": {
+          "p50": 0.4259,
+          "p95": 0.7987,
+          "mean": 0.7817,
+          "max": 28.1
+        },
+        "working_set_bytes": {
+          "p50": 90812416,
+          "p95": 90820608,
+          "mean": 90781255.2911,
+          "max": 90820608
+        }
+      },
+      "accuracy": {
+        "paired_10_ensemble_coverage": {
+          "n": 60,
+          "mean": 0.8
+        },
+        "paired_10_ensemble_mae": {
+          "n": 60,
+          "mean": 15.472465174738339
+        },
+        "paired_10_sim_coverage": {
+          "n": 60,
+          "mean": 0.5666666666666667
+        },
+        "paired_10_sim_mae": {
+          "n": 60,
+          "mean": 15.459116666666667
+        },
+        "paired_12_ensemble_coverage": {
+          "n": 40,
+          "mean": 0.8
+        },
+        "paired_12_ensemble_mae": {
+          "n": 40,
+          "mean": 17.024545184087525
+        },
+        "paired_12_sim_coverage": {
+          "n": 40,
+          "mean": 0.625
+        },
+        "paired_12_sim_mae": {
+          "n": 40,
+          "mean": 17.091300000000007
+        },
+        "paired_6_ensemble_coverage": {
+          "n": 60,
+          "mean": 0.75
+        },
+        "paired_6_ensemble_mae": {
+          "n": 60,
+          "mean": 11.905622407381125
+        },
+        "paired_6_sim_coverage": {
+          "n": 60,
+          "mean": 0.5333333333333333
+        },
+        "paired_6_sim_mae": {
+          "n": 60,
+          "mean": 11.686499999999999
+        },
+        "paired_ball_ensemble_brier": {
+          "n": 79,
+          "mean": 0.6769449411124037
+        },
+        "paired_ball_sim_brier": {
+          "n": 79,
+          "mean": 0.6830902069663235
+        },
+        "paired_chase_ensemble_brier": {
+          "n": 39,
+          "mean": 0.25017864018082625
+        },
+        "paired_chase_sim_brier": {
+          "n": 39,
+          "mean": 0.3468727692307692
+        },
+        "paired_current_ensemble_coverage": {
+          "n": 79,
+          "mean": 0.7468354430379747
+        },
+        "paired_current_ensemble_mae": {
+          "n": 79,
+          "mean": 4.141984414240785
+        },
+        "paired_current_sim_coverage": {
+          "n": 79,
+          "mean": 0.6962025316455697
+        },
+        "paired_current_sim_mae": {
+          "n": 79,
+          "mean": 4.2955443037974685
+        },
+        "paired_innings_ensemble_coverage": {
+          "n": 79,
+          "mean": 0.8227848101265823
+        },
+        "paired_innings_ensemble_mae": {
+          "n": 79,
+          "mean": 17.927664201397064
+        },
+        "paired_innings_sim_coverage": {
+          "n": 79,
+          "mean": 0.5189873417721519
+        },
+        "paired_innings_sim_mae": {
+          "n": 79,
+          "mean": 18.406291139240516
+        },
+        "paired_next_ensemble_coverage": {
+          "n": 79,
+          "mean": 0.8607594936708861
+        },
+        "paired_next_ensemble_mae": {
+          "n": 79,
+          "mean": 3.762200977078047
+        },
+        "paired_next_sim_coverage": {
+          "n": 79,
+          "mean": 0.8227848101265823
+        },
+        "paired_next_sim_mae": {
+          "n": 79,
+          "mean": 3.65506329113924
+        },
+        "sim_ball_brier": {
+          "n": 79,
+          "mean": 0.6830902069663235
+        },
+        "sim_chase_brier": {
+          "n": 39,
+          "mean": 0.3468727692307692
+        },
+        "sim_innings_coverage": {
+          "n": 79,
+          "mean": 0.5189873417721519
+        },
+        "sim_innings_mae": {
+          "n": 79,
+          "mean": 18.406291139240516
+        },
+        "wicket_brier": {
+          "n": 79,
+          "mean": 0.047921985502775905
+        }
+      },
+      "first_wall_ms": 158.4206
+    }
+  },
+  "counts": {
+    "already_ended": 31,
+    "all_horizons_withheld": 1
+  },
+  "versions": [
+    "global-delivery-1",
+    "horizon-1"
+  ],
+  "paths": 1000,
+  "scheduled": 640,
+  "timing": {
+    "n": 609,
+    "wall_ms": {
+      "p50": 89.3764,
+      "p95": 247.5369,
+      "mean": 112.837,
+      "max": 311.3713
+    },
+    "cpu_ms": {
+      "p50": 93.75,
+      "p95": 250.0,
+      "mean": 111.1966,
+      "max": 296.875
+    },
+    "simulation_wall_ms": {
+      "p50": 89.1254,
+      "p95": 247.3012,
+      "mean": 112.1089,
+      "max": 309.4852
+    },
+    "ensemble_wall_ms": {
+      "p50": 0.4559,
+      "p95": 1.335,
+      "mean": 0.7281,
+      "max": 28.1
+    },
+    "working_set_bytes": {
+      "p50": 88285184,
+      "p95": 90816512,
+      "mean": 86682733.2939,
+      "max": 90820608
+    }
+  },
+  "accuracy": {
+    "paired_10_ensemble_coverage": {
+      "n": 477,
+      "mean": 0.8029350104821803
+    },
+    "paired_10_ensemble_mae": {
+      "n": 477,
+      "mean": 12.066620967438448
+    },
+    "paired_10_sim_coverage": {
+      "n": 477,
+      "mean": 0.6247379454926625
+    },
+    "paired_10_sim_mae": {
+      "n": 477,
+      "mean": 12.811392033542983
+    },
+    "paired_12_ensemble_coverage": {
+      "n": 304,
+      "mean": 0.7631578947368421
+    },
+    "paired_12_ensemble_mae": {
+      "n": 304,
+      "mean": 14.074487000153358
+    },
+    "paired_12_sim_coverage": {
+      "n": 304,
+      "mean": 0.6052631578947368
+    },
+    "paired_12_sim_mae": {
+      "n": 304,
+      "mean": 15.273243421052632
+    },
+    "paired_6_ensemble_coverage": {
+      "n": 477,
+      "mean": 0.8134171907756813
+    },
+    "paired_6_ensemble_mae": {
+      "n": 477,
+      "mean": 8.41737455686952
+    },
+    "paired_6_sim_coverage": {
+      "n": 477,
+      "mean": 0.6813417190775681
+    },
+    "paired_6_sim_mae": {
+      "n": 477,
+      "mean": 8.774702306079668
+    },
+    "paired_ball_ensemble_brier": {
+      "n": 608,
+      "mean": 0.6246059728588907
+    },
+    "paired_ball_sim_brier": {
+      "n": 608,
+      "mean": 0.6285163374334104
+    },
+    "paired_chase_ensemble_brier": {
+      "n": 180,
+      "mean": 0.17708236106981237
+    },
+    "paired_chase_sim_brier": {
+      "n": 180,
+      "mean": 0.2721722888888888
+    },
+    "paired_current_ensemble_coverage": {
+      "n": 378,
+      "mean": 0.8306878306878307
+    },
+    "paired_current_ensemble_mae": {
+      "n": 378,
+      "mean": 2.642626717172772
+    },
+    "paired_current_sim_coverage": {
+      "n": 378,
+      "mean": 0.8015873015873016
+    },
+    "paired_current_sim_mae": {
+      "n": 378,
+      "mean": 2.646632275132274
+    },
+    "paired_innings_ensemble_coverage": {
+      "n": 455,
+      "mean": 0.7648351648351648
+    },
+    "paired_innings_ensemble_mae": {
+      "n": 455,
+      "mean": 25.369526386937764
+    },
+    "paired_innings_sim_coverage": {
+      "n": 455,
+      "mean": 0.4967032967032967
+    },
+    "paired_innings_sim_mae": {
+      "n": 455,
+      "mean": 26.74384175824177
+    },
+    "paired_next_ensemble_coverage": {
+      "n": 608,
+      "mean": 0.8881578947368421
+    },
+    "paired_next_ensemble_mae": {
+      "n": 608,
+      "mean": 2.8258496078549684
+    },
+    "paired_next_sim_coverage": {
+      "n": 608,
+      "mean": 0.8141447368421053
+    },
+    "paired_next_sim_mae": {
+      "n": 608,
+      "mean": 2.8760953947368377
+    },
+    "sim_ball_brier": {
+      "n": 609,
+      "mean": 0.6279631290185084
+    },
+    "sim_chase_brier": {
+      "n": 293,
+      "mean": 0.26127764163822526
+    },
+    "sim_innings_coverage": {
+      "n": 609,
+      "mean": 0.5254515599343186
+    },
+    "sim_innings_mae": {
+      "n": 609,
+      "mean": 25.82944827586207
+    },
+    "wicket_brier": {
+      "n": 609,
+      "mean": 0.03606091456320544
+    }
+  },
+  "scored": 609,
+  "by_checkpoint": {
+    "0": {
+      "n": 160,
+      "wall_ms": {
+        "p50": 121.5116,
+        "p95": 264.4816,
+        "mean": 169.7515,
+        "max": 311.3713
+      },
+      "cpu_ms": {
+        "p50": 125.0,
+        "p95": 265.625,
+        "mean": 167.0898,
+        "max": 296.875
+      },
+      "simulation_wall_ms": {
+        "p50": 121.1291,
+        "p95": 263.9467,
+        "mean": 168.7915,
+        "max": 309.4852
+      },
+      "ensemble_wall_ms": {
+        "p50": 0.2357,
+        "p95": 0.5272,
+        "mean": 0.96,
+        "max": 28.1
+      },
+      "working_set_bytes": {
+        "p50": 88289280,
+        "p95": 90816512,
+        "mean": 86696140.8,
+        "max": 90820608
+      }
+    },
+    "25": {
+      "n": 159,
+      "wall_ms": {
+        "p50": 100.2448,
+        "p95": 219.6354,
+        "mean": 133.1865,
+        "max": 239.1007
+      },
+      "cpu_ms": {
+        "p50": 93.75,
+        "p95": 218.75,
+        "mean": 131.4858,
+        "max": 250.0
+      },
+      "simulation_wall_ms": {
+        "p50": 99.8371,
+        "p95": 219.1642,
+        "mean": 132.7236,
+        "max": 238.2842
+      },
+      "ensemble_wall_ms": {
+        "p50": 0.457,
+        "p95": 0.881,
+        "mean": 0.4629,
+        "max": 1.0959
+      },
+      "working_set_bytes": {
+        "p50": 88309760,
+        "p95": 90816512,
+        "mean": 86733495.5472,
+        "max": 90820608
+      }
+    },
+    "50": {
+      "n": 152,
+      "wall_ms": {
+        "p50": 68.5104,
+        "p95": 148.9696,
+        "mean": 89.7021,
+        "max": 173.3246
+      },
+      "cpu_ms": {
+        "p50": 78.125,
+        "p95": 140.625,
+        "mean": 87.8906,
+        "max": 156.25
+      },
+      "simulation_wall_ms": {
+        "p50": 67.8197,
+        "p95": 148.2831,
+        "mean": 89.0342,
+        "max": 171.4862
+      },
+      "ensemble_wall_ms": {
+        "p50": 0.6686,
+        "p95": 1.3287,
+        "mean": 0.6679,
+        "max": 2.2878
+      },
+      "working_set_bytes": {
+        "p50": 88219648,
+        "p95": 90816512,
+        "mean": 86625926.7368,
+        "max": 90820608
+      }
+    },
+    "75": {
+      "n": 138,
+      "wall_ms": {
+        "p50": 35.2899,
+        "p95": 84.7669,
+        "mean": 48.8848,
+        "max": 95.772
+      },
+      "cpu_ms": {
+        "p50": 31.25,
+        "p95": 93.75,
+        "mean": 48.6866,
+        "max": 93.75
+      },
+      "simulation_wall_ms": {
+        "p50": 34.7795,
+        "p95": 83.5975,
+        "mean": 48.0537,
+        "max": 94.8132
+      },
+      "ensemble_wall_ms": {
+        "p50": 0.8229,
+        "p95": 1.6539,
+        "mean": 0.8311,
+        "max": 2.2428
+      },
+      "working_set_bytes": {
+        "p50": 88219648,
+        "p95": 90816512,
+        "mean": 86671270.9565,
+        "max": 90820608
+      }
+    }
+  },
+  "process": {
+    "wall_seconds": 69.80099179999979,
+    "cpu_seconds": 68.703125,
+    "cpu_pct_one_core": 98.4271472772973,
+    "initial_bytes": {
+      "working_set": 30519296,
+      "peak_working_set": 30519296,
+      "private_commit": 20889600,
+      "peak_commit": 20889600
+    },
+    "final_bytes": {
+      "working_set": 90820608,
+      "peak_working_set": 92704768,
+      "private_commit": 80310272,
+      "peak_commit": 82587648
+    },
+    "inference_cpu_seconds": 67.71875,
+    "inference_wall_seconds": 68.7177134
+  },
+  "disk": {
+    "world_db_bytes": 31371264,
+    "weights_bytes": 2985862,
+    "files": {
+      "engine_models.json.gz": 1462536,
+      "engine_intervals.json": 1596,
+      "horizon_review.json": 7881,
+      "horizon_Hundred_female.json.gz": 70135,
+      "horizon_Hundred_male.json.gz": 80309,
+      "horizon_ListA_female.json.gz": 106688,
+      "horizon_ListA_male.json.gz": 208000,
+      "horizon_ODI_female.json.gz": 158730,
+      "horizon_ODI_male.json.gz": 252810,
+      "horizon_T20_female.json.gz": 262647,
+      "horizon_T20_male.json.gz": 374530
+    }
+  }
+}

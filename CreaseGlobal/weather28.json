@@ -1,0 +1,770 @@
+[
+  {
+    "id": "1539523",
+    "teams": "New Zealand / Bangladesh",
+    "ground": "Basin Reserve, Wellington",
+    "scope": "Ground grid",
+    "start": "15 03:00",
+    "first": "15 03:00",
+    "last": "15 05:00",
+    "km": 6.2,
+    "vid": "993ce27b",
+    "air": [
+      19.9,
+      21.1
+    ],
+    "humidity": [
+      75,
+      79
+    ],
+    "wind": [
+      38.4,
+      40.2
+    ],
+    "dew": [
+      16.1,
+      16.5
+    ],
+    "gap": [
+      3.8,
+      4.6
+    ],
+    "cloud": [
+      17,
+      58
+    ],
+    "precip": 0.0,
+    "url": "https://api.open-meteo.com/v1/forecast?latitude=-41.300278&longitude=174.780278&start_date=2026-12-15&end_date=2026-12-17&timezone=UTC&hourly=temperature_2m%2Cdew_point_2m%2Crelative_humidity_2m%2Ccloud_cover%2Cprecipitation%2Cwind_speed_10m",
+    "sha": "72f7e14bebaa97e43bc77191a01de0d1158ecf53648fa11c442f306237e35ba6",
+    "at": 1797492362.5588262,
+    "location": "https://www.wikidata.org/wiki/Q4867501",
+    "point": [
+      -41.300278,
+      174.780278
+    ],
+    "grid": [
+      -41.300526,
+      174.70589
+    ]
+  },
+  {
+    "id": "1545499",
+    "teams": "Sydney Sixers / Brisbane Heat",
+    "ground": "Brisbane Cricket Ground",
+    "scope": "Ground grid",
+    "start": "15 08:15",
+    "first": "15 09:00",
+    "last": "15 11:00",
+    "km": 4.2,
+    "vid": "89068030",
+    "air": [
+      25.5,
+      26.3
+    ],
+    "humidity": [
+      74,
+      78
+    ],
+    "wind": [
+      14.2,
+      14.3
+    ],
+    "dew": [
+      21.2,
+      21.4
+    ],
+    "gap": [
+      4.2,
+      5.1
+    ],
+    "cloud": [
+      94,
+      99
+    ],
+    "precip": 0.0,
+    "url": "https://api.open-meteo.com/v1/forecast?latitude=-27.485833&longitude=153.038056&start_date=2026-12-15&end_date=2026-12-17&timezone=UTC&hourly=temperature_2m%2Cdew_point_2m%2Crelative_humidity_2m%2Ccloud_cover%2Cprecipitation%2Cwind_speed_10m",
+    "sha": "86e78a4e50d511e7074cca2bce1e2c8ebba6b692a653060b9cf8bd899b89c43e",
+    "at": 1797492373.3579466,
+    "location": "https://www.wikidata.org/wiki/Q2462392",
+    "point": [
+      -27.485833,
+      153.038056
+    ],
+    "grid": [
+      -27.45167,
+      153.02014
+    ]
+  },
+  {
+    "id": "1563431",
+    "teams": "Sri Lanka / Australia",
+    "ground": "Rangiri Dambulla International Stadium",
+    "scope": "Ground grid",
+    "start": "15 04:30",
+    "first": "15 05:00",
+    "last": "15 11:00",
+    "km": 2.4,
+    "vid": "4bacac99",
+    "air": [
+      27.4,
+      30.1
+    ],
+    "humidity": [
+      70,
+      83
+    ],
+    "wind": [
+      12.1,
+      18.2
+    ],
+    "dew": [
+      23.5,
+      24.4
+    ],
+    "gap": [
+      3.2,
+      6.2
+    ],
+    "cloud": [
+      46,
+      100
+    ],
+    "precip": 0.7,
+    "url": "https://api.open-meteo.com/v1/forecast?latitude=7.859444&longitude=80.633889&start_date=2026-12-15&end_date=2026-12-17&timezone=UTC&hourly=temperature_2m%2Cdew_point_2m%2Crelative_humidity_2m%2Ccloud_cover%2Cprecipitation%2Cwind_speed_10m",
+    "sha": "bf808b5f3bd62c0bc4dcf29b0e6c7245c4840deb18ae8d40ca7f0bd15ac0e1ac",
+    "at": 1797492375.0683763,
+    "location": "https://www.wikidata.org/wiki/Q3534773",
+    "point": [
+      7.859444,
+      80.633889
+    ],
+    "grid": [
+      7.838313,
+      80.63938
+    ]
+  },
+  {
+    "id": "1564611",
+    "teams": "West Indies / Pakistan",
+    "ground": "Windsor Park, Roseau",
+    "scope": "Ground grid",
+    "start": "15 18:00",
+    "first": "15 18:00",
+    "last": "16 00:00",
+    "km": 6.9,
+    "vid": "4414dcff",
+    "air": [
+      25.9,
+      28.5
+    ],
+    "humidity": [
+      67,
+      77
+    ],
+    "wind": [
+      23.9,
+      27.1
+    ],
+    "dew": [
+      21.2,
+      21.8
+    ],
+    "gap": [
+      4.2,
+      6.8
+    ],
+    "cloud": [
+      19,
+      27
+    ],
+    "precip": 0.9,
+    "url": "https://api.open-meteo.com/v1/forecast?latitude=15.301889&longitude=-61.384194&start_date=2026-12-15&end_date=2026-12-17&timezone=UTC&hourly=temperature_2m%2Cdew_point_2m%2Crelative_humidity_2m%2Ccloud_cover%2Cprecipitation%2Cwind_speed_10m",
+    "sha": "3723da9c8ce17f789bec604504137b267436842f6932d9d87c5fb152c9b8647a",
+    "at": 1797492376.779674,
+    "location": "https://www.wikidata.org/wiki/Q1354676",
+    "point": [
+      15.301889,
+      -61.384194
+    ],
+    "grid": [
+      15.289983,
+      -61.321472
+    ]
+  },
+  {
+    "id": "1543893",
+    "teams": "India / South Africa",
+    "ground": "Boland Park, Paarl",
+    "scope": "Ground grid",
+    "start": "16 08:00",
+    "first": "16 08:00",
+    "last": "16 14:00",
+    "km": 8.5,
+    "vid": "05ceed33",
+    "air": [
+      27.7,
+      35.0
+    ],
+    "humidity": [
+      14,
+      29
+    ],
+    "wind": [
+      2.5,
+      19.4
+    ],
+    "dew": [
+      2.8,
+      8.1
+    ],
+    "gap": [
+      19.6,
+      31.8
+    ],
+    "cloud": [
+      0,
+      4
+    ],
+    "precip": 0.0,
+    "url": "https://api.open-meteo.com/v1/forecast?latitude=-33.741281&longitude=18.998247&start_date=2026-12-15&end_date=2026-12-17&timezone=UTC&hourly=temperature_2m%2Cdew_point_2m%2Crelative_humidity_2m%2Ccloud_cover%2Cprecipitation%2Cwind_speed_10m",
+    "sha": "16f2844c9902cc2c8e575498514ac2f909a3b62ea583a9f992dbbe1c7608f517",
+    "at": 1797492378.512669,
+    "location": "https://www.wikidata.org/wiki/Q4938914",
+    "point": [
+      -33.741281,
+      18.998247
+    ],
+    "grid": [
+      -33.77856,
+      18.917912
+    ]
+  },
+  {
+    "id": "1545500",
+    "teams": "Adelaide Strikers / Sydney Thunder",
+    "ground": "Manuka Oval, Canberra",
+    "scope": "Ground grid",
+    "start": "16 08:15",
+    "first": "16 09:00",
+    "last": "16 11:00",
+    "km": 2.1,
+    "vid": "241ce892",
+    "air": [
+      18.2,
+      20.8
+    ],
+    "humidity": [
+      67,
+      77
+    ],
+    "wind": [
+      10.3,
+      14.1
+    ],
+    "dew": [
+      14.2,
+      14.5
+    ],
+    "gap": [
+      4.0,
+      6.3
+    ],
+    "cloud": [
+      20,
+      26
+    ],
+    "precip": 0.0,
+    "url": "https://api.open-meteo.com/v1/forecast?latitude=-35.318111&longitude=149.134694&start_date=2026-12-15&end_date=2026-12-17&timezone=UTC&hourly=temperature_2m%2Cdew_point_2m%2Crelative_humidity_2m%2Ccloud_cover%2Cprecipitation%2Cwind_speed_10m",
+    "sha": "bbd1f4090c9d6de90b4c2b35d6c7f3a7141db2f3d70a6a17db2fbb7e2b312f3a",
+    "at": 1797492380.2789156,
+    "location": "https://www.wikidata.org/wiki/Q1891865",
+    "point": [
+      -35.318111,
+      149.134694
+    ],
+    "grid": [
+      -35.32513,
+      149.156
+    ]
+  },
+  {
+    "id": "1561118",
+    "teams": "Uganda / Italy",
+    "ground": "Tribhuvan University International Cricket Ground, Kirtipur",
+    "scope": "Ground grid",
+    "start": "15 03:15",
+    "first": "15 04:00",
+    "last": "15 10:00",
+    "km": 7.4,
+    "vid": "6056f871",
+    "air": [
+      11.9,
+      14.6
+    ],
+    "humidity": [
+      40,
+      53
+    ],
+    "wind": [
+      3.0,
+      7.1
+    ],
+    "dew": [
+      -0.6,
+      3.9
+    ],
+    "gap": [
+      9.4,
+      13.2
+    ],
+    "cloud": [
+      0,
+      3
+    ],
+    "precip": 0.0,
+    "url": "https://api.open-meteo.com/v1/forecast?latitude=27.67806&longitude=85.29056&start_date=2026-12-15&end_date=2026-12-17&timezone=UTC&hourly=temperature_2m%2Cdew_point_2m%2Crelative_humidity_2m%2Ccloud_cover%2Cprecipitation%2Cwind_speed_10m",
+    "sha": "eb7504369b4d8cdf21e28efe2e9b4336c7fc3560922a9739bbf6411738ce172d",
+    "at": 1797492382.636827,
+    "location": "https://en.wikipedia.org/wiki/Tribhuvan_University_International_Cricket_Ground",
+    "point": [
+      27.67806,
+      85.29056
+    ],
+    "grid": [
+      27.732864,
+      85.24719
+    ]
+  },
+  {
+    "id": "1561119",
+    "teams": "United Arab Emirates / Kuwait",
+    "ground": "Mulpani Cricket Ground",
+    "scope": "Ground grid",
+    "start": "15 04:15",
+    "first": "15 05:00",
+    "last": "15 11:00",
+    "km": 10.5,
+    "vid": "13328e0d",
+    "air": [
+      9.7,
+      14.2
+    ],
+    "humidity": [
+      29,
+      58
+    ],
+    "wind": [
+      2.6,
+      7.3
+    ],
+    "dew": [
+      -4.0,
+      1.9
+    ],
+    "gap": [
+      7.8,
+      18.0
+    ],
+    "cloud": [
+      0,
+      0
+    ],
+    "precip": 0.0,
+    "url": "https://api.open-meteo.com/v1/forecast?latitude=27.718583&longitude=85.39139&start_date=2026-12-15&end_date=2026-12-17&timezone=UTC&hourly=temperature_2m%2Cdew_point_2m%2Crelative_humidity_2m%2Ccloud_cover%2Cprecipitation%2Cwind_speed_10m",
+    "sha": "0045a22c31e8af8dafd59a5bd48a8a767dfe4d394f29272bc03d51e358dcb8df",
+    "at": 1797492384.360377,
+    "location": "https://en.wikipedia.org/wiki/Mulpani_International_Cricket_Ground",
+    "point": [
+      27.718583,
+      85.39139
+    ],
+    "grid": [
+      27.803162,
+      85.34308
+    ]
+  },
+  {
+    "id": "1563764",
+    "teams": "Mali / Gambia",
+    "ground": "MRC Cricket Oval, Serrekunda",
+    "scope": "Area only",
+    "start": "15 13:00",
+    "first": "15 13:00",
+    "last": "15 15:00",
+    "km": 5.2,
+    "vid": "11a35d42",
+    "air": [
+      31.4,
+      32.2
+    ],
+    "humidity": [
+      19,
+      19
+    ],
+    "wind": [
+      25.3,
+      27.4
+    ],
+    "dew": [
+      4.8,
+      5.8
+    ],
+    "gap": [
+      26.4,
+      26.7
+    ],
+    "cloud": [
+      0,
+      0
+    ],
+    "precip": 0.0,
+    "url": "https://api.open-meteo.com/v1/forecast?latitude=13.4388&longitude=-16.6748&start_date=2026-12-15&end_date=2026-12-17&timezone=UTC&hourly=temperature_2m%2Cdew_point_2m%2Crelative_humidity_2m%2Ccloud_cover%2Cprecipitation%2Cwind_speed_10m",
+    "sha": "f928a34456c9e179519f3c2179c1225fb5912403deea9293025cfc4d79112309",
+    "at": 1797492386.1448607,
+    "location": "https://mapcarta.com/Serekunda",
+    "point": [
+      13.4388,
+      -16.6748
+    ],
+    "grid": [
+      13.462214,
+      -16.633118
+    ]
+  },
+  {
+    "id": "1563765",
+    "teams": "Mali / Gambia",
+    "ground": "MRC Cricket Oval, Serrekunda",
+    "scope": "Area only",
+    "start": "16 13:00",
+    "first": "16 13:00",
+    "last": "16 15:00",
+    "km": 5.2,
+    "vid": "11a35d42",
+    "air": [
+      31.7,
+      33.2
+    ],
+    "humidity": [
+      19,
+      20
+    ],
+    "wind": [
+      16.2,
+      17.7
+    ],
+    "dew": [
+      5.7,
+      6.4
+    ],
+    "gap": [
+      26.0,
+      26.8
+    ],
+    "cloud": [
+      0,
+      0
+    ],
+    "precip": 0.0,
+    "url": "https://api.open-meteo.com/v1/forecast?latitude=13.4388&longitude=-16.6748&start_date=2026-12-15&end_date=2026-12-17&timezone=UTC&hourly=temperature_2m%2Cdew_point_2m%2Crelative_humidity_2m%2Ccloud_cover%2Cprecipitation%2Cwind_speed_10m",
+    "sha": "f928a34456c9e179519f3c2179c1225fb5912403deea9293025cfc4d79112309",
+    "at": 1797492386.1448607,
+    "location": "https://mapcarta.com/Serekunda",
+    "point": [
+      13.4388,
+      -16.6748
+    ],
+    "grid": [
+      13.462214,
+      -16.633118
+    ]
+  },
+  {
+    "id": "1565661",
+    "teams": "Maldives / Bhutan",
+    "ground": "Gelephu International Cricket Ground",
+    "scope": "Area only",
+    "start": "15 03:30",
+    "first": "15 04:00",
+    "last": "15 06:00",
+    "km": 2.5,
+    "vid": "095126d9",
+    "air": [
+      16.9,
+      18.3
+    ],
+    "humidity": [
+      64,
+      71
+    ],
+    "wind": [
+      4.2,
+      7.4
+    ],
+    "dew": [
+      11.4,
+      11.9
+    ],
+    "gap": [
+      5.3,
+      6.9
+    ],
+    "cloud": [
+      2,
+      19
+    ],
+    "precip": 0.0,
+    "url": "https://api.open-meteo.com/v1/forecast?latitude=26.87056&longitude=90.48556&start_date=2026-12-15&end_date=2026-12-17&timezone=UTC&hourly=temperature_2m%2Cdew_point_2m%2Crelative_humidity_2m%2Ccloud_cover%2Cprecipitation%2Cwind_speed_10m",
+    "sha": "8219e6ab12308c74cb2c77335766373e6c4b019b944a21c3d98b52598cb3da96",
+    "at": 1797492388.4624128,
+    "location": "https://en.wikipedia.org/wiki/Gelephu",
+    "point": [
+      26.87056,
+      90.48556
+    ],
+    "grid": [
+      26.889278,
+      90.49889
+    ]
+  },
+  {
+    "id": "1565662",
+    "teams": "Bahrain / Bhutan",
+    "ground": "Gelephu International Cricket Ground",
+    "scope": "Area only",
+    "start": "15 07:30",
+    "first": "15 08:00",
+    "last": "15 10:00",
+    "km": 2.5,
+    "vid": "095126d9",
+    "air": [
+      17.6,
+      18.5
+    ],
+    "humidity": [
+      56,
+      60
+    ],
+    "wind": [
+      2.6,
+      3.3
+    ],
+    "dew": [
+      9.2,
+      9.9
+    ],
+    "gap": [
+      8.0,
+      9.1
+    ],
+    "cloud": [
+      13,
+      24
+    ],
+    "precip": 0.0,
+    "url": "https://api.open-meteo.com/v1/forecast?latitude=26.87056&longitude=90.48556&start_date=2026-12-15&end_date=2026-12-17&timezone=UTC&hourly=temperature_2m%2Cdew_point_2m%2Crelative_humidity_2m%2Ccloud_cover%2Cprecipitation%2Cwind_speed_10m",
+    "sha": "8219e6ab12308c74cb2c77335766373e6c4b019b944a21c3d98b52598cb3da96",
+    "at": 1797492388.4624128,
+    "location": "https://en.wikipedia.org/wiki/Gelephu",
+    "point": [
+      26.87056,
+      90.48556
+    ],
+    "grid": [
+      26.889278,
+      90.49889
+    ]
+  },
+  {
+    "id": "1565663",
+    "teams": "Bahrain / Maldives",
+    "ground": "Gelephu International Cricket Ground",
+    "scope": "Area only",
+    "start": "16 03:30",
+    "first": "16 04:00",
+    "last": "16 06:00",
+    "km": 2.5,
+    "vid": "095126d9",
+    "air": [
+      18.1,
+      19.9
+    ],
+    "humidity": [
+      44,
+      48
+    ],
+    "wind": [
+      4.4,
+      7.1
+    ],
+    "dew": [
+      5.7,
+      8.5
+    ],
+    "gap": [
+      11.4,
+      12.4
+    ],
+    "cloud": [
+      0,
+      5
+    ],
+    "precip": 0.0,
+    "url": "https://api.open-meteo.com/v1/forecast?latitude=26.87056&longitude=90.48556&start_date=2026-12-15&end_date=2026-12-17&timezone=UTC&hourly=temperature_2m%2Cdew_point_2m%2Crelative_humidity_2m%2Ccloud_cover%2Cprecipitation%2Cwind_speed_10m",
+    "sha": "8219e6ab12308c74cb2c77335766373e6c4b019b944a21c3d98b52598cb3da96",
+    "at": 1797492388.4624128,
+    "location": "https://en.wikipedia.org/wiki/Gelephu",
+    "point": [
+      26.87056,
+      90.48556
+    ],
+    "grid": [
+      26.889278,
+      90.49889
+    ]
+  },
+  {
+    "id": "1565664",
+    "teams": "Bhutan / Bahrain",
+    "ground": "Gelephu International Cricket Ground",
+    "scope": "Area only",
+    "start": "16 07:30",
+    "first": "16 08:00",
+    "last": "16 10:00",
+    "km": 2.5,
+    "vid": "095126d9",
+    "air": [
+      18.8,
+      20.6
+    ],
+    "humidity": [
+      45,
+      59
+    ],
+    "wind": [
+      3.5,
+      6.0
+    ],
+    "dew": [
+      8.3,
+      10.7
+    ],
+    "gap": [
+      8.1,
+      12.3
+    ],
+    "cloud": [
+      2,
+      6
+    ],
+    "precip": 0.0,
+    "url": "https://api.open-meteo.com/v1/forecast?latitude=26.87056&longitude=90.48556&start_date=2026-12-15&end_date=2026-12-17&timezone=UTC&hourly=temperature_2m%2Cdew_point_2m%2Crelative_humidity_2m%2Ccloud_cover%2Cprecipitation%2Cwind_speed_10m",
+    "sha": "8219e6ab12308c74cb2c77335766373e6c4b019b944a21c3d98b52598cb3da96",
+    "at": 1797492388.4624128,
+    "location": "https://en.wikipedia.org/wiki/Gelephu",
+    "point": [
+      26.87056,
+      90.48556
+    ],
+    "grid": [
+      26.889278,
+      90.49889
+    ]
+  },
+  {
+    "id": "1529236",
+    "teams": "India / Sri Lanka",
+    "ground": "M Chinnaswamy Stadium, Bengaluru",
+    "scope": "Ground grid",
+    "start": "16 08:30",
+    "first": "16 09:00",
+    "last": "16 15:00",
+    "km": 4.0,
+    "vid": "351ac0b1",
+    "air": [
+      24.2,
+      28.2
+    ],
+    "humidity": [
+      30,
+      46
+    ],
+    "wind": [
+      7.7,
+      10.3
+    ],
+    "dew": [
+      8.5,
+      12.0
+    ],
+    "gap": [
+      12.2,
+      19.2
+    ],
+    "cloud": [
+      13,
+      85
+    ],
+    "precip": 0.0,
+    "url": "https://api.open-meteo.com/v1/forecast?latitude=12.978806&longitude=77.599556&start_date=2026-12-15&end_date=2026-12-17&timezone=UTC&hourly=temperature_2m%2Cdew_point_2m%2Crelative_humidity_2m%2Ccloud_cover%2Cprecipitation%2Cwind_speed_10m",
+    "sha": "63e49d1d15335cd3cb0adefbf6a6bbe9a05116d7b75488b604c885b246b2c893",
+    "at": 1797492390.2004592,
+    "location": "https://www.wikidata.org/wiki/Q1861907",
+    "point": [
+      12.978806,
+      77.599556
+    ],
+    "grid": [
+      12.970123,
+      77.56364
+    ]
+  },
+  {
+    "id": "1557473",
+    "teams": "Abu Dhabi Knight Riders / Gulf Giants",
+    "ground": "Sheikh Zayed Stadium, Abu Dhabi",
+    "scope": "Ground grid",
+    "start": "16 14:30",
+    "first": "16 15:00",
+    "last": "16 17:00",
+    "km": 6.0,
+    "vid": "12c104c1",
+    "air": [
+      22.2,
+      23.4
+    ],
+    "humidity": [
+      78,
+      85
+    ],
+    "wind": [
+      5.0,
+      7.9
+    ],
+    "dew": [
+      19.3,
+      19.6
+    ],
+    "gap": [
+      2.6,
+      4.1
+    ],
+    "cloud": [
+      17,
+      60
+    ],
+    "precip": 0.0,
+    "url": "https://api.open-meteo.com/v1/forecast?latitude=24.396389&longitude=54.540556&start_date=2026-12-15&end_date=2026-12-17&timezone=UTC&hourly=temperature_2m%2Cdew_point_2m%2Crelative_humidity_2m%2Ccloud_cover%2Cprecipitation%2Cwind_speed_10m",
+    "sha": "140602ce7f7896ac6ffad361c7baca9136f056258720cc59f179688156944270",
+    "at": 1797492391.9636817,
+    "location": "https://www.wikidata.org/wiki/Q7492977",
+    "point": [
+      24.396389,
+      54.540556
+    ],
+    "grid": [
+      24.358522,
+      54.498936
+    ]
+  }
+]

@@ -1,0 +1,133 @@
+{
+  "cold_ms": 170.641,
+  "panels": {
+    "Forecasts": {
+      "n": 60,
+      "cpu_ms": 125.0,
+      "wall_ms": {
+        "p50": 1.7138,
+        "p95": 2.4561,
+        "mean": 1.854,
+        "max": 2.7133
+      },
+      "gzip_bytes": 3273,
+      "json_bytes": 10310,
+      "first_ms": 2.629
+    },
+    "Intel": {
+      "n": 25,
+      "cpu_ms": 78.125,
+      "wall_ms": {
+        "p50": 2.791,
+        "p95": 3.2306,
+        "mean": 2.8752,
+        "max": 3.5506
+      },
+      "gzip_bytes": 5299,
+      "json_bytes": 35563,
+      "first_ms": 48.421
+    },
+    "News": {
+      "n": 25,
+      "cpu_ms": 46.875,
+      "wall_ms": {
+        "p50": 1.8951,
+        "p95": 2.2517,
+        "mean": 1.9456,
+        "max": 2.2869
+      },
+      "gzip_bytes": 3005,
+      "json_bytes": 8785,
+      "first_ms": 1.903
+    },
+    "Full v0.3 compatibility": {
+      "n": 25,
+      "cpu_ms": 93.75,
+      "wall_ms": {
+        "p50": 3.6662,
+        "p95": 4.5087,
+        "mean": 3.7789,
+        "max": 4.7608
+      },
+      "gzip_bytes": 7170,
+      "json_bytes": 40995,
+      "first_ms": 3.849
+    },
+    "Coverage": {
+      "n": 15,
+      "cpu_ms": 15.625,
+      "wall_ms": {
+        "p50": 0.7628,
+        "p95": 1.1324,
+        "mean": 0.8167,
+        "max": 1.1324
+      },
+      "gzip_bytes": 3438,
+      "json_bytes": 18203,
+      "first_ms": 42.281
+    },
+    "Archive": {
+      "n": 15,
+      "cpu_ms": 46.875,
+      "wall_ms": {
+        "p50": 1.9784,
+        "p95": 5.8004,
+        "mean": 2.3485,
+        "max": 5.8004
+      },
+      "gzip_bytes": 10709,
+      "json_bytes": 53050,
+      "first_ms": 3.095
+    },
+    "Engines": {
+      "n": 20,
+      "cpu_ms": 31.25,
+      "wall_ms": {
+        "p50": 1.7139,
+        "p95": 2.6159,
+        "mean": 1.8958,
+        "max": 2.6462
+      },
+      "gzip_bytes": 1884,
+      "json_bytes": 5789,
+      "first_ms": 1.914
+    }
+  },
+  "advance_seconds": 0.417,
+  "advance_count": 12,
+  "ledger_initial_bytes": 188416,
+  "ledger_bytes": 299008,
+  "memory_bytes": {
+    "working_set": 87801856,
+    "peak_working_set": 98340864,
+    "private_commit": 74100736,
+    "peak_commit": 85229568
+  },
+  "ram_bytes": 34029125632,
+  "cpus": 12,
+  "front_bytes": {
+    "index.html": 1179,
+    "style.css": 16410,
+    "app.js": 43943,
+    "Inter.ttf": 876576,
+    "stadium.jpg": 431581
+  },
+  "separate_training_seconds": 0.905,
+  "training": {
+    "status": "OK",
+    "stamp": 1797347687.8479395,
+    "report": {
+      "ledger_rows": 25,
+      "news": {
+        "groups": 0,
+        "enabled": 0
+      },
+      "opening": {
+        "digest": "28a7a4f4b77df71c81b7fa6d1fee73667c457d96b6bd8588739d54a33f4263ea",
+        "through": "2026-12-15",
+        "eligible": 3,
+        "evaluated": 2058
+      }
+    }
+  }
+}

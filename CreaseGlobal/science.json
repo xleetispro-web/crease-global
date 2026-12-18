@@ -1,0 +1,1490 @@
+{
+  "model": "Opening ridge v1",
+  "testStart": "2024-01-01",
+  "trainEnd": "2023-01-01",
+  "legacy": {
+    "n": 219,
+    "mae": 37.53955251141549,
+    "coverage": 0.4018264840182648
+  },
+  "overall": {
+    "n": 6961,
+    "mae": 41.540801,
+    "bias": -4.916751,
+    "width": 133.672316,
+    "coverage": 0.8052,
+    "baseline": 43.61278,
+    "brier": 0.211625,
+    "logloss": 0.608983,
+    "no_venue": 41.545047,
+    "no_teams": 43.442038,
+    "delta_ci": [
+      -2.535,
+      -1.616
+    ]
+  },
+  "groups": [
+    {
+      "format": "First-class",
+      "gender": "male",
+      "threshold": 300,
+      "n": 654,
+      "mae": 103.624379,
+      "bias": -6.187496,
+      "width": 309.156392,
+      "coverage": 0.759939,
+      "baseline": 105.231436,
+      "brier": 0.243015,
+      "logloss": 0.679016,
+      "no_venue": 103.622872,
+      "no_teams": 104.782325,
+      "calibration": [
+        {
+          "bin": 3,
+          "n": 11,
+          "expected": 0.368027,
+          "observed": 0.454545
+        },
+        {
+          "bin": 4,
+          "n": 301,
+          "expected": 0.448216,
+          "observed": 0.408638
+        },
+        {
+          "bin": 5,
+          "n": 325,
+          "expected": 0.54109,
+          "observed": 0.553846
+        },
+        {
+          "bin": 6,
+          "n": 16,
+          "expected": 0.632114,
+          "observed": 0.75
+        },
+        {
+          "bin": 7,
+          "n": 1,
+          "expected": 0.719512,
+          "observed": 1.0
+        }
+      ],
+      "drift": "below threshold",
+      "mae_change": -12.0813,
+      "delta_ci": [
+        -2.993,
+        -0.23
+      ]
+    },
+    {
+      "format": "Hundred",
+      "gender": "female",
+      "threshold": 130,
+      "n": 98,
+      "mae": 19.150634,
+      "bias": -0.526907,
+      "width": 78.82694,
+      "coverage": 0.897959,
+      "baseline": 19.537802,
+      "brier": 0.281894,
+      "logloss": 0.758294,
+      "no_venue": 19.150809,
+      "no_teams": 19.154288,
+      "calibration": [
+        {
+          "bin": 5,
+          "n": 61,
+          "expected": 0.588115,
+          "observed": 0.459016
+        },
+        {
+          "bin": 6,
+          "n": 37,
+          "expected": 0.625,
+          "observed": 0.324324
+        }
+      ],
+      "drift": "sparse",
+      "mae_change": 0.9422,
+      "delta_ci": [
+        -1.002,
+        0.236
+      ]
+    },
+    {
+      "format": "Hundred",
+      "gender": "male",
+      "threshold": 130,
+      "n": 98,
+      "mae": 23.858751,
+      "bias": 2.857367,
+      "width": 80.383794,
+      "coverage": 0.846939,
+      "baseline": 23.568247,
+      "brier": 0.227942,
+      "logloss": 0.661008,
+      "no_venue": 23.854726,
+      "no_teams": 23.844417,
+      "calibration": [
+        {
+          "bin": 7,
+          "n": 15,
+          "expected": 0.768966,
+          "observed": 0.866667
+        },
+        {
+          "bin": 8,
+          "n": 83,
+          "expected": 0.812838,
+          "observed": 0.662651
+        }
+      ],
+      "drift": "sparse",
+      "mae_change": -0.1423,
+      "delta_ci": [
+        -0.681,
+        1.193
+      ]
+    },
+    {
+      "format": "List A",
+      "gender": "female",
+      "threshold": 250,
+      "n": 148,
+      "mae": 55.383314,
+      "bias": -32.092623,
+      "width": 158.945106,
+      "coverage": 0.75,
+      "baseline": 45.926097,
+      "brier": 0.262153,
+      "logloss": 0.722526,
+      "no_venue": 55.302163,
+      "no_teams": 54.607583,
+      "calibration": [
+        {
+          "bin": 0,
+          "n": 2,
+          "expected": 0.097222,
+          "observed": 0.5
+        },
+        {
+          "bin": 1,
+          "n": 14,
+          "expected": 0.15873,
+          "observed": 0.214286
+        },
+        {
+          "bin": 2,
+          "n": 55,
+          "expected": 0.27803,
+          "observed": 0.472727
+        },
+        {
+          "bin": 3,
+          "n": 55,
+          "expected": 0.324495,
+          "observed": 0.418182
+        },
+        {
+          "bin": 4,
+          "n": 21,
+          "expected": 0.418651,
+          "observed": 0.666667
+        },
+        {
+          "bin": 5,
+          "n": 1,
+          "expected": 0.597222,
+          "observed": 1.0
+        }
+      ],
+      "drift": "sparse",
+      "mae_change": 8.7283,
+      "delta_ci": [
+        3.843,
+        15.346
+      ]
+    },
+    {
+      "format": "List A",
+      "gender": "male",
+      "threshold": 250,
+      "n": 462,
+      "mae": 56.353247,
+      "bias": 0.239477,
+      "width": 215.814976,
+      "coverage": 0.865801,
+      "baseline": 57.842472,
+      "brier": 0.224302,
+      "logloss": 0.640427,
+      "no_venue": 56.38682,
+      "no_teams": 57.03108,
+      "calibration": [
+        {
+          "bin": 1,
+          "n": 53,
+          "expected": 0.163487,
+          "observed": 0.226415
+        },
+        {
+          "bin": 2,
+          "n": 63,
+          "expected": 0.26487,
+          "observed": 0.253968
+        },
+        {
+          "bin": 3,
+          "n": 44,
+          "expected": 0.356394,
+          "observed": 0.477273
+        },
+        {
+          "bin": 4,
+          "n": 72,
+          "expected": 0.465507,
+          "observed": 0.541667
+        },
+        {
+          "bin": 5,
+          "n": 153,
+          "expected": 0.566884,
+          "observed": 0.686275
+        },
+        {
+          "bin": 6,
+          "n": 77,
+          "expected": 0.65337,
+          "observed": 0.662338
+        }
+      ],
+      "drift": "below threshold",
+      "mae_change": -4.9454,
+      "delta_ci": [
+        -2.905,
+        0.18
+      ]
+    },
+    {
+      "format": "ODI",
+      "gender": "female",
+      "threshold": 250,
+      "n": 179,
+      "mae": 56.9643,
+      "bias": -31.12429,
+      "width": 168.623998,
+      "coverage": 0.748603,
+      "baseline": 58.37194,
+      "brier": 0.212381,
+      "logloss": 0.617653,
+      "no_venue": 57.222297,
+      "no_teams": 61.432214,
+      "calibration": [
+        {
+          "bin": 0,
+          "n": 18,
+          "expected": 0.066952,
+          "observed": 0.111111
+        },
+        {
+          "bin": 1,
+          "n": 26,
+          "expected": 0.172584,
+          "observed": 0.307692
+        },
+        {
+          "bin": 2,
+          "n": 45,
+          "expected": 0.262393,
+          "observed": 0.288889
+        },
+        {
+          "bin": 3,
+          "n": 37,
+          "expected": 0.341996,
+          "observed": 0.432432
+        },
+        {
+          "bin": 4,
+          "n": 15,
+          "expected": 0.455556,
+          "observed": 0.666667
+        },
+        {
+          "bin": 5,
+          "n": 7,
+          "expected": 0.547619,
+          "observed": 0.857143
+        },
+        {
+          "bin": 6,
+          "n": 11,
+          "expected": 0.635198,
+          "observed": 0.636364
+        },
+        {
+          "bin": 7,
+          "n": 18,
+          "expected": 0.713675,
+          "observed": 0.777778
+        },
+        {
+          "bin": 8,
+          "n": 2,
+          "expected": 0.807692,
+          "observed": 1.0
+        }
+      ],
+      "drift": "sparse",
+      "mae_change": 18.4173,
+      "delta_ci": [
+        -6.855,
+        4.353
+      ]
+    },
+    {
+      "format": "ODI",
+      "gender": "male",
+      "threshold": 250,
+      "n": 290,
+      "mae": 53.319263,
+      "bias": -0.170081,
+      "width": 191.541383,
+      "coverage": 0.865517,
+      "baseline": 58.523993,
+      "brier": 0.240137,
+      "logloss": 0.674778,
+      "no_venue": 54.02403,
+      "no_teams": 55.874435,
+      "calibration": [
+        {
+          "bin": 3,
+          "n": 12,
+          "expected": 0.347549,
+          "observed": 0.583333
+        },
+        {
+          "bin": 4,
+          "n": 95,
+          "expected": 0.454149,
+          "observed": 0.284211
+        },
+        {
+          "bin": 5,
+          "n": 49,
+          "expected": 0.558163,
+          "observed": 0.530612
+        },
+        {
+          "bin": 6,
+          "n": 64,
+          "expected": 0.657261,
+          "observed": 0.578125
+        },
+        {
+          "bin": 7,
+          "n": 68,
+          "expected": 0.762284,
+          "observed": 0.691176
+        },
+        {
+          "bin": 8,
+          "n": 2,
+          "expected": 0.805882,
+          "observed": 0.5
+        }
+      ],
+      "drift": "below threshold",
+      "mae_change": 3.8855,
+      "delta_ci": [
+        -8.614,
+        -1.727
+      ]
+    },
+    {
+      "format": "T20",
+      "gender": "female",
+      "threshold": 160,
+      "n": 409,
+      "mae": 25.31868,
+      "bias": -15.45014,
+      "width": 88.708968,
+      "coverage": 0.855746,
+      "baseline": 20.64387,
+      "brier": 0.213868,
+      "logloss": 0.615395,
+      "no_venue": 24.134145,
+      "no_teams": 25.392564,
+      "calibration": [
+        {
+          "bin": 1,
+          "n": 30,
+          "expected": 0.176035,
+          "observed": 0.133333
+        },
+        {
+          "bin": 2,
+          "n": 103,
+          "expected": 0.264841,
+          "observed": 0.23301
+        },
+        {
+          "bin": 3,
+          "n": 160,
+          "expected": 0.348452,
+          "observed": 0.35625
+        },
+        {
+          "bin": 4,
+          "n": 90,
+          "expected": 0.453896,
+          "observed": 0.488889
+        },
+        {
+          "bin": 5,
+          "n": 25,
+          "expected": 0.53014,
+          "observed": 0.56
+        },
+        {
+          "bin": 6,
+          "n": 1,
+          "expected": 0.651786,
+          "observed": 0.0
+        }
+      ],
+      "drift": "review",
+      "mae_change": 7.1342,
+      "delta_ci": [
+        3.266,
+        6.008
+      ]
+    },
+    {
+      "format": "T20",
+      "gender": "male",
+      "threshold": 160,
+      "n": 1822,
+      "mae": 27.324779,
+      "bias": -3.0389,
+      "width": 89.544982,
+      "coverage": 0.817783,
+      "baseline": 27.453398,
+      "brier": 0.22027,
+      "logloss": 0.631267,
+      "no_venue": 27.390876,
+      "no_teams": 27.459104,
+      "calibration": [
+        {
+          "bin": 1,
+          "n": 1,
+          "expected": 0.191429,
+          "observed": 0.0
+        },
+        {
+          "bin": 2,
+          "n": 36,
+          "expected": 0.258307,
+          "observed": 0.194444
+        },
+        {
+          "bin": 3,
+          "n": 67,
+          "expected": 0.351335,
+          "observed": 0.373134
+        },
+        {
+          "bin": 4,
+          "n": 171,
+          "expected": 0.453909,
+          "observed": 0.48538
+        },
+        {
+          "bin": 5,
+          "n": 406,
+          "expected": 0.550137,
+          "observed": 0.603448
+        },
+        {
+          "bin": 6,
+          "n": 444,
+          "expected": 0.641344,
+          "observed": 0.623874
+        },
+        {
+          "bin": 7,
+          "n": 490,
+          "expected": 0.747412,
+          "observed": 0.702041
+        },
+        {
+          "bin": 8,
+          "n": 202,
+          "expected": 0.845331,
+          "observed": 0.80198
+        },
+        {
+          "bin": 9,
+          "n": 5,
+          "expected": 0.9125,
+          "observed": 0.8
+        }
+      ],
+      "drift": "below threshold",
+      "mae_change": 2.2408,
+      "delta_ci": [
+        -0.437,
+        0.229
+      ]
+    },
+    {
+      "format": "T20I",
+      "gender": "female",
+      "threshold": 160,
+      "n": 1124,
+      "mae": 28.408333,
+      "bias": -4.404629,
+      "width": 95.636689,
+      "coverage": 0.80427,
+      "baseline": 33.622789,
+      "brier": 0.136233,
+      "logloss": 0.432625,
+      "no_venue": 28.41179,
+      "no_teams": 32.249187,
+      "calibration": [
+        {
+          "bin": 0,
+          "n": 616,
+          "expected": 0.066119,
+          "observed": 0.082792
+        },
+        {
+          "bin": 1,
+          "n": 338,
+          "expected": 0.137309,
+          "observed": 0.224852
+        },
+        {
+          "bin": 2,
+          "n": 105,
+          "expected": 0.242774,
+          "observed": 0.380952
+        },
+        {
+          "bin": 3,
+          "n": 35,
+          "expected": 0.346288,
+          "observed": 0.628571
+        },
+        {
+          "bin": 4,
+          "n": 22,
+          "expected": 0.442437,
+          "observed": 0.727273
+        },
+        {
+          "bin": 5,
+          "n": 8,
+          "expected": 0.525109,
+          "observed": 0.625
+        }
+      ],
+      "drift": "below threshold",
+      "mae_change": 1.0408,
+      "delta_ci": [
+        -6.303,
+        -4.13
+      ]
+    },
+    {
+      "format": "T20I",
+      "gender": "male",
+      "threshold": 160,
+      "n": 1558,
+      "mae": 33.22737,
+      "bias": -3.544969,
+      "width": 100.100027,
+      "coverage": 0.774711,
+      "baseline": 38.103087,
+      "brier": 0.220232,
+      "logloss": 0.627423,
+      "no_venue": 33.351812,
+      "no_teams": 36.642052,
+      "calibration": [
+        {
+          "bin": 0,
+          "n": 102,
+          "expected": 0.073243,
+          "observed": 0.039216
+        },
+        {
+          "bin": 1,
+          "n": 233,
+          "expected": 0.144252,
+          "observed": 0.206009
+        },
+        {
+          "bin": 2,
+          "n": 320,
+          "expected": 0.258913,
+          "observed": 0.36875
+        },
+        {
+          "bin": 3,
+          "n": 419,
+          "expected": 0.347902,
+          "observed": 0.4821
+        },
+        {
+          "bin": 4,
+          "n": 222,
+          "expected": 0.443784,
+          "observed": 0.518018
+        },
+        {
+          "bin": 5,
+          "n": 145,
+          "expected": 0.545857,
+          "observed": 0.62069
+        },
+        {
+          "bin": 6,
+          "n": 81,
+          "expected": 0.654644,
+          "observed": 0.777778
+        },
+        {
+          "bin": 7,
+          "n": 31,
+          "expected": 0.742978,
+          "observed": 0.903226
+        },
+        {
+          "bin": 8,
+          "n": 5,
+          "expected": 0.816308,
+          "observed": 0.8
+        }
+      ],
+      "drift": "below threshold",
+      "mae_change": 2.6478,
+      "delta_ci": [
+        -5.827,
+        -3.968
+      ]
+    },
+    {
+      "format": "Test",
+      "gender": "male",
+      "threshold": 300,
+      "n": 119,
+      "mae": 113.015357,
+      "bias": 18.337999,
+      "width": 343.332455,
+      "coverage": 0.756303,
+      "baseline": 117.495205,
+      "brier": 0.244495,
+      "logloss": 0.682743,
+      "no_venue": 112.537494,
+      "no_teams": 119.964966,
+      "calibration": [
+        {
+          "bin": 3,
+          "n": 1,
+          "expected": 0.397059,
+          "observed": 0.0
+        },
+        {
+          "bin": 4,
+          "n": 32,
+          "expected": 0.449449,
+          "observed": 0.34375
+        },
+        {
+          "bin": 5,
+          "n": 29,
+          "expected": 0.563387,
+          "observed": 0.62069
+        },
+        {
+          "bin": 6,
+          "n": 54,
+          "expected": 0.641612,
+          "observed": 0.574074
+        },
+        {
+          "bin": 7,
+          "n": 3,
+          "expected": 0.720588,
+          "observed": 0.333333
+        }
+      ],
+      "drift": "sparse",
+      "mae_change": 3.0024,
+      "delta_ci": [
+        -10.484,
+        1.322
+      ]
+    }
+  ],
+  "frozen": {
+    "n": 6961,
+    "mae": 43.067064,
+    "bias": -3.45489,
+    "width": 133.672316,
+    "coverage": 0.789685,
+    "baseline": 44.345828,
+    "brier": 0.216861,
+    "logloss": 0.620343,
+    "no_venue": 43.065689,
+    "no_teams": 44.268214
+  },
+  "frozenGroups": [
+    {
+      "format": "First-class",
+      "gender": "male",
+      "threshold": 300,
+      "n": 654,
+      "mae": 105.572567,
+      "bias": -10.065646,
+      "width": 309.156392,
+      "coverage": 0.769113,
+      "baseline": 105.820529,
+      "brier": 0.247251,
+      "logloss": 0.687635,
+      "no_venue": 105.567365,
+      "no_teams": 106.236159,
+      "calibration": [
+        {
+          "bin": 4,
+          "n": 418,
+          "expected": 0.471056,
+          "observed": 0.461722
+        },
+        {
+          "bin": 5,
+          "n": 236,
+          "expected": 0.515802,
+          "observed": 0.542373
+        }
+      ],
+      "drift": "below threshold",
+      "mae_change": -8.3191,
+      "delta_ci": [
+        -1.014,
+        0.511
+      ]
+    },
+    {
+      "format": "Hundred",
+      "gender": "female",
+      "threshold": 130,
+      "n": 98,
+      "mae": 19.072181,
+      "bias": -1.224306,
+      "width": 78.82694,
+      "coverage": 0.897959,
+      "baseline": 19.500264,
+      "brier": 0.272731,
+      "logloss": 0.739179,
+      "no_venue": 19.090198,
+      "no_teams": 19.051606,
+      "calibration": [
+        {
+          "bin": 5,
+          "n": 97,
+          "expected": 0.584867,
+          "observed": 0.412371
+        },
+        {
+          "bin": 6,
+          "n": 1,
+          "expected": 0.625,
+          "observed": 0.0
+        }
+      ],
+      "drift": "sparse",
+      "mae_change": 1.1265,
+      "delta_ci": [
+        -0.991,
+        0.156
+      ]
+    },
+    {
+      "format": "Hundred",
+      "gender": "male",
+      "threshold": 130,
+      "n": 98,
+      "mae": 24.070609,
+      "bias": 3.835383,
+      "width": 80.383794,
+      "coverage": 0.846939,
+      "baseline": 24.635131,
+      "brier": 0.231218,
+      "logloss": 0.673324,
+      "no_venue": 24.064386,
+      "no_teams": 23.936678,
+      "calibration": [
+        {
+          "bin": 8,
+          "n": 98,
+          "expected": 0.823716,
+          "observed": 0.693878
+        }
+      ],
+      "drift": "sparse",
+      "mae_change": -0.4577,
+      "delta_ci": [
+        -1.108,
+        0.021
+      ]
+    },
+    {
+      "format": "List A",
+      "gender": "female",
+      "threshold": 250,
+      "n": 148,
+      "mae": 56.574132,
+      "bias": -33.00322,
+      "width": 158.945106,
+      "coverage": 0.736486,
+      "baseline": 51.658048,
+      "brier": 0.270776,
+      "logloss": 0.738884,
+      "no_venue": 57.080529,
+      "no_teams": 56.066991,
+      "calibration": [
+        {
+          "bin": 1,
+          "n": 2,
+          "expected": 0.152778,
+          "observed": 0.0
+        },
+        {
+          "bin": 2,
+          "n": 112,
+          "expected": 0.290427,
+          "observed": 0.473214
+        },
+        {
+          "bin": 3,
+          "n": 18,
+          "expected": 0.32716,
+          "observed": 0.444444
+        },
+        {
+          "bin": 4,
+          "n": 14,
+          "expected": 0.43254,
+          "observed": 0.428571
+        },
+        {
+          "bin": 5,
+          "n": 2,
+          "expected": 0.555556,
+          "observed": 0.5
+        }
+      ],
+      "drift": "sparse",
+      "mae_change": 12.6974,
+      "delta_ci": [
+        1.822,
+        7.783
+      ]
+    },
+    {
+      "format": "List A",
+      "gender": "male",
+      "threshold": 250,
+      "n": 462,
+      "mae": 60.859637,
+      "bias": 15.721925,
+      "width": 215.814976,
+      "coverage": 0.84632,
+      "baseline": 61.157811,
+      "brier": 0.242903,
+      "logloss": 0.678178,
+      "no_venue": 60.818846,
+      "no_teams": 60.918035,
+      "calibration": [
+        {
+          "bin": 1,
+          "n": 4,
+          "expected": 0.17033,
+          "observed": 0.0
+        },
+        {
+          "bin": 2,
+          "n": 27,
+          "expected": 0.270045,
+          "observed": 0.296296
+        },
+        {
+          "bin": 3,
+          "n": 38,
+          "expected": 0.357143,
+          "observed": 0.421053
+        },
+        {
+          "bin": 4,
+          "n": 54,
+          "expected": 0.468164,
+          "observed": 0.574074
+        },
+        {
+          "bin": 5,
+          "n": 262,
+          "expected": 0.572966,
+          "observed": 0.519084
+        },
+        {
+          "bin": 6,
+          "n": 77,
+          "expected": 0.653307,
+          "observed": 0.688312
+        }
+      ],
+      "drift": "review",
+      "mae_change": -11.5617,
+      "delta_ci": [
+        -1.268,
+        0.718
+      ]
+    },
+    {
+      "format": "ODI",
+      "gender": "female",
+      "threshold": 250,
+      "n": 179,
+      "mae": 57.472339,
+      "bias": -28.300047,
+      "width": 168.623998,
+      "coverage": 0.77095,
+      "baseline": 58.63352,
+      "brier": 0.21413,
+      "logloss": 0.616886,
+      "no_venue": 57.384654,
+      "no_teams": 60.097682,
+      "calibration": [
+        {
+          "bin": 0,
+          "n": 9,
+          "expected": 0.069801,
+          "observed": 0.111111
+        },
+        {
+          "bin": 1,
+          "n": 29,
+          "expected": 0.168435,
+          "observed": 0.172414
+        },
+        {
+          "bin": 2,
+          "n": 36,
+          "expected": 0.277066,
+          "observed": 0.361111
+        },
+        {
+          "bin": 3,
+          "n": 50,
+          "expected": 0.35641,
+          "observed": 0.38
+        },
+        {
+          "bin": 4,
+          "n": 20,
+          "expected": 0.441026,
+          "observed": 0.7
+        },
+        {
+          "bin": 5,
+          "n": 18,
+          "expected": 0.535613,
+          "observed": 0.666667
+        },
+        {
+          "bin": 6,
+          "n": 3,
+          "expected": 0.619658,
+          "observed": 1.0
+        },
+        {
+          "bin": 7,
+          "n": 14,
+          "expected": 0.710623,
+          "observed": 0.785714
+        }
+      ],
+      "drift": "sparse",
+      "mae_change": 10.4427,
+      "delta_ci": [
+        -5.155,
+        2.857
+      ]
+    },
+    {
+      "format": "ODI",
+      "gender": "male",
+      "threshold": 250,
+      "n": 290,
+      "mae": 53.473029,
+      "bias": -3.618726,
+      "width": 191.541383,
+      "coverage": 0.862069,
+      "baseline": 61.978195,
+      "brier": 0.237909,
+      "logloss": 0.670558,
+      "no_venue": 54.456083,
+      "no_teams": 55.392571,
+      "calibration": [
+        {
+          "bin": 2,
+          "n": 7,
+          "expected": 0.271849,
+          "observed": 0.571429
+        },
+        {
+          "bin": 3,
+          "n": 6,
+          "expected": 0.330392,
+          "observed": 0.333333
+        },
+        {
+          "bin": 4,
+          "n": 98,
+          "expected": 0.454922,
+          "observed": 0.316327
+        },
+        {
+          "bin": 5,
+          "n": 66,
+          "expected": 0.545811,
+          "observed": 0.515152
+        },
+        {
+          "bin": 6,
+          "n": 52,
+          "expected": 0.665837,
+          "observed": 0.653846
+        },
+        {
+          "bin": 7,
+          "n": 61,
+          "expected": 0.750579,
+          "observed": 0.655738
+        }
+      ],
+      "drift": "below threshold",
+      "mae_change": 5.6987,
+      "delta_ci": [
+        -13.137,
+        -4.094
+      ]
+    },
+    {
+      "format": "T20",
+      "gender": "female",
+      "threshold": 160,
+      "n": 409,
+      "mae": 26.456064,
+      "bias": -17.746449,
+      "width": 88.708968,
+      "coverage": 0.826406,
+      "baseline": 20.710341,
+      "brier": 0.216804,
+      "logloss": 0.621531,
+      "no_venue": 25.023184,
+      "no_teams": 26.180742,
+      "calibration": [
+        {
+          "bin": 0,
+          "n": 1,
+          "expected": 0.094771,
+          "observed": 0.0
+        },
+        {
+          "bin": 1,
+          "n": 25,
+          "expected": 0.170376,
+          "observed": 0.08
+        },
+        {
+          "bin": 2,
+          "n": 104,
+          "expected": 0.265186,
+          "observed": 0.25
+        },
+        {
+          "bin": 3,
+          "n": 212,
+          "expected": 0.338568,
+          "observed": 0.400943
+        },
+        {
+          "bin": 4,
+          "n": 64,
+          "expected": 0.440569,
+          "observed": 0.453125
+        },
+        {
+          "bin": 5,
+          "n": 3,
+          "expected": 0.520833,
+          "observed": 0.333333
+        }
+      ],
+      "drift": "review",
+      "mae_change": 6.7252,
+      "delta_ci": [
+        4.281,
+        7.202
+      ]
+    },
+    {
+      "format": "T20",
+      "gender": "male",
+      "threshold": 160,
+      "n": 1822,
+      "mae": 28.472269,
+      "bias": -4.837463,
+      "width": 89.544982,
+      "coverage": 0.794182,
+      "baseline": 28.308287,
+      "brier": 0.227999,
+      "logloss": 0.646634,
+      "no_venue": 28.468897,
+      "no_teams": 28.282274,
+      "calibration": [
+        {
+          "bin": 2,
+          "n": 4,
+          "expected": 0.268571,
+          "observed": 0.25
+        },
+        {
+          "bin": 3,
+          "n": 20,
+          "expected": 0.357179,
+          "observed": 0.4
+        },
+        {
+          "bin": 4,
+          "n": 156,
+          "expected": 0.459734,
+          "observed": 0.628205
+        },
+        {
+          "bin": 5,
+          "n": 657,
+          "expected": 0.560622,
+          "observed": 0.541857
+        },
+        {
+          "bin": 6,
+          "n": 504,
+          "expected": 0.638471,
+          "observed": 0.621032
+        },
+        {
+          "bin": 7,
+          "n": 423,
+          "expected": 0.758016,
+          "observed": 0.765957
+        },
+        {
+          "bin": 8,
+          "n": 58,
+          "expected": 0.823326,
+          "observed": 0.810345
+        }
+      ],
+      "drift": "below threshold",
+      "mae_change": 3.3507,
+      "delta_ci": [
+        -0.218,
+        0.579
+      ]
+    },
+    {
+      "format": "T20I",
+      "gender": "female",
+      "threshold": 160,
+      "n": 1124,
+      "mae": 30.51319,
+      "bias": 0.371384,
+      "width": 95.636689,
+      "coverage": 0.780249,
+      "baseline": 33.583499,
+      "brier": 0.138826,
+      "logloss": 0.440071,
+      "no_venue": 30.518877,
+      "no_teams": 32.779413,
+      "calibration": [
+        {
+          "bin": 0,
+          "n": 460,
+          "expected": 0.071312,
+          "observed": 0.076087
+        },
+        {
+          "bin": 1,
+          "n": 482,
+          "expected": 0.136377,
+          "observed": 0.195021
+        },
+        {
+          "bin": 2,
+          "n": 122,
+          "expected": 0.235164,
+          "observed": 0.368852
+        },
+        {
+          "bin": 3,
+          "n": 36,
+          "expected": 0.338428,
+          "observed": 0.555556
+        },
+        {
+          "bin": 4,
+          "n": 11,
+          "expected": 0.441247,
+          "observed": 0.727273
+        },
+        {
+          "bin": 5,
+          "n": 13,
+          "expected": 0.516124,
+          "observed": 0.615385
+        }
+      ],
+      "drift": "below threshold",
+      "mae_change": 3.3155,
+      "delta_ci": [
+        -4.056,
+        -2.194
+      ]
+    },
+    {
+      "format": "T20I",
+      "gender": "male",
+      "threshold": 160,
+      "n": 1558,
+      "mae": 34.374594,
+      "bias": -0.473112,
+      "width": 100.100027,
+      "coverage": 0.759307,
+      "baseline": 37.883865,
+      "brier": 0.223744,
+      "logloss": 0.636737,
+      "no_venue": 34.585871,
+      "no_teams": 37.103065,
+      "calibration": [
+        {
+          "bin": 0,
+          "n": 34,
+          "expected": 0.083167,
+          "observed": 0.058824
+        },
+        {
+          "bin": 1,
+          "n": 189,
+          "expected": 0.145893,
+          "observed": 0.179894
+        },
+        {
+          "bin": 2,
+          "n": 327,
+          "expected": 0.26287,
+          "observed": 0.333333
+        },
+        {
+          "bin": 3,
+          "n": 460,
+          "expected": 0.344388,
+          "observed": 0.421739
+        },
+        {
+          "bin": 4,
+          "n": 248,
+          "expected": 0.445955,
+          "observed": 0.532258
+        },
+        {
+          "bin": 5,
+          "n": 175,
+          "expected": 0.552431,
+          "observed": 0.628571
+        },
+        {
+          "bin": 6,
+          "n": 98,
+          "expected": 0.648948,
+          "observed": 0.693878
+        },
+        {
+          "bin": 7,
+          "n": 27,
+          "expected": 0.72188,
+          "observed": 0.851852
+        }
+      ],
+      "drift": "below threshold",
+      "mae_change": 2.8222,
+      "delta_ci": [
+        -4.29,
+        -2.727
+      ]
+    },
+    {
+      "format": "Test",
+      "gender": "male",
+      "threshold": 300,
+      "n": 119,
+      "mae": 114.983862,
+      "bias": 20.214024,
+      "width": 343.332455,
+      "coverage": 0.756303,
+      "baseline": 117.402509,
+      "brier": 0.253291,
+      "logloss": 0.701353,
+      "no_venue": 114.34365,
+      "no_teams": 120.231075,
+      "calibration": [
+        {
+          "bin": 4,
+          "n": 32,
+          "expected": 0.454044,
+          "observed": 0.40625
+        },
+        {
+          "bin": 5,
+          "n": 32,
+          "expected": 0.564338,
+          "observed": 0.5625
+        },
+        {
+          "bin": 6,
+          "n": 51,
+          "expected": 0.641003,
+          "observed": 0.568627
+        },
+        {
+          "bin": 7,
+          "n": 4,
+          "expected": 0.735294,
+          "observed": 0.25
+        }
+      ],
+      "drift": "sparse",
+      "mae_change": 5.2164,
+      "delta_ci": [
+        -7.613,
+        2.58
+      ]
+    }
+  ],
+  "ipl": {
+    "n": 219,
+    "mae": 32.622591,
+    "bias": -18.656957,
+    "width": 86.530263,
+    "coverage": 0.712329,
+    "baseline": 29.129382,
+    "brier": 0.147331,
+    "logloss": 0.472632,
+    "no_venue": 32.645796,
+    "no_teams": 32.592275,
+    "delta_ci": [
+      1.439,
+      5.255
+    ]
+  },
+  "iplSplit": {
+    "T20 male": {
+      "training": 832,
+      "calibration": 135,
+      "embargo": 1,
+      "test": 219
+    }
+  },
+  "archive": "5b1adf2727a536539c2e4d21957bedceaf1252b808b2282237f062f1d68f0b42",
+  "eligible": 21411,
+  "excluded": {
+    "Exceptional conditions or multi-day limited match": 1091,
+    "Incomplete or unsupported first innings": 833,
+    "Unsupported first-innings adjustment": 249,
+    "Unsupported allocation": 19,
+    "Delivery after completion": 2
+  },
+  "splits": {
+    "First-class male": {
+      "training": 1350,
+      "calibration": 175,
+      "test": 654
+    },
+    "Hundred female": {
+      "training": 54,
+      "calibration": 27,
+      "test": 98
+    },
+    "Hundred male": {
+      "training": 64,
+      "calibration": 28,
+      "test": 98
+    },
+    "List A female": {
+      "training": 103,
+      "calibration": 35,
+      "test": 148
+    },
+    "List A male": {
+      "training": 838,
+      "calibration": 90,
+      "test": 462
+    },
+    "ODI female": {
+      "training": 314,
+      "calibration": 38,
+      "test": 179
+    },
+    "ODI male": {
+      "training": 1800,
+      "calibration": 169,
+      "test": 290
+    },
+    "T20 female": {
+      "training": 598,
+      "embargo": 1,
+      "calibration": 152,
+      "test": 409
+    },
+    "T20 male": {
+      "training": 4286,
+      "embargo": 4,
+      "calibration": 524,
+      "test": 1822
+    },
+    "T20I female": {
+      "training": 786,
+      "calibration": 228,
+      "test": 1124
+    },
+    "T20I male": {
+      "training": 1690,
+      "calibration": 324,
+      "test": 1558
+    },
+    "Test female": {
+      "training": 15,
+      "insufficient_training": 10
+    },
+    "Test male": {
+      "training": 714,
+      "calibration": 33,
+      "test": 119
+    }
+  },
+  "walkDigest": "a11e532ea61495c72efc187cedf1cbe4e840e5bef89ce28d38ce576aed6a704b",
+  "frozenDigest": "31facad09118e139a2f65386ac216b8570652c176b93a577754fad036c101c8f",
+  "iplDigest": "c093a8fa87e2b60805c81b7cb44aa7b917557bcb1c6279fb7d3c4f022df987d1"
+}

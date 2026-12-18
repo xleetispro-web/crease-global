@@ -1,0 +1,110 @@
+{
+  "synthetic": true,
+  "operational": false,
+  "positions": 24,
+  "paths_per_position": 1000,
+  "training": {
+    "rows": 2400,
+    "seconds": 1.7157999999999447,
+    "splits": {
+      "holdout": {
+        "days": 12,
+        "first": "2025-02-18",
+        "last": "2025-03-01",
+        "matches": 12,
+        "rows": 480
+      },
+      "training": {
+        "days": 36,
+        "first": "2025-01-01",
+        "last": "2025-02-05",
+        "matches": 36,
+        "rows": 1440
+      },
+      "validation": {
+        "days": 12,
+        "first": "2025-02-06",
+        "last": "2025-02-17",
+        "matches": 12,
+        "rows": 480
+      }
+    },
+    "selected": [
+      "wicket",
+      "boundary",
+      "extras",
+      "chase",
+      "match",
+      "runs",
+      "current",
+      "next",
+      "6",
+      "10",
+      "12",
+      "innings"
+    ]
+  },
+  "counts": {
+    "Shadow": 24,
+    "simulated": 24,
+    "expanded": 24,
+    "all_windows": 24
+  },
+  "cumulative_timing": {
+    "model_check": {
+      "n": 24,
+      "median_ms": 3.3038000010492397,
+      "p95_ms": 5.210100000113016,
+      "max_ms": 5.315100001098472,
+      "total_ms": 89.07629999521305
+    },
+    "features": {
+      "n": 24,
+      "median_ms": 0.6294500008152681,
+      "p95_ms": 1.547599998957594,
+      "max_ms": 70.11039999997593,
+      "total_ms": 87.1841000061977
+    },
+    "shadow": {
+      "n": 24,
+      "median_ms": 171.34280000027502,
+      "p95_ms": 194.01409999954922,
+      "max_ms": 222.0517000005202,
+      "total_ms": 4217.796299999463
+    },
+    "combined": {
+      "n": 24,
+      "median_ms": 176.37909999939438,
+      "p95_ms": 226.00260000035632,
+      "max_ms": 269.4396000006236,
+      "total_ms": 4394.056700000874
+    }
+  },
+  "hardware_bytes": 34029125632,
+  "memory_bytes": {
+    "start": {
+      "working_set": 30928896,
+      "peak_working_set": 32227328,
+      "private_commit": 20983808,
+      "peak_commit": 22417408
+    },
+    "trained": {
+      "working_set": 43679744,
+      "peak_working_set": 43679744,
+      "private_commit": 32935936,
+      "peak_commit": 32935936
+    },
+    "finished": {
+      "working_set": 82669568,
+      "peak_working_set": 92049408,
+      "private_commit": 71983104,
+      "peak_commit": 82796544
+    }
+  },
+  "study_disk": {
+    "total_bytes": 87228,
+    "model_bytes": 19432,
+    "diagnostics_bytes": 66236
+  },
+  "scope": "Synthetic T20. Baseline generation, journal, transport and UI excluded. No accuracy claim."
+}

@@ -1,0 +1,66 @@
+{
+  "Hundred/female": {
+    "calibration": 31,
+    "q": 1.0,
+    "test": 66,
+    "raw_coverage": 0.6363636363636364,
+    "adjusted_coverage": 0.7878787878787878,
+    "adjusted_width": 42.31818181818182
+  },
+  "Hundred/male": {
+    "calibration": 30,
+    "q": 1.3416407864998738,
+    "test": 66,
+    "raw_coverage": 0.5909090909090909,
+    "adjusted_coverage": 0.803030303030303,
+    "adjusted_width": 49.75757575757576
+  },
+  "List A/female": {
+    "calibration": 42,
+    "q": 1.8921996671650643,
+    "test": 90,
+    "raw_coverage": 0.45555555555555555,
+    "adjusted_coverage": 0.7555555555555555,
+    "adjusted_width": 105.05555555555556
+  },
+  "List A/male": {
+    "calibration": 100,
+    "q": 1.9611613513818404,
+    "test": 100,
+    "raw_coverage": 0.45,
+    "adjusted_coverage": 0.72,
+    "adjusted_width": 111.84
+  },
+  "ODI/female": {
+    "calibration": 50,
+    "q": 2.3179316248638266,
+    "test": 100,
+    "raw_coverage": 0.44,
+    "adjusted_coverage": 0.7,
+    "adjusted_width": 104.26
+  },
+  "ODI/male": {
+    "calibration": 60,
+    "q": 1.7910669423779806,
+    "test": 100,
+    "raw_coverage": 0.46,
+    "adjusted_coverage": 0.74,
+    "adjusted_width": 102.83
+  },
+  "T20/female": {
+    "calibration": 100,
+    "q": 1.3608276348795434,
+    "test": 100,
+    "raw_coverage": 0.54,
+    "adjusted_coverage": 0.72,
+    "adjusted_width": 48.47
+  },
+  "T20/male": {
+    "calibration": 100,
+    "q": 1.6774842736586515,
+    "test": 100,
+    "raw_coverage": 0.49,
+    "adjusted_coverage": 0.7,
+    "adjusted_width": 59.11
+  }
+}

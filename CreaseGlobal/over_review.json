@@ -1,0 +1,470 @@
+{
+  "version": "rolling-overs-1",
+  "through": "2026-12-14",
+  "groups": {
+    "Hundred_female": {
+      "artifact_sha256": "f5e03b1a11acec9448d7da870b6bb1ba78baeedbd783943075d8d19af62b2cc3",
+      "gates": {
+        "2": {
+          "passed": false,
+          "reason": "2026 review withheld this horizon. Advantage uncertain after grouping by match.",
+          "supported": {
+            "first": true,
+            "chase": true
+          }
+        },
+        "3": {
+          "passed": false,
+          "reason": "2026 review withheld this horizon. Advantage uncertain after grouping by match.",
+          "supported": {
+            "first": true,
+            "chase": true
+          }
+        },
+        "5": {
+          "passed": false,
+          "reason": "2026 review withheld this horizon. Advantage uncertain after grouping by match.",
+          "supported": {
+            "first": true,
+            "chase": true
+          }
+        },
+        "15": {
+          "passed": false,
+          "reason": "Did not pass the 2025 research screen.",
+          "supported": {
+            "first": true,
+            "chase": true
+          }
+        },
+        "20": {
+          "passed": false,
+          "reason": "Did not pass the 2025 research screen.",
+          "supported": {
+            "first": false,
+            "chase": false
+          }
+        }
+      },
+      "bands": {
+        "2": true,
+        "3": true,
+        "5": true,
+        "15": true,
+        "20": false,
+        "current": true,
+        "next": true,
+        "6": true,
+        "10": true,
+        "12": true,
+        "innings": true
+      }
+    },
+    "Hundred_male": {
+      "artifact_sha256": "d61af76489efa6f07ce311547f3940dcf240446830b95d0f1d8e806ca81cf475",
+      "gates": {
+        "2": {
+          "passed": true,
+          "reason": "Passed the 2025 and 2026 research screens.",
+          "supported": {
+            "first": true,
+            "chase": true
+          }
+        },
+        "3": {
+          "passed": true,
+          "reason": "Passed the 2025 and 2026 research screens.",
+          "supported": {
+            "first": true,
+            "chase": true
+          }
+        },
+        "5": {
+          "passed": true,
+          "reason": "Passed the 2025 and 2026 research screens.",
+          "supported": {
+            "first": true,
+            "chase": true
+          }
+        },
+        "15": {
+          "passed": false,
+          "reason": "Did not pass the 2025 research screen.",
+          "supported": {
+            "first": true,
+            "chase": true
+          }
+        },
+        "20": {
+          "passed": false,
+          "reason": "Did not pass the 2025 research screen.",
+          "supported": {
+            "first": false,
+            "chase": false
+          }
+        }
+      },
+      "bands": {
+        "2": true,
+        "3": true,
+        "5": true,
+        "15": true,
+        "20": false,
+        "current": true,
+        "next": true,
+        "6": true,
+        "10": true,
+        "12": true,
+        "innings": true
+      }
+    },
+    "ListA_female": {
+      "artifact_sha256": "466f3e98af677036aa22badb5bab9591294f9d713b2210bfed75a774f2742baa",
+      "gates": {
+        "2": {
+          "passed": true,
+          "reason": "Passed the 2025 and 2026 research screens.",
+          "supported": {
+            "first": true,
+            "chase": true
+          }
+        },
+        "3": {
+          "passed": true,
+          "reason": "Passed the 2025 and 2026 research screens.",
+          "supported": {
+            "first": true,
+            "chase": true
+          }
+        },
+        "5": {
+          "passed": true,
+          "reason": "Passed the 2025 and 2026 research screens.",
+          "supported": {
+            "first": true,
+            "chase": true
+          }
+        },
+        "15": {
+          "passed": false,
+          "reason": "Did not pass the 2025 research screen.",
+          "supported": {
+            "first": true,
+            "chase": false
+          }
+        },
+        "20": {
+          "passed": false,
+          "reason": "Did not pass the 2025 research screen.",
+          "supported": {
+            "first": true,
+            "chase": false
+          }
+        }
+      },
+      "bands": {
+        "2": true,
+        "3": true,
+        "5": true,
+        "15": false,
+        "20": false,
+        "current": true,
+        "next": true,
+        "6": true,
+        "10": false,
+        "12": false,
+        "innings": false
+      }
+    },
+    "ListA_male": {
+      "artifact_sha256": "dd5388890b5da0c0251f5948bd85cd944d11362e458ecd088d0a125c2d0d6eb5",
+      "gates": {
+        "2": {
+          "passed": true,
+          "reason": "Passed the 2025 and 2026 research screens.",
+          "supported": {
+            "first": true,
+            "chase": true
+          }
+        },
+        "3": {
+          "passed": true,
+          "reason": "Passed the 2025 and 2026 research screens.",
+          "supported": {
+            "first": true,
+            "chase": true
+          }
+        },
+        "5": {
+          "passed": true,
+          "reason": "Passed the 2025 and 2026 research screens.",
+          "supported": {
+            "first": true,
+            "chase": true
+          }
+        },
+        "15": {
+          "passed": true,
+          "reason": "Passed the 2025 and 2026 research screens.",
+          "supported": {
+            "first": true,
+            "chase": true
+          }
+        },
+        "20": {
+          "passed": true,
+          "reason": "Passed the 2025 and 2026 research screens.",
+          "supported": {
+            "first": true,
+            "chase": true
+          }
+        }
+      },
+      "bands": {
+        "2": true,
+        "3": true,
+        "5": true,
+        "15": true,
+        "20": true,
+        "current": true,
+        "next": true,
+        "6": true,
+        "10": true,
+        "12": true,
+        "innings": true
+      }
+    },
+    "ODI_female": {
+      "artifact_sha256": "2fccf405c40684c44f6d050ca7355c3764514d58ba204e678e286bebffa1a6e7",
+      "gates": {
+        "2": {
+          "passed": true,
+          "reason": "Passed the 2025 and 2026 research screens.",
+          "supported": {
+            "first": true,
+            "chase": true
+          }
+        },
+        "3": {
+          "passed": true,
+          "reason": "Passed the 2025 and 2026 research screens.",
+          "supported": {
+            "first": true,
+            "chase": true
+          }
+        },
+        "5": {
+          "passed": true,
+          "reason": "Passed the 2025 and 2026 research screens.",
+          "supported": {
+            "first": true,
+            "chase": true
+          }
+        },
+        "15": {
+          "passed": false,
+          "reason": "2026 review withheld this horizon. Advantage uncertain after grouping by match.",
+          "supported": {
+            "first": true,
+            "chase": true
+          }
+        },
+        "20": {
+          "passed": true,
+          "reason": "Passed the 2025 and 2026 research screens.",
+          "supported": {
+            "first": true,
+            "chase": true
+          }
+        }
+      },
+      "bands": {
+        "2": true,
+        "3": true,
+        "5": true,
+        "15": true,
+        "20": true,
+        "current": true,
+        "next": true,
+        "6": true,
+        "10": true,
+        "12": true,
+        "innings": true
+      }
+    },
+    "ODI_male": {
+      "artifact_sha256": "b17f47beb9d003000ee194036ee64197d984856a6188ab42f03cdedfb821a91f",
+      "gates": {
+        "2": {
+          "passed": true,
+          "reason": "Passed the 2025 and 2026 research screens.",
+          "supported": {
+            "first": true,
+            "chase": true
+          }
+        },
+        "3": {
+          "passed": true,
+          "reason": "Passed the 2025 and 2026 research screens.",
+          "supported": {
+            "first": true,
+            "chase": true
+          }
+        },
+        "5": {
+          "passed": true,
+          "reason": "Passed the 2025 and 2026 research screens.",
+          "supported": {
+            "first": true,
+            "chase": true
+          }
+        },
+        "15": {
+          "passed": true,
+          "reason": "Passed the 2025 and 2026 research screens.",
+          "supported": {
+            "first": true,
+            "chase": true
+          }
+        },
+        "20": {
+          "passed": true,
+          "reason": "Passed the 2025 and 2026 research screens.",
+          "supported": {
+            "first": false,
+            "chase": true
+          }
+        }
+      },
+      "bands": {
+        "2": true,
+        "3": true,
+        "5": true,
+        "15": true,
+        "20": true,
+        "current": true,
+        "next": true,
+        "6": true,
+        "10": true,
+        "12": true,
+        "innings": true
+      }
+    },
+    "T20_female": {
+      "artifact_sha256": "4effe1bc3be9c16d1af5ac9703027fd8190aa51a31dea26eeca348c64bdfc3bb",
+      "gates": {
+        "2": {
+          "passed": true,
+          "reason": "Passed the 2025 and 2026 research screens.",
+          "supported": {
+            "first": true,
+            "chase": true
+          }
+        },
+        "3": {
+          "passed": true,
+          "reason": "Passed the 2025 and 2026 research screens.",
+          "supported": {
+            "first": true,
+            "chase": true
+          }
+        },
+        "5": {
+          "passed": true,
+          "reason": "Passed the 2025 and 2026 research screens.",
+          "supported": {
+            "first": true,
+            "chase": true
+          }
+        },
+        "15": {
+          "passed": true,
+          "reason": "Passed the 2025 and 2026 research screens.",
+          "supported": {
+            "first": false,
+            "chase": true
+          }
+        },
+        "20": {
+          "passed": true,
+          "reason": "Passed the 2025 and 2026 research screens.",
+          "supported": {
+            "first": false,
+            "chase": true
+          }
+        }
+      },
+      "bands": {
+        "2": true,
+        "3": true,
+        "5": true,
+        "15": true,
+        "20": true,
+        "current": true,
+        "next": true,
+        "6": true,
+        "10": true,
+        "12": true,
+        "innings": true
+      }
+    },
+    "T20_male": {
+      "artifact_sha256": "0d2187889decc78276c4f9ef7184f07d9f149c1d6587f3bb3ff9b671d1e2ddea",
+      "gates": {
+        "2": {
+          "passed": true,
+          "reason": "Passed the 2025 and 2026 research screens.",
+          "supported": {
+            "first": true,
+            "chase": true
+          }
+        },
+        "3": {
+          "passed": true,
+          "reason": "Passed the 2025 and 2026 research screens.",
+          "supported": {
+            "first": true,
+            "chase": true
+          }
+        },
+        "5": {
+          "passed": true,
+          "reason": "Passed the 2025 and 2026 research screens.",
+          "supported": {
+            "first": true,
+            "chase": true
+          }
+        },
+        "15": {
+          "passed": true,
+          "reason": "Passed the 2025 and 2026 research screens.",
+          "supported": {
+            "first": false,
+            "chase": true
+          }
+        },
+        "20": {
+          "passed": true,
+          "reason": "Passed the 2025 and 2026 research screens.",
+          "supported": {
+            "first": false,
+            "chase": true
+          }
+        }
+      },
+      "bands": {
+        "2": true,
+        "3": true,
+        "5": true,
+        "15": true,
+        "20": true,
+        "current": true,
+        "next": true,
+        "6": true,
+        "10": true,
+        "12": true,
+        "innings": true
+      }
+    }
+  }
+}

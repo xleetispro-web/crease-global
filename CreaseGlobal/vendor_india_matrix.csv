@@ -1,0 +1,45 @@
+scope,competition_family,sportmonks_id,sm_schedule,sm_live,sm_balls,entity_level,sportstatsapi_status,sportradar_match_depth,opta_match_depth,two_independent_entitlements,measured_latency,sources_2026_12_15
+BCCI 2026-27 family,Duleep Trophy,404,yes,no,no,L3,unknown,unverified,unverified,unverified,unverified,PROVIDERS.md
+BCCI 2026-27 family,Irani Cup,401,yes,no,no,L3,unknown,unverified,unverified,unverified,unverified,PROVIDERS.md
+BCCI 2026-27 family,Ranji Trophy,356,yes,no,no,L3,l54b live / ball archive from 2026-11,unverified,unverified,unverified,unverified,PROVIDERS.md
+BCCI 2026-27 family,Syed Mushtaq Ali Trophy,306,yes,no,no,L3,l5ex live / ball archive from 2016-01,unverified,unverified,unverified,unverified,PROVIDERS.md
+BCCI 2026-27 family,Vijay Hazare Trophy,451,yes,no,no,L3,lwjy live / ball archive from 2026-12,unverified,unverified,unverified,unverified,PROVIDERS.md
+BCCI 2026-27 family,U23 champions vs Rest of India,unknown,unknown,unknown,unknown,unknown,unknown,unverified,unverified,unverified,unverified,PROVIDERS.md
+BCCI 2026-27 family,CK Nayudu,unknown,unknown,unknown,unknown,unknown,unknown,unverified,unverified,unverified,unverified,PROVIDERS.md
+BCCI 2026-27 family,Men U23 State A,unknown,unknown,unknown,unknown,unknown,unknown,unverified,unverified,unverified,unverified,PROVIDERS.md
+BCCI 2026-27 family,Vinoo Mankad,unknown,unknown,unknown,unknown,unknown,unknown,unverified,unverified,unverified,unverified,PROVIDERS.md
+BCCI 2026-27 family,Cooch Behar,unknown,unknown,unknown,unknown,unknown,unknown,unverified,unverified,unverified,unverified,PROVIDERS.md
+BCCI 2026-27 family,Vijay Merchant,unknown,unknown,unknown,unknown,unknown,unknown,unverified,unverified,unverified,unverified,PROVIDERS.md
+BCCI 2026-27 family,Senior women T20,unknown,unknown,unknown,unknown,unknown,unknown,unverified,unverified,unverified,unverified,PROVIDERS.md
+BCCI 2026-27 family,Senior women T20 interzonal,unknown,unknown,unknown,unknown,unknown,unknown,unverified,unverified,unverified,unverified,PROVIDERS.md
+BCCI 2026-27 family,Senior women 50-over,unknown,unknown,unknown,unknown,unknown,unknown,unverified,unverified,unverified,unverified,PROVIDERS.md
+BCCI 2026-27 family,Senior women 50-over interzonal,unknown,unknown,unknown,unknown,unknown,unknown,unverified,unverified,unverified,unverified,PROVIDERS.md
+BCCI 2026-27 family,Senior women multi-day interzonal,unknown,unknown,unknown,unknown,unknown,unknown,unverified,unverified,unverified,unverified,PROVIDERS.md
+BCCI 2026-27 family,Women U23 T20,unknown,unknown,unknown,unknown,unknown,unknown,unverified,unverified,unverified,unverified,PROVIDERS.md
+BCCI 2026-27 family,Women U23 50-over,unknown,unknown,unknown,unknown,unknown,unknown,unverified,unverified,unverified,unverified,PROVIDERS.md
+BCCI 2026-27 family,Women U19 T20,unknown,unknown,unknown,unknown,unknown,unknown,unverified,unverified,unverified,unverified,PROVIDERS.md
+BCCI 2026-27 family,Women U19 T20 Challenger,unknown,unknown,unknown,unknown,unknown,unknown,unverified,unverified,unverified,unverified,PROVIDERS.md
+BCCI 2026-27 family,Women U19 50-over,unknown,unknown,unknown,unknown,unknown,unknown,unverified,unverified,unverified,unverified,PROVIDERS.md
+BCCI 2026-27 family,Girls U15 50-over,unknown,unknown,unknown,unknown,unknown,unknown,unverified,unverified,unverified,unverified,PROVIDERS.md
+BCCI 2026-27 family,Vizzy Trophy,unknown,unknown,unknown,unknown,unknown,unknown,unverified,unverified,unverified,unverified,PROVIDERS.md
+India catalogue reference,Indian Premier League,1,yes,yes,yes,L1,l6l9 historical,unverified,unverified,unverified,unverified,PROVIDERS.md
+India catalogue reference,T20 Mumbai,106,yes,yes,yes,unknown,unknown,unverified,unverified,unverified,unverified,PROVIDERS.md
+India catalogue reference,Tamil Nadu Premier League,108,yes,yes,yes,L1,unknown,unverified,unverified,unverified,unverified,PROVIDERS.md
+India catalogue reference,Maharaja Trophy KSCA T20,114,yes,yes,yes,unknown,unknown,unverified,unverified,unverified,unverified,PROVIDERS.md
+India catalogue reference,Jharkhand T20 League,255,yes,yes,yes,unknown,unknown,unverified,unverified,unverified,unverified,PROVIDERS.md
+India catalogue reference,Women's T20 Challenge,273,yes,yes,yes,unknown,unknown,unverified,unverified,unverified,unverified,PROVIDERS.md
+India catalogue reference,Andhra T20 League,276,yes,yes,yes,unknown,unknown,unverified,unverified,unverified,unverified,PROVIDERS.md
+India catalogue reference,Pondicherry T20 Tournament,279,yes,yes,yes,unknown,unknown,unverified,unverified,unverified,unverified,PROVIDERS.md
+India catalogue reference,Bengal T20 Challenge,288,yes,yes,yes,unknown,unknown,unverified,unverified,unverified,unverified,PROVIDERS.md
+India catalogue reference,Odisha Cricket League,303,yes,no,no,unknown,unknown,unverified,unverified,unverified,unverified,PROVIDERS.md
+India catalogue reference,Saurashtra Premier League,332,yes,yes,yes,L2,unknown,unverified,unverified,unverified,unverified,PROVIDERS.md
+India catalogue reference,Baroda T20 Challenge,353,yes,yes,yes,unknown,unknown,unverified,unverified,unverified,unverified,PROVIDERS.md
+India catalogue reference,Women's Premier League,383,yes,yes,yes,L1,l5ow historical,unverified,unverified,unverified,unverified,PROVIDERS.md
+India catalogue reference,Deodhar Trophy,407,yes,no,no,L3,unknown,unverified,unverified,unverified,unverified,PROVIDERS.md
+India catalogue reference,Legends League Cricket,413,yes,yes,yes,L1,unknown,unverified,unverified,unverified,unverified,PROVIDERS.md
+India catalogue reference,Delhi Premier League,439,yes,yes,yes,unknown,unknown,unverified,unverified,unverified,unverified,PROVIDERS.md
+India catalogue reference,Uttar Pradesh T20 League,440,yes,yes,yes,unknown,unknown,unverified,unverified,unverified,unverified,PROVIDERS.md
+India catalogue reference,Andhra Premier League,441,yes,yes,yes,unknown,unknown,unverified,unverified,unverified,unverified,PROVIDERS.md
+India catalogue reference,Odisha T20 League,459,yes,no,no,unknown,unknown,unverified,unverified,unverified,unverified,PROVIDERS.md
+UAE comparator,Abu Dhabi T10 League,23,yes,yes,yes,L1,lk1l live / ball archive from 2026-11,unverified,unverified,unverified,unverified,PROVIDERS.md
+India catalogue reference,India domestic T10 (group),unknown,unknown,unknown,unknown,L2 group,unknown,unverified,unverified,unverified,unverified,PROVIDERS.md

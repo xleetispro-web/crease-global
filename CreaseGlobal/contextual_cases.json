@@ -1,0 +1,200 @@
+[
+  {
+    "id": "E01",
+    "text": "चोट की वजह से भारतीय तेज गेंदबाज चैंपियंस ट्रॉफी से बाहर हो गए।",
+    "source": "https://www.icc-cricket.com/tournaments/champions-trophy-2025/news/injury-rules-india-pace-ace-out-of-icc-men-s-champions-trophy-2025",
+    "gold": {
+      "category": "Injury",
+      "kind": "report",
+      "language": "hi",
+      "relevance": "cricket"
+    }
+  },
+  {
+    "id": "E02",
+    "text": "An ankle issue kept one Australian quick out of the tournament and a hip problem sidelined another.",
+    "source": "https://www.cricket.com.au/news/4211900",
+    "gold": {
+      "category": "Injury",
+      "kind": "report",
+      "language": "en",
+      "relevance": "cricket"
+    }
+  },
+  {
+    "id": "E03",
+    "text": "Australia’s wicketkeeper will miss the match against England with a sore calf.",
+    "source": "https://www.cricket.com.au/news/4386390/alyssa-healy-australia-odi-captain-world-cup-england-calf-injury-wicketkeeper-hundreds-semi-finals",
+    "gold": {
+      "category": "Injury",
+      "kind": "report",
+      "language": "en",
+      "relevance": "cricket"
+    }
+  },
+  {
+    "id": "E04",
+    "text": "इंग्लैंड दौरे के लिए भारत ने टेस्ट टीम का नया कप्तान घोषित किया।",
+    "source": "https://www.bcci.tv/news/article/india-s-squad-senior-men-s-for-england-test-series-announced",
+    "gold": {
+      "category": "Team",
+      "kind": "report",
+      "language": "hi",
+      "relevance": "cricket"
+    }
+  },
+  {
+    "id": "E05",
+    "text": "پاکستان نے نیوزی لینڈ کے دورے کے لیے ٹی ٹوئنٹی کپتان مقرر کیا۔",
+    "source": "https://www.pcb.com.pk/press-release-detail/pakistan-name-odi-and-t20i-squads-for-new-zealand-tour.html",
+    "gold": {
+      "category": "Team",
+      "kind": "report",
+      "language": "ur",
+      "relevance": "cricket"
+    }
+  },
+  {
+    "id": "E06",
+    "text": "England recalled a spinner for the women’s T20 series against India.",
+    "source": "https://www.ecb.co.uk/news/4285192",
+    "gold": {
+      "category": "Team",
+      "kind": "report",
+      "language": "en",
+      "relevance": "cricket"
+    }
+  },
+  {
+    "id": "E07",
+    "text": "The match referee gave Melbourne a demerit point for an unsatisfactory Test pitch.",
+    "source": "https://www.icc-cricket.com/media-releases/melbourne-pitch-rated-as-unsatisfactory",
+    "gold": {
+      "category": "Pitch",
+      "kind": "report",
+      "language": "en",
+      "relevance": "cricket"
+    }
+  },
+  {
+    "id": "E08",
+    "text": "মিরপুরের টেস্ট পিচে বাউন্স অসমান ছিল বলে জানায় আইসিসি।",
+    "source": "https://www.icc-cricket.com/media-releases/mirpur-pitch-rated-as-unsatisfactory",
+    "gold": {
+      "category": "Pitch",
+      "kind": "report",
+      "language": "bn",
+      "relevance": "cricket"
+    }
+  },
+  {
+    "id": "E09",
+    "text": "An appeal changed the official rating of the Indore surface to below average.",
+    "source": "https://www.icc-cricket.com/news/indore-pitch-rating-for-india-australia-encounter-changed-after-bcci-appeal",
+    "gold": {
+      "category": "Pitch",
+      "kind": "report",
+      "language": "en",
+      "relevance": "cricket"
+    }
+  },
+  {
+    "id": "E10",
+    "text": "راولپنڈی میں بارش کے باعث ایک گیند بھی نہیں پھینکی گئی۔",
+    "source": "https://www.icc-cricket.com/tournaments/champions-trophy-2025/news/live-group-b-giants-australia-and-south-africa-set-for-tussle-in-rawalpindi",
+    "gold": {
+      "category": "Weather",
+      "kind": "report",
+      "language": "ur",
+      "relevance": "cricket"
+    }
+  },
+  {
+    "id": "E11",
+    "text": "புளோரிடாவில் கனமழை காரணமாக இலங்கை நேபாள போட்டி ரத்தானது.",
+    "source": "https://www.icc-cricket.com/tournaments/t20cricketworldcup/news/live-rain-delays-toss-in-florida-as-sri-lanka-and-nepal-chase-first-victory",
+    "gold": {
+      "category": "Weather",
+      "kind": "report",
+      "language": "ta",
+      "relevance": "cricket"
+    }
+  },
+  {
+    "id": "E12",
+    "text": "A soaked outfield prevented play in the T20 meeting between Australia and England.",
+    "source": "https://www.cricket.com.au/news/3317188/australia-look-to-repeat-uae-heroics-after-mcg-washout",
+    "gold": {
+      "category": "Weather",
+      "kind": "report",
+      "language": "en",
+      "relevance": "cricket"
+    }
+  },
+  {
+    "id": "E13",
+    "text": "A former Australian skipper thought India were favourites in the semi-final.",
+    "source": "https://www.icc-cricket.com/tournaments/champions-trophy-2025/news/ponting-dismisses-world-cup-ghosts-ahead-of-india-australia-champions-trophy-semi-final",
+    "gold": {
+      "category": "Expert",
+      "kind": "opinion",
+      "language": "en",
+      "relevance": "cricket"
+    }
+  },
+  {
+    "id": "E14",
+    "text": "पूर्व कोच का मानना है कि भारत लगातार दूसरी बार टी20 विश्व कप जीत सकता है।",
+    "source": "https://www.icc-cricket.com/tournaments/mens-t20-world-cup-2026/news/shastri-picks-favourites-for-the-t20-world-cup-2026",
+    "gold": {
+      "category": "Expert",
+      "kind": "opinion",
+      "language": "hi",
+      "relevance": "cricket"
+    }
+  },
+  {
+    "id": "E15",
+    "text": "A commentator tipped England and New Zealand to reach the last four in women’s cricket.",
+    "source": "https://www.icc-cricket.com/tournaments/womens-t20-worldcup-2026/news/hussain-predicts-semi-finalists-at-women-s-t20-world-cup-2026",
+    "gold": {
+      "category": "Expert",
+      "kind": "opinion",
+      "language": "en",
+      "relevance": "cricket"
+    }
+  },
+  {
+    "id": "E16",
+    "text": "The men’s pole vault world record rose to 6.30 metres in Tokyo.",
+    "source": "https://worldathletics.org/download/competition?filename=AT-PV-M-f----.RS6.pdf&path=%5Cpdf%5C7190593%5C&updatedOn=09%2F15%2F2025+13%3A50%3A59&urlslug=pole-vault-Official+Results#page=1",
+    "gold": {
+      "category": "Other",
+      "kind": "report",
+      "language": "en",
+      "relevance": "other"
+    }
+  },
+  {
+    "id": "E17",
+    "text": "ফুটবল বিশ্বকাপের ফাইনালে টাইব্রেকারে ফ্রান্সকে হারায় আর্জেন্টিনা।",
+    "source": "https://www.fifa.com/es/articles/argentina-le-gano-por-penales-a-francia-y-se-consagro-campeon-del-mundo",
+    "gold": {
+      "category": "Other",
+      "kind": "report",
+      "language": "bn",
+      "relevance": "other"
+    }
+  },
+  {
+    "id": "E18",
+    "text": "ஆஸ்திரேலிய ஓபன் டென்னிஸ் இறுதியில் மூன்று செட்களில் வெற்றி கிடைத்தது.",
+    "source": "https://ausopen.com/history/honour-roll/mens-singles",
+    "gold": {
+      "category": "Other",
+      "kind": "report",
+      "language": "ta",
+      "relevance": "other"
+    }
+  }
+]

@@ -1,0 +1,611 @@
+{
+  "version": "match-1",
+  "pre": {
+    "T20/male": {
+      "matches": 1169,
+      "winner_n": 1121,
+      "total_n": 0,
+      "brier": 0.47005725165760587,
+      "logloss": 0.6995772058660769,
+      "coverage": null,
+      "mae": null,
+      "width": null
+    },
+    "T20/female": {
+      "matches": 544,
+      "winner_n": 526,
+      "total_n": 0,
+      "brier": 0.46198126985850463,
+      "logloss": 0.6943921937180126,
+      "coverage": null,
+      "mae": null,
+      "width": null
+    },
+    "ODI/male": {
+      "matches": 117,
+      "winner_n": 109,
+      "total_n": 0,
+      "brier": 0.5229971826538072,
+      "logloss": 0.7287353582597935,
+      "coverage": null,
+      "mae": null,
+      "width": null
+    },
+    "List A/male": {
+      "matches": 137,
+      "winner_n": 0,
+      "total_n": 0,
+      "brier": null,
+      "logloss": null,
+      "coverage": null,
+      "mae": null,
+      "width": null
+    },
+    "ODI/female": {
+      "matches": 45,
+      "winner_n": 45,
+      "total_n": 0,
+      "brier": 0.3333599763540808,
+      "logloss": 0.5175024601253368,
+      "coverage": null,
+      "mae": null,
+      "width": null
+    },
+    "List A/female": {
+      "matches": 62,
+      "winner_n": 0,
+      "total_n": 0,
+      "brier": null,
+      "logloss": null,
+      "coverage": null,
+      "mae": null,
+      "width": null
+    },
+    "Hundred/female": {
+      "matches": 33,
+      "winner_n": 0,
+      "total_n": 0,
+      "brier": null,
+      "logloss": null,
+      "coverage": null,
+      "mae": null,
+      "width": null
+    },
+    "Hundred/male": {
+      "matches": 34,
+      "winner_n": 0,
+      "total_n": 0,
+      "brier": null,
+      "logloss": null,
+      "coverage": null,
+      "mae": null,
+      "width": null
+    }
+  },
+  "first": {
+    "T20/male": {
+      "0": {
+        "matches": 1169,
+        "winner_n": 1121,
+        "total_n": 1169,
+        "brier": 0.4666188626437254,
+        "logloss": 0.6956209241963442,
+        "coverage": 0.76732249786142,
+        "mae": 31.719188575109317,
+        "width": 93.34730538922156
+      },
+      "25": {
+        "matches": 1169,
+        "winner_n": 1169,
+        "total_n": 1169,
+        "brier": 0.4140695861645869,
+        "logloss": 0.6351429908753122,
+        "coverage": 0.8100940975192472,
+        "mae": 23.807422764028,
+        "width": 74.41745081266039
+      },
+      "50": {
+        "matches": 1166,
+        "winner_n": 1166,
+        "total_n": 1166,
+        "brier": 0.3775870194591992,
+        "logloss": 0.5900343381400345,
+        "coverage": 0.8138936535162951,
+        "mae": 17.440754092099574,
+        "width": 55.9631217838765
+      },
+      "75": {
+        "matches": 1149,
+        "winner_n": 1149,
+        "total_n": 1149,
+        "brier": 0.3612685569727461,
+        "logloss": 0.5689688949318003,
+        "coverage": 0.7441253263707572,
+        "mae": 11.704654829902625,
+        "width": 33.31940818102698
+      },
+      "90": {
+        "matches": 1110,
+        "winner_n": 1110,
+        "total_n": 1110,
+        "brier": 0.36233105952637085,
+        "logloss": 0.5717655547143242,
+        "coverage": 0.8333333333333334,
+        "mae": 6.4943680520420175,
+        "width": 21.357657657657658
+      }
+    },
+    "T20/female": {
+      "0": {
+        "matches": 544,
+        "winner_n": 526,
+        "total_n": 544,
+        "brier": 0.47397161876541627,
+        "logloss": 0.7095530074825507,
+        "coverage": 0.7389705882352942,
+        "mae": 26.564222178828008,
+        "width": 75.54963235294117
+      },
+      "25": {
+        "matches": 544,
+        "winner_n": 544,
+        "total_n": 544,
+        "brier": 0.4254902054724013,
+        "logloss": 0.6501518104373133,
+        "coverage": 0.7224264705882353,
+        "mae": 21.11356995930849,
+        "width": 56.0202205882353
+      },
+      "50": {
+        "matches": 542,
+        "winner_n": 542,
+        "total_n": 542,
+        "brier": 0.39395682115546143,
+        "logloss": 0.6037495515539715,
+        "coverage": 0.7619926199261993,
+        "mae": 14.640499473642437,
+        "width": 42.154981549815496
+      },
+      "75": {
+        "matches": 528,
+        "winner_n": 528,
+        "total_n": 528,
+        "brier": 0.37774374012698286,
+        "logloss": 0.5895957137742595,
+        "coverage": 0.7727272727272727,
+        "mae": 9.075023078628917,
+        "width": 25.27840909090909
+      },
+      "90": {
+        "matches": 514,
+        "winner_n": 514,
+        "total_n": 514,
+        "brier": 0.3800436282216918,
+        "logloss": 0.5959066597954993,
+        "coverage": 0.8404669260700389,
+        "mae": 5.1448408023867085,
+        "width": 16.35603112840467
+      }
+    },
+    "ODI/male": {
+      "0": {
+        "matches": 117,
+        "winner_n": 109,
+        "total_n": 117,
+        "brier": 0.523740951193087,
+        "logloss": 0.7255365205706487,
+        "coverage": 0.7863247863247863,
+        "mae": 57.49805265904324,
+        "width": 171.48717948717947
+      },
+      "25": {
+        "matches": 117,
+        "winner_n": 117,
+        "total_n": 117,
+        "brier": 0.5137049829532216,
+        "logloss": 0.7236487409978932,
+        "coverage": 0.7606837606837606,
+        "mae": 45.259117647700634,
+        "width": 133.4017094017094
+      },
+      "50": {
+        "matches": 117,
+        "winner_n": 117,
+        "total_n": 117,
+        "brier": 0.45659566227494985,
+        "logloss": 0.6597916276199941,
+        "coverage": 0.7863247863247863,
+        "mae": 33.04173088506947,
+        "width": 100.88034188034187
+      },
+      "75": {
+        "matches": 109,
+        "winner_n": 109,
+        "total_n": 109,
+        "brier": 0.4352314650031416,
+        "logloss": 0.6363415139102363,
+        "coverage": 0.7889908256880734,
+        "mae": 19.212882142261275,
+        "width": 57.11926605504587
+      },
+      "90": {
+        "matches": 95,
+        "winner_n": 95,
+        "total_n": 95,
+        "brier": 0.4598521271221729,
+        "logloss": 0.6771363848550324,
+        "coverage": 0.8210526315789474,
+        "mae": 12.62326169610735,
+        "width": 36.36842105263158
+      }
+    },
+    "List A/male": {
+      "0": {
+        "matches": 137,
+        "winner_n": 137,
+        "total_n": 137,
+        "brier": 0.47343452373803974,
+        "logloss": 0.6720694699823757,
+        "coverage": 0.8102189781021898,
+        "mae": 55.581150755900474,
+        "width": 192.94160583941607
+      },
+      "25": {
+        "matches": 137,
+        "winner_n": 137,
+        "total_n": 137,
+        "brier": 0.42836428364357976,
+        "logloss": 0.621889914808477,
+        "coverage": 0.8248175182481752,
+        "mae": 40.91997084971484,
+        "width": 149.15328467153284
+      },
+      "50": {
+        "matches": 134,
+        "winner_n": 134,
+        "total_n": 134,
+        "brier": 0.43855884801908607,
+        "logloss": 0.6308002260187854,
+        "coverage": 0.8208955223880597,
+        "mae": 31.802202562911685,
+        "width": 102.19402985074628
+      },
+      "75": {
+        "matches": 124,
+        "winner_n": 124,
+        "total_n": 124,
+        "brier": 0.41245611982956437,
+        "logloss": 0.6002151974228496,
+        "coverage": 0.8629032258064516,
+        "mae": 17.831377127730708,
+        "width": 64.59677419354838
+      },
+      "90": {
+        "matches": 121,
+        "winner_n": 121,
+        "total_n": 121,
+        "brier": 0.3989815822903662,
+        "logloss": 0.5850972799937674,
+        "coverage": 0.8512396694214877,
+        "mae": 11.43170103647419,
+        "width": 41.15702479338843
+      }
+    },
+    "ODI/female": {
+      "0": {
+        "matches": 45,
+        "winner_n": 0,
+        "total_n": 45,
+        "brier": null,
+        "logloss": null,
+        "coverage": 0.7777777777777778,
+        "mae": 46.94555989599465,
+        "width": 147.06666666666666
+      },
+      "25": {
+        "matches": 45,
+        "winner_n": 0,
+        "total_n": 45,
+        "brier": null,
+        "logloss": null,
+        "coverage": 0.7777777777777778,
+        "mae": 37.85472334473603,
+        "width": 114.55555555555556
+      },
+      "50": {
+        "matches": 45,
+        "winner_n": 0,
+        "total_n": 45,
+        "brier": null,
+        "logloss": null,
+        "coverage": 0.8888888888888888,
+        "mae": 24.732528582047987,
+        "width": 98.17777777777778
+      },
+      "75": {
+        "matches": 43,
+        "winner_n": 0,
+        "total_n": 43,
+        "brier": null,
+        "logloss": null,
+        "coverage": 0.7441860465116279,
+        "mae": 18.11938002117915,
+        "width": 57.348837209302324
+      },
+      "90": {
+        "matches": 40,
+        "winner_n": 0,
+        "total_n": 40,
+        "brier": null,
+        "logloss": null,
+        "coverage": 0.85,
+        "mae": 10.925733174593322,
+        "width": 36.15
+      }
+    },
+    "List A/female": {
+      "0": {
+        "matches": 62,
+        "winner_n": 59,
+        "total_n": 0,
+        "brier": 0.42648144879672417,
+        "logloss": 0.6756565810620065,
+        "coverage": null,
+        "mae": null,
+        "width": null
+      },
+      "25": {
+        "matches": 62,
+        "winner_n": 62,
+        "total_n": 0,
+        "brier": 0.4144147909558347,
+        "logloss": 0.6548989371077765,
+        "coverage": null,
+        "mae": null,
+        "width": null
+      },
+      "50": {
+        "matches": 61,
+        "winner_n": 61,
+        "total_n": 0,
+        "brier": 0.371691027819795,
+        "logloss": 0.6118599780786553,
+        "coverage": null,
+        "mae": null,
+        "width": null
+      },
+      "75": {
+        "matches": 57,
+        "winner_n": 57,
+        "total_n": 0,
+        "brier": 0.37169607993610215,
+        "logloss": 0.6093742141280236,
+        "coverage": null,
+        "mae": null,
+        "width": null
+      },
+      "90": {
+        "matches": 47,
+        "winner_n": 47,
+        "total_n": 0,
+        "brier": 0.4073483548056604,
+        "logloss": 0.6554094635856074,
+        "coverage": null,
+        "mae": null,
+        "width": null
+      }
+    },
+    "Hundred/female": {
+      "0": {
+        "matches": 33,
+        "winner_n": 26,
+        "total_n": 0,
+        "brier": 0.5281218787745043,
+        "logloss": 0.8619376414049148,
+        "coverage": null,
+        "mae": null,
+        "width": null
+      },
+      "25": {
+        "matches": 33,
+        "winner_n": 33,
+        "total_n": 0,
+        "brier": 0.43870660110658516,
+        "logloss": 0.73910298417616,
+        "coverage": null,
+        "mae": null,
+        "width": null
+      },
+      "50": {
+        "matches": 33,
+        "winner_n": 33,
+        "total_n": 0,
+        "brier": 0.42471978676015737,
+        "logloss": 0.7299913010458972,
+        "coverage": null,
+        "mae": null,
+        "width": null
+      },
+      "75": {
+        "matches": 33,
+        "winner_n": 33,
+        "total_n": 0,
+        "brier": 0.38264317607977555,
+        "logloss": 0.6797740929499015,
+        "coverage": null,
+        "mae": null,
+        "width": null
+      },
+      "90": {
+        "matches": 33,
+        "winner_n": 33,
+        "total_n": 0,
+        "brier": 0.40472251897843226,
+        "logloss": 0.692916583605483,
+        "coverage": null,
+        "mae": null,
+        "width": null
+      }
+    },
+    "Hundred/male": {
+      "0": {
+        "matches": 34,
+        "winner_n": 27,
+        "total_n": 34,
+        "brier": 0.5131109585258675,
+        "logloss": 0.7175536992432249,
+        "coverage": 0.8823529411764706,
+        "mae": 23.29278003030453,
+        "width": 89.47058823529412
+      },
+      "25": {
+        "matches": 34,
+        "winner_n": 34,
+        "total_n": 34,
+        "brier": 0.4753323650133838,
+        "logloss": 0.6764562071949812,
+        "coverage": 0.9411764705882353,
+        "mae": 19.917455042414815,
+        "width": 73.61764705882354
+      },
+      "50": {
+        "matches": 34,
+        "winner_n": 34,
+        "total_n": 34,
+        "brier": 0.43637090665225486,
+        "logloss": 0.6289704441506859,
+        "coverage": 0.7647058823529411,
+        "mae": 14.722141514764685,
+        "width": 42.970588235294116
+      },
+      "75": {
+        "matches": 34,
+        "winner_n": 34,
+        "total_n": 34,
+        "brier": 0.37142989176564545,
+        "logloss": 0.5577571921433102,
+        "coverage": 0.7058823529411765,
+        "mae": 11.143398473687554,
+        "width": 26.88235294117647
+      },
+      "90": {
+        "matches": 34,
+        "winner_n": 34,
+        "total_n": 34,
+        "brier": 0.4061553144784889,
+        "logloss": 0.5902261594837764,
+        "coverage": 0.8529411764705882,
+        "mae": 5.729643651629056,
+        "width": 17.205882352941178
+      }
+    }
+  },
+  "checkpoints": {
+    "0": {
+      "matches": 2141,
+      "winner_n": 2005,
+      "total_n": 2046,
+      "brier": 0.47236143647567336,
+      "logloss": 0.7011576074456192,
+      "coverage": 0.7658846529814272,
+      "mae": 33.61537773245442,
+      "width": 100.86950146627566
+    },
+    "25": {
+      "matches": 2141,
+      "winner_n": 2096,
+      "total_n": 2046,
+      "brier": 0.42492163318431314,
+      "logloss": 0.6460039150094358,
+      "coverage": 0.7864125122189638,
+      "mae": 25.70804890623638,
+      "width": 78.77272727272727
+    },
+    "50": {
+      "matches": 2132,
+      "winner_n": 2087,
+      "total_n": 2038,
+      "brier": 0.39171306006836676,
+      "logloss": 0.6036096371011147,
+      "coverage": 0.7998037291462218,
+      "mae": 18.65160168831194,
+      "width": 58.62463199214917
+    },
+    "75": {
+      "matches": 2077,
+      "winner_n": 2034,
+      "total_n": 1987,
+      "brier": 0.3734383347984088,
+      "logloss": 0.582581281441305,
+      "coverage": 0.7609461499748364,
+      "mae": 11.929322793877885,
+      "width": 34.85002516356316
+    },
+    "90": {
+      "matches": 1994,
+      "winner_n": 1954,
+      "total_n": 1914,
+      "brier": 0.37656249795720936,
+      "logloss": 0.5884435505517985,
+      "coverage": 0.8364681295715779,
+      "mae": 6.827314319684501,
+      "width": 22.2466039707419
+    }
+  },
+  "paired": {
+    "T20/male": {
+      "n": 5723,
+      "prior_mae": 20.15881539441238,
+      "prior_width": 52.66835575746986,
+      "prior_coverage": 0.7578193255285689,
+      "new_mae": 18.400520791961977,
+      "new_width": 56.11182946007339,
+      "new_coverage": 0.793639699458326
+    },
+    "T20/female": {
+      "n": 2652,
+      "prior_mae": 17.348795701660542,
+      "prior_width": 44.27149321266968,
+      "prior_coverage": 0.7492458521870287,
+      "new_mae": 15.455135283705205,
+      "new_width": 43.4815233785822,
+      "new_coverage": 0.7658371040723982
+    },
+    "ODI/male": {
+      "n": 555,
+      "prior_mae": 36.27047709415621,
+      "prior_width": 89.8036036036036,
+      "prior_coverage": 0.7207207207207207,
+      "new_mae": 34.56195577311505,
+      "new_width": 102.98378378378378,
+      "new_coverage": 0.7873873873873873
+    },
+    "List A/male": {
+      "n": 653,
+      "prior_mae": 36.128994257400024,
+      "prior_width": 94.57120980091884,
+      "prior_coverage": 0.7320061255742726,
+      "new_mae": 32.2763788555152,
+      "new_width": 112.63552833078101,
+      "new_coverage": 0.8330781010719756
+    },
+    "ODI/female": {
+      "n": 218,
+      "prior_mae": 32.771241993705814,
+      "prior_width": 87.52752293577981,
+      "prior_coverage": 0.7522935779816514,
+      "new_mae": 28.188711926236145,
+      "new_width": 92.21559633027523,
+      "new_coverage": 0.8073394495412844
+    }
+  },
+  "all_paired": {
+    "n": 9801,
+    "prior_mae": 21.655380623915168,
+    "prior_width": 56.066319763289464,
+    "prior_coverage": 0.7515559636771758,
+    "new_mae": 19.660922284607118,
+    "new_width": 59.917457402305885,
+    "new_coverage": 0.7886950311192735
+  }
+}

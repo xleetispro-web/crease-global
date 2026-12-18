@@ -1,0 +1,74 @@
+{
+  "Injury": [
+    "The cricketer missed the tour due to injury",
+    "A fitness check is scheduled for the injured bowler",
+    "The batter was ruled out of the series with a muscle strain",
+    "Scans revealed a fracture and the player is unavailable",
+    "An ankle problem has sidelined the all-rounder",
+    "The player has recovered and can return to training",
+    "चोट के कारण तेज गेंदबाज मैच से बाहर",
+    "کھلاڑی انجری کے باعث باہر",
+    "চোটের জন্য ব্যাটার খেলবেন না",
+    "காயம் காரணமாக வீரர் விலகினார்"
+  ],
+  "Team": [
+    "The cricket board announced the squad for the tour",
+    "An opener returns to the team for the series",
+    "A new captain will lead the side in the tournament",
+    "Two replacements named for the squad",
+    "Selectors named the playing XI",
+    "The national side dropped the opener and picked two bowlers",
+    "टीम की घोषणा हुई और नए कप्तान चुने गए",
+    "ٹیم کے کپتان کا اعلان",
+    "দলের অধিনায়ক ঘোষণা করা হয়েছে",
+    "அணியின் கேப்டன் அறிவிக்கப்பட்டார்"
+  ],
+  "Pitch": [
+    "The curator left grass on the wicket",
+    "The pitch was rated below average",
+    "A dry surface could help the spinners",
+    "The ball seamed on a green pitch",
+    "A flat track is likely to favour batting",
+    "Uneven bounce on the strip made batting difficult",
+    "पिच पर घास और उछाल है",
+    "پچ پر گھاس موجود ہے",
+    "পিচে স্পিন বাড়তে পারে",
+    "ஆடுகளம் சுழலுக்கு உதவும்"
+  ],
+  "Weather": [
+    "Rain interrupted the match",
+    "Bad weather caused play to be abandoned",
+    "The game was washed out without a ball being bowled",
+    "The toss was delayed by showers",
+    "The forecast is for heavy rain and strong winds",
+    "Humidity and dew are expected at the ground",
+    "बारिश के कारण मैच रद्द हुआ",
+    "بارش کے باعث میچ منسوخ",
+    "বৃষ্টির কারণে খেলা বন্ধ",
+    "மழையால் போட்டி ரத்து"
+  ],
+  "Expert": [
+    "A former player expects a close tournament finish",
+    "An analyst predicts the favourites to win the cup",
+    "A commentator backs the bowlers to win",
+    "A pundit thinks the batters can dominate the final",
+    "The former skipper tips the hosts to lift the trophy",
+    "A former international believes the visitors are contenders",
+    "पूर्व खिलाड़ी के अनुसार टीम खिताब जीत सकती है",
+    "سابق کھلاڑی کے خیال میں فتح ممکن ہے",
+    "সাবেক ক্রিকেটারের মতে জয়ের সম্ভাবনা আছে",
+    "முன்னாள் வீரர் வெற்றி பெறும் என கணித்தார்"
+  ],
+  "Other": [
+    "A runner won the marathon",
+    "The football final went to penalties",
+    "The tennis player won in straight sets",
+    "The athlete broke a world record",
+    "The football club signed a goalkeeper",
+    "A swimming team finished first in the relay",
+    "फुटबॉल में गोल किया",
+    "ٹینس کا مقابلہ",
+    "ফুটবল খেলা",
+    "கால்பந்து போட்டி"
+  ]
+}

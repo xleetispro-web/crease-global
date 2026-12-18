@@ -1,0 +1,278 @@
+{
+  "version": "horizon-1",
+  "through": "2026-12-14",
+  "groups": {
+    "Hundred_female": {
+      "ball": {
+        "passed": true,
+        "reason": "Passed the 2025 and 2026 research screens."
+      },
+      "current": {
+        "passed": false,
+        "reason": "Did not pass the 2025 research screen."
+      },
+      "next": {
+        "passed": false,
+        "reason": "2026 review withheld this horizon. Advantage uncertain after grouping by match."
+      },
+      "6": {
+        "passed": false,
+        "reason": "Did not pass the 2025 research screen."
+      },
+      "10": {
+        "passed": false,
+        "reason": "Did not pass the 2025 research screen."
+      },
+      "12": {
+        "passed": false,
+        "reason": "Did not pass the 2025 research screen."
+      },
+      "innings": {
+        "passed": false,
+        "reason": "2026 review withheld this horizon. Advantage uncertain after grouping by match."
+      },
+      "chase": {
+        "passed": false,
+        "reason": "Did not pass the 2025 research screen."
+      }
+    },
+    "Hundred_male": {
+      "ball": {
+        "passed": true,
+        "reason": "Passed the 2025 and 2026 research screens."
+      },
+      "current": {
+        "passed": false,
+        "reason": "Did not pass the 2025 research screen."
+      },
+      "next": {
+        "passed": true,
+        "reason": "Passed the 2025 and 2026 research screens."
+      },
+      "6": {
+        "passed": true,
+        "reason": "Passed the 2025 and 2026 research screens."
+      },
+      "10": {
+        "passed": true,
+        "reason": "Passed the 2025 and 2026 research screens."
+      },
+      "12": {
+        "passed": false,
+        "reason": "Did not pass the 2025 research screen."
+      },
+      "innings": {
+        "passed": false,
+        "reason": "Did not pass the 2025 research screen."
+      },
+      "chase": {
+        "passed": false,
+        "reason": "Did not pass the 2025 research screen."
+      }
+    },
+    "ListA_female": {
+      "ball": {
+        "passed": true,
+        "reason": "Passed the 2025 and 2026 research screens."
+      },
+      "current": {
+        "passed": true,
+        "reason": "Passed the 2025 and 2026 research screens."
+      },
+      "next": {
+        "passed": true,
+        "reason": "Passed the 2025 and 2026 research screens."
+      },
+      "6": {
+        "passed": true,
+        "reason": "Passed the 2025 and 2026 research screens."
+      },
+      "10": {
+        "passed": true,
+        "reason": "Passed the 2025 and 2026 research screens."
+      },
+      "12": {
+        "passed": false,
+        "reason": "Did not pass the 2025 research screen."
+      },
+      "innings": {
+        "passed": false,
+        "reason": "Did not pass the 2025 research screen."
+      },
+      "chase": {
+        "passed": false,
+        "reason": "Did not pass the 2025 research screen."
+      }
+    },
+    "ListA_male": {
+      "ball": {
+        "passed": true,
+        "reason": "Passed the 2025 and 2026 research screens."
+      },
+      "current": {
+        "passed": true,
+        "reason": "Passed the 2025 and 2026 research screens."
+      },
+      "next": {
+        "passed": true,
+        "reason": "Passed the 2025 and 2026 research screens."
+      },
+      "6": {
+        "passed": true,
+        "reason": "Passed the 2025 and 2026 research screens."
+      },
+      "10": {
+        "passed": true,
+        "reason": "Passed the 2025 and 2026 research screens."
+      },
+      "12": {
+        "passed": true,
+        "reason": "Passed the 2025 and 2026 research screens."
+      },
+      "innings": {
+        "passed": true,
+        "reason": "Passed the 2025 and 2026 research screens."
+      },
+      "chase": {
+        "passed": true,
+        "reason": "Passed the 2025 and 2026 research screens."
+      }
+    },
+    "ODI_female": {
+      "ball": {
+        "passed": true,
+        "reason": "Passed the 2025 and 2026 research screens."
+      },
+      "current": {
+        "passed": true,
+        "reason": "Passed the 2025 and 2026 research screens."
+      },
+      "next": {
+        "passed": true,
+        "reason": "Passed the 2025 and 2026 research screens."
+      },
+      "6": {
+        "passed": true,
+        "reason": "Passed the 2025 and 2026 research screens."
+      },
+      "10": {
+        "passed": false,
+        "reason": "2026 review withheld this horizon. Advantage uncertain after grouping by match."
+      },
+      "12": {
+        "passed": false,
+        "reason": "2026 review withheld this horizon. Advantage uncertain after grouping by match."
+      },
+      "innings": {
+        "passed": true,
+        "reason": "Passed the 2025 and 2026 research screens."
+      },
+      "chase": {
+        "passed": false,
+        "reason": "2026 review withheld this horizon. Advantage uncertain after grouping by match."
+      }
+    },
+    "ODI_male": {
+      "ball": {
+        "passed": true,
+        "reason": "Passed the 2025 and 2026 research screens."
+      },
+      "current": {
+        "passed": true,
+        "reason": "Passed the 2025 and 2026 research screens."
+      },
+      "next": {
+        "passed": true,
+        "reason": "Passed the 2025 and 2026 research screens."
+      },
+      "6": {
+        "passed": true,
+        "reason": "Passed the 2025 and 2026 research screens."
+      },
+      "10": {
+        "passed": true,
+        "reason": "Passed the 2025 and 2026 research screens."
+      },
+      "12": {
+        "passed": true,
+        "reason": "Passed the 2025 and 2026 research screens."
+      },
+      "innings": {
+        "passed": true,
+        "reason": "Passed the 2025 and 2026 research screens."
+      },
+      "chase": {
+        "passed": true,
+        "reason": "Passed the 2025 and 2026 research screens."
+      }
+    },
+    "T20_female": {
+      "ball": {
+        "passed": true,
+        "reason": "Passed the 2025 and 2026 research screens."
+      },
+      "current": {
+        "passed": false,
+        "reason": "Did not pass the 2025 research screen."
+      },
+      "next": {
+        "passed": true,
+        "reason": "Passed the 2025 and 2026 research screens."
+      },
+      "6": {
+        "passed": true,
+        "reason": "Passed the 2025 and 2026 research screens."
+      },
+      "10": {
+        "passed": true,
+        "reason": "Passed the 2025 and 2026 research screens."
+      },
+      "12": {
+        "passed": true,
+        "reason": "Passed the 2025 and 2026 research screens."
+      },
+      "innings": {
+        "passed": true,
+        "reason": "Passed the 2025 and 2026 research screens."
+      },
+      "chase": {
+        "passed": true,
+        "reason": "Passed the 2025 and 2026 research screens."
+      }
+    },
+    "T20_male": {
+      "ball": {
+        "passed": true,
+        "reason": "Passed the 2025 and 2026 research screens."
+      },
+      "current": {
+        "passed": true,
+        "reason": "Passed the 2025 and 2026 research screens."
+      },
+      "next": {
+        "passed": true,
+        "reason": "Passed the 2025 and 2026 research screens."
+      },
+      "6": {
+        "passed": true,
+        "reason": "Passed the 2025 and 2026 research screens."
+      },
+      "10": {
+        "passed": true,
+        "reason": "Passed the 2025 and 2026 research screens."
+      },
+      "12": {
+        "passed": true,
+        "reason": "Passed the 2025 and 2026 research screens."
+      },
+      "innings": {
+        "passed": true,
+        "reason": "Passed the 2025 and 2026 research screens."
+      },
+      "chase": {
+        "passed": true,
+        "reason": "Passed the 2025 and 2026 research screens."
+      }
+    }
+  }
+}

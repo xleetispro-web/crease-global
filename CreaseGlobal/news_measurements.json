@@ -1,0 +1,175 @@
+{
+  "corpus_sha256": "19a901dfe51a98422ed56f834438c50757f3657ef560adb4b851dcac45ca77f7",
+  "external": {
+    "claude": {
+      "estimate_1000_tokens_in_100_out_per_10000_requests_usd": 1.5,
+      "model": "claude-haiku-5-5",
+      "packet_sha256": "0fe19e74e2696483e365e8de20dca86f4a487b3c7d14edd81b6251ade492df3f"
+    },
+    "gemini": {
+      "estimate_1000_tokens_in_100_out_per_10000_requests_usd": 4.0,
+      "model": "gemini-3.1-flash-lite",
+      "packet_sha256": "5b88b785d56163a61dd6bb9e73080b493a364eb00f0466c0db0e4e6e8de4c76b"
+    },
+    "openai": {
+      "estimate_1000_tokens_in_100_out_per_10000_requests_usd": 1.5,
+      "model": "gpt-6-luna",
+      "packet_sha256": "150a8db9a280ad2bf2e616b9a7122f8feea30c67c5ea2c7ac0bab34d0a51d570"
+    }
+  },
+  "historical": {
+    "character_ngrams": {
+      "abstained": 2,
+      "coarse_correct": 14,
+      "coarse_macro_f1": 0.8206,
+      "kind_correct": 14,
+      "n": 18,
+      "nonfact_as_report": 0,
+      "nonfact_n": 3
+    },
+    "keywords": {
+      "abstained": 0,
+      "coarse_correct": 12,
+      "coarse_macro_f1": 0.65,
+      "kind_correct": 15,
+      "n": 18,
+      "nonfact_as_report": 3,
+      "nonfact_n": 3
+    },
+    "typed_local": {
+      "abstained": 4,
+      "coarse_correct": 12,
+      "coarse_macro_f1": 0.6857,
+      "kind_correct": 6,
+      "n": 18,
+      "nonfact_as_report": 0,
+      "nonfact_n": 3
+    }
+  },
+  "local": {
+    "character_ngrams": {
+      "abstained": 15,
+      "coarse_correct": 30,
+      "coarse_macro_f1": 0.4706,
+      "kind_correct": 47,
+      "median_ms": 0.23125,
+      "n": 70,
+      "nonfact_as_report": 5,
+      "nonfact_n": 25,
+      "p95_ms": 0.5101
+    },
+    "keywords": {
+      "abstained": 0,
+      "coarse_correct": 20,
+      "coarse_macro_f1": 0.4026,
+      "kind_correct": 47,
+      "median_ms": 0.07315,
+      "n": 70,
+      "nonfact_as_report": 23,
+      "nonfact_n": 25,
+      "p95_ms": 0.1418
+    },
+    "typed_local": {
+      "abstained": 2,
+      "by_topic": {
+        "Availability": {
+          "exact": 5,
+          "n": 6
+        },
+        "Batting order": {
+          "exact": 4,
+          "n": 5
+        },
+        "Commentator": {
+          "exact": 4,
+          "n": 5
+        },
+        "Expert": {
+          "exact": 4,
+          "n": 5
+        },
+        "Form": {
+          "exact": 4,
+          "n": 5
+        },
+        "Former player": {
+          "exact": 4,
+          "n": 5
+        },
+        "Injury": {
+          "exact": 6,
+          "n": 6
+        },
+        "Other": {
+          "exact": 4,
+          "n": 4
+        },
+        "Pitch": {
+          "exact": 6,
+          "n": 6
+        },
+        "Strategy": {
+          "exact": 4,
+          "n": 5
+        },
+        "Team": {
+          "exact": 4,
+          "n": 5
+        },
+        "Weather": {
+          "exact": 7,
+          "n": 7
+        },
+        "XI": {
+          "exact": 5,
+          "n": 6
+        }
+      },
+      "coarse_correct": 64,
+      "coarse_macro_f1": 0.9363,
+      "exact": 61,
+      "incorrect": [
+        "Q04",
+        "Q15",
+        "Q20",
+        "Q25",
+        "Q40",
+        "Q45",
+        "Q50",
+        "Q55",
+        "Q60"
+      ],
+      "kind_correct": 61,
+      "median_ms": 0.35565,
+      "n": 70,
+      "nonfact_as_report": 0,
+      "nonfact_n": 25,
+      "p95_ms": 0.7977,
+      "topic_correct": 62
+    }
+  },
+  "paired": {
+    "character_ngrams": {
+      "both": 30,
+      "neither": 6,
+      "paired_p": 1.1641532182693481e-10,
+      "typed_only": 34
+    },
+    "keywords": {
+      "both": 20,
+      "neither": 6,
+      "paired_p": 1.1368683772161603e-13,
+      "typed_only": 44
+    }
+  },
+  "public_corpus_sha256": "5930d77d56203ac99839933bce708d49ad8f5d1253595fadc8763cfd5057685e",
+  "remote_runs": 0,
+  "rounds": 5,
+  "source_sha256": {
+    "contextual.py": "34a54eee0c8eec0764b90fb2872812fc77f81ab3ed800f8cb241d5207937e1dd",
+    "contextual_train.json": "2cc2558d1e3108786a0dba570f6a474e86343e735f85f26b83fb08e7b9c4d739",
+    "news_eval.py": "538c31009bd9dd3902d2515db2205c2650b15f4e66017836c56c1c8ada0270d3",
+    "news_labels.py": "3d6d9e4b736ccd625107cb0721a98997aaa08102004fd3033877a61713ce94a9",
+    "sports_news.py": "92c13810d66ae604a13875ce625264421899bfa6cd09b96b708bcb423d2071c4"
+  }
+}

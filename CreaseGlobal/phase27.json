@@ -1,0 +1,301 @@
+{
+  "version": "first-innings-phase-wicket-1",
+  "sha": "67eab6ac1fd06b507ba635b3d1ebcd40fff058923a4dcd780ab18dc56e3f1eaa",
+  "names": [
+    "Gradient boosting",
+    "Bayesian",
+    "Sequential",
+    "State bootstrap",
+    "Context"
+  ],
+  "groups": {
+    "Hundred/female/death": {
+      "train": 31,
+      "comparison": 33,
+      "n": 65,
+      "status": "Insufficient support"
+    },
+    "Hundred/female/middle": {
+      "train": 31,
+      "comparison": 33,
+      "n": 66,
+      "status": "Insufficient support"
+    },
+    "Hundred/female/powerplay": {
+      "train": 31,
+      "comparison": 33,
+      "n": 66,
+      "status": "Insufficient support"
+    },
+    "Hundred/male/death": {
+      "train": 28,
+      "comparison": 32,
+      "n": 63,
+      "status": "Insufficient support"
+    },
+    "Hundred/male/middle": {
+      "train": 29,
+      "comparison": 32,
+      "n": 64,
+      "status": "Insufficient support"
+    },
+    "Hundred/male/powerplay": {
+      "train": 29,
+      "comparison": 32,
+      "n": 64,
+      "status": "Insufficient support"
+    },
+    "List A/female/death": {
+      "train": 39,
+      "comparison": 35,
+      "n": 66,
+      "status": "Insufficient support"
+    },
+    "List A/female/middle": {
+      "train": 43,
+      "comparison": 37,
+      "n": 74,
+      "status": "Insufficient support"
+    },
+    "List A/female/powerplay": {
+      "train": 43,
+      "comparison": 37,
+      "n": 74,
+      "status": "Insufficient support"
+    },
+    "List A/male/death": {
+      "train": 98,
+      "comparison": 125,
+      "n": 236,
+      "status": "Insufficient support"
+    },
+    "List A/male/middle": {
+      "train": 133,
+      "comparison": 148,
+      "n": 290,
+      "status": "Insufficient support"
+    },
+    "List A/male/powerplay": {
+      "train": 133,
+      "comparison": 148,
+      "n": 296,
+      "status": "Insufficient support"
+    },
+    "ODI/female/death": {
+      "train": 43,
+      "comparison": 63,
+      "n": 120,
+      "status": "Insufficient support"
+    },
+    "ODI/female/middle": {
+      "train": 54,
+      "comparison": 71,
+      "n": 139,
+      "status": "Insufficient support"
+    },
+    "ODI/female/powerplay": {
+      "train": 54,
+      "comparison": 71,
+      "n": 142,
+      "status": "Insufficient support"
+    },
+    "ODI/male/death": {
+      "train": 51,
+      "comparison": 78,
+      "n": 149,
+      "status": "Insufficient support"
+    },
+    "ODI/male/middle": {
+      "train": 65,
+      "comparison": 88,
+      "n": 175,
+      "status": "Insufficient support"
+    },
+    "ODI/male/powerplay": {
+      "train": 65,
+      "comparison": 88,
+      "n": 176,
+      "status": "Insufficient support"
+    },
+    "T20/female/death": {
+      "train": 413,
+      "comparison": 465,
+      "n": 913,
+      "status": "Diagnostic only",
+      "weights": [
+        0.8674686125497576,
+        0.13253138745024243,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scores": {
+        "reference": {
+          "brier": 0.07585281771391615,
+          "logloss": 0.2837234972940499,
+          "bias": 0.013624829993270417
+        },
+        "phase_prior": {
+          "brier": 0.07646042063497076,
+          "logloss": 0.2875070605998314,
+          "bias": 0.012149152238282961
+        },
+        "candidate": {
+          "brier": 0.07585089658711784,
+          "logloss": 0.2837793037018213,
+          "bias": 0.01285260515012725
+        }
+      }
+    },
+    "T20/female/middle": {
+      "train": 430,
+      "comparison": 492,
+      "n": 976,
+      "status": "Diagnostic only",
+      "weights": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "scores": {
+        "reference": {
+          "brier": 0.048509220503419756,
+          "logloss": 0.2010219829936868,
+          "bias": -0.0072701741044245505
+        },
+        "phase_prior": {
+          "brier": 0.048635941958463325,
+          "logloss": 0.202461187808507,
+          "bias": -0.005558441491996486
+        },
+        "candidate": {
+          "brier": 0.04857569470749539,
+          "logloss": 0.2018611031518152,
+          "bias": -0.002381717598493234
+        }
+      }
+    },
+    "T20/female/powerplay": {
+      "train": 430,
+      "comparison": 492,
+      "n": 984,
+      "status": "Diagnostic only",
+      "weights": [
+        0.0,
+        0.2967293572261338,
+        0.7032706427738662,
+        0.0,
+        0.0
+      ],
+      "scores": {
+        "reference": {
+          "brier": 0.039916038753828015,
+          "logloss": 0.17302834872074738,
+          "bias": -0.0016343206710173516
+        },
+        "phase_prior": {
+          "brier": 0.039940778120336126,
+          "logloss": 0.17333985944299507,
+          "bias": -0.00319727458635804
+        },
+        "candidate": {
+          "brier": 0.0399385640656388,
+          "logloss": 0.17335544301733216,
+          "bias": -0.0019233456400583801
+        }
+      }
+    },
+    "T20/male/death": {
+      "train": 1051,
+      "comparison": 1001,
+      "n": 1965,
+      "status": "Shadow eligible",
+      "weights": [
+        0.618121769978705,
+        0.07899562043062325,
+        0.0,
+        0.10409998428468563,
+        0.19878262530598612
+      ],
+      "scores": {
+        "reference": {
+          "brier": 0.07882602359798331,
+          "logloss": 0.294187841486853,
+          "bias": 0.022833048989863682
+        },
+        "phase_prior": {
+          "brier": 0.07863446045208661,
+          "logloss": 0.29335749618357243,
+          "bias": 0.0051231569883335906
+        },
+        "candidate": {
+          "brier": 0.07830148795060464,
+          "logloss": 0.2913494954679906,
+          "bias": 0.003307780949474239
+        }
+      }
+    },
+    "T20/male/middle": {
+      "train": 1096,
+      "comparison": 1027,
+      "n": 2047,
+      "status": "Diagnostic only",
+      "weights": [
+        0.10206342575815766,
+        0.0,
+        0.0,
+        0.0,
+        0.8979365742418424
+      ],
+      "scores": {
+        "reference": {
+          "brier": 0.04774818155333291,
+          "logloss": 0.19903407828047914,
+          "bias": -0.0014638662147706382
+        },
+        "phase_prior": {
+          "brier": 0.0477991880438955,
+          "logloss": 0.19959735664254624,
+          "bias": -0.003674887744299627
+        },
+        "candidate": {
+          "brier": 0.047789749656008663,
+          "logloss": 0.19947912398243087,
+          "bias": 3.687593259167902e-05
+        }
+      }
+    },
+    "T20/male/powerplay": {
+      "train": 1096,
+      "comparison": 1027,
+      "n": 2054,
+      "status": "Diagnostic only",
+      "weights": [
+        0.0,
+        0.6520717870818132,
+        0.2985031702596615,
+        0.0,
+        0.049425042658525174
+      ],
+      "scores": {
+        "reference": {
+          "brier": 0.04500419552708062,
+          "logloss": 0.1903766116918054,
+          "bias": -0.00311495451805936
+        },
+        "phase_prior": {
+          "brier": 0.045021294303610966,
+          "logloss": 0.19057908777948518,
+          "bias": -0.005153742265271075
+        },
+        "candidate": {
+          "brier": 0.045006679232224754,
+          "logloss": 0.19040822580828487,
+          "bias": -0.002481793202136709
+        }
+      }
+    }
+  }
+}

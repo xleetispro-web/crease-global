@@ -1,0 +1,658 @@
+{
+  "version": "pitch-science-3",
+  "as_of": "2026-12-17",
+  "scope": "Interpretation only. Historical examples, opinions and mechanisms are never current match evidence or numerical model weights. Dates describe sources, not feature availability.",
+  "records": [
+    {
+      "id": "PS35",
+      "title": "Cooling, wet grass and ball handling",
+      "publisher": "National Weather Service",
+      "url": "https://www.weather.gov/source/zhu/ZHU_Training_Page/fog_stuff/Dew_Frost/Dew_Frost.htm",
+      "topics": [
+        "dew point",
+        "wet ball",
+        "cloud",
+        "wind"
+      ],
+      "kind": "mechanism",
+      "country": "",
+      "venue": "",
+      "date": "accessed 2026-12-17",
+      "confidence": "mechanism only",
+      "finding": "Surface cooling can produce wet grass even when measured air temperature is above dew point. Keep shortwave heating, sunset, cloud, wind, rain and observed ball wetness as separate evidence.",
+      "limits": "This supports a mechanism only. Grip, fielding and matchup effects require documented wet-ball observations. No dew percentage follows from the air-temperature gap."
+    },
+    {
+      "id": "PS34",
+      "title": "Ball landing zones and surface hardness",
+      "publisher": "University of the West Indies",
+      "url": "https://journals.sta.uwi.edu/ojs/index.php/ta/article/view/971/0",
+      "topics": [
+        "moisture",
+        "line",
+        "length",
+        "technique"
+      ],
+      "kind": "mechanism",
+      "country": "",
+      "venue": "",
+      "date": "accessed 2026-12-17",
+      "confidence": "mechanism only",
+      "finding": "Hardness can be measured across landing areas on a prepared pitch. Compare bowler styles and shot response within position and phase when calibrated coordinates and preparation measurements exist.",
+      "limits": "Tracking coordinates require a verified origin and direction. Do not infer hardness or spin from a single bounce or shot."
+    },
+    {
+      "id": "PS33",
+      "title": "Construction, density and rebound",
+      "publisher": "Sheffield Hallam University",
+      "url": "https://shura.shu.ac.uk/2208/",
+      "topics": [
+        "hardness",
+        "bounce",
+        "soil",
+        "pace"
+      ],
+      "kind": "mechanism",
+      "country": "",
+      "venue": "",
+      "date": "accessed 2026-12-17",
+      "confidence": "mechanism only",
+      "finding": "Experiments on fifteen constructions compared the influence of base layers and soils. Denser preparations tended to produce firmer, faster surfaces with higher rebound.",
+      "limits": "A venue can use more than one construction. Require an identified strip and comparable preparation before inferring pace or carry."
+    },
+    {
+      "id": "PS32",
+      "title": "Drying and later wear",
+      "publisher": "Grounds Management Association",
+      "url": "https://toolkit.thegma.org.uk/cricket/monthly-maintenance/cricket-in-season/preparing-pitches-for-play/phase-2-conditioning-phase/controlling-moisture/",
+      "topics": [
+        "sun",
+        "grass",
+        "drying",
+        "rain",
+        "wear"
+      ],
+      "kind": "mechanism",
+      "country": "",
+      "venue": "",
+      "date": "accessed 2026-12-17",
+      "confidence": "mechanism only",
+      "finding": "Clay loam tends to harden while drying. Very dry conditions can increase surface variability over repeated use. Record sunlight exposure, covers, rolling and watering before interpreting weather.",
+      "limits": "Air humidity cannot measure root-zone moisture. A rain report alone does not establish an exposed wet strip."
+    },
+    {
+      "id": "PS31",
+      "kind": "meteorology",
+      "publisher": "National Weather Service",
+      "date": "accessed 2026-12-17",
+      "title": "Overnight cooling and surface condensation",
+      "url": "https://www.weather.gov/source/zhu/ZHU_Training_Page/fog_stuff/Dew_Frost/Dew_Frost.htm",
+      "topics": [
+        "dew",
+        "wind",
+        "cloud",
+        "cooling"
+      ],
+      "country": "",
+      "venue": "",
+      "confidence": "mechanism only",
+      "finding": "Clear skies favour surface heat loss at night. A shrinking dew-point gap with cooling and light wind can favour condensation. Strong mixing can keep the surface warmer.",
+      "limits": "Air and turf temperatures differ. Wet-ball reports, rain and dew remain separate. Grip, skid and spin effects need match evidence."
+    },
+    {
+      "id": "PS01",
+      "title": "County match impact measurements",
+      "url": "https://shura.shu.ac.uk/631/",
+      "date": "2004",
+      "publisher": "Sports Engineering",
+      "kind": "peer-reviewed",
+      "confidence": "high",
+      "topics": [
+        "pace",
+        "bounce",
+        "consistency"
+      ],
+      "country": "England",
+      "venue": "",
+      "finding": "Over 3,000 impacts in first-class cricket distinguished pace, bounce and their consistency. Soil associations motivate measuring these axes separately.",
+      "limits": "Field associations combine bowling, pitch and ball effects. They cannot identify today's surface."
+    },
+    {
+      "id": "PS02",
+      "title": "Spin on two contrasting pitches",
+      "url": "https://onlinelibrary.wiley.com/doi/10.1080/17461391.2019.1691269",
+      "date": "2020",
+      "publisher": "European Journal of Sport Science",
+      "kind": "peer-reviewed",
+      "confidence": "high",
+      "topics": [
+        "spin",
+        "seam",
+        "sand",
+        "friction",
+        "pace"
+      ],
+      "country": "Global",
+      "venue": "",
+      "finding": "Across 276 machine deliveries, the sandier of two surfaces showed lower rebound speed and more deviation. Seam contact increased deviation and reduced speed on both.",
+      "limits": "Two surface profiles and controlled deliveries cannot isolate a universal effect per unit of sand."
+    },
+    {
+      "id": "PS03",
+      "title": "Trinidad soils under controlled impacts",
+      "url": "https://sta.uwi.edu/eng/wije/documents/WIJE_v39n2_January2017.pdf#page=85",
+      "date": "2017-01",
+      "publisher": "West Indian Journal of Engineering",
+      "kind": "journal",
+      "confidence": "high",
+      "topics": [
+        "clay",
+        "compaction",
+        "moisture",
+        "pace",
+        "bounce"
+      ],
+      "country": "Trinidad and Tobago",
+      "venue": "",
+      "finding": "Five soils tested at three water levels and three compaction efforts showed peak pace and bounce at intermediate clay content. Compaction generally increased both.",
+      "limits": "Laboratory specimens. The water level relative to each soil's plastic limit matters. No recipe transfers to an unidentified strip."
+    },
+    {
+      "id": "PS04",
+      "title": "Pitch soil mineralogy and profile",
+      "url": "https://mro.massey.ac.nz/items/9ab794c7-435d-40fe-884b-ae3dd2658dd2",
+      "date": "1988",
+      "publisher": "Massey University",
+      "kind": "thesis",
+      "confidence": "moderate",
+      "topics": [
+        "mineralogy",
+        "soil",
+        "clay",
+        "moisture"
+      ],
+      "country": "New Zealand",
+      "venue": "",
+      "finding": "Clay type, fraction and vertical profile jointly influence management. Swelling minerals such as smectite complicate wetting and drying.",
+      "limits": "Historical soil research. Subsequent relaying or different loam can change a ground."
+    },
+    {
+      "id": "PS05",
+      "title": "Cricket block preparation and soil selection",
+      "url": "https://www.nzc.nz/media/10250/pitch-prep_p4_digital.pdf#page=11",
+      "date": "undated",
+      "publisher": "New Zealand Cricket",
+      "kind": "board guidance",
+      "confidence": "high",
+      "topics": [
+        "clay",
+        "moisture",
+        "grass",
+        "preparation"
+      ],
+      "country": "New Zealand",
+      "venue": "",
+      "finding": "Patumahoe clay can dry rapidly after rewetting. Kakanui has greater shrink and swell potential. Ryegrass and couch differ in heat response and management needs.",
+      "limits": "Check the actual block, species, root zone and amendments. Island or colour cannot identify the soil."
+    },
+    {
+      "id": "PS06",
+      "title": "Rolling guidelines, first edition",
+      "url": "https://resources.thegma.org.uk/sites/default/files/000%20Cranfield_ECB_RollingGuidelines%20FINAL_LR2.pdf#page=6",
+      "date": "2009-02",
+      "publisher": "Cranfield University and ECB",
+      "kind": "technical guidance",
+      "confidence": "high",
+      "topics": [
+        "rolling",
+        "compaction",
+        "moisture",
+        "hardness"
+      ],
+      "country": "England",
+      "venue": "",
+      "finding": "Rolling response depends on starting density, water content and soil. Consolidation during preparation and drying to playing condition occur at different stages.",
+      "limits": "Roller use alone gives neither final hardness nor an expected score. A saturated profile may deform."
+    },
+    {
+      "id": "PS07",
+      "title": "Managing pitch performance",
+      "url": "https://toolkit.thegma.org.uk/cricket/monthly-maintenance/cricket-in-season/preparing-pitches-for-play/managing-pitch-performance/",
+      "date": "undated",
+      "publisher": "Grounds Management Association",
+      "kind": "technical guidance",
+      "confidence": "moderate",
+      "topics": [
+        "grass",
+        "moisture",
+        "friction",
+        "bounce",
+        "pace",
+        "seam",
+        "turn",
+        "wear",
+        "skid"
+      ],
+      "country": "Global",
+      "venue": "",
+      "finding": "Moisture and deformation affect energy loss. Leaf cover, texture and smoothness influence friction. Patchy cover, drying and wear can produce different responses along a length.",
+      "limits": "A dry-looking cap can conceal moisture. Hardness, speed retention and bounce angle require separate observations."
+    },
+    {
+      "id": "PS08",
+      "title": "Outfield mowing and ball roll",
+      "url": "https://toolkit.thegma.org.uk/cricket/monthly-maintenance/cricket-pre-season/cricket-outfield-maintenence/mowing-outfields/",
+      "date": "undated",
+      "publisher": "Grounds Management Association",
+      "kind": "technical guidance",
+      "confidence": "moderate",
+      "topics": [
+        "outfield",
+        "grass",
+        "boundaries"
+      ],
+      "country": "Global",
+      "venue": "",
+      "finding": "Outfield cutting height changes resistance to a rolling ball and can affect how quickly ground shots reach the rope.",
+      "limits": "Verify current grass, wet patches, slope and rope placement. This says little about airborne sixes."
+    },
+    {
+      "id": "PS09",
+      "title": "Aerodynamics of cricket ball swing",
+      "url": "https://www.cambridge.org/core/journals/flow/article/review-and-reassessment-of-the-aerodynamics-of-cricket-ball-swing/389B2E66A420FF51FAB3EC2186AFE0AE",
+      "date": "2024",
+      "publisher": "Flow, Cambridge University Press",
+      "kind": "peer-reviewed review",
+      "confidence": "high",
+      "topics": [
+        "altitude",
+        "humidity",
+        "wind",
+        "swing",
+        "seam",
+        "ball age"
+      ],
+      "country": "Global",
+      "venue": "",
+      "finding": "Air density, relative velocity, seam orientation and asymmetric wear affect flight. Lower pressure at altitude changes drag. Humidity alone has little aerodynamic explanatory power for swing.",
+      "limits": "Age is an imperfect proxy for roughness. Flight movement and post-impact seam movement have different mechanisms."
+    },
+    {
+      "id": "PS10",
+      "title": "Pitch and outfield ratings",
+      "url": "https://www.icc-cricket.com/about/cricket/rules-and-regulations/pitch-ratings",
+      "date": "undated",
+      "publisher": "ICC",
+      "kind": "official procedure",
+      "confidence": "high",
+      "topics": [
+        "pitch",
+        "outfield",
+        "ratings"
+      ],
+      "country": "Global",
+      "venue": "",
+      "finding": "Officials assess the pitch and outfield separately after a match.",
+      "limits": "Ratings are retrospective evidence. They cannot enter a forecast for that same match before publication."
+    },
+    {
+      "id": "PS11",
+      "title": "Chennai strip selection before the second Test",
+      "url": "https://indianexpress.com/article/sports/cricket/india-vs-england-surface-tension-7183336/",
+      "date": "2021-02-11",
+      "publisher": "The Indian Express",
+      "kind": "curator report",
+      "confidence": "moderate",
+      "topics": [
+        "strip",
+        "red soil",
+        "black soil",
+        "bounce"
+      ],
+      "country": "India",
+      "venue": "Chepauk",
+      "finding": "A TNCA source distinguished a red topping on strip 2 from a possible change to black clay on strip 5. A curator discussed their different behaviour.",
+      "limits": "Strip 5 was a candidate in this preview. Selection, mineralogy and bounce were unconfirmed."
+    },
+    {
+      "id": "PS12",
+      "title": "Indore soil blends",
+      "url": "https://indianexpress.com/article/sports/cricket/red-soil-black-soil-pitch-indore-wicket-for-third-test-between-india-and-australia-8470016/",
+      "date": "2023-02-27",
+      "publisher": "The Indian Express",
+      "kind": "preview",
+      "confidence": "moderate",
+      "topics": [
+        "soil",
+        "red soil",
+        "black soil",
+        "wear"
+      ],
+      "country": "India",
+      "venue": "Holkar Cricket Stadium",
+      "finding": "Reporting described mixed material despite a visually distinct surface. Water retention and wear were discussed as possible responses.",
+      "limits": "Colour cannot replace a particle-size distribution, mineral assay or measured moisture."
+    },
+    {
+      "id": "PS13",
+      "title": "Kuldeep Yadav on grip under dew",
+      "url": "https://www.icc-cricket.com/news/we-did-a-good-job-as-a-bowling-unit-kuldeep-yadav",
+      "date": "2018-10-25",
+      "publisher": "ICC",
+      "kind": "player observation",
+      "confidence": "moderate",
+      "topics": [
+        "dew",
+        "wet ball",
+        "grip",
+        "spin"
+      ],
+      "country": "India",
+      "venue": "Visakhapatnam",
+      "finding": "The wrist-spinner reported difficulty gripping a wet ball during dew.",
+      "limits": "An individual report supports a grip problem at release. It does not measure friction at bounce."
+    },
+    {
+      "id": "PS14",
+      "title": "Mirpur Test assessment",
+      "url": "https://www.icc-cricket.com/news/mirpur-pitch-rated-as-below-average",
+      "date": "2018-02-14",
+      "publisher": "ICC",
+      "kind": "referee report",
+      "confidence": "high",
+      "topics": [
+        "wear",
+        "bounce",
+        "turn"
+      ],
+      "country": "Bangladesh",
+      "venue": "Sher-e-Bangla National Cricket Stadium",
+      "finding": "The referee described early break-up, variable turn and uneven bounce from the first day.",
+      "limits": "Single Test strip. Inconsistent turn differs from uniformly high turn."
+    },
+    {
+      "id": "PS15",
+      "title": "Chittagong draw against Sri Lanka",
+      "url": "https://www.icc-cricket.com/news/bangladesh-force-draw-with-sri-lanka-in-chittagong",
+      "date": "2018-02-04",
+      "publisher": "ICC",
+      "kind": "match report",
+      "confidence": "moderate",
+      "topics": [
+        "batting",
+        "turn"
+      ],
+      "country": "Bangladesh",
+      "venue": "Chittagong",
+      "finding": "The report describes little bowling assistance on a flat surface, including for spin, in the preceding Test of the same series.",
+      "limits": "Different venue from Mirpur. Player resistance and match situation also affect wickets."
+    },
+    {
+      "id": "PS16",
+      "title": "Rawalpindi pitch appeal",
+      "url": "https://www.icc-cricket.com/news/demerit-point-for-rawalpindi-pitch-rescinded-following-pcbs-appeal",
+      "date": "2023-01-23",
+      "publisher": "ICC",
+      "kind": "appeal ruling",
+      "confidence": "high",
+      "topics": [
+        "ratings",
+        "correction"
+      ],
+      "country": "Pakistan",
+      "venue": "Rawalpindi Cricket Stadium",
+      "finding": "The appeal rescinded the original demerit. A historical assessment can change following review.",
+      "limits": "Retain publication and correction times. An administrative reversal does not measure bounce."
+    },
+    {
+      "id": "PS17",
+      "title": "Galle chase and late-match wear",
+      "url": "https://www.icc-cricket.com/news/i-had-that-hunger-karunaratne-cherishes-tough-hundred",
+      "date": "2019-08-19",
+      "publisher": "ICC",
+      "kind": "player observation",
+      "confidence": "moderate",
+      "topics": [
+        "rough",
+        "deterioration",
+        "turn"
+      ],
+      "country": "Sri Lanka",
+      "venue": "Galle",
+      "finding": "Williamson described less deterioration and less help from the rough than anticipated.",
+      "limits": "Later play need not bring greater turn. Rough location and the bowler's delivery line matter."
+    },
+    {
+      "id": "PS18",
+      "title": "Portable pitches in Melbourne",
+      "url": "https://www.mcg.org.au/about/stadium-operations/portable-cricket-pitches",
+      "date": "undated",
+      "publisher": "Melbourne Cricket Ground",
+      "kind": "ground operator",
+      "confidence": "high",
+      "topics": [
+        "drop-in",
+        "preparation",
+        "roots"
+      ],
+      "country": "Australia",
+      "venue": "Melbourne Cricket Ground",
+      "finding": "Portable slabs allow separate turf care and protection from winter football use.",
+      "limits": "Construction type cannot identify a slab, its previous use, current compaction or pace."
+    },
+    {
+      "id": "PS19",
+      "title": "Darwin and Mackay curator accounts",
+      "url": "https://www.cricket.com.au/news/4555800/jack-pavlich-peter-kazakoff-northern-curators-darwin-marrara-oval-mackay-harrup-park-test-cricket-australia-bangladesh-2026",
+      "date": "2026-08-08",
+      "publisher": "Cricket Australia",
+      "kind": "curator interviews",
+      "confidence": "moderate",
+      "topics": [
+        "grass",
+        "weather",
+        "preparation"
+      ],
+      "country": "Australia",
+      "venue": "Marrara Oval",
+      "finding": "Pavlich described persistent growth at Darwin. Kazakoff discussed curtailed growth in colder Mackay conditions and warming the soil with mats.",
+      "limits": "Two distinct grounds. The Mackay treatment must not be attributed to Darwin."
+    },
+    {
+      "id": "PS20",
+      "title": "Tim Murtagh on the slope at Lord's",
+      "url": "https://www.ecb.co.uk/news/3904555/what-is-the-lords-slope-tim-murtagh-explains",
+      "date": "2024-03-26",
+      "publisher": "ECB",
+      "kind": "player analysis",
+      "confidence": "moderate",
+      "topics": [
+        "slope",
+        "seam",
+        "angle"
+      ],
+      "country": "England",
+      "venue": "Lord's",
+      "finding": "The lateral slope changes how a bowler can approach the crease and exploit movement from each end.",
+      "limits": "An experienced player's account. End, release angle and actual grass condition remain essential."
+    },
+    {
+      "id": "PS21",
+      "title": "Johannesburg Test assessment",
+      "url": "https://www.icc-cricket.com/media-releases/wanderers-stadium-pitch-rated-as-poor",
+      "date": "2018-01-30",
+      "publisher": "ICC",
+      "kind": "referee report",
+      "confidence": "high",
+      "topics": [
+        "seam",
+        "bounce",
+        "consistency"
+      ],
+      "country": "South Africa",
+      "venue": "Wanderers Stadium",
+      "finding": "The referee reported excessive seam deviation and steep, unpredictable bounce.",
+      "limits": "An exceptional strip. Elevation alone does not cause post-impact inconsistency."
+    },
+    {
+      "id": "PS22",
+      "title": "Providence tri-series opener",
+      "url": "https://www.icc-cricket.com/news/west-indies-v-australia-tri-series-providence-preview",
+      "date": "2016-06-04",
+      "publisher": "ICC",
+      "kind": "match preview",
+      "confidence": "moderate",
+      "topics": [
+        "pace",
+        "spin",
+        "reuse"
+      ],
+      "country": "Guyana",
+      "venue": "Providence Stadium",
+      "finding": "The preview describes a slow surface that helped spin in the preceding game at Providence.",
+      "limits": "Do not transfer this observation to another game without checking strip reuse and preparation."
+    },
+    {
+      "id": "PS23",
+      "title": "Barbados T20I preview",
+      "url": "https://www.icc-cricket.com/news/west-indies-v-pakistan-1st-t20i-barbados-preview",
+      "date": "2017-03-25",
+      "publisher": "ICC",
+      "kind": "coach opinion",
+      "confidence": "low",
+      "topics": [
+        "pace",
+        "expectation"
+      ],
+      "country": "Barbados",
+      "venue": "Kensington Oval",
+      "finding": "West Indies coach Toby Radford expected faster conditions than in the UAE.",
+      "limits": "A series expectation, with no measurement of this ground. Contrast with Providence without treating either as a Caribbean rule."
+    },
+    {
+      "id": "PS24",
+      "title": "Theekshana on Sharjah and Dubai",
+      "url": "https://www.icc-cricket.com/news/31-october-sharjah-sri-lanka-player-maheesh-theekshana-pre-match-press-conference",
+      "date": "2021-10-31",
+      "publisher": "ICC",
+      "kind": "player opinion",
+      "confidence": "low",
+      "topics": [
+        "turn",
+        "dew"
+      ],
+      "country": "UAE",
+      "venue": "Sharjah",
+      "finding": "The player perceived less turn than in Sri Lanka and discussed the impact of dew for batting later.",
+      "limits": "Two grounds in a subjective comparison. No dew onset time or numerical advantage."
+    },
+    {
+      "id": "PS25",
+      "title": "World Cup qualifier warm-ups",
+      "url": "https://www.icc-cricket.com/tournaments/cricketworldcup/news/cwc-qualifier-warm-ups-what-we-learned",
+      "date": "2018-03-02",
+      "publisher": "ICC",
+      "kind": "tournament report",
+      "confidence": "moderate",
+      "topics": [
+        "rain",
+        "moisture",
+        "pace",
+        "spin"
+      ],
+      "country": "Zimbabwe",
+      "venue": "",
+      "finding": "The report noted damp, slower conditions and effective bowling by both pace and spin.",
+      "limits": "Mixed warm-up venues and lineups. Slow scoring cannot assign a bowling-style advantage."
+    },
+    {
+      "id": "PS26",
+      "title": "Heinrich Malan on Dublin conditions",
+      "url": "https://indianexpress.com/article/sports/cricket/cold-slow-pitches-beanies-hand-warmers-ireland-coach-lists-out-what-awaits-india-7988216/",
+      "date": "2022",
+      "publisher": "The Indian Express",
+      "kind": "coach interview",
+      "confidence": "low",
+      "topics": [
+        "grass",
+        "pace",
+        "opinion"
+      ],
+      "country": "Ireland",
+      "venue": "Malahide",
+      "finding": "A joking description of a green, slow surface was qualified by an expectation of runs following local conversations.",
+      "limits": "Do not classify the joke as an observation or the expectation as verified preparation."
+    },
+    {
+      "id": "PS27",
+      "title": "Australian powerplay in Edinburgh",
+      "url": "https://www.cricket.com.au/news/4107223",
+      "date": "2024-09-04",
+      "publisher": "Cricket Australia",
+      "kind": "match report",
+      "confidence": "moderate",
+      "topics": [
+        "boundaries",
+        "powerplay"
+      ],
+      "country": "Scotland",
+      "venue": "The Grange",
+      "finding": "The small ground and field restrictions provided context for exceptionally fast scoring.",
+      "limits": "No measured rope distances. The batting performance cannot establish low friction or hard soil."
+    },
+    {
+      "id": "PS28",
+      "title": "Kirtipur and Lower Mulpani work",
+      "url": "https://kathmandupost.com/sports/2026/08/08/pitch-overhaul-in-progress-for-npl-and-u19-world-cup",
+      "date": "2026-08-08",
+      "publisher": "The Kathmandu Post",
+      "kind": "ground report",
+      "confidence": "moderate",
+      "topics": [
+        "grass",
+        "seam",
+        "renovation",
+        "reuse"
+      ],
+      "country": "Nepal",
+      "venue": "Tribhuvan University Cricket Ground",
+      "finding": "The report links declining grass during the previous NPL to reduced early seam assistance and describes ground works.",
+      "limits": "Keep the two sites distinct. Work in progress provides no confirmation of completed changes or strip identity."
+    },
+    {
+      "id": "PS29",
+      "title": "Afghanistan home Test scheduled in India",
+      "url": "https://www.icc-cricket.com/news/afghanistan-announce-dates-and-venue-for-one-off-home-test-against-new-zealand",
+      "date": "2024-07-27",
+      "publisher": "ICC",
+      "kind": "fixture announcement",
+      "confidence": "high",
+      "topics": [
+        "host",
+        "venue"
+      ],
+      "country": "India",
+      "venue": "Greater Noida Sports Complex Ground",
+      "finding": "Afghanistan hosted New Zealand at a scheduled Indian venue. Physical location determines the local weather and regional evidence.",
+      "limits": "An announcement establishes planned location only. Host nationality cannot determine soil."
+    },
+    {
+      "id": "PS30",
+      "title": "Afghanistan versus New Zealand delay",
+      "url": "https://indianexpress.com/article/sports/cricket/afghanistan-vs-new-zealand-test-muddy-outfield-day-2-called-off-9560616/",
+      "date": "2024-09-10",
+      "publisher": "The Indian Express",
+      "kind": "match report",
+      "confidence": "moderate",
+      "topics": [
+        "rain",
+        "outfield",
+        "drainage"
+      ],
+      "country": "India",
+      "venue": "Greater Noida Sports Complex Ground",
+      "finding": "A muddy outfield prevented second-day play despite sunshine.",
+      "limits": "No play means no observed bounce, pace or scoring evidence. Current sunshine does not measure subsurface drainage."
+    }
+  ]
+}

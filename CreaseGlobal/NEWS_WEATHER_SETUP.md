@@ -1,0 +1,29 @@
+# Crease Global 0.5 · News & Weather Setup
+
+16 December 2026 · Private research. Open **/admin/news-weather** on the [private setup](http://127.0.0.1:8765/admin/api-setup) under the owner account. This page uses the existing owner session and loads only on demand. It has no payment, upgrade or account creation functions.
+
+## One secure step for Gemini
+
+Check the existing [Google AI Studio](https://aistudio.google.com/api-keys) account. Use Existing credits only for a funded project. Unbilled mode requires an eligible free project without billing, credits or paid trial. The app cannot verify project billing. If in doubt leave the key blank. Never send it in chat or share a screenshot of your credentials.
+
+1. Enter a restricted Gemini API key in the masked field. Set a daily maximum, default five. Confirm the matching project mode only if accurate. Leave automatic analysis off unless the sources have the necessary rights.
+2. Choose **Save & test once**. The local service checks the format, encrypts the key for the current Windows account, then sends one fictional example. Verify the displayed status. A saved key alone proves no connection. No paid fallback is implemented. A one-minute cooldown applies and a quota error pauses further attempts for at least an hour. Known longer provider delays take precedence. App daily counters reset at 05:30 IST.
+3. For automated use confirm each source's processing, retention and research rights separately. Save its reference without any credential. Confirm automatic analysis and save securely. The project approval expires after seven days. Pause or remove the local key before changing billing. To revoke it with Google, use the project console. See [model selection, terms and restrictions](GEMINI_LIVE.md).
+
+The fixed model receives a list of predefined cricket cues and a limited set of connecting words. Names, raw headlines, ground, timestamps and links stay local. This reduces disclosure and loses context in complex language. The app cannot read the Google project quota. Authorize no more than the remaining [project allowance](https://aistudio.google.com/rate-limit). A free service may use submitted content to improve its products. Unpaid services have [eligibility and data restrictions](https://ai.google.dev/gemini-api/terms).
+
+## Sources and field checks
+
+- The [RSS status report](RSS_LIVE.md) covers Cricinfo, Akashvani, Hindustan Times and a BBC connection check. Private reading and hosted processing are separately controlled. The reader uses RSS headlines, without following article links. BBC remains connection-only by default. Original links, UTC publication and receipt times are visible in Recent cricket headlines for enabled reader sources. A cached check may make no network request.
+- The [weather report](METEO_LIVE.md) covers the free service for eligible private noncommercial use. Choose a stadium and verify its linked coordinates. A stadium test is independent of a fixture. The returned grid can be kilometres from the ground. For a fresh live innings, expand **Match weather and refresh interval**, check the ground, permissions and intended research use, then link it. The combined page only creates free mappings. Use Live API setup to review existing mappings and additional verified venues.
+- A zero shared daily allowance keeps scheduled workers off. Only an explicitly requested no-cost diagnostic can use the separate allowance of up to six shared attempts per UTC day at this setting. A positive daily cap is shared across requests. The monthly INR ceiling and offline mode still apply. Metered diagnostic service rates are rejected. The monthly controls do not affect external provider contracts. Review every existing source before increasing any limit. Billing and source permissions are never activated by the installer.
+
+## How evidence reaches a prediction
+
+The existing form calculation reads earlier, completed matches of the same format and division. The news path looks for both exact teams, the stadium, date, a fresh score and one unambiguous match. Claims need a source, traceable receipt and original publication. Player and speaker names come from local source spans. The owner must check the exact person and fixture. Missing or ambiguous identity, negation, future weather, uncertainty and conflicts prevent automatic factual use. A correction is a new entry. The worker caches dispatch fingerprints so unchanged eligible snippets do not trigger repeated calls after service errors.
+
+Reviewing a supported report creates a new, time-bounded research record. The shared conditions snapshot distinguishes numerical weather estimates from forecasts, ground dew and a wet ball. It does not estimate dew probability. Eligible reviewed weather reports are labelled reported. Only corroborated, nonconflicting news can supply trial features. Factual, opinion and combined trials remain separate from the official forecast. The shared web and Telegram projection shows research use, withheld inputs or unavailable evidence. Telegram reads stored results, with no call to Gemini. Publication witnesses, ledger revisions, event-time guards and independent source requirements are unchanged. No live accuracy gain is established.
+
+## Preservation and verification
+
+The Windows application ZIP has no historic database, operator profile, real token or publisher feed cache. Continue using the previous data ZIP for a clean install. Existing users should retain the installed private directory, independent database backup and earlier releases. Run Check files.cmd and Verify.cmd in a clean extraction for local checks. Keep bulk training separate. [Deployment controls](DEPLOYMENT.md), [operator guide](LIVE_PHASE.md) and the lab rules continue to apply. This document supersedes earlier references to offline-only Gemini evaluation. No service was enabled for paid use.

@@ -1,0 +1,7 @@
+{
+  "release": "20.23",
+  "checklist": "SHA256SUMS.txt",
+  "prefix": "Crease/Windows/20.23 followed by one zero byte",
+  "public": "66c73abec101778bcefc1c2002868c15bae224ec42c065baa66440445bd285d5",
+  "signature": "58c2cf080507b909a36ab5686331a3bd43f073e788bcdf9a8c4b0c37c281f192e0ba5958e9a95a3b16db28ad0b961d2cb55b8572d77ab2dbee7aa6066313b50d"
+}

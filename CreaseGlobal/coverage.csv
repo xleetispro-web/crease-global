@@ -1,0 +1,1426 @@
+﻿competition,code,gender,format,scope,first,last,matches,attempts,player_records,venue_ids,replay_candidates,live,readiness
+Indian Premier League,IPL,male,T20,Domestic,2008-04-18,2026-05-31,1243,295732,26719,36,1171,Unconnected,Research only
+Vitality Blast,NTB,male,T20,Domestic,2018-07-04,2024-09-14,835,190508,17599,27,737,Unconnected,Research only
+Syed Mushtaq Ali Trophy,SMA,male,T20,Domestic,2016-01-02,2026-12-06,828,189889,17466,56,789,Unconnected,Research only
+County Championship,CCH,male,First-class,Domestic,2021-04-08,2026-09-27,750,1279666,16483,29,0,Unconnected,Archive only
+Big Bash League,BBL,male,T20,Domestic,2011-12-16,2026-12-12,663,153484,14030,23,605,Unconnected,Research only
+Royal London One-Day Cup,RLC,male,List A,Domestic,2014-07-26,2022-08-30,586,304145,12237,43,427,Unconnected,Research only
+Women's Big Bash League,WBB,female,T20,Domestic,2015-12-18,2026-12-05,562,128690,11320,44,482,Unconnected,Research only
+NatWest T20 Blast,NTB,male,T20,Domestic,2014-05-16,2017-09-02,488,112137,10161,28,425,Unconnected,Research only
+Specsavers County Championship,CCH,male,First-class,Domestic,2016-04-10,2019-09-26,471,786569,10292,37,0,Unconnected,Archive only
+Bangladesh Premier League,BPL,male,T20,Domestic,2012-02-11,2026-01-23,469,111232,9928,5,448,Unconnected,Research only
+Caribbean Premier League,CPL,male,T20,Domestic,2013-07-30,2026-09-20,445,103717,9330,11,393,Unconnected,Research only
+Pakistan Super League,PSL,male,T20,Domestic,2016-02-04,2026-05-03,357,83799,7589,7,335,Unconnected,Research only
+Plunket Shield,PKS,male,First-class,Domestic,2012-10-27,2026-12-09,352,632778,7749,22,0,Unconnected,Archive only
+One-Day Cup,RLC,male,List A,Domestic,2023-08-01,2026-09-20,301,164142,6486,41,251,Unconnected,Research only
+Super Smash,SSM,male,T20,Domestic,2017-12-13,2026-01-31,266,60556,5549,16,234,Unconnected,Research only
+LV= County Championship,CCH,male,First-class,Domestic,2014-04-06,2015-09-25,262,445337,5737,31,0,Unconnected,Archive only
+ICC Men's Cricket World Cup League 2,ODI,male,ODI,International,2019-08-14,2026-11-04,252,134105,5366,22,217,Unconnected,Research only
+Vitality Blast Men,NTB,male,T20,Domestic,2025-05-29,2026-07-18,247,57900,5300,24,233,Unconnected,Research only
+Sheffield Shield,SSH,male,First-class,Domestic,2017-03-26,2026-12-06,208,382856,4591,20,0,Unconnected,Archive only
+The Hundred Men's Competition,HND,male,Hundred,Domestic,2021-07-22,2026-08-16,201,38786,4219,8,186,Unconnected,Research only
+Rachael Heyhoe Flint Trophy,RHF,female,List A,Domestic,2020-08-29,2024-09-21,189,100929,3986,44,148,Unconnected,Research only
+The Hundred Women's Competition,HND,female,Hundred,Domestic,2021-07-21,2026-08-16,188,36850,3809,8,178,Unconnected,Research only
+ICC Men's T20 World Cup,T20,male,T20,International,2014-03-22,2026-03-08,173,39584,3652,29,160,Unconnected,Research only
+International League T20,ILT,male,T20,Domestic,2023-01-13,2026-12-14,164,38645,3667,3,160,Unconnected,Research only
+Major Clubs Limited Over Tournament,MCL,male,List A,Domestic,2024-06-10,2026-09-11,160,74532,3379,18,94,Unconnected,Research only
+CSA T20 Challenge,CTC,male,T20,Domestic,2016-11-12,2024-10-27,154,35385,3243,12,129,Unconnected,Research only
+Women's Super Smash,SSM,female,T20,Domestic,2021-12-12,2026-01-31,148,33578,2968,14,122,Unconnected,Research only
+Lanka Premier League,LPL,male,T20,Domestic,2020-11-26,2026-08-08,143,32917,3065,5,126,Unconnected,Research only
+CWC Challenge League,ODM,male,List A,International,2019-09-16,2026-10-31,142,68777,3009,17,109,Unconnected,Research only
+Major League Tournament,MLT,male,First-class,Domestic,2024-12-27,2026-03-30,134,178296,2946,21,0,Unconnected,Archive only
+ECB Women's One-Day Cup,WOD,female,List A,Domestic,2025-04-23,2026-09-19,130,69212,2770,26,99,Unconnected,Research only
+ICC Cricket World Cup,ODI,male,ODI,International,2011-02-19,2023-11-19,130,69772,2780,31,116,Unconnected,Research only
+Ram Slam T20 Challenge,CTC,male,T20,Domestic,2013-02-17,2017-12-16,130,29349,2664,11,111,Unconnected,Research only
+SA20,SAT,male,T20,Domestic,2023-01-10,2026-01-25,130,29020,2698,6,115,Unconnected,Research only
+Charlotte Edwards Cup,CEC,female,T20,Domestic,2021-06-26,2024-06-22,124,29065,2572,30,114,Unconnected,Research only
+ICC Women's T20 World Cup,T20,female,T20,International,2018-11-09,2026-07-05,122,28401,2554,21,111,Unconnected,Research only
+Major Clubs T20 Tournament,MCT,male,T20,Domestic,2024-05-12,2026-09-16,121,24259,2445,10,86,Unconnected,Research only
+ICC Men's T20 World Cup Sub Regional Africa Qualifier,T20,male,T20,International,2021-10-17,2026-05-30,115,21941,2246,8,88,Unconnected,Research only
+Vitality Blast Women,WTB,female,T20,Domestic,2025-05-30,2026-07-17,112,25909,2353,15,99,Unconnected,Research only
+Cricket Ireland Inter-Provincial Twenty20 Trophy,IPT,male,T20,Domestic,2016-05-27,2026-07-29,111,24011,2299,12,92,Unconnected,Research only
+Major League Cricket,MLC,male,T20,Domestic,2023-07-13,2026-07-18,109,25529,2299,5,102,Unconnected,Research only
+ICC World Twenty20,T20,male,T20,International,2007-09-11,2016-03-08,104,23925,2188,13,89,Unconnected,Research only
+ICC Women's World Cup,ODI,female,ODI,International,2009-03-10,2025-11-02,102,52713,2122,18,83,Unconnected,Research only
+ICC World Cup,ODI,male,ODI,International,2003-02-09,2007-04-28,99,51553,2075,23,66,Unconnected,Research only
+Kwibuka Women's Twenty20 Tournament,T20,female,T20,International,2019-06-18,2026-06-20,95,21688,1941,3,81,Unconnected,Research only
+NatWest Series,ODI,male,ODI,International,2002-06-27,2013-09-16,95,49675,1978,11,72,Unconnected,Research only
+Women's Cricket Super League,WSL,female,T20,Domestic,2016-07-30,2019-09-01,95,21484,1896,22,85,Unconnected,Research only
+Nepal Premier League,NPL,male,T20,Domestic,2024-11-30,2026-11-21,94,21827,1962,1,92,Unconnected,Research only
+Cricket Ireland Inter-Provincial Limited Over Cup,IPO,male,List A,Domestic,2016-05-02,2026-07-23,90,45064,1889,16,60,Unconnected,Research only
+ICC Champions Trophy,ODI,male,ODI,International,2004-09-10,2025-03-09,90,47032,1902,14,69,Unconnected,Research only
+ICC Men's T20 World Cup Sub Regional Europe Qualifier,T20,male,T20,International,2022-07-12,2024-07-14,88,19853,1831,5,77,Unconnected,Research only
+Women's Premier League,WPL,female,T20,Domestic,2023-03-04,2026-02-05,88,20656,1795,6,86,Unconnected,Research only
+ICC Women's Championship,ODI,female,ODI,International,2014-08-21,2026-05-06,79,42434,1680,38,60,Unconnected,Research only
+ICC World Twenty20 Qualifier,IT20,male,T20,International,2013-11-15,2015-07-23,74,17104,1550,14,70,Unconnected,Research only
+Asian Cricket Council Women's Premier Cup,T20,female,T20,International,2024-02-10,2026-06-13,71,15488,1377,5,66,Unconnected,Research only
+ICC Women's T20 World Cup Asia Region Qualifier,T20,female,T20,International,2019-02-18,2025-05-20,71,14257,1340,7,55,Unconnected,Research only
+ICC Men's T20 World Cup Qualifier,T20,male,T20,International,2019-10-18,2022-07-17,70,16365,1481,7,68,Unconnected,Research only
+The Marsh Cup,ODC,male,List A,Domestic,2021-02-15,2024-02-25,69,35785,1490,15,56,Unconnected,Research only
+ICC World Cricket League Division Four,ODM,male,List A,International,2010-08-14,2018-05-06,68,34043,1429,14,43,Unconnected,Sparse
+T20 international,T20,male,T20,International,2005-02-17,2017-07-09,62,14098,1283,32,56,Unconnected,Research only
+ICC Women's T20 World Cup Qualifier,T20,female,T20,International,2019-08-31,2024-05-07,59,13266,1198,4,50,Unconnected,Research only
+Asia Cup,ODI,male,ODI,International,2004-07-17,2023-09-17,58,31468,1240,11,51,Unconnected,Research only
+ICC Women's Emerging Nations Trophy,T20,female,T20,International,2025-11-20,2026-11-25,58,13137,1201,4,56,Unconnected,Research only
+One-Day Cup (Australia),ODC,male,List A,Domestic,2024-09-22,2026-11-16,58,29296,1237,11,41,Unconnected,Sparse
+World T20,T20,male,T20,International,2014-03-16,2016-04-03,57,12937,1201,10,49,Unconnected,Sparse
+Africa Continental Cup,T20,male,T20,International,2023-06-10,2026-09-19,56,12588,1171,3,51,Unconnected,Research only
+Mzansi Super League,MSL,male,T20,Domestic,2018-11-16,2019-12-16,56,12651,1168,6,49,Unconnected,Sparse
+ICC World Cricket League Division Two,ODM,male,List A,International,2015-01-17,2019-04-27,51,26797,1093,3,46,Unconnected,Sparse
+Women's Asia Cup,T20,female,T20,International,2022-10-01,2026-09-13,50,11183,1033,4,47,Unconnected,Sparse
+BCA Kalahari Women's T20 International Tournament,T20,female,T20,International,2024-04-22,2026-04-11,49,10823,943,2,45,Unconnected,Sparse
+New Zealand Cricket Women's Twenty20,SSM,female,T20,Domestic,2020-01-02,2021-12-10,49,10933,948,9,41,Unconnected,Sparse
+ICC World Cricket League Division Three,ODM,male,List A,International,2013-04-28,2018-11-19,48,23187,995,11,38,Unconnected,Sparse
+Bob Willis Trophy,BWT,male,First-class,Domestic,2020-08-01,2021-10-01,47,73564,1008,18,0,Unconnected,Archive only
+ICC Women's T20 World Cup Africa Region Qualifier,T20,female,T20,International,2019-05-05,2023-12-17,47,10429,938,6,37,Unconnected,Sparse
+ICC World Cricket League Championship,ODM,male,List A,International,2011-07-25,2017-12-08,46,24499,983,13,34,Unconnected,Sparse
+Women's World T20,T20,female,T20,International,2014-03-23,2016-04-03,46,10910,947,10,44,Unconnected,Sparse
+The Ashes,Test,male,Test,International,2009-07-08,2026-01-08,45,83711,991,15,0,Unconnected,Archive only
+Commonwealth Bank Series,ODI,male,ODI,International,2007-01-12,2012-03-08,42,23153,900,6,32,Unconnected,Sparse
+VB Series,ODI,male,ODI,International,2003-01-09,2006-02-14,41,23226,898,7,34,Unconnected,Sparse
+FairBreak Invitational Tournament,FRB,female,T20,Domestic,2022-05-04,2023-04-16,39,8985,779,2,36,Unconnected,Sparse
+West Africa Trophy,T20,male,T20,International,2023-10-04,2025-12-14,39,8813,822,2,36,Unconnected,Sparse
+ICC Cricket World Cup Qualifier,ODI,male,ODI,International,2014-01-23,2023-07-09,38,20794,818,7,35,Unconnected,Sparse
+ICC Men's T20 World Cup Sub Regional Europe Qualifier Group C,T20,male,T20,International,2022-06-28,2024-08-28,38,8832,783,4,36,Unconnected,Sparse
+Valletta Cup,T20,male,T20,International,2021-10-21,2023-07-16,37,9042,737,1,35,Unconnected,Sparse
+ICC Women's T20 World Cup Africa Region Division Two Qualifier,T20,female,T20,International,2023-09-02,2025-07-26,36,8195,711,2,30,Unconnected,Sparse
+World Cup,ODI,male,ODI,International,2019-05-30,2019-07-14,36,19933,764,10,30,Unconnected,Sparse
+Continental Cup,T20,male,T20,International,2021-09-02,2026-06-21,35,8503,723,1,31,Unconnected,Sparse
+Quadrangular Twenty20 Series (Malaysia),T20,male,T20,International,2022-07-02,2025-05-02,35,7153,673,2,27,Unconnected,Sparse
+ICC Men's T20 World Cup Sub Regional Americas Qualifier,T20,male,T20,International,2024-12-06,2024-12-16,34,7672,695,4,28,Unconnected,Sparse
+ICC Men's T20 World Cup Africa Region Qualifier,T20,male,T20,International,2021-11-17,2023-11-30,33,7147,660,4,29,Unconnected,Sparse
+Women's Caribbean Premier League,WCL,female,T20,Domestic,2022-08-31,2026-09-17,33,7575,669,5,27,Unconnected,Sparse
+ICC Men's T20 World Cup East Asia-Pacific Qualifier,T20,male,T20,International,2023-07-22,2026-05-18,32,7056,668,3,28,Unconnected,Sparse
+European T20 Premier League,ETPL,male,T20,Domestic,2026-08-26,2026-09-20,31,6883,646,2,25,Unconnected,Sparse
+ICC Cricket World Cup Qualifier Play-off,ODI,male,ODI,International,2023-03-26,2026-12-14,31,16926,672,4,27,Unconnected,Sparse
+ICC Men's T20 World Cup Americas Region Final,T20,male,T20,International,2019-08-18,2025-06-22,31,6390,624,3,23,Unconnected,Sparse
+ICC Men's T20 World Cup Europe Region Qualifier,T20,male,T20,International,2021-10-15,2023-07-28,31,7158,653,3,29,Unconnected,Sparse
+ICC Women's World Cup Qualifier,ODI,female,ODI,International,2017-02-07,2025-04-19,31,16643,660,5,25,Unconnected,Sparse
+GCC Women's Twenty20 Championship Cup,T20,female,T20,International,2022-03-20,2025-12-19,30,6574,570,2,29,Unconnected,Sparse
+ICC Men's T20 World Cup Sub Regional Asia Qualifier A,T20,male,T20,International,2023-09-28,2026-10-14,30,5795,607,4,28,Unconnected,Sparse
+ICC World Cricket League Division Five,ODM,male,List A,International,2014-03-07,2017-09-09,30,15995,628,10,25,Unconnected,Sparse
+MiWAY T20 Challenge,CTC,male,T20,Domestic,2012-02-15,2012-04-01,30,6496,610,11,23,Unconnected,Sparse
+Women's Continental Cup,T20,female,T20,International,2023-08-04,2026-08-30,30,6833,545,1,26,Unconnected,Sparse
+ICC Men's T20 World Cup Africa Region Final,T20,male,T20,International,2019-05-20,2025-10-04,29,6574,611,4,29,Unconnected,Sparse
+ICC World Twenty20 Qualifier,T20,male,T20,International,2008-08-03,2015-07-25,29,6476,599,7,29,Unconnected,Sparse
+Women's T20 World Cup Qualifier,T20,female,T20,International,2026-01-18,2026-02-01,29,6879,627,2,27,Unconnected,Sparse
+Cambodia tour of Indonesia,T20,male,T20,International,2023-11-20,2026-12-14,28,5822,506,1,21,Unconnected,Sparse
+ICC Women's T20 World Cup Americas Region Qualifier,T20,female,T20,International,2019-05-18,2025-03-17,28,6236,572,4,25,Unconnected,Sparse
+ICC Women's T20 World Cup Europe Division 2 Qualifier,T20,female,T20,International,2023-05-29,2025-05-29,28,6517,547,4,28,Unconnected,Sparse
+Nepal Tri-Nation T20I Series,T20,male,T20,International,2021-04-17,2024-03-05,28,6458,578,2,26,Unconnected,Sparse
+ICC Women's T20 World Cup East Asia-Pacific Region Qualifier,T20,female,T20,International,2019-05-06,2023-09-08,26,5623,501,4,25,Unconnected,Sparse
+ACC Men's Premier Cup,T20,male,T20,International,2024-04-12,2024-04-21,24,5194,506,2,18,Unconnected,Sparse
+Border-Gavaskar Trophy,Test,male,Test,International,2008-01-02,2017-03-28,24,53012,527,13,0,Unconnected,Archive only
+Chappell-Hadlee Trophy,ODI,male,ODI,International,2007-02-16,2017-02-05,24,12734,509,11,19,Unconnected,Sparse
+ICC Men's T20 World Cup Americas Region Qualifier,T20,male,T20,International,2021-11-07,2023-03-04,24,5528,485,5,22,Unconnected,Sparse
+ICC Men's T20 World Cup Sub Regional Europe Qualifier A,T20,male,T20,International,2026-05-16,2026-05-23,24,5451,492,2,23,Unconnected,Sparse
+ICC Women's T20 World Cup Europe Region Qualifier,T20,female,T20,International,2019-06-26,2023-09-12,24,5147,478,3,21,Unconnected,Sparse
+ICC Women's World Twenty20 Qualifier,IT20,female,T20,International,2013-07-23,2015-12-05,24,5478,472,6,19,Unconnected,Sparse
+Indonesia Tri-Nation T20I Series,T20,male,T20,International,2025-07-06,2025-11-14,24,4628,473,1,18,Unconnected,Sparse
+Malaysia Tri-Nation T20I Series,T20,male,T20,International,2019-06-24,2025-03-17,24,5408,504,3,20,Unconnected,Sparse
+Women's T20 Quadrangular Series (in Namibia),T20,female,T20,International,2023-04-25,2026-07-30,24,5574,482,3,21,Unconnected,Sparse
+Asian Cricket Council Women's T20 Championship,T20,female,T20,International,2022-06-17,2022-06-25,23,4530,416,2,18,Unconnected,Sparse
+England in India ODI Series,ODI,male,ODI,International,2006-03-28,2017-01-22,23,12817,496,18,19,Unconnected,Sparse
+ICC Men's T20 World Cup Sub Regional Europe Qualifier C,T20,male,T20,International,2026-08-14,2026-08-21,23,4882,470,2,19,Unconnected,Sparse
+Asia Cup,T20,male,T20,International,2016-02-19,2022-09-11,22,5157,465,4,21,Unconnected,Sparse
+ICC Men's T20 World Cup East Asia-Pacific Region Qualifier A,T20,male,T20,International,2022-09-10,2024-08-24,22,5123,453,2,19,Unconnected,Sparse
+Zimbabwe in Bangladesh ODI Series,ODI,male,ODI,International,2006-12-03,2015-11-11,22,11717,477,3,17,Unconnected,Sparse
+Central Europe Cup,T20,male,T20,International,2021-05-21,2026-06-28,21,4818,425,1,18,Unconnected,Sparse
+ICC Men's T20 World Cup Asia & EAP Qualifier,T20,male,T20,International,2025-10-08,2025-10-17,21,4988,444,2,21,Unconnected,Sparse
+ICC Men's T20 World Cup Asia Qualifier A,T20,male,T20,International,2024-08-30,2024-09-09,21,4021,415,2,19,Unconnected,Sparse
+ICC Men's T20 World Cup Asia Qualifier B,T20,male,T20,International,2024-11-19,2024-11-28,21,5015,445,2,20,Unconnected,Sparse
+ICC Men's T20 World Cup Europe Region Final,T20,male,T20,International,2019-06-15,2025-07-11,21,4742,435,3,19,Unconnected,Sparse
+ICC Women's World Twenty20,T20,female,T20,International,2009-06-18,2012-10-07,21,4795,416,7,19,Unconnected,Sparse
+Nordic Women T20 Cup,T20,female,T20,International,2023-08-25,2026-08-30,21,5038,414,7,17,Unconnected,Sparse
+Pakistan in Sri Lanka ODI Series,ODI,male,ODI,International,2006-03-17,2015-07-26,21,10815,432,5,16,Unconnected,Sparse
+Asia Pacific Cricket Champions Trophy,T20,male,T20,International,2025-07-18,2026-06-26,20,4263,404,1,18,Unconnected,Sparse
+Australia in India ODI Series,ODI,male,ODI,International,2007-09-29,2013-11-02,20,11242,423,15,18,Unconnected,Sparse
+Basil D'Oliveira Trophy,Test,male,Test,International,2008-07-10,2020-01-27,20,42588,438,9,0,Unconnected,Archive only
+ICC Women's T20 World Cup Africa Region Division One Qualifier,T20,female,T20,International,2025-08-31,2025-09-06,20,4721,398,2,19,Unconnected,Sparse
+ICC Women's T20I Challenge Trophy,T20,female,T20,International,2026-04-18,2026-05-01,20,4365,387,2,15,Unconnected,Sparse
+India tour of New Zealand,ODI,male,ODI,International,2002-12-29,2026-11-15,20,9610,418,8,13,Unconnected,Sparse
+Mdina Cup,T20,male,T20,International,2023-07-10,2025-06-01,20,4595,430,3,18,Unconnected,Sparse
+Australia tour of India,ODI,male,ODI,International,2017-09-17,2023-09-27,19,10535,408,12,17,Unconnected,Sparse
+ICC Men's T20 World Cup Sub Regional Europe Qualifier B,T20,male,T20,International,2026-07-08,2026-07-14,19,4279,396,2,18,Unconnected,Sparse
+ICC Women's T20 Qualifier,T20,female,T20,International,2018-07-07,2018-07-14,19,4230,378,2,17,Unconnected,Sparse
+ICC Women's T20 World Cup East Asia Pacific Qualifier,T20,female,T20,International,2025-09-09,2025-09-15,19,4505,376,2,19,Unconnected,Sparse
+Marsh Sheffield Shield,SSH,male,First-class,Domestic,2019-10-10,2020-03-09,19,35730,406,9,0,Unconnected,Archive only
+Asian Cricket Council Men's Challenger Cup,T20,male,T20,International,2024-01-27,2024-02-11,18,4123,370,1,18,Unconnected,Sparse
+Australia in South Africa ODI Series,ODI,male,ODI,International,2006-02-26,2016-10-12,18,9814,393,5,16,Unconnected,Sparse
+England tour of West Indies,T20,male,T20,International,2019-03-05,2024-11-17,18,3986,374,5,17,Unconnected,Sparse
+India in West Indies ODI Series,ODI,male,ODI,International,2006-05-20,2017-07-06,18,9219,360,5,13,Unconnected,Sparse
+Women's Twenty20 Asia Cup,T20,female,T20,International,2018-06-03,2026-08-30,18,4078,365,3,18,Unconnected,Sparse
+Central American Cricket Championships,T20,male,T20,International,2024-04-12,2026-04-05,17,3632,334,3,14,Unconnected,Sparse
+East Africa Cup,T20,male,T20,International,2023-08-20,2023-08-31,17,3869,362,1,16,Unconnected,Sparse
+ICC Men's T20 World Cup East Asia-Pacific Region Qualifier B,T20,male,T20,International,2022-10-15,2024-10-05,17,3775,354,2,14,Unconnected,Sparse
+ICC World Twenty20 Asia Region Qualifier A,IT20,male,T20,International,2018-04-20,2018-04-27,17,3970,352,2,16,Unconnected,Sparse
+ICC World Twenty20 Asia Region Qualifier B,IT20,male,T20,International,2018-10-03,2018-10-12,17,2529,319,2,11,Unconnected,Sparse
+Netherlands Tri-Nation T20I Series,T20,male,T20,International,2018-06-12,2024-08-28,17,3938,358,5,15,Unconnected,Sparse
+Sri Lanka in New Zealand ODI Series,ODI,male,ODI,International,2006-01-03,2016-01-05,17,8161,343,9,14,Unconnected,Sparse
+West Indies Tri-Nation Series,ODI,male,ODI,International,2013-06-28,2016-06-26,17,8664,346,5,13,Unconnected,Sparse
+Commonwealth Games Women's Cricket Competition,T20,female,T20,International,2022-07-29,2022-08-07,16,3616,329,1,15,Unconnected,Sparse
+Gulf T20I Championship,T20,male,T20,International,2024-12-13,2024-12-21,16,3794,340,2,16,Unconnected,Sparse
+ICC Cricket World Cup Qualifier (ICC Trophy),ODI,male,ODI,International,2018-03-04,2018-03-22,16,8697,351,4,12,Unconnected,Sparse
+ICC Men's T20 World Cup Qualifier A,T20,male,T20,International,2022-02-19,2022-02-24,16,3574,332,2,16,Unconnected,Sparse
+India in Sri Lanka ODI Series,ODI,male,ODI,International,2006-08-18,2012-08-04,16,8383,328,5,14,Unconnected,Sparse
+India tour of Australia,Test,male,Test,International,2003-12-04,2025-01-05,16,30807,352,5,0,Unconnected,Archive only
+Men's T20 Asia Cup,T20,male,T20,International,2025-09-10,2025-09-28,16,3699,342,2,15,Unconnected,Sparse
+Pakistan tour of New Zealand,T20,male,T20,International,2018-01-22,2025-03-26,16,3630,339,7,15,Unconnected,Sparse
+Quadrangular Twenty20 Series (Hong Kong),T20,male,T20,International,2023-03-08,2025-04-13,16,3679,332,1,15,Unconnected,Sparse
+Quadrangular Twenty20 Series (Thailand),T20,male,T20,International,2024-02-12,2026-02-28,16,3471,331,1,14,Unconnected,Sparse
+Tri-Nation Tournament in Bangladesh,ODI,male,ODI,International,2009-01-10,2018-01-27,16,8426,341,1,14,Unconnected,Sparse
+Women's Ashes,T20,female,T20,International,2013-08-27,2025-01-25,16,3538,325,13,13,Unconnected,Sparse
+Women's T20 Quadrangular Series (in Hong Kong),T20,female,T20,International,2023-11-15,2024-12-08,16,3598,330,2,16,Unconnected,Sparse
+ICC Intercontinental Cup,MDM,male,First-class,International,2006-12-05,2017-12-01,15,25804,321,12,0,Unconnected,Archive only
+ICC Men's T20 World Cup Africa Sub Regional Qualifier C,T20,male,T20,International,2026-10-20,2026-10-25,15,2897,304,2,15,Unconnected,Sparse
+ICC Men's T20 World Cup Sub Regional Africa Qualifier Group C,T20,male,T20,International,2024-11-23,2024-11-28,15,3045,296,3,13,Unconnected,Sparse
+ICC Men's T20 World Cup Sub Regional Asia Qualifier B,T20,male,T20,International,2026-10-08,2026-10-14,15,2946,300,3,12,Unconnected,Sparse
+ICC Women's World Twenty20 Qualifying Series Asia Region,IT20,female,T20,International,2017-11-20,2017-11-27,15,3061,287,2,12,Unconnected,Sparse
+ICC World Cricket League Africa Region Qualifiers,ODM,male,List A,International,2017-04-07,2017-04-14,15,6948,317,3,12,Unconnected,Sparse
+ICC World Cricket League Championship,ODI,male,ODI,International,2011-06-29,2017-12-06,15,7936,319,9,12,Unconnected,Sparse
+ICC World Twenty20 Africa Region Qualifier C,IT20,male,T20,International,2018-10-28,2018-11-03,15,3401,302,2,14,Unconnected,Sparse
+India tour of New Zealand,T20,male,T20,International,2019-02-06,2026-11-01,15,3611,328,6,12,Unconnected,Sparse
+Nordic T20 Cup,T20,male,T20,International,2023-05-18,2025-06-15,15,3415,313,5,13,Unconnected,Sparse
+Women Central Europe Cup,T20,female,T20,International,2024-06-14,2026-06-28,15,3886,265,2,13,Unconnected,Sparse
+Women's Ashes,ODI,female,ODI,International,2013-08-20,2025-01-17,15,8469,326,10,13,Unconnected,Sparse
+African Games,T20,male,T20,International,2024-03-17,2024-03-23,14,3247,298,2,13,Unconnected,Sparse
+Bangladesh in Zimbabwe ODI Series,ODI,male,ODI,International,2006-08-06,2013-05-08,14,7938,301,2,11,Unconnected,Sparse
+Desert Cup T20I Series,T20,male,T20,International,2022-11-14,2022-11-21,14,3241,296,1,13,Unconnected,Sparse
+ICC Women's World Cup Qualifier,ODM,female,List A,International,2017-02-07,2017-02-13,14,6659,294,4,14,Unconnected,Sparse
+India Women tour of England,T20,female,T20,International,2021-07-09,2026-06-02,14,3276,299,11,13,Unconnected,Sparse
+New Zealand tour of India,T20,male,T20,International,2017-11-01,2026-01-31,14,3156,300,12,13,Unconnected,Sparse
+ODI international,ODI,male,ODI,International,2006-06-13,2016-09-27,14,5796,274,7,4,Unconnected,Sparse
+South Africa tour of India,T20,male,T20,International,2019-09-18,2025-12-19,14,3102,283,12,12,Unconnected,Sparse
+Sri Lanka in India ODI Series,ODI,male,ODI,International,2007-02-08,2014-11-16,14,7282,280,10,11,Unconnected,Sparse
+The Frank Worrell Trophy,Test,male,Test,International,2008-05-22,2016-01-07,14,27629,303,11,0,Unconnected,Archive only
+Trans-Tasman Trophy,Test,male,Test,International,2008-11-20,2020-01-06,14,27504,307,10,0,Unconnected,Archive only
+Tri-Nation T20 Cup (Rwanda),T20,male,T20,International,2022-12-13,2022-12-23,14,2920,294,1,9,Unconnected,Sparse
+Viking Cup,T20,male,T20,International,2025-08-08,2026-06-14,14,3187,291,1,10,Unconnected,Sparse
+West Indies tour of India,ODI,male,ODI,International,2018-10-21,2026-10-03,14,7710,300,9,14,Unconnected,Sparse
+West Indies tour of India,T20,male,T20,International,2018-11-04,2026-10-17,14,3256,289,9,12,Unconnected,Sparse
+Women's Victoria T20 Series,T20,female,T20,International,2026-11-06,2026-11-14,14,3379,304,1,13,Unconnected,Sparse
+Zimbabwe Triangular Series,ODI,male,ODI,International,2010-05-28,2014-09-06,14,7692,297,2,13,Unconnected,Sparse
+Zimbabwe Twenty20 Tri-Series,T20,male,T20,International,2018-07-01,2025-07-26,14,3299,298,1,13,Unconnected,Sparse
+Asian Games Men's Cricket Competition,T20,male,T20,International,2023-09-27,2026-10-03,13,2614,260,2,9,Unconnected,Sparse
+Asian Games Men's Qualifier,T20,male,T20,International,2026-05-31,2026-06-08,13,2800,259,1,11,Unconnected,Sparse
+Asian Games Women's Cricket Competition,T20,female,T20,International,2023-09-21,2026-09-22,13,2598,265,2,10,Unconnected,Sparse
+Australia tour of England,ODI,male,ODI,International,2018-06-13,2024-09-29,13,7079,284,8,10,Unconnected,Sparse
+Botswana Cricket Association Women's T20I Series,T20,female,T20,International,2018-08-20,2018-08-25,13,2969,242,2,12,Unconnected,Sparse
+ECA Men's European Cup,T20,male,T20,International,2026-07-25,2026-07-30,13,2833,264,1,12,Unconnected,Sparse
+England tour of South Africa,ODI,male,ODI,International,2005-01-30,2023-02-01,13,6791,267,8,9,Unconnected,Sparse
+Germany T20 Tri-Series,T20,male,T20,International,2021-08-05,2022-06-11,13,3055,280,1,10,Unconnected,Sparse
+ICC World Cricket League Asia Region Division One,ODM,male,List A,International,2017-04-22,2017-05-01,13,5390,274,3,9,Unconnected,Sparse
+North America T20 Cup,T20,male,T20,International,2025-04-19,2025-04-27,13,2810,263,1,13,Unconnected,Sparse
+Pakistan in South Africa ODI Series,ODI,male,ODI,International,2007-02-04,2013-11-30,13,6770,275,7,10,Unconnected,Sparse
+Pakistan in West Indies ODI Series,ODI,male,ODI,International,2011-04-23,2017-04-11,13,7240,276,3,10,Unconnected,Sparse
+Rwanda Tri-Nation T20I Series,T20,male,T20,International,2025-07-18,2025-07-27,13,3043,267,1,12,Unconnected,Sparse
+Sri Lanka tour of India,ODI,male,ODI,International,2005-10-25,2026-12-13,13,6706,280,11,12,Unconnected,Sparse
+T20 Blaze,BLZ,female,T20,Domestic,2022-06-07,2022-06-14,13,3031,252,1,10,Unconnected,Sparse
+The Wisden Trophy,Test,male,Test,International,2009-02-04,2015-05-03,13,24861,267,10,0,Unconnected,Archive only
+West Indies in India ODI Series,ODI,male,ODI,International,2007-01-27,2014-10-17,13,7608,286,10,13,Unconnected,Sparse
+Women's T20 Quadrangular Series (in Uganda),T20,female,T20,International,2025-03-08,2025-03-16,13,3049,266,1,10,Unconnected,Sparse
+Africa Cricket Association Cup,T20,male,T20,International,2022-09-15,2022-09-22,12,2812,242,1,11,Unconnected,Sparse
+Australia tour of India,T20,male,T20,International,2017-10-07,2023-12-03,12,2723,254,9,10,Unconnected,Sparse
+England in Australia ODI Series,ODI,male,ODI,International,2011-01-16,2014-01-26,12,7157,263,6,11,Unconnected,Sparse
+England tour of India,Test,male,Test,International,2001-12-19,2024-03-09,12,21747,264,10,0,Unconnected,Archive only
+England tour of West Indies,ODI,male,ODI,International,2004-04-24,2024-11-06,12,5903,246,5,9,Unconnected,Sparse
+ICC Men's T20 World Cup Africa Sub Regional Qualifier B,T20,male,T20,International,2026-03-24,2026-03-28,12,2595,241,2,11,Unconnected,Sparse
+ICC Men's T20 World Cup Sub Regional Americas Qualifier B,T20,male,T20,International,2026-03-08,2026-03-15,12,2703,242,1,12,Unconnected,Sparse
+ICC Women's T20 World Cup Europe Division 1 Qualifier,T20,female,T20,International,2025-08-20,2025-08-27,12,2877,244,1,11,Unconnected,Sparse
+ICC Women's World Twenty20 Qualifying Series Africa Region,IT20,female,T20,International,2017-09-08,2017-09-16,12,2948,233,2,12,Unconnected,Sparse
+India in South Africa ODI Series,ODI,male,ODI,International,2006-11-22,2013-12-11,12,6186,256,5,8,Unconnected,Sparse
+India tour of South Africa,ODI,male,ODI,International,2018-02-01,2023-12-21,12,6249,254,6,11,Unconnected,Sparse
+Ireland Tri-Nation Series,ODI,male,ODI,International,2017-05-12,2019-05-17,12,6174,246,2,10,Unconnected,Sparse
+Malaysia Open T20 Championship,T20,male,T20,International,2024-03-05,2024-03-11,12,2658,242,1,11,Unconnected,Sparse
+Namibia T20 Tri-Series,T20,male,T20,International,2024-09-29,2026-06-23,12,2787,254,2,11,Unconnected,Sparse
+New Zealand Women tour of Australia,T20,female,T20,International,2018-09-29,2026-10-22,12,2627,239,4,11,Unconnected,Sparse
+Oman Quadrangular T20I Series,T20,male,T20,International,2019-02-13,2022-02-14,12,2900,253,1,12,Unconnected,Sparse
+Portugal T20 Tri-Series,T20,male,T20,International,2021-08-20,2026-04-09,12,2820,246,1,11,Unconnected,Sparse
+South American Men's Championships,T20,male,T20,International,2023-10-18,2026-08-09,12,2588,224,5,11,Unconnected,Sparse
+Spain Triangular T20I Series,T20,male,T20,International,2022-04-29,2022-11-06,12,2814,244,1,11,Unconnected,Sparse
+West Indies tour of New Zealand,T20,male,T20,International,2008-12-26,2025-11-13,12,2278,219,4,6,Unconnected,Sparse
+Women's T20 Challenge,WTC,female,T20,Domestic,2019-05-06,2022-05-28,12,2842,247,3,12,Unconnected,Sparse
+Women's T20 Quadrangular Series (in Thailand),T20,female,T20,International,2025-05-03,2025-11-17,12,2884,253,1,12,Unconnected,Sparse
+Zimbabwe in West Indies ODI Series,ODI,male,ODI,International,2006-04-29,2013-02-26,12,6576,257,6,7,Unconnected,Sparse
+Asian Games Women's Cricket Competition,IT20,female,T20,International,2014-09-20,2014-09-26,11,2411,218,1,9,Unconnected,Sparse
+Australia tour of New Zealand,T20,male,T20,International,2021-02-22,2025-10-04,11,2273,219,5,8,Unconnected,Sparse
+Australia tour of South Africa,ODI,male,ODI,International,2020-02-29,2026-09-30,11,6098,242,6,9,Unconnected,Sparse
+Cyprus T20 Tri-Series,T20,male,T20,International,2021-10-06,2025-11-02,11,2569,233,2,10,Unconnected,Sparse
+England in India Test Series,Test,male,Test,International,2008-12-11,2016-12-20,11,25535,242,8,0,Unconnected,Archive only
+England in Sri Lanka ODI Series,ODI,male,ODI,International,2007-10-01,2014-12-16,11,6040,239,4,8,Unconnected,Sparse
+England in West Indies ODI Series,ODI,male,ODI,International,2009-03-20,2017-03-09,11,5837,240,4,7,Unconnected,Sparse
+ICC Men's T20 World Cup Asia Qualifier Final,T20,male,T20,International,2023-10-31,2023-11-05,11,2609,235,2,10,Unconnected,Sparse
+ICC World Twenty20 Africa Region Qualifier B,IT20,male,T20,International,2018-07-07,2018-07-14,11,2568,227,1,10,Unconnected,Sparse
+ICC World Twenty20 East Asia-Pacific Region Qualifier A,IT20,male,T20,International,2018-08-25,2018-08-29,11,2444,225,2,10,Unconnected,Sparse
+ICC World Twenty20 East Asia-Pacific Region Qualifier B,IT20,male,T20,International,2018-12-01,2018-12-07,11,2671,238,1,11,Unconnected,Sparse
+India in Zimbabwe ODI Series,ODI,male,ODI,International,2013-07-24,2016-06-15,11,5746,227,2,10,Unconnected,Sparse
+India tour of Australia,T20,male,T20,International,2018-11-21,2025-11-08,11,2092,203,6,7,Unconnected,Sparse
+India tour of South Africa,Test,male,Test,International,2006-12-15,2024-01-04,11,18070,241,4,0,Unconnected,Archive only
+India tour of Sri Lanka,ODI,male,ODI,International,2017-08-20,2024-08-07,11,6068,240,3,9,Unconnected,Sparse
+New Zealand Women tour of England,T20,female,T20,International,2021-09-01,2026-05-25,11,2444,233,8,10,Unconnected,Sparse
+New Zealand tour of Pakistan,ODI,male,ODI,International,2003-11-29,2023-05-07,11,6435,238,3,11,Unconnected,Sparse
+Pakistan Women tour of South Africa,T20,female,T20,International,2019-05-15,2026-02-16,11,2527,223,5,8,Unconnected,Sparse
+Pakistan in Sri Lanka Test Series,Test,male,Test,International,2009-07-04,2015-07-07,11,22359,242,4,0,Unconnected,Archive only
+Pakistan tour of South Africa,ODI,male,ODI,International,2019-01-19,2024-12-22,11,6234,236,6,8,Unconnected,Sparse
+Pearl of Africa T20I Series,T20,male,T20,International,2025-07-17,2025-07-27,11,2454,235,1,7,Unconnected,Sparse
+Quadrangular Twenty20 Series (Malawi),T20,male,T20,International,2025-07-05,2025-07-13,11,2439,226,1,11,Unconnected,Sparse
+South Africa in New Zealand ODI Series,ODI,male,ODI,International,2012-02-25,2017-03-04,11,5588,230,6,9,Unconnected,Sparse
+South Africa tour of West Indies,T20,male,T20,International,2021-06-26,2024-08-27,11,2572,237,3,10,Unconnected,Sparse
+Sri Lanka tour of India,T20,male,T20,International,2017-12-20,2023-01-07,11,2608,237,7,10,Unconnected,Sparse
+West Indies in New Zealand ODI Series,ODI,male,ODI,International,2006-02-18,2014-01-08,11,5305,239,7,8,Unconnected,Sparse
+West Indies tour of England,Test,male,Test,International,2004-07-29,2024-07-28,11,19022,242,7,0,Unconnected,Archive only
+Women's African Games,T20,female,T20,International,2024-03-07,2024-03-13,11,2398,221,2,8,Unconnected,Sparse
+ACC Twenty20 Cup,IT20,male,T20,International,2015-01-25,2015-01-30,10,2333,208,2,10,Unconnected,Sparse
+Asian Cricket Council Elite League,ODM,male,List A,International,2014-06-08,2014-06-13,10,4838,208,3,8,Unconnected,Sparse
+Asian Games Women's Qualifier,T20,female,T20,International,2026-05-26,2026-05-31,10,2208,199,1,9,Unconnected,Sparse
+Australia in Sri Lanka ODI Series,ODI,male,ODI,International,2011-08-10,2016-09-04,10,5375,217,4,10,Unconnected,Sparse
+Australia in West Indies ODI Series,ODI,male,ODI,International,2008-06-24,2012-03-25,10,5614,216,4,7,Unconnected,Sparse
+Australia tour of South Africa,Test,male,Test,International,2006-03-16,2026-10-31,10,19951,220,4,0,Unconnected,Archive only
+Australia tour of Sri Lanka,ODI,male,ODI,International,2004-02-20,2025-02-14,10,5494,220,3,8,Unconnected,Sparse
+Australia tour of West Indies,T20,male,T20,International,2021-07-09,2025-07-28,10,2405,216,3,9,Unconnected,Sparse
+Bangladesh tour of Zimbabwe,ODI,male,ODI,International,2004-03-14,2026-07-11,10,5581,217,1,9,Unconnected,Sparse
+Capricorn Women's Tri-Series,T20,female,T20,International,2022-04-20,2022-04-26,10,2236,203,1,9,Unconnected,Sparse
+England tour of Australia and New Zealand,ODI,male,ODI,International,2018-01-14,2018-03-10,10,5744,219,10,10,Unconnected,Sparse
+Gulf Cricket T20I Championship,T20,male,T20,International,2023-09-15,2023-09-23,10,2408,213,1,9,Unconnected,Sparse
+ICC Cricket World Cup Qualifier,ODM,male,List A,International,2018-03-04,2018-03-17,10,5282,218,5,7,Unconnected,Sparse
+ICC Men's T20 World Cup Asia B Qualifier,T20,male,T20,International,2023-07-26,2023-08-01,10,1983,205,1,9,Unconnected,Sparse
+ICC Women's World Twenty20 Qualifying Series East Asia-Pacific Region,IT20,female,T20,International,2017-04-28,2017-05-04,10,2270,188,1,9,Unconnected,Sparse
+ICC World Cricket League Division Six,ODM,male,List A,International,2015-09-07,2015-09-13,10,5670,214,7,10,Unconnected,Sparse
+ICC World Twenty20 Americas Sub Regional Qualifier A,IT20,male,T20,International,2018-09-19,2018-09-26,10,1659,198,1,10,Unconnected,Sparse
+ICC World Twenty20 Europe Region Qualifier B,IT20,male,T20,International,2018-08-29,2018-09-02,10,2314,206,4,9,Unconnected,Sparse
+India Women tour of South Africa,T20,female,T20,International,2018-02-13,2026-04-27,10,2243,199,7,9,Unconnected,Sparse
+India in New Zealand ODI Series,ODI,male,ODI,International,2009-03-03,2014-01-31,10,4924,202,5,5,Unconnected,Sparse
+India tour of England,Test,male,Test,International,2021-08-04,2025-08-04,10,21205,220,6,0,Unconnected,Archive only
+Ireland Tri-Nation Women's T20I Series,T20,female,T20,International,2022-07-16,2026-06-03,10,1844,193,2,5,Unconnected,Sparse
+Japan Twenty20 Tri-Series,T20,male,T20,International,2025-05-07,2026-05-17,10,2294,208,2,8,Unconnected,Sparse
+Nepal Women tour of Malaysia,T20,female,T20,International,2023-05-29,2025-10-08,10,2402,194,2,10,Unconnected,Sparse
+New Zealand Women tour of England,ODI,female,ODI,International,2021-09-16,2026-05-16,10,5063,215,7,7,Unconnected,Sparse
+New Zealand in India ODI Series,ODI,male,ODI,International,2010-11-28,2016-10-29,10,5347,215,10,10,Unconnected,Sparse
+New Zealand tour of Pakistan,T20,male,T20,International,2023-04-14,2024-04-27,10,2025,189,2,8,Unconnected,Sparse
+Pakistan Women tour of South Africa,ODI,female,ODI,International,2007-01-22,2026-03-01,10,5491,216,6,10,Unconnected,Sparse
+Pakistan in Australia ODI Series,ODI,male,ODI,International,2010-01-22,2017-01-26,10,5795,216,5,9,Unconnected,Sparse
+Pakistan in New Zealand ODI Series,ODI,male,ODI,International,2011-01-22,2016-01-31,10,5036,199,7,8,Unconnected,Sparse
+Pakistan v South Africa ODI Series,ODI,male,ODI,International,2010-10-29,2013-11-11,10,5829,219,3,10,Unconnected,Sparse
+Pakistan v Sri Lanka ODI Series,ODI,male,ODI,International,2011-11-11,2013-12-27,10,5740,214,3,10,Unconnected,Sparse
+SEA Games Men's Twenty20 Cricket Competition,T20,male,T20,International,2025-12-09,2025-12-13,10,2212,210,1,10,Unconnected,Sparse
+SEA Games Women's Twenty20 Cricket Competition,T20,female,T20,International,2025-12-15,2025-12-19,10,2171,206,1,10,Unconnected,Sparse
+Singapore Women's T20I Tri-Series,T20,female,T20,International,2024-10-21,2024-10-30,10,2380,205,1,10,Unconnected,Sparse
+Sofia Twenty20,T20,male,T20,International,2021-06-24,2022-06-26,10,2214,199,1,8,Unconnected,Sparse
+South Africa Women tour of India,T20,female,T20,International,2019-09-24,2024-07-09,10,2142,191,3,8,Unconnected,Sparse
+South Africa in Australia ODI Series,ODI,male,ODI,International,2009-01-16,2014-11-23,10,5788,219,6,8,Unconnected,Sparse
+South Africa tour of Sri Lanka,ODI,male,ODI,International,2004-08-28,2021-09-07,10,5236,220,4,7,Unconnected,Sparse
+Sri Lanka in England ODI Series,ODI,male,ODI,International,2014-05-22,2016-07-02,10,4856,207,8,7,Unconnected,Sparse
+Sri Lanka in South Africa ODI Series,ODI,male,ODI,International,2012-01-11,2017-02-10,10,5468,217,9,9,Unconnected,Sparse
+West Indies in Australia ODI Series,ODI,male,ODI,International,2010-02-07,2013-02-10,10,4942,208,6,9,Unconnected,Sparse
+West Indies in South Africa ODI Series,ODI,male,ODI,International,2008-01-20,2015-01-28,10,5304,213,6,6,Unconnected,Sparse
+Women's T20 Pentangular Series (in Japan),T20,female,T20,International,2025-06-04,2025-06-08,10,2199,196,2,9,Unconnected,Sparse
+Women's T20I Quadrangular Series (in Netherlands),T20,female,T20,International,2019-08-08,2019-08-14,10,1966,199,1,3,Unconnected,Sparse
+Asian Games Men's Cricket Competition,IT20,male,T20,International,2014-09-27,2014-10-03,9,1617,166,1,7,Unconnected,Sparse
+Australia in South Africa T20I Series,T20,male,T20,International,2009-03-27,2016-03-09,9,2033,191,4,8,Unconnected,Sparse
+Bangladesh in New Zealand ODI Series,ODI,male,ODI,International,2007-12-26,2016-12-31,9,4747,191,7,7,Unconnected,Sparse
+Bangladesh in Sri Lanka ODI Series,ODI,male,ODI,International,2007-07-20,2017-04-01,9,4033,173,6,4,Unconnected,Sparse
+Bangladesh tour of New Zealand,ODI,male,ODI,International,2019-02-13,2023-12-23,9,4542,191,5,8,Unconnected,Sparse
+Bangladesh tour of South Africa,ODI,male,ODI,International,2017-10-15,2026-12-07,9,4959,189,7,8,Unconnected,Sparse
+Bangladesh tour of West Indies,ODI,male,ODI,International,2004-05-15,2024-12-12,9,4297,192,4,6,Unconnected,Sparse
+Bangladesh tour of Zimbabwe,T20,male,T20,International,2021-07-22,2026-07-19,9,2205,190,2,9,Unconnected,Sparse
+Bhutan Quadrangular T20I Series,T20,male,T20,International,2024-10-19,2024-10-24,9,2142,190,1,8,Unconnected,Sparse
+England tour of India,T20,male,T20,International,2021-03-14,2025-02-02,9,2101,193,6,9,Unconnected,Sparse
+England tour of Sri Lanka,ODI,male,ODI,International,2003-11-18,2026-01-27,9,3913,176,3,4,Unconnected,Sparse
+England tour of Sri Lanka,Test,male,Test,International,2003-12-18,2021-01-25,9,18373,197,4,0,Unconnected,Archive only
+Gibraltar Tri-Nation T20I Series,T20,male,T20,International,2023-05-04,2023-05-07,9,2110,190,1,9,Unconnected,Sparse
+ICC Men's T20 World Cup Asia Region Final,T20,male,T20,International,2019-07-22,2019-07-28,9,1961,193,1,8,Unconnected,Sparse
+ICC World Twenty20 Americas Sub Regional Qualifier A,T20,male,T20,International,2026-06-21,2026-06-27,9,1737,159,1,7,Unconnected,Sparse
+ICC World Twenty20 Europe Region Qualifier C,IT20,male,T20,International,2018-08-29,2018-09-02,9,1968,179,4,8,Unconnected,Sparse
+India Women tour of Australia,ODI,female,ODI,International,2021-09-21,2026-03-01,9,4942,194,4,8,Unconnected,Sparse
+India Women tour of England,ODI,female,ODI,International,2021-06-27,2025-07-22,9,4941,193,8,7,Unconnected,Sparse
+India in Sri Lanka Test Series,Test,male,Test,International,2008-07-23,2015-09-01,9,18417,197,3,0,Unconnected,Archive only
+India in West Indies Test Series,Test,male,Test,International,2011-06-20,2019-09-02,9,15604,185,6,0,Unconnected,Archive only
+India tour of Australia,ODI,male,ODI,International,2019-01-12,2025-10-25,9,5085,193,5,8,Unconnected,Sparse
+India tour of England,ODI,male,ODI,International,2004-09-01,2026-07-19,9,4779,193,6,9,Unconnected,Sparse
+India tour of South Africa,T20,male,T20,International,2018-02-18,2024-11-15,9,2149,196,5,8,Unconnected,Sparse
+Ireland tour of Zimbabwe,ODI,male,ODI,International,2023-01-18,2025-02-18,9,4129,169,1,5,Unconnected,Sparse
+Ireland tour of Zimbabwe,T20,male,T20,International,2023-01-12,2025-02-25,9,1866,180,1,7,Unconnected,Sparse
+Namibia Women's T20I Tri-Series,T20,female,T20,International,2024-09-06,2024-09-14,9,2177,186,1,5,Unconnected,Sparse
+Nepal Women's T20I Tri-Series,T20,female,T20,International,2025-01-30,2025-02-07,9,2183,189,1,9,Unconnected,Sparse
+New Zealand in South Africa ODI Series,ODI,male,ODI,International,2007-11-25,2015-08-26,9,5341,196,7,8,Unconnected,Sparse
+New Zealand tour of India,ODI,male,ODI,International,2017-10-22,2026-01-18,9,5127,196,8,9,Unconnected,Sparse
+Oman Pentangular T20I Series,T20,male,T20,International,2019-10-05,2019-10-10,9,2033,190,1,9,Unconnected,Sparse
+Pakistan in Zimbabwe ODI Series,ODI,male,ODI,International,2011-09-08,2015-10-05,9,5109,191,2,8,Unconnected,Sparse
+Pakistan tour of England,ODI,male,ODI,International,2004-09-04,2021-07-13,9,4622,184,8,7,Unconnected,Sparse
+Pakistan tour of England,T20,male,T20,International,2019-05-05,2024-05-30,9,2030,184,6,8,Unconnected,Sparse
+Pakistan tour of New Zealand,ODI,male,ODI,International,2004-01-03,2025-04-05,9,4924,198,7,6,Unconnected,Sparse
+Pakistan tour of South Africa,T20,male,T20,International,2019-02-01,2024-12-13,9,2195,193,4,9,Unconnected,Sparse
+Pakistan tour of South Africa,Test,male,Test,International,2002-12-26,2025-01-06,9,14298,197,5,0,Unconnected,Archive only
+Pataudi Trophy,Test,male,Test,International,2011-07-21,2014-08-17,9,17925,198,6,0,Unconnected,Archive only
+Rose Bowl,ODI,female,ODI,International,2012-12-12,2019-03-03,9,5362,194,7,9,Unconnected,Sparse
+South Africa Women tour of India,ODI,female,ODI,International,2019-10-09,2024-06-23,9,5008,189,3,9,Unconnected,Sparse
+South Africa Women tour of New Zealand,T20,female,T20,International,2020-02-02,2026-03-25,9,2149,188,6,8,Unconnected,Sparse
+South Africa Women tour of West Indies,T20,female,T20,International,2018-09-28,2025-06-23,9,2044,174,3,7,Unconnected,Sparse
+South Africa in Australia Test Series,Test,male,Test,International,2008-12-17,2016-11-27,9,20032,197,6,0,Unconnected,Archive only
+Sri Lanka tour of New Zealand,ODI,male,ODI,International,2005-12-31,2025-01-11,9,4532,193,6,8,Unconnected,Sparse
+United Arab Emirates Tri-Nation Series,ODI,male,ODI,International,2017-01-22,2018-01-23,9,5217,194,3,9,Unconnected,Sparse
+Warne-Muralitharan Trophy,Test,male,Test,International,2011-08-31,2016-08-17,9,17474,198,6,0,Unconnected,Archive only
+ACC Eastern Region T20,T20,male,T20,International,2020-02-29,2020-03-06,8,1729,162,1,8,Unconnected,Sparse
+Australia Women tour of India,T20,female,T20,International,2022-12-09,2024-01-09,8,1949,169,2,7,Unconnected,Sparse
+Australia in South Africa Test Series,Test,male,Test,International,2009-02-26,2014-03-05,8,16338,176,5,0,Unconnected,Archive only
+Australia tour of Bangladesh,T20,male,T20,International,2021-08-03,2026-06-21,8,1849,175,2,8,Unconnected,Sparse
+Bahrain tour of Indonesia,T20,male,T20,International,2025-02-19,2025-11-21,8,1666,163,1,6,Unconnected,Sparse
+Bangladesh Women tour of South Africa,ODI,female,ODI,International,2018-05-04,2023-12-23,8,3938,171,5,8,Unconnected,Sparse
+Bangladesh tour of Sri Lanka,Test,male,Test,International,2005-09-12,2025-06-28,8,12712,175,6,0,Unconnected,Archive only
+Budapest Cup,T20,male,T20,International,2025-07-25,2025-07-27,8,1716,154,1,7,Unconnected,Sparse
+CG United Women's Super50,SFT,female,List A,Domestic,2022-06-17,2022-06-25,8,2868,157,1,2,Unconnected,Sparse
+Czech Republic Women's T20I Tri-Series,T20,female,T20,International,2026-09-04,2026-09-06,8,1866,149,1,8,Unconnected,Sparse
+DLF Cup,ODI,male,ODI,International,2006-04-18,2006-09-24,8,4209,172,2,4,Unconnected,Sparse
+Desert T20 Challenge,T20,male,T20,International,2017-01-14,2017-01-20,8,1849,169,2,8,Unconnected,Sparse
+ECA Women's European Cup,T20,female,T20,International,2026-10-15,2026-10-18,8,1626,145,1,6,Unconnected,Sparse
+England Women tour of New Zealand,T20,female,T20,International,2021-03-03,2024-03-29,8,1912,170,4,8,Unconnected,Sparse
+England in New Zealand ODI Series,ODI,male,ODI,International,2008-02-09,2013-02-23,8,4214,171,5,5,Unconnected,Sparse
+England in New Zealand Test Series,Test,male,Test,International,2008-03-05,2019-12-03,8,18433,176,6,0,Unconnected,Archive only
+England in South Africa ODI Series,ODI,male,ODI,International,2009-11-22,2016-02-14,8,4407,172,5,7,Unconnected,Sparse
+England tour of Australia,T20,male,T20,International,2022-10-09,2026-12-02,8,1701,169,6,6,Unconnected,Sparse
+England tour of New Zealand,T20,male,T20,International,2019-11-01,2025-10-23,8,1506,148,5,5,Unconnected,Sparse
+England tour of Pakistan,Test,male,Test,International,2005-11-12,2024-10-26,8,15369,176,4,0,Unconnected,Archive only
+Estonia tour of Cyprus,T20,male,T20,International,2021-10-05,2024-06-19,8,1961,160,1,8,Unconnected,Sparse
+Eswatini T20 Tri-Series,T20,male,T20,International,2026-06-02,2026-06-07,8,1878,156,1,8,Unconnected,Sparse
+Gelephu Men's T20I Series,T20,male,T20,International,2026-12-04,2026-12-13,8,1504,165,1,5,Unconnected,Sparse
+ICC Women's Cricket World Cup Qualifier,ODM,female,List A,International,2021-11-21,2021-11-27,8,4248,172,4,5,Unconnected,Sparse
+ICC World Twenty20 Europe Region Qualifier A,IT20,male,T20,International,2018-08-29,2018-09-02,8,1814,166,3,5,Unconnected,Sparse
+India Women tour of Bangladesh,T20,female,T20,International,2023-07-09,2024-05-09,8,1775,171,2,5,Unconnected,Sparse
+India in Bangladesh ODI Series,ODI,male,ODI,International,2007-05-10,2015-06-24,8,3831,171,1,2,Unconnected,Sparse
+India tour of England,T20,male,T20,International,2022-07-07,2026-07-11,8,1765,163,6,7,Unconnected,Sparse
+India tour of Zimbabwe,T20,male,T20,International,2024-07-06,2026-07-26,8,1903,170,1,8,Unconnected,Sparse
+Indonesia Women's T20I Tri-Series,T20,female,T20,International,2024-07-02,2024-07-08,8,1850,161,1,7,Unconnected,Sparse
+Ireland tour of United Arab Emirates,T20,male,T20,International,2021-10-07,2026-01-31,8,1930,171,3,8,Unconnected,Sparse
+Lotus Cup Women's Tri-Series,T20,female,T20,International,2026-01-20,2026-01-29,8,1978,156,1,8,Unconnected,Sparse
+Malawi Tri-Nation T20I Series,T20,male,T20,International,2026-08-11,2026-08-16,8,1861,173,1,7,Unconnected,Sparse
+Namibia tour of Zimbabwe,T20,male,T20,International,2022-05-17,2025-09-18,8,1947,171,1,8,Unconnected,Sparse
+NatWest Challenge,ODI,male,ODI,International,2005-06-16,2005-07-02,8,4118,164,8,6,Unconnected,Sparse
+New Zealand in India Test Series,Test,male,Test,International,2010-11-04,2016-10-11,8,16753,175,7,0,Unconnected,Archive only
+New Zealand tour of England,Test,male,Test,International,2021-06-02,2026-06-29,8,14887,177,5,0,Unconnected,Archive only
+New Zealand tour of West Indies,ODI,male,ODI,International,2022-08-17,2026-07-21,8,4263,175,2,6,Unconnected,Sparse
+Pakistan in Australia Test Series,Test,male,Test,International,2009-12-26,2019-12-02,8,16578,174,5,0,Unconnected,Archive only
+Pakistan in England Test Series,Test,male,Test,International,2010-07-29,2016-08-14,8,14637,176,5,0,Unconnected,Archive only
+Pakistan in India ODI Series,ODI,male,ODI,International,2007-11-05,2013-01-06,8,4812,173,8,6,Unconnected,Sparse
+Pakistan tour of Zimbabwe,ODI,male,ODI,International,2018-07-13,2024-11-28,8,3689,165,1,7,Unconnected,Sparse
+Pakistan v England ODI Series,ODI,male,ODI,International,2012-02-13,2015-11-20,8,4528,172,3,8,Unconnected,Sparse
+Pakistan v England T20I Series,T20,male,T20,International,2010-02-19,2015-11-30,8,1974,171,3,7,Unconnected,Sparse
+Pakistan v New Zealand ODI Series,ODI,male,ODI,International,2009-11-03,2014-12-19,8,4661,175,3,8,Unconnected,Sparse
+South Africa Women tour of West Indies,ODI,female,ODI,International,2021-09-07,2025-06-17,8,4336,167,3,5,Unconnected,Sparse
+South Africa in India ODI Series,ODI,male,ODI,International,2010-02-21,2015-10-25,8,4716,172,8,8,Unconnected,Sparse
+South Africa in India Test Series,Test,male,Test,International,2008-03-26,2019-10-22,8,15703,176,8,0,Unconnected,Archive only
+South Africa in Sri Lanka ODI Series,ODI,male,ODI,International,2013-07-20,2014-07-12,8,4354,171,3,7,Unconnected,Sparse
+South Africa tour of India,ODI,male,ODI,International,2005-11-16,2025-12-06,8,4367,176,7,7,Unconnected,Sparse
+South Africa tour of Pakistan,ODI,male,ODI,International,2003-10-03,2025-11-08,8,4499,172,3,6,Unconnected,Sparse
+South Africa tour of Pakistan,Test,male,Test,International,2003-10-17,2025-10-23,8,17519,176,4,0,Unconnected,Archive only
+Sri Lanka in Australia ODI Series,ODI,male,ODI,International,2010-11-03,2013-01-23,8,3707,167,5,6,Unconnected,Sparse
+Sri Lanka in England Test Series,Test,male,Test,International,2011-05-26,2016-06-13,8,15744,175,5,0,Unconnected,Archive only
+Sri Lanka tour of Australia,T20,male,T20,International,2019-10-27,2022-02-20,8,1888,168,5,6,Unconnected,Sparse
+Sri Lanka tour of Bangladesh,Test,male,Test,International,2006-02-28,2024-04-03,8,15599,177,4,0,Unconnected,Archive only
+Sweden tour of Indonesia,T20,male,T20,International,2026-04-07,2026-04-13,8,1905,172,1,8,Unconnected,Sparse
+Test international,Test,male,Test,International,2010-02-15,2017-02-13,8,16483,176,6,0,Unconnected,Archive only
+Twenty20 Quadrangular (in Kenya),T20,male,T20,International,2007-09-01,2024-07-05,8,1832,163,2,5,Unconnected,Sparse
+Uganda T20 Tri-Series,T20,male,T20,International,2021-09-10,2021-09-17,8,1884,168,1,7,Unconnected,Sparse
+West Indies Women tour of England,T20,female,T20,International,2020-09-21,2025-05-26,8,1717,166,4,6,Unconnected,Sparse
+West Indies in Bangladesh ODI Series,ODI,male,ODI,International,2011-10-13,2012-12-08,8,4173,171,3,7,Unconnected,Sparse
+West Indies tour of England,ODI,male,ODI,International,2017-09-19,2025-06-03,8,3586,154,7,4,Unconnected,Sparse
+West Indies tour of New Zealand,Test,male,Test,International,2006-03-09,2025-12-22,8,15303,175,5,0,Unconnected,Archive only
+Women's East Asia Cup,T20,female,T20,International,2022-10-27,2024-10-13,8,1932,159,2,7,Unconnected,Sparse
+Women's T20 Quadrangular Series (in Bulgaria),T20,female,T20,International,2025-07-07,2025-07-09,8,2063,155,1,6,Unconnected,Sparse
+Women's T20I Quadrangular Series (in China),T20,female,T20,International,2024-11-07,2024-11-10,8,1702,159,1,8,Unconnected,Sparse
+Zimbabwe in Pakistan ODI Series,ODI,male,ODI,International,2008-01-21,2015-05-31,8,4466,165,6,4,Unconnected,Sparse
+Zimbabwe in South Africa ODI Series,ODI,male,ODI,International,2006-09-15,2010-10-22,8,4456,173,5,6,Unconnected,Sparse
+Zimbabwe tour of Bangladesh,ODI,male,ODI,International,2005-01-24,2020-03-06,8,4517,172,5,7,Unconnected,Sparse
+Zimbabwe tour of Ireland and Scotland,T20,male,T20,International,2021-08-27,2021-09-19,8,1952,170,3,8,Unconnected,Sparse
+ACC Western Region T20,T20,male,T20,International,2020-02-25,2020-02-27,7,1585,145,2,7,Unconnected,Sparse
+Asian Cricket Council Premier League,ODM,male,List A,International,2014-05-01,2014-05-07,7,3579,152,3,6,Unconnected,Sparse
+Australia Tri-Nation Women's T20 Series,T20,female,T20,International,2020-01-31,2020-02-12,7,1711,151,2,6,Unconnected,Sparse
+Bangladesh tour of Sri Lanka,ODI,male,ODI,International,2005-08-31,2025-07-08,7,3963,155,3,7,Unconnected,Sparse
+Bulgaria Tri-Nation T20I Series,T20,male,T20,International,2025-07-10,2025-07-13,7,1619,144,1,7,Unconnected,Sparse
+Canada Women tour of Argentina,T20,female,T20,International,2026-07-29,2026-08-02,7,1354,125,1,4,Unconnected,Sparse
+Carlton Mid One-Day International Tri-Series,ODI,male,ODI,International,2015-01-16,2015-02-01,7,3407,137,5,6,Unconnected,Sparse
+Cherry Blossom Sharjah Cup,ODI,male,ODI,International,2003-04-03,2003-04-10,7,3992,148,1,6,Unconnected,Sparse
+East Asia Cup,T20,male,T20,International,2024-02-14,2024-02-17,7,1587,147,1,7,Unconnected,Sparse
+England Tri-Nation T20 Women's Series,T20,female,T20,International,2018-06-20,2018-07-01,7,1623,145,3,7,Unconnected,Sparse
+England tour of Australia,Test,male,Test,International,2002-12-26,2007-01-05,7,14928,154,5,0,Unconnected,Archive only
+England tour of Australia and New Zealand,Test,male,Test,International,2017-11-23,2018-04-03,7,15606,154,7,0,Unconnected,Archive only
+England tour of Pakistan,T20,male,T20,International,2022-09-20,2022-10-02,7,1678,147,2,7,Unconnected,Sparse
+England tour of West Indies,Test,male,Test,International,2004-04-10,2022-03-27,7,14840,154,5,0,Unconnected,Archive only
+Hong Kong Women's T20I Tri-Series,T20,female,T20,International,2026-05-07,2026-05-11,7,1740,139,1,6,Unconnected,Sparse
+ICC Men's T20 World Cup Asia A Qualifier,T20,male,T20,International,2021-10-23,2021-10-29,7,1478,146,1,7,Unconnected,Sparse
+ICC World Cricket League East Asia-Pacific Region Qualifiers,ODM,male,List A,International,2017-02-19,2017-02-25,7,3312,146,5,6,Unconnected,Sparse
+India Tri-Nation Women's T20 Series,T20,female,T20,International,2018-03-22,2018-03-31,7,1597,144,1,7,Unconnected,Sparse
+India Women tour of Sri Lanka,T20,female,T20,International,2018-09-21,2022-06-27,7,1443,136,4,5,Unconnected,Sparse
+India in New Zealand Test Series,Test,male,Test,International,2009-03-18,2020-03-02,7,14158,154,5,0,Unconnected,Archive only
+India in Zimbabwe T20I Series,T20,male,T20,International,2010-06-12,2016-06-22,7,1666,148,1,7,Unconnected,Sparse
+India tour of Sri Lanka,T20,male,T20,International,2017-09-06,2024-07-30,7,1611,149,2,5,Unconnected,Sparse
+Ireland Women tour of Zimbabwe,ODI,female,ODI,International,2021-10-05,2024-01-23,7,3813,148,1,5,Unconnected,Sparse
+Malaysia Women's T20I Tri-Series,T20,female,T20,International,2026-11-20,2026-11-27,7,1598,140,1,6,Unconnected,Sparse
+Mongolia tour of Japan,T20,male,T20,International,2024-05-07,2024-05-12,7,1421,144,1,5,Unconnected,Sparse
+Namibia T20I Tri-Series,T20,male,T20,International,2026-08-28,2026-09-06,7,1675,150,1,7,Unconnected,Sparse
+New Zealand T20I Tri-Series,T20,male,T20,International,2022-10-07,2022-10-14,7,1682,149,1,7,Unconnected,Sparse
+New Zealand in Bangladesh ODI Series,ODI,male,ODI,International,2010-10-05,2013-11-03,7,3903,153,2,5,Unconnected,Sparse
+New Zealand in England Test Series,Test,male,Test,International,2008-05-15,2015-06-02,7,13247,154,4,0,Unconnected,Archive only
+New Zealand in Sri Lanka ODI Series,ODI,male,ODI,International,2012-11-04,2013-11-16,7,2368,137,3,0,Unconnected,Archive only
+New Zealand tour of Bangladesh,ODI,male,ODI,International,2004-11-02,2026-04-23,7,3403,145,3,5,Unconnected,Sparse
+New Zealand tour of Bangladesh,T20,male,T20,International,2021-09-01,2026-05-02,7,1565,151,2,6,Unconnected,Sparse
+Nidahas Trophy,T20,male,T20,International,2018-03-06,2018-03-18,7,1715,151,1,6,Unconnected,Sparse
+Pakistan ODI Tri-Series,ODI,male,ODI,International,2026-10-18,2026-10-31,7,3793,151,2,7,Unconnected,Sparse
+Pakistan T20I Tri-Series,T20,male,T20,International,2025-11-18,2025-11-29,7,1665,148,1,7,Unconnected,Sparse
+Pakistan Women in England T20I Series,T20,female,T20,International,2012-09-04,2016-07-07,7,1706,144,4,7,Unconnected,Sparse
+Pakistan in New Zealand Test Series,Test,male,Test,International,2009-11-24,2016-11-29,7,14133,154,5,0,Unconnected,Archive only
+Pakistan tour of West Indies,T20,male,T20,International,2021-07-28,2025-08-03,7,1094,109,3,4,Unconnected,Sparse
+South Africa Women's T20I Tri-Series,T20,female,T20,International,2023-01-19,2023-02-02,7,1420,126,1,6,Unconnected,Sparse
+South Africa tour of England,T20,male,T20,International,2022-07-27,2025-09-12,7,1524,150,4,6,Unconnected,Sparse
+Sri Lanka Triangular Series,ODI,male,ODI,International,2010-08-10,2010-08-28,7,3191,140,1,6,Unconnected,Sparse
+Sri Lanka Women's ODI Tri-Series,ODI,female,ODI,International,2025-04-27,2025-05-11,7,4025,151,1,6,Unconnected,Sparse
+Sri Lanka tour of New Zealand,T20,male,T20,International,2019-01-11,2025-01-02,7,1718,152,5,6,Unconnected,Sparse
+Sri Lanka tour of New Zealand,Test,male,Test,International,2005-04-11,2023-03-20,7,13633,154,3,0,Unconnected,Archive only
+Sri Lanka tour of West Indies,Test,male,Test,International,2018-06-06,2026-07-07,7,14240,154,4,0,Unconnected,Archive only
+TVS Cup (India),ODI,male,ODI,International,2003-10-23,2003-11-15,7,3527,139,7,6,Unconnected,Sparse
+Trans-Tasman Twenty20 Trophy,T20,male,T20,International,2018-02-03,2018-02-21,7,1618,149,6,5,Unconnected,Sparse
+West Indies tour of Bangladesh,ODI,male,ODI,International,2018-12-09,2025-10-23,7,3929,152,3,6,Unconnected,Sparse
+Women's T20 Quadrangular Series (in Malaysia),T20,female,T20,International,2023-08-22,2023-08-26,7,1317,131,1,3,Unconnected,Sparse
+Zimbabwe Tri-Nation Series,ODI,male,ODI,International,2016-11-14,2016-11-27,7,3207,140,2,5,Unconnected,Sparse
+Zimbabwe tour of Bangladesh,T20,male,T20,International,2020-03-09,2024-05-12,7,1664,149,2,7,Unconnected,Sparse
+ACC Men's Premier Cup,ODI,male,ODI,International,2023-04-21,2026-09-12,6,3131,129,4,3,Unconnected,Sparse
+Australia Women tour of India,ODI,female,ODI,International,2023-12-28,2025-09-20,6,3450,133,3,6,Unconnected,Sparse
+Australia Women tour of New Zealand,T20,female,T20,International,2021-03-28,2025-03-26,6,1178,106,5,5,Unconnected,Sparse
+Australia Women tour of West Indies,T20,female,T20,International,2019-09-14,2026-03-23,6,1325,122,2,5,Unconnected,Sparse
+Australia in Bangladesh ODI Series,ODI,male,ODI,International,2006-04-23,2011-04-13,6,3279,127,3,4,Unconnected,Sparse
+Australia tour of England,T20,male,T20,International,2018-06-27,2024-09-13,6,1464,132,3,6,Unconnected,Sparse
+Australia tour of India,Test,male,Test,International,2004-10-14,2023-03-13,6,9736,133,6,0,Unconnected,Archive only
+Australia tour of Pakistan,ODI,male,ODI,International,2022-03-29,2026-06-04,6,3288,128,2,6,Unconnected,Sparse
+Australia tour of South Africa,T20,male,T20,International,2020-02-21,2023-09-03,6,1361,130,4,6,Unconnected,Sparse
+Australia tour of West Indies,ODI,male,ODI,International,2003-05-17,2021-07-26,6,3188,127,3,1,Unconnected,Sparse
+Australia tour of Zimbabwe,ODI,male,ODI,International,2004-05-25,2026-09-20,6,3448,129,1,4,Unconnected,Sparse
+Bangladesh in West Indies ODI Series,ODI,male,ODI,International,2009-07-26,2014-08-25,6,3418,132,3,6,Unconnected,Sparse
+Bangladesh tour of India,T20,male,T20,International,2019-11-03,2024-10-12,6,1399,129,5,6,Unconnected,Sparse
+Bangladesh tour of New Zealand,T20,male,T20,International,2021-03-28,2023-12-31,6,1101,116,4,2,Unconnected,Sparse
+Bangladesh tour of South Africa,Test,male,Test,International,2017-09-28,2026-11-25,6,9742,132,6,0,Unconnected,Archive only
+Bangladesh tour of West Indies,T20,male,T20,International,2022-07-02,2024-12-19,6,1305,124,3,5,Unconnected,Sparse
+CSA Pro20,PRO20,male,T20,Domestic,2026-09-25,2026-09-29,6,1285,120,6,5,Unconnected,Sparse
+Canada T20 Tri-Series,T20,male,T20,International,2024-09-28,2024-10-03,6,1392,129,1,6,Unconnected,Sparse
+Costa Rica tour of Falkland Islands,T20,male,T20,International,2026-11-15,2026-11-18,6,1540,105,1,6,Unconnected,Sparse
+England Women tour of India,T20,female,T20,International,2019-03-04,2023-12-10,6,1410,129,2,6,Unconnected,Sparse
+England Women tour of New Zealand,ODI,female,ODI,International,2021-02-23,2024-04-07,6,3261,124,4,5,Unconnected,Sparse
+England in Bangladesh ODI Series,ODI,male,ODI,International,2010-02-28,2016-10-12,6,3560,131,2,6,Unconnected,Sparse
+England tour of Australia,ODI,male,ODI,International,2022-11-17,2026-11-18,6,3151,132,5,5,Unconnected,Sparse
+England tour of Bangladesh,ODI,male,ODI,International,2003-11-07,2023-03-06,6,3185,129,4,5,Unconnected,Sparse
+England tour of India,ODI,male,ODI,International,2021-03-23,2025-02-12,6,3375,132,4,6,Unconnected,Sparse
+England tour of South Africa,T20,male,T20,International,2020-02-12,2020-12-01,6,1469,129,5,6,Unconnected,Sparse
+Germany Women's T20I Tri-Series,T20,female,T20,International,2024-07-26,2024-07-28,6,1358,120,1,5,Unconnected,Sparse
+Gibraltar tour of Malta,T20,male,T20,International,2026-05-07,2026-05-09,6,1472,122,1,5,Unconnected,Sparse
+Greece Women tour of Cyprus,T20,female,T20,International,2026-04-03,2026-04-05,6,1387,108,1,4,Unconnected,Sparse
+ICC World Cricket League Division Eight,ODM,male,List A,International,2012-09-17,2012-09-22,6,3241,129,3,4,Unconnected,Sparse
+ICC World Twenty20 East Asia-Pacific Region Final,T20,male,T20,International,2019-03-22,2019-03-24,6,1031,106,1,3,Unconnected,Sparse
+India Women tour of Australia,T20,female,T20,International,2021-10-07,2026-02-21,6,1227,122,4,4,Unconnected,Sparse
+India tour of Ireland,T20,male,T20,International,2022-06-26,2026-06-28,6,1316,129,2,4,Unconnected,Sparse
+India tour of West Indies,Test,male,Test,International,2006-06-02,2023-07-24,6,12209,132,6,0,Unconnected,Archive only
+Ireland tour of Bangladesh,T20,male,T20,International,2023-03-27,2025-12-02,6,1298,128,1,4,Unconnected,Sparse
+Kenya Quadrangular Women's T20 Series,T20,female,T20,International,2022-12-15,2022-12-21,6,1311,122,1,6,Unconnected,Sparse
+Malta Tri-Nation T20I Series,T20,male,T20,International,2025-02-03,2025-02-05,6,1287,118,1,5,Unconnected,Sparse
+Men's T20 Asia Cup Qualifier,T20,male,T20,International,2022-08-20,2022-08-24,6,1379,126,1,6,Unconnected,Sparse
+Mongolia Women tour of Indonesia,T20,female,T20,International,2024-04-21,2024-04-24,6,1345,114,1,4,Unconnected,Sparse
+Myanmar Women tour of Singapore,T20,female,T20,International,2023-08-24,2025-11-30,6,1359,108,3,5,Unconnected,Sparse
+Myanmar tour of Indonesia,T20,male,T20,International,2024-11-12,2024-11-19,6,1370,117,1,6,Unconnected,Sparse
+Namibia Women tour of United Arab Emirates,T20,female,T20,International,2023-09-26,2023-10-03,6,1360,110,2,6,Unconnected,Sparse
+Netherlands Women's ODI Tri-Series,ODI,female,ODI,International,2024-08-05,2024-08-12,6,3189,132,2,5,Unconnected,Sparse
+New Zealand in Sri Lanka Test Series,Test,male,Test,International,2009-08-18,2019-08-26,6,12230,132,3,0,Unconnected,Archive only
+New Zealand in Zimbabwe ODI Series,ODI,male,ODI,International,2011-10-20,2015-08-07,6,3578,124,2,6,Unconnected,Sparse
+New Zealand tour of Australia,ODI,male,ODI,International,2004-12-05,2022-09-11,6,3454,132,3,6,Unconnected,Sparse
+New Zealand tour of India,Test,male,Test,International,2003-10-16,2024-11-03,6,11107,132,5,0,Unconnected,Archive only
+New Zealand tour of United Arab Emirates,T20,male,T20,International,2018-10-31,2023-08-20,6,1431,129,2,6,Unconnected,Sparse
+PacificAus Sports Cricket Invitational,T20,female,T20,International,2025-06-15,2025-06-21,6,1269,125,1,5,Unconnected,Sparse
+Pakistan Women tour of West Indies,T20,female,T20,International,2021-06-30,2026-12-12,6,1467,130,3,5,Unconnected,Sparse
+Pakistan in Bangladesh ODI Series,ODI,male,ODI,International,2011-12-01,2015-04-22,6,3156,131,2,6,Unconnected,Sparse
+Pakistan in New Zealand T20I Series,T20,male,T20,International,2010-12-26,2016-01-22,6,1403,128,4,6,Unconnected,Sparse
+Pakistan in West Indies T20I Series,T20,male,T20,International,2013-07-27,2017-04-02,6,1423,130,3,6,Unconnected,Sparse
+Pakistan in Zimbabwe T20I Series,T20,male,T20,International,2011-09-16,2015-09-29,6,1466,127,1,6,Unconnected,Sparse
+Pakistan tour of Australia,T20,male,T20,International,2019-11-03,2024-11-18,6,1068,118,5,4,Unconnected,Sparse
+Pakistan tour of Bangladesh,T20,male,T20,International,2021-11-19,2025-07-24,6,1418,130,1,6,Unconnected,Sparse
+Pakistan tour of England,Test,male,Test,International,2020-08-05,2026-09-12,6,8506,130,5,0,Unconnected,Archive only
+Pakistan tour of Zimbabwe,T20,male,T20,International,2021-04-21,2024-12-05,6,1313,128,2,6,Unconnected,Sparse
+Pakistan v Australia ODI Series,ODI,male,ODI,International,2012-08-28,2014-10-12,6,3467,130,3,6,Unconnected,Sparse
+Pakistan v England Test Series,Test,male,Test,International,2012-01-17,2015-11-05,6,13193,132,3,0,Unconnected,Archive only
+Pakistan v Sri Lanka Test Series,Test,male,Test,International,2011-10-18,2014-01-20,6,14625,131,3,0,Unconnected,Archive only
+Philippines tour of Indonesia,T20,male,T20,International,2023-12-22,2023-12-26,6,1325,122,1,5,Unconnected,Sparse
+Quadrangular Twenty20 Series (Bulgaria),T20,male,T20,International,2023-06-23,2023-06-24,6,1232,124,1,6,Unconnected,Sparse
+Saudari Cup,T20,female,T20,International,2019-08-28,2022-07-10,6,1510,117,1,6,Unconnected,Sparse
+Scotland T20 Tri-Series,T20,male,T20,International,2025-06-15,2025-06-20,6,1493,131,1,5,Unconnected,Sparse
+Scotland Women's T20I Tri-Series,T20,female,T20,International,2026-05-28,2026-06-04,6,1165,125,1,4,Unconnected,Sparse
+South Africa Women tour of Pakistan,ODI,female,ODI,International,2023-09-08,2025-09-22,6,3054,124,2,5,Unconnected,Sparse
+South Africa Women tour of Pakistan,T20,female,T20,International,2023-09-01,2024-09-20,6,1488,123,2,5,Unconnected,Sparse
+South Africa in Bangladesh ODI Series,ODI,male,ODI,International,2008-03-09,2015-07-15,6,2873,123,2,4,Unconnected,Sparse
+South Africa in England T20I Series,T20,male,T20,International,2012-09-08,2017-06-25,6,1166,122,6,4,Unconnected,Sparse
+South Africa in New Zealand Test Series,Test,male,Test,International,2012-03-07,2017-03-29,6,10933,132,3,0,Unconnected,Archive only
+South Africa in Zimbabwe ODI Series,ODI,male,ODI,International,2007-08-22,2014-08-21,6,3404,130,2,6,Unconnected,Sparse
+South Africa tour of Australia,ODI,male,ODI,International,2018-11-04,2025-08-24,6,3176,130,5,6,Unconnected,Sparse
+South Africa tour of England,ODI,male,ODI,International,2022-07-19,2025-09-07,6,2419,119,5,3,Unconnected,Sparse
+South Africa tour of England,Test,male,Test,International,2017-07-14,2022-09-12,6,9047,132,4,0,Unconnected,Archive only
+South Africa tour of New Zealand,Test,male,Test,International,2004-03-18,2024-02-16,6,12430,132,5,0,Unconnected,Archive only
+South Africa tour of Pakistan,T20,male,T20,International,2021-02-11,2025-11-01,6,1403,129,2,6,Unconnected,Sparse
+South Africa tour of West Indies,Test,male,Test,International,2005-04-21,2024-08-17,6,10754,133,5,0,Unconnected,Archive only
+Sri Lanka in Bangladesh ODI Series,ODI,male,ODI,International,2006-02-20,2014-02-22,6,3238,135,3,3,Unconnected,Sparse
+Sri Lanka in South Africa Test Series,Test,male,Test,International,2011-12-15,2017-01-14,6,10265,131,5,0,Unconnected,Archive only
+Sri Lanka tour of Bangladesh,ODI,male,ODI,International,2021-05-23,2024-03-18,6,3447,134,2,5,Unconnected,Sparse
+Sri Lanka tour of England,ODI,male,ODI,International,2021-06-29,2026-09-27,6,2936,124,4,5,Unconnected,Sparse
+Sri Lanka tour of England,T20,male,T20,International,2021-06-23,2026-09-19,6,1333,128,3,5,Unconnected,Sparse
+Sri Lanka tour of England,Test,male,Test,International,2006-05-11,2024-09-09,6,10928,132,5,0,Unconnected,Archive only
+Sri Lanka tour of India,Test,male,Test,International,2005-12-18,2022-03-14,6,10928,132,6,0,Unconnected,Archive only
+Sri Lanka tour of Pakistan,T20,male,T20,International,2019-10-05,2026-10-13,6,1447,128,2,6,Unconnected,Sparse
+Sri Lanka tour of South Africa,Test,male,Test,International,2019-02-13,2024-12-09,6,9372,132,4,0,Unconnected,Archive only
+Sri Lanka tour of West Indies,T20,male,T20,International,2021-03-03,2026-06-14,6,1422,129,2,6,Unconnected,Sparse
+The Pacific-France Women Championship,T20,female,T20,International,2025-03-10,2025-03-14,6,1332,117,1,6,Unconnected,Sparse
+Uganda Women tour of Namibia,T20,female,T20,International,2025-04-08,2025-04-15,6,1494,124,1,5,Unconnected,Sparse
+Uganda tour of Namibia,T20,male,T20,International,2021-04-03,2022-04-10,6,1413,119,2,5,Unconnected,Sparse
+West Indies Women tour of Pakistan,ODI,female,ODI,International,2021-11-08,2024-04-23,6,3468,132,1,5,Unconnected,Sparse
+West Indies in Sri Lanka ODI Series,ODI,male,ODI,International,2011-01-31,2015-11-07,6,2687,121,3,1,Unconnected,Sparse
+West Indies tour of Bangladesh,T20,male,T20,International,2018-12-17,2025-10-31,6,1392,128,3,6,Unconnected,Sparse
+West Indies tour of Bangladesh,Test,male,Test,International,2018-11-22,2026-11-09,6,11511,132,3,0,Unconnected,Archive only
+West Indies tour of New Zealand,ODI,male,ODI,International,2017-12-20,2025-11-22,6,2814,132,4,4,Unconnected,Sparse
+West Indies tour of Pakistan,T20,male,T20,International,2018-04-01,2021-12-16,6,1412,128,1,5,Unconnected,Sparse
+West Indies tour of South Africa,T20,male,T20,International,2023-03-25,2026-01-31,6,1242,127,3,4,Unconnected,Sparse
+West Indies tour of Sri Lanka,ODI,male,ODI,International,2020-02-22,2024-10-26,6,2927,129,3,3,Unconnected,Sparse
+Women's Ashes,Test,female,Test,International,2013-08-11,2025-02-01,6,12310,132,6,0,Unconnected,Archive only
+Women's Quadrangular Series (in South Africa),ODI,female,ODI,International,2017-05-07,2017-05-21,6,3183,124,2,6,Unconnected,Sparse
+Women's Quadrangular Series (in South Africa),ODM,female,List A,International,2017-05-07,2017-05-19,6,2529,119,2,6,Unconnected,Sparse
+Zimbabwe tour of South Africa,ODI,male,ODI,International,2005-02-25,2018-10-06,6,3172,132,6,6,Unconnected,Sparse
+Zimbabwe tour of Sri Lanka,ODI,male,ODI,International,2022-01-16,2024-01-11,6,2815,129,2,4,Unconnected,Sparse
+Asian Cricket Council Women's Twenty20 Asia Cup,T20,female,T20,International,2012-10-28,2016-12-04,5,1196,102,2,4,Unconnected,Sparse
+Australia Women tour of New Zealand,ODI,female,ODI,International,2021-04-04,2024-12-23,5,2502,109,2,3,Unconnected,Sparse
+Australia in England ODI Series,ODI,male,ODI,International,2015-09-03,2015-09-13,5,2681,108,4,3,Unconnected,Sparse
+Australia tour of Sri Lanka,Test,male,Test,International,2004-03-08,2025-02-09,5,8654,111,1,0,Unconnected,Archive only
+Australia tour of United Arab Emirates,ODI,male,ODI,International,2019-03-22,2019-03-31,5,3000,106,3,5,Unconnected,Sparse
+Australia v Pakistan ODI Series,ODI,male,ODI,International,2009-04-22,2009-05-03,5,2825,108,2,4,Unconnected,Sparse
+Bangladesh Women tour of New Zealand,T20,female,T20,International,2022-12-02,2026-12-12,5,1194,101,4,4,Unconnected,Sparse
+Bangladesh Women tour of South Africa,T20,female,T20,International,2018-05-19,2023-12-08,5,842,86,3,3,Unconnected,Sparse
+Bangladesh in Pakistan ODI Series,ODI,male,ODI,International,2008-04-08,2008-04-19,5,2698,106,4,3,Unconnected,Sparse
+Bangladesh tour of Pakistan,T20,male,T20,International,2020-01-24,2025-06-01,5,1184,108,1,4,Unconnected,Sparse
+Bangladesh tour of South Africa,T20,male,T20,International,2017-10-26,2026-12-13,5,897,86,5,3,Unconnected,Sparse
+Bangladesh tour of United Arab Emirates,T20,male,T20,International,2022-09-25,2025-05-21,5,1248,109,2,5,Unconnected,Sparse
+Belgium tour of Malta,T20,male,T20,International,2021-07-08,2021-07-10,5,1105,105,1,4,Unconnected,Sparse
+Botswana Women tour of Namibia,T20,female,T20,International,2019-04-01,2019-04-03,5,1181,98,1,5,Unconnected,Sparse
+Canada Women tour of Uganda,T20,female,T20,International,2025-10-20,2025-10-26,5,1167,105,1,3,Unconnected,Sparse
+Croatia tour of Spain,T20,male,T20,International,2025-12-05,2025-12-07,5,1008,98,1,5,Unconnected,Sparse
+Cyprus Women tour of Czech Republic,T20,female,T20,International,2025-05-02,2025-05-04,5,1153,84,1,5,Unconnected,Sparse
+England Women tour of India,ODI,female,ODI,International,2018-04-09,2019-02-28,5,2670,106,2,5,Unconnected,Sparse
+England Women tour of West Indies,T20,female,T20,International,2022-12-11,2022-12-22,5,1071,105,2,4,Unconnected,Sparse
+England in Australia T20I Series,T20,male,T20,International,2011-01-12,2014-02-02,5,1184,106,4,5,Unconnected,Sparse
+England in India T20I Series,T20,male,T20,International,2012-12-20,2017-02-01,5,1204,107,5,5,Unconnected,Sparse
+England in New Zealand T20I Series,T20,male,T20,International,2008-02-05,2013-02-15,5,1173,107,4,5,Unconnected,Sparse
+England tour of New Zealand,Test,male,Test,International,2023-02-16,2024-12-17,5,8671,110,4,0,Unconnected,Archive only
+Finland Women's T20I Tri-Series,T20,female,T20,International,2025-07-19,2025-07-20,5,1221,101,1,5,Unconnected,Sparse
+Germany Women tour of Austria,T20,female,T20,International,2020-08-12,2020-08-15,5,1231,92,1,5,Unconnected,Sparse
+Germany tour of Spain,T20,male,T20,International,2020-03-08,2021-09-11,5,1223,103,1,5,Unconnected,Sparse
+Hong Kong tour of Malaysia,T20,male,T20,International,2020-02-20,2020-02-26,5,1125,106,1,3,Unconnected,Sparse
+ICC World Cricket League Americas Region Division One Twenty20,IT20,male,T20,International,2010-06-04,2010-06-06,5,1260,104,2,4,Unconnected,Sparse
+ICC World Cricket League Division One,ODI,male,ODI,International,2007-02-02,2010-07-07,5,2335,107,4,4,Unconnected,Sparse
+ICC World Twenty20 Africa Region Qualifier A,IT20,male,T20,International,2018-04-14,2018-04-21,5,1153,104,1,5,Unconnected,Sparse
+Iberia Cup,T20,male,T20,International,2019-10-25,2019-10-27,5,1152,97,1,5,Unconnected,Sparse
+India Women tour of New Zealand,ODI,female,ODI,International,2022-02-12,2022-02-24,5,2643,108,1,4,Unconnected,Sparse
+India Women tour of West Indies,T20,female,T20,International,2019-11-09,2019-11-20,5,1018,100,2,4,Unconnected,Sparse
+India in Australia ODI Series,ODI,male,ODI,International,2016-01-12,2016-01-23,5,3049,106,5,5,Unconnected,Sparse
+India in Australia T20I Series,T20,male,T20,International,2012-02-01,2016-01-31,5,1243,106,4,5,Unconnected,Sparse
+India in Pakistan ODI Series,ODI,male,ODI,International,2006-02-06,2006-02-19,5,2855,109,5,3,Unconnected,Sparse
+India in South Africa Test Series,Test,male,Test,International,2010-12-16,2013-12-30,5,10658,108,4,0,Unconnected,Archive only
+India tour of Bangladesh,ODI,male,ODI,International,2004-12-23,2022-12-10,5,2923,110,4,5,Unconnected,Sparse
+India tour of Bangladesh,Test,male,Test,International,2004-12-10,2022-12-25,5,8215,110,3,0,Unconnected,Archive only
+India tour of Ireland and England,T20,male,T20,International,2018-06-27,2018-07-08,5,1172,104,4,5,Unconnected,Sparse
+India tour of Ireland and England,Test,male,Test,International,2018-08-01,2018-09-11,5,9287,109,5,0,Unconnected,Archive only
+India tour of Sri Lanka,Test,male,Test,International,2017-07-26,2026-08-27,5,9711,110,3,0,Unconnected,Archive only
+India tour of West Indies and United States of America,T20,male,T20,International,2023-08-03,2023-08-13,5,1195,105,3,5,Unconnected,Sparse
+Ireland Women tour of Zimbabwe,T20,female,T20,International,2024-01-26,2024-02-02,5,1114,103,1,4,Unconnected,Sparse
+Ireland tour of England,ODI,male,ODI,International,2020-07-30,2023-09-26,5,2358,99,3,4,Unconnected,Sparse
+Ireland tour of Namibia,ODI,male,ODI,International,2026-10-22,2026-11-01,5,2624,108,1,4,Unconnected,Sparse
+Isle of Man tour of Spain,T20,male,T20,International,2023-02-24,2023-02-26,5,737,86,1,4,Unconnected,Sparse
+Kenya T20 Quadrangular Series,IT20,male,T20,International,2016-09-27,2016-09-29,5,1139,104,2,4,Unconnected,Sparse
+Kenya Women tour of Rwanda,T20,female,T20,International,2024-10-29,2024-11-02,5,1179,106,1,5,Unconnected,Sparse
+Lesotho tour of Botswana,T20,male,T20,International,2026-03-09,2026-03-15,5,1046,109,1,5,Unconnected,Sparse
+Mozambique tour of Eswatini,T20,male,T20,International,2025-09-12,2025-09-14,5,1036,90,1,3,Unconnected,Sparse
+Myanmar tour of Bhutan,T20,male,T20,International,2025-12-23,2025-12-29,5,1107,107,1,5,Unconnected,Sparse
+Namibia tour of Oman,T20,male,T20,International,2024-04-01,2024-04-07,5,1180,105,1,5,Unconnected,Sparse
+Netherlands Women's T20I Tri-Series,T20,female,T20,International,2023-07-12,2024-08-16,5,1027,92,2,4,Unconnected,Sparse
+New Zealand Women tour of West Indies,T20,female,T20,International,2022-09-28,2022-10-06,5,1240,104,1,0,Unconnected,Archive only
+New Zealand in England ODI Series,ODI,male,ODI,International,2015-06-09,2015-06-20,5,2725,108,5,3,Unconnected,Sparse
+New Zealand in South Africa T20I Series,T20,male,T20,International,2012-12-21,2015-08-16,5,1150,106,4,4,Unconnected,Sparse
+New Zealand in West Indies ODI Series,ODI,male,ODI,International,2012-07-05,2012-07-16,5,2811,107,2,4,Unconnected,Sparse
+New Zealand in West Indies Test Series,Test,male,Test,International,2012-07-25,2014-06-30,5,10770,110,4,0,Unconnected,Archive only
+New Zealand tour of South Africa,Test,male,Test,International,2006-04-15,2007-11-18,5,8431,110,3,0,Unconnected,Archive only
+New Zealand tour of Sri Lanka,T20,male,T20,International,2019-09-01,2024-11-10,5,1199,109,2,5,Unconnected,Sparse
+Nigeria Quadrangular T20 Series,T20,male,T20,International,2026-09-21,2026-09-27,5,1089,99,1,4,Unconnected,Sparse
+Nigeria tour of Kenya,T20,male,T20,International,2024-07-12,2024-07-17,5,1231,110,1,5,Unconnected,Sparse
+North America Cup,T20,male,T20,International,2026-09-23,2026-09-27,5,1042,96,1,4,Unconnected,Sparse
+Oman Women tour of Qatar,T20,female,T20,International,2026-02-09,2026-02-14,5,1244,93,1,5,Unconnected,Sparse
+Pakistan Women tour of Sri Lanka,T20,female,T20,International,2018-03-28,2026-08-04,5,1159,106,3,4,Unconnected,Sparse
+Pakistan Women tour of West Indies,ODI,female,ODI,International,2021-07-07,2021-07-18,5,2649,106,2,4,Unconnected,Sparse
+Pakistan in England ODI Series,ODI,male,ODI,International,2016-08-24,2016-09-04,5,2880,109,5,4,Unconnected,Sparse
+Pakistan in West Indies Test Series,Test,male,Test,International,2011-05-12,2017-05-14,5,10733,110,5,0,Unconnected,Archive only
+Pakistan tour of Sri Lanka,Test,male,Test,International,2006-04-03,2023-07-27,5,9301,111,3,0,Unconnected,Archive only
+Pakistan tour of United Arab Emirates,ODI,male,ODI,International,2017-10-13,2017-10-23,5,2562,104,3,5,Unconnected,Sparse
+Pakistan tour of West Indies,ODI,male,ODI,International,2005-05-18,2025-08-12,5,2705,110,3,4,Unconnected,Sparse
+Pakistan v West Indies ODI Series,ODI,male,ODI,International,2008-11-12,2016-10-05,5,2947,110,2,4,Unconnected,Sparse
+Paktel Cup,ODI,male,ODI,International,2004-09-30,2004-10-16,5,2648,105,5,5,Unconnected,Sparse
+Rwanda Women tour of Kenya,T20,female,T20,International,2024-09-10,2024-09-14,5,1218,106,1,5,Unconnected,Sparse
+Serbia Women's T20I Tri-Series,T20,female,T20,International,2026-09-04,2026-09-06,5,1436,92,1,5,Unconnected,Sparse
+Sierra Leone tour of Nigeria,T20,male,T20,International,2021-10-19,2021-10-26,5,1180,107,1,5,Unconnected,Sparse
+Singapore Twenty20 Tri-Series,T20,male,T20,International,2019-09-27,2019-10-03,5,1191,105,1,4,Unconnected,Sparse
+Singapore Women tour of Japan,T20,female,T20,International,2024-10-01,2024-10-06,5,1141,104,1,5,Unconnected,Sparse
+Sir Vivian Richards Trophy,Test,male,Test,International,2008-01-02,2015-01-06,5,8301,109,4,0,Unconnected,Archive only
+South Africa Women tour of Zimbabwe,T20,female,T20,International,2026-09-11,2026-09-19,5,1227,104,1,3,Unconnected,Sparse
+South Africa in Australia T20I Series,T20,male,T20,International,2009-01-11,2014-11-09,5,1164,107,4,5,Unconnected,Sparse
+South Africa in Pakistan ODI Series,ODI,male,ODI,International,2007-10-18,2007-10-29,5,2946,107,3,4,Unconnected,Sparse
+South Africa in West Indies ODI Series,ODI,male,ODI,International,2010-05-22,2010-06-03,5,2920,107,3,4,Unconnected,Sparse
+South Africa tour of Australia,Test,male,Test,International,2005-12-26,2023-01-08,5,8782,109,3,0,Unconnected,Archive only
+South Africa tour of New Zealand,T20,male,T20,International,2026-03-15,2026-03-25,5,1134,107,5,5,Unconnected,Sparse
+Spain tour of Croatia,T20,male,T20,International,2024-08-02,2024-08-04,5,964,104,1,5,Unconnected,Sparse
+Sri Lanka Women tour of India,T20,female,T20,International,2025-12-21,2025-12-30,5,1123,107,2,5,Unconnected,Sparse
+Sri Lanka Women tour of South Africa,T20,female,T20,International,2019-02-01,2024-04-03,5,1184,103,5,5,Unconnected,Sparse
+Sri Lanka in Australia T20I Series,T20,male,T20,International,2013-01-26,2017-02-22,5,1189,105,4,4,Unconnected,Sparse
+Sri Lanka in India T20I Series,T20,male,T20,International,2009-12-09,2016-02-14,5,1175,108,5,5,Unconnected,Sparse
+Sri Lanka tour of Bangladesh,T20,male,T20,International,2018-02-15,2024-03-09,5,1240,107,2,5,Unconnected,Sparse
+Sri Lanka tour of Pakistan,ODI,male,ODI,International,2019-09-30,2025-11-16,5,2994,108,2,5,Unconnected,Sparse
+Sri Lanka tour of South Africa,ODI,male,ODI,International,2019-03-03,2019-03-16,5,2378,108,5,3,Unconnected,Sparse
+Switzerland Women tour of Germany,T20,female,T20,International,2026-07-10,2026-07-12,5,1252,101,1,5,Unconnected,Sparse
+Thailand tour of Indonesia,T20,male,T20,International,2024-05-01,2024-05-06,5,1215,106,1,5,Unconnected,Sparse
+Uganda Women tour of Nepal,T20,female,T20,International,2022-05-16,2022-05-21,5,1241,104,1,4,Unconnected,Sparse
+United States of America Women tour of Zimbabwe,ODI,female,ODI,International,2024-10-17,2024-10-28,5,2751,110,1,4,Unconnected,Sparse
+Vanuatu tour of Malaysia,T20,male,T20,International,2019-09-29,2019-10-04,5,1231,106,1,4,Unconnected,Sparse
+West Indies Women in England T20I Series,T20,female,T20,International,2012-09-08,2012-09-16,5,1166,100,5,5,Unconnected,Sparse
+West Indies Women in Sri Lanka T20I Series,T20,female,T20,International,2013-03-03,2015-05-26,5,1148,100,1,5,Unconnected,Sparse
+West Indies Women tour of Pakistan,T20,female,T20,International,2024-04-26,2024-05-03,5,1208,101,1,5,Unconnected,Sparse
+West Indies in India Test Series,Test,male,Test,International,2011-11-06,2013-11-16,5,9269,110,3,0,Unconnected,Archive only
+West Indies in South Africa T20I Series,T20,male,T20,International,2007-12-16,2015-01-14,5,1127,108,4,4,Unconnected,Sparse
+West Indies tour of Australia,T20,male,T20,International,2022-10-05,2024-02-13,5,1260,109,5,5,Unconnected,Sparse
+West Indies tour of Australia,Test,male,Test,International,2005-11-17,2024-01-28,5,8952,110,4,0,Unconnected,Archive only
+West Indies tour of South Africa,ODI,male,ODI,International,2004-01-25,2023-03-21,5,2374,101,5,4,Unconnected,Sparse
+West Indies tour of Sri Lanka,T20,male,T20,International,2020-03-04,2024-10-17,5,1189,106,2,3,Unconnected,Sparse
+West Indies tour of Zimbabwe,Test,male,Test,International,2003-11-12,2023-02-14,5,10237,110,1,0,Unconnected,Archive only
+Women's T20I Quadrangular Series (in Denmark),T20,female,T20,International,2024-09-14,2024-09-15,5,1367,101,2,4,Unconnected,Sparse
+Women's Twenty20 East Asia Cup,T20,female,T20,International,2019-09-19,2019-09-22,5,1317,105,1,5,Unconnected,Sparse
+Zimbabwe in Sri Lanka ODI Series,ODI,male,ODI,International,2017-06-30,2017-07-10,5,2635,106,2,4,Unconnected,Sparse
+Zimbabwe tour of Bangladesh,Test,male,Test,International,2018-11-03,2025-04-30,5,9362,110,3,0,Unconnected,Archive only
+Zimbabwe tour of Namibia,T20,male,T20,International,2023-10-24,2023-10-30,5,1166,103,2,5,Unconnected,Sparse
+Zimbabwe tour of Netherlands and Ireland,ODI,male,ODI,International,2019-06-19,2019-07-07,5,2918,108,3,4,Unconnected,Sparse
+Australia Women tour of West Indies,ODI,female,ODI,International,2019-09-05,2026-04-02,4,2097,86,2,3,Unconnected,Sparse
+Australia in Sri Lanka T20I Series,T20,male,T20,International,2011-08-06,2016-09-09,4,979,85,2,4,Unconnected,Sparse
+Australia tour of England and Scotland,Test,male,Test,International,2005-07-21,2005-09-12,4,7081,88,4,0,Unconnected,Archive only
+Australia tour of New Zealand,Test,male,Test,International,2005-03-10,2024-03-11,4,6938,88,3,0,Unconnected,Archive only
+Australia tour of Pakistan,T20,male,T20,International,2022-04-05,2026-02-01,4,934,87,1,3,Unconnected,Sparse
+Australia tour of United Arab Emirates,T20,male,T20,International,2018-10-22,2018-10-28,4,935,85,3,4,Unconnected,Sparse
+Australia tour of West Indies,Test,male,Test,International,2003-05-09,2025-07-14,4,6227,88,4,0,Unconnected,Archive only
+Austria tour of Germany,T20,male,T20,International,2026-05-01,2026-05-03,4,936,81,1,4,Unconnected,Sparse
+Austria tour of Romania,T20,male,T20,International,2025-10-18,2025-10-19,4,984,83,1,4,Unconnected,Sparse
+Bahrain Women tour of Qatar,T20,female,T20,International,2024-12-04,2024-12-08,4,1007,69,1,4,Unconnected,Sparse
+Bahrain tour of Bhutan,T20,male,T20,International,2025-12-09,2025-12-13,4,964,89,1,4,Unconnected,Sparse
+Bahrain tour of Qatar,T20,male,T20,International,2026-02-11,2026-02-15,4,999,86,1,4,Unconnected,Sparse
+Bahrain tour of Singapore,T20,male,T20,International,2025-02-28,2025-03-04,4,813,80,1,2,Unconnected,Sparse
+Bangladesh in New Zealand Test Series,Test,male,Test,International,2008-01-04,2017-01-23,4,6482,88,3,0,Unconnected,Archive only
+Bangladesh in Sri Lanka Test Series,Test,male,Test,International,2013-03-08,2017-03-19,4,9360,88,3,0,Unconnected,Archive only
+Bangladesh in West Indies Test Series,Test,male,Test,International,2009-07-09,2014-09-16,4,8155,88,3,0,Unconnected,Archive only
+Bangladesh tour of New Zealand,Test,male,Test,International,2019-02-28,2022-01-11,4,6966,88,4,0,Unconnected,Archive only
+Bangladesh tour of West Indies,Test,male,Test,International,2022-06-16,2024-12-03,4,6470,88,3,0,Unconnected,Archive only
+Bank Alfalah Cup,ODI,male,ODI,International,2003-05-10,2003-05-23,4,2246,87,1,2,Unconnected,Sparse
+Belgium Women tour of Luxembourg,T20,female,T20,International,2026-08-22,2026-08-23,4,1258,68,1,3,Unconnected,Sparse
+Belgium tour of Austria,T20,male,T20,International,2025-08-23,2025-08-24,4,968,82,1,3,Unconnected,Sparse
+Botswana tour of Namibia,T20,male,T20,International,2019-08-19,2019-08-23,4,927,82,1,4,Unconnected,Sparse
+Brazil tour of Argentina,T20,male,T20,International,2025-11-28,2025-11-30,4,725,71,1,2,Unconnected,Sparse
+Bulgaria tour of Romania,T20,male,T20,International,2026-05-08,2026-05-10,4,859,82,1,2,Unconnected,Sparse
+Canada tour of United States of America,T20,male,T20,International,2024-04-07,2024-04-13,4,978,87,1,4,Unconnected,Sparse
+Compaq Cup,ODI,male,ODI,International,2009-09-08,2009-09-14,4,2193,88,1,4,Unconnected,Sparse
+Cyprus tour of Croatia,T20,male,T20,International,2025-08-07,2025-08-08,4,1015,85,1,4,Unconnected,Sparse
+Czech Republic tour of Romania,T20,male,T20,International,2025-08-21,2025-08-22,4,1044,86,1,4,Unconnected,Sparse
+Denmark Women tour of Greece,T20,female,T20,International,2026-05-09,2026-05-10,4,1019,78,1,1,Unconnected,Sparse
+Denmark Women tour of Oman,T20,female,T20,International,2026-02-03,2026-02-07,4,1064,84,2,4,Unconnected,Sparse
+East Asia Cup,IT20,male,T20,International,2016-11-03,2018-09-15,4,824,80,3,3,Unconnected,Sparse
+England Women in Sri Lanka ODI Series,ODI,female,ODI,International,2016-11-09,2019-03-21,4,2015,82,3,3,Unconnected,Sparse
+England in Bangladesh Test Series,Test,male,Test,International,2010-03-12,2016-10-30,4,8741,88,2,0,Unconnected,Archive only
+England in South Africa T20I Series,T20,male,T20,International,2009-11-13,2016-02-21,4,916,85,3,3,Unconnected,Sparse
+England tour of Sri Lanka,T20,male,T20,International,2018-10-27,2026-02-03,4,911,87,2,2,Unconnected,Sparse
+Finland tour of Cyprus,T20,male,T20,International,2026-05-08,2026-05-09,4,928,86,1,4,Unconnected,Sparse
+Finland tour of Denmark,T20,male,T20,International,2022-05-07,2025-06-15,4,968,84,2,4,Unconnected,Sparse
+Freedom Trophy,Test,male,Test,International,2015-11-05,2015-12-07,4,5976,84,4,0,Unconnected,Archive only
+Germany Women tour of Greece,T20,female,T20,International,2025-05-10,2025-05-11,4,1030,76,1,4,Unconnected,Sparse
+Germany Women tour of Oman,T20,female,T20,International,2020-02-04,2020-02-08,4,1026,79,1,4,Unconnected,Sparse
+Germany tour of Denmark,T20,male,T20,International,2026-06-18,2026-06-20,4,973,86,1,3,Unconnected,Sparse
+Germany tour of Netherlands,T20,male,T20,International,2019-05-25,2023-08-15,4,912,77,2,4,Unconnected,Sparse
+Ghana tour of Rwanda,T20,male,T20,International,2021-08-18,2021-08-21,4,899,81,1,3,Unconnected,Sparse
+Hong Kong Women tour of Netherlands,T20,female,T20,International,2024-06-17,2024-06-19,4,930,84,1,3,Unconnected,Sparse
+Hong Kong Women tour of United Arab Emirates,T20,female,T20,International,2022-04-27,2022-04-30,4,931,83,1,4,Unconnected,Sparse
+ICC Men's Cricket World Cup Super League,ODI,male,ODI,International,2021-01-20,2023-05-14,4,2041,85,2,3,Unconnected,Sparse
+ICC Men’s T20 World Cup Asia Qualifier Final,T20,male,T20,International,2023-10-30,2023-10-30,4,960,86,2,4,Unconnected,Sparse
+ICC Men’s T20 World Cup Qualifier A,T20,male,T20,International,2022-02-18,2022-02-18,4,926,82,2,4,Unconnected,Sparse
+ICC Tri-Series (in South Africa),ODI,male,ODI,International,2006-11-27,2006-12-02,4,2026,87,2,2,Unconnected,Sparse
+ICC World Cricket League Americas Region Division One,ODM,male,List A,International,2010-05-28,2010-06-01,4,2202,82,1,3,Unconnected,Sparse
+ICC World Cricket League Europe Region Division Two Twenty20,IT20,male,T20,International,2016-08-17,2016-08-17,4,765,79,2,1,Unconnected,Sparse
+India Women in England ODI Series,ODI,female,ODI,International,2012-07-01,2012-07-11,4,2321,88,3,3,Unconnected,Sparse
+India Women tour of New Zealand,T20,female,T20,International,2019-02-06,2022-02-09,4,974,84,4,4,Unconnected,Sparse
+India in England ODI Series,ODI,male,ODI,International,2014-08-27,2014-09-05,4,2207,85,4,3,Unconnected,Sparse
+India tour of Pakistan,ODI,male,ODI,International,2004-03-16,2004-03-24,4,2433,88,3,4,Unconnected,Sparse
+India tour of West Indies,ODI,male,ODI,International,2022-07-22,2023-07-27,4,1899,87,2,3,Unconnected,Sparse
+Indonesia tour of Malaysia,T20,male,T20,International,2026-05-01,2026-05-05,4,927,86,1,4,Unconnected,Sparse
+Indonesia tour of South Korea,T20,male,T20,International,2026-10-03,2026-10-05,4,927,80,1,4,Unconnected,Sparse
+Inter-Insular T20 Series,T20,male,T20,International,2022-05-20,2025-06-07,4,836,80,2,2,Unconnected,Sparse
+Ireland Tri-Nation T20I Series,T20,male,T20,International,2019-09-16,2019-09-19,4,953,84,1,4,Unconnected,Sparse
+Isle of Man tour of Guernsey,T20,male,T20,International,2020-08-21,2026-05-03,4,673,66,2,3,Unconnected,Sparse
+Kartini Cup,T20,female,T20,International,2025-04-09,2025-04-12,4,930,84,1,3,Unconnected,Sparse
+Kitply Cup,ODI,male,ODI,International,2008-06-08,2008-06-14,4,2153,86,1,3,Unconnected,Sparse
+Luxembourg Women's T20I Tri-Series,T20,female,T20,International,2025-09-12,2025-09-14,4,942,77,1,2,Unconnected,Sparse
+Malta Women tour of Cyprus,T20,female,T20,International,2026-06-18,2026-06-20,4,952,85,1,4,Unconnected,Sparse
+Mini SEA Men's Twenty20 Cricket Competition,T20,male,T20,International,2025-11-24,2025-11-30,4,573,68,1,2,Unconnected,Sparse
+Myanmar Women tour of Bhutan,T20,female,T20,International,2024-12-22,2024-12-27,4,990,77,1,4,Unconnected,Sparse
+Namibia Women tour of Netherlands,T20,female,T20,International,2022-06-28,2022-07-01,4,889,83,2,3,Unconnected,Sparse
+Nepal tour of Hong Kong,T20,male,T20,International,2024-03-09,2024-03-13,4,734,73,1,2,Unconnected,Sparse
+Nepal tour of Kenya,T20,male,T20,International,2022-08-25,2022-08-30,4,983,87,1,4,Unconnected,Sparse
+Netherlands Women tour of Thailand,ODI,female,ODI,International,2022-11-20,2022-11-26,4,2144,87,1,3,Unconnected,Sparse
+Netherlands Women tour of Thailand,T20,female,T20,International,2022-11-29,2022-12-03,4,977,81,1,3,Unconnected,Sparse
+New Zealand Women in South Africa ODI Series,ODI,female,ODI,International,2016-10-17,2016-10-24,4,2047,85,1,2,Unconnected,Sparse
+New Zealand in South Africa Test Series,Test,male,Test,International,2013-01-02,2016-08-30,4,5542,86,4,0,Unconnected,Archive only
+New Zealand tour of England,ODI,male,ODI,International,2023-09-08,2023-09-15,4,2053,87,4,2,Unconnected,Sparse
+New Zealand tour of England,T20,male,T20,International,2023-08-30,2023-09-05,4,895,87,4,4,Unconnected,Sparse
+New Zealand tour of South Africa,ODI,male,ODI,International,2005-10-28,2005-11-06,4,1815,77,4,1,Unconnected,Sparse
+New Zealand tour of Zimbabwe,Test,male,Test,International,2005-08-07,2025-08-09,4,5183,86,2,0,Unconnected,Archive only
+Nigeria Invitational Women's T20I Tournament,T20,female,T20,International,2026-03-20,2026-03-28,4,960,84,1,4,Unconnected,Sparse
+No Frills T20I Series,T20,male,T20,International,2025-06-12,2025-06-13,4,992,83,1,4,Unconnected,Sparse
+PCB Qatar Women's 20-over Tri-Series,T20,female,T20,International,2014-01-19,2014-01-24,4,935,81,1,4,Unconnected,Sparse
+Pakistan Tri-Nation Series,ODI,male,ODI,International,2025-02-08,2025-02-14,4,2416,88,2,3,Unconnected,Sparse
+Pakistan Women in Australia T20I Series,T20,female,T20,International,2014-08-30,2014-09-05,4,890,82,1,4,Unconnected,Sparse
+Pakistan in Bangladesh Test Series,Test,male,Test,International,2011-12-09,2015-05-09,4,8451,88,3,0,Unconnected,Archive only
+Pakistan in Sri Lanka T20I Series,T20,male,T20,International,2012-06-01,2015-08-01,4,965,86,2,4,Unconnected,Sparse
+Pakistan tour of Australia,Test,male,Test,International,2004-12-16,2024-01-06,4,7113,88,4,0,Unconnected,Archive only
+Pakistan tour of Bangladesh,Test,male,Test,International,2021-11-26,2026-05-20,4,7470,89,3,0,Unconnected,Archive only
+Pakistan tour of England and Scotland,Test,male,Test,International,2006-07-13,2006-08-21,4,8141,88,4,0,Unconnected,Archive only
+Pakistan tour of India,ODI,male,ODI,International,2005-04-05,2005-04-17,4,2304,87,4,3,Unconnected,Sparse
+Pakistan tour of West Indies,Test,male,Test,International,2021-08-12,2026-08-05,4,6910,88,3,0,Unconnected,Archive only
+Pakistan v New Zealand T20I Series,T20,male,T20,International,2009-11-12,2014-12-05,4,970,86,1,3,Unconnected,Sparse
+Pakistan v South Africa T20I Series,T20,male,T20,International,2010-10-26,2013-11-15,4,942,85,2,4,Unconnected,Sparse
+Pakistan v South Africa Test Series,Test,male,Test,International,2010-11-12,2013-10-26,4,9107,88,2,0,Unconnected,Archive only
+Saudi Arabia tour of Qatar,T20,male,T20,International,2025-07-19,2025-07-23,4,998,84,1,3,Unconnected,Sparse
+Scotland Women tour of Ireland,T20,female,T20,International,2021-05-24,2021-05-27,4,934,85,1,3,Unconnected,Sparse
+Serbia Women tour of Bulgaria,T20,female,T20,International,2026-06-26,2026-06-28,4,1220,73,1,4,Unconnected,Sparse
+Serbia tour of Gibraltar,T20,male,T20,International,2023-10-05,2024-09-30,4,827,78,1,2,Unconnected,Sparse
+Singapore Women tour of Cambodia,T20,female,T20,International,2023-02-09,2023-02-12,4,826,79,1,4,Unconnected,Sparse
+South Africa in Bangladesh Test Series,Test,male,Test,International,2008-02-22,2015-08-03,4,5059,82,2,0,Unconnected,Archive only
+South Africa tour of Australia,T20,male,T20,International,2018-11-17,2025-08-16,4,867,88,3,3,Unconnected,Sparse
+South Africa tour of England and Ireland,Test,male,Test,International,2003-07-24,2003-09-08,4,8775,88,4,0,Unconnected,Archive only
+South Africa tour of India,Test,male,Test,International,2004-11-20,2025-11-26,4,8235,88,3,0,Unconnected,Archive only
+South Africa tour of Sri Lanka,T20,male,T20,International,2018-08-14,2021-09-14,4,865,83,1,4,Unconnected,Sparse
+South Africa tour of Sri Lanka,Test,male,Test,International,2006-07-27,2018-07-23,4,7969,87,3,0,Unconnected,Archive only
+South Asian Games Men's Cricket Competition,T20,male,T20,International,2019-12-05,2019-12-09,4,945,83,1,4,Unconnected,Sparse
+South Asian Games Women's Cricket Competition,T20,female,T20,International,2019-12-02,2019-12-07,4,527,75,1,4,Unconnected,Sparse
+Spain Women tour of Greece,T20,female,T20,International,2024-09-21,2024-09-22,4,882,69,1,2,Unconnected,Sparse
+Sri Lanka Women tour of West Indies,T20,female,T20,International,2017-10-21,2026-03-03,4,812,79,2,3,Unconnected,Sparse
+Sri Lanka in New Zealand T20I Series,T20,male,T20,International,2006-12-22,2016-01-10,4,822,80,3,3,Unconnected,Sparse
+Sri Lanka in New Zealand Test Series,Test,male,Test,International,2014-12-26,2015-12-21,4,8129,88,4,0,Unconnected,Archive only
+Sri Lanka in Pakistan Test Series,Test,male,Test,International,2009-02-21,2019-12-23,4,6766,84,3,0,Unconnected,Archive only
+Sri Lanka in Zimbabwe ODI Series,ODI,male,ODI,International,2008-11-20,2008-11-30,4,1647,85,1,2,Unconnected,Sparse
+Sri Lanka tour of Australia,Test,male,Test,International,2007-11-08,2019-02-04,4,7399,87,3,0,Unconnected,Archive only
+Sri Lanka tour of Zimbabwe,ODI,male,ODI,International,2004-04-20,2025-08-31,4,2292,87,2,3,Unconnected,Sparse
+Sweden tour of Finland,T20,male,T20,International,2021-08-21,2021-08-22,4,938,87,1,2,Unconnected,Sparse
+Switzerland Women tour of Belgium,T20,female,T20,International,2025-05-28,2025-05-29,4,1065,80,1,3,Unconnected,Sparse
+Switzerland tour of Austria,T20,male,T20,International,2025-05-30,2025-06-01,4,992,83,1,4,Unconnected,Sparse
+T20 international,T20,female,T20,International,2009-06-25,2016-11-21,4,908,82,4,4,Unconnected,Sparse
+Thailand Women tour of Netherlands,T20,female,T20,International,2023-07-10,2023-07-14,4,855,82,1,4,Unconnected,Sparse
+United Arab Emirates Women tour of Papua New Guinea,ODI,female,ODI,International,2025-10-13,2025-10-19,4,1952,85,1,3,Unconnected,Sparse
+United Arab Emirates Women tour of Zimbabwe,ODI,female,ODI,International,2025-09-26,2025-10-02,4,2380,86,1,4,Unconnected,Sparse
+United States of America Women tour of Netherlands,T20,female,T20,International,2025-06-09,2025-06-13,4,843,85,1,3,Unconnected,Sparse
+Videocon Triangular Series,ODI,male,ODI,International,2005-08-29,2005-09-06,4,2290,92,1,3,Unconnected,Sparse
+Walton T20 Cricket Series,T20,male,T20,International,2016-01-15,2016-01-22,4,975,86,1,4,Unconnected,Sparse
+West Indies Women tour of England and Ireland,T20,female,T20,International,2019-05-26,2019-06-21,4,990,80,3,3,Unconnected,Sparse
+West Indies Women tour of New Zealand,T20,female,T20,International,2018-03-14,2018-03-25,4,965,85,3,4,Unconnected,Sparse
+West Indies Women tour of South Africa,ODI,female,ODI,International,2022-01-28,2022-02-06,4,2043,85,1,1,Unconnected,Sparse
+West Indies Women tour of Sri Lanka,T20,female,T20,International,2015-05-23,2024-06-28,4,888,85,2,2,Unconnected,Sparse
+West Indies in Bangladesh Test Series,Test,male,Test,International,2011-10-21,2012-11-25,4,8642,88,3,0,Unconnected,Archive only
+West Indies in England T20I Series,T20,male,T20,International,2007-06-28,2011-09-25,4,942,84,1,4,Unconnected,Sparse
+West Indies in Pakistan ODI Series,ODI,male,ODI,International,2006-12-07,2006-12-16,4,2260,83,4,3,Unconnected,Sparse
+West Indies tour of England,T20,male,T20,International,2017-09-16,2025-06-10,4,1012,87,3,4,Unconnected,Sparse
+West Indies tour of England and Ireland,Test,male,Test,International,2007-05-17,2007-06-19,4,7394,87,4,0,Unconnected,Archive only
+West Indies tour of India,Test,male,Test,International,2018-10-04,2025-10-14,4,6667,88,4,0,Unconnected,Archive only
+West Indies tour of Pakistan,Test,male,Test,International,2006-11-11,2025-01-27,4,6748,88,2,0,Unconnected,Archive only
+West Indies tour of Zimbabwe,ODI,male,ODI,International,2003-11-23,2003-11-30,4,1998,82,2,3,Unconnected,Sparse
+West Indies v India T20I Series,T20,male,T20,International,2016-08-27,2022-08-07,4,862,84,1,3,Unconnected,Sparse
+Women's T20 Blaze,BLZ,female,T20,Domestic,2019-03-29,2019-04-03,4,767,71,1,3,Unconnected,Sparse
+Women's Valletta Cup,T20,female,T20,International,2024-08-21,2024-08-25,4,919,75,1,4,Unconnected,Sparse
+Afro-Asia Cup,ODI,male,ODI,International,2007-06-06,2007-06-10,3,1838,66,2,2,Unconnected,Sparse
+Argentina Women tour of Mexico,T20,female,T20,International,2026-10-24,2026-10-25,3,694,63,1,3,Unconnected,Sparse
+Australia Women in Ireland T20I Series,T20,female,T20,International,2015-08-19,2015-08-22,3,748,61,1,3,Unconnected,Sparse
+Australia Women tour of Bangladesh,ODI,female,ODI,International,2024-03-21,2024-03-27,3,1227,62,1,3,Unconnected,Sparse
+Australia Women tour of Bangladesh,T20,female,T20,International,2024-03-31,2024-04-04,3,683,62,1,3,Unconnected,Sparse
+Australia Women tour of England,ODI,female,ODI,International,2019-07-02,2019-07-07,3,1624,65,2,3,Unconnected,Sparse
+Australia Women tour of England,T20,female,T20,International,2019-07-26,2019-07-31,3,719,64,3,3,Unconnected,Sparse
+Australia Women tour of England,Test,female,Test,International,2005-08-24,2019-07-21,3,6284,66,2,0,Unconnected,Archive only
+Australia Women v Pakistan Women T20I Series,T20,female,T20,International,2018-10-25,2018-10-29,3,674,61,1,2,Unconnected,Sparse
+Australia in England T20I Series,T20,male,T20,International,2009-08-30,2013-08-31,3,635,61,3,2,Unconnected,Sparse
+Australia tour of Bangladesh,ODI,male,ODI,International,2026-06-09,2026-06-14,3,1657,66,1,1,Unconnected,Sparse
+Australia tour of Bangladesh,Test,male,Test,International,2006-04-09,2017-09-07,3,6028,66,3,0,Unconnected,Archive only
+Australia tour of New Zealand,ODI,male,ODI,International,2005-02-26,2005-12-03,3,1577,67,2,2,Unconnected,Sparse
+Australia tour of Pakistan,Test,male,Test,International,2022-03-04,2022-03-25,3,7362,65,3,0,Unconnected,Archive only
+Australia tour of Scotland,T20,male,T20,International,2024-09-04,2024-09-07,3,635,63,1,3,Unconnected,Sparse
+Australia tour of Sri Lanka,T20,male,T20,International,2022-06-07,2022-06-11,3,684,63,2,3,Unconnected,Sparse
+Austria tour of Hungary,T20,male,T20,International,2026-06-27,2026-06-28,3,683,61,1,3,Unconnected,Sparse
+Bahrain Women tour of Oman,T20,female,T20,International,2025-05-02,2025-05-05,3,713,59,2,3,Unconnected,Sparse
+Bahrain tour of Malaysia,T20,male,T20,International,2026-03-07,2026-03-10,3,731,65,1,2,Unconnected,Sparse
+Bahrain tour of Oman,T20,male,T20,International,2022-08-13,2022-08-17,3,726,66,1,3,Unconnected,Sparse
+Balkan Cup,T20,male,T20,International,2020-10-16,2020-10-18,3,604,60,1,2,Unconnected,Sparse
+Bangladesh Women tour of Australia,ODI,female,ODI,International,2026-10-09,2026-10-14,3,1388,63,1,3,Unconnected,Sparse
+Bangladesh Women tour of Ireland,T20,female,T20,International,2018-06-28,2018-07-01,3,744,63,3,3,Unconnected,Sparse
+Bangladesh Women tour of New Zealand,ODI,female,ODI,International,2022-12-11,2022-12-17,3,973,45,3,1,Unconnected,Sparse
+Bangladesh Women tour of Sri Lanka,T20,female,T20,International,2023-05-09,2023-05-12,3,726,64,1,3,Unconnected,Sparse
+Bangladesh Women tour of West Indies,ODI,female,ODI,International,2025-01-19,2025-01-24,3,1466,62,1,3,Unconnected,Sparse
+Bangladesh Women tour of West Indies,T20,female,T20,International,2025-01-27,2025-01-31,3,716,62,1,3,Unconnected,Sparse
+Bangladesh in Australia ODI Series,ODI,male,ODI,International,2008-08-30,2008-09-06,3,1333,64,1,2,Unconnected,Sparse
+Bangladesh in Kenya ODI Series,ODI,male,ODI,International,2006-08-12,2006-08-15,3,1508,64,1,3,Unconnected,Sparse
+Bangladesh in New Zealand T20I Series,T20,male,T20,International,2017-01-03,2017-01-08,3,730,63,2,3,Unconnected,Sparse
+Bangladesh tour of Australia,ODI,male,ODI,International,2003-08-02,2003-08-06,3,1377,61,2,2,Unconnected,Sparse
+Bangladesh tour of Australia,Test,male,Test,International,2003-07-18,2026-08-23,3,3866,66,2,0,Unconnected,Archive only
+Bangladesh tour of Pakistan,ODI,male,ODI,International,2003-09-09,2003-09-21,3,1830,63,3,3,Unconnected,Sparse
+Bangladesh tour of Pakistan,Test,male,Test,International,2003-09-03,2024-09-03,3,5454,66,2,0,Unconnected,Archive only
+Bangladesh tour of Sri Lanka,T20,male,T20,International,2025-07-10,2025-07-16,3,675,65,3,3,Unconnected,Sparse
+Bangladesh tour of United States of America,T20,male,T20,International,2024-05-21,2024-05-25,3,697,62,1,3,Unconnected,Sparse
+Bangladesh tour of West Indies and United States of America,ODI,male,ODI,International,2018-07-22,2018-07-28,3,1838,66,2,3,Unconnected,Sparse
+Bangladesh tour of West Indies and United States of America,T20,male,T20,International,2018-07-31,2018-08-05,3,669,65,2,1,Unconnected,Sparse
+Bermuda in Kenya ODI Series,ODI,male,ODI,International,2007-10-25,2007-10-28,3,1518,65,1,3,Unconnected,Sparse
+Bermuda tour of Argentina,T20,male,T20,International,2023-02-21,2024-12-02,3,717,58,3,3,Unconnected,Sparse
+Bulgaria Women tour of Serbia,T20,female,T20,International,2024-10-12,2024-10-13,3,716,58,1,3,Unconnected,Sparse
+Bulgaria tour of Serbia,T20,male,T20,International,2022-07-08,2022-07-09,3,779,62,1,2,Unconnected,Sparse
+Cambodia Women tour of Singapore,T20,female,T20,International,2025-08-13,2025-08-16,3,720,61,1,3,Unconnected,Sparse
+Canada Women tour of Tanzania,T20,female,T20,International,2025-11-04,2025-11-05,3,616,52,1,2,Unconnected,Sparse
+Canada tour of Namibia,T20,male,T20,International,2025-03-19,2025-03-23,3,511,59,1,1,Unconnected,Sparse
+Canada tour of Nepal,ODI,male,ODI,International,2024-02-08,2024-02-12,3,1769,63,1,2,Unconnected,Sparse
+Commonwealth Games Women's Cricket Competition Qualifiers,T20,female,T20,International,2022-01-18,2022-01-24,3,625,63,1,2,Unconnected,Sparse
+Costa Rica Women tour of Mexico,T20,female,T20,International,2024-11-16,2024-11-17,3,877,62,2,2,Unconnected,Sparse
+Czech Republic Women tour of Estonia,T20,female,T20,International,2025-09-06,2025-09-07,3,812,56,1,3,Unconnected,Sparse
+England Women ODI tour of Malaysia,ODI,female,ODI,International,2019-12-09,2019-12-14,3,1403,60,1,2,Unconnected,Sparse
+England Women in New Zealand T20I Series,T20,female,T20,International,2012-02-17,2012-02-22,3,725,64,3,2,Unconnected,Sparse
+England Women in South Africa ODI Series,ODI,female,ODI,International,2011-10-21,2011-10-25,3,1778,63,1,3,Unconnected,Sparse
+England Women in South Africa T20I Series,T20,female,T20,International,2011-10-29,2016-02-21,3,600,60,3,2,Unconnected,Sparse
+England Women tour of Australia,T20,female,T20,International,2017-11-17,2017-11-21,3,700,65,2,3,Unconnected,Sparse
+England Women tour of Ireland,ODI,female,ODI,International,2024-09-07,2024-09-11,3,1211,66,1,2,Unconnected,Sparse
+England Women tour of Malaysia,T20,female,T20,International,2019-12-17,2019-12-20,3,730,63,1,3,Unconnected,Sparse
+England Women tour of South Africa,ODI,female,ODI,International,2024-12-04,2024-12-11,3,1250,64,3,2,Unconnected,Sparse
+England Women tour of South Africa,T20,female,T20,International,2024-11-24,2024-11-30,3,699,62,3,3,Unconnected,Sparse
+England Women tour of Sri Lanka,T20,female,T20,International,2019-03-24,2019-03-28,3,665,60,1,3,Unconnected,Sparse
+England Women tour of West Indies,ODI,female,ODI,International,2022-12-04,2022-12-09,3,1581,66,1,2,Unconnected,Sparse
+England in West Indies T20I Series,T20,male,T20,International,2014-03-09,2014-03-13,3,723,64,1,3,Unconnected,Sparse
+England tour of Bangladesh,T20,male,T20,International,2023-03-09,2023-03-14,3,723,63,2,3,Unconnected,Sparse
+England tour of Netherlands,ODI,male,ODI,International,2022-06-17,2022-06-22,3,1583,64,1,2,Unconnected,Sparse
+England tour of New Zealand,ODI,male,ODI,International,2025-10-26,2025-11-01,3,1406,66,3,3,Unconnected,Sparse
+England tour of Pakistan,ODI,male,ODI,International,2005-12-10,2005-12-21,3,1788,69,3,3,Unconnected,Sparse
+England tour of Zimbabwe,ODI,male,ODI,International,2004-11-28,2004-12-05,3,1769,66,2,3,Unconnected,Sparse
+Estonia Women tour of Cyprus,T20,female,T20,International,2024-06-17,2024-06-19,3,862,59,1,2,Unconnected,Sparse
+Estonia Women tour of Gibraltar,T20,female,T20,International,2024-04-20,2024-04-21,3,792,59,1,3,Unconnected,Sparse
+Estonia tour of Malta,T20,male,T20,International,2025-05-06,2025-05-07,3,738,63,1,3,Unconnected,Sparse
+France Women tour of Germany,T20,female,T20,International,2021-07-08,2021-07-09,3,693,55,1,3,Unconnected,Sparse
+Future Cup,ODI,male,ODI,International,2007-06-26,2007-07-01,3,1593,65,1,2,Unconnected,Sparse
+Gibraltar tour of Portugal,T20,male,T20,International,2023-04-10,2023-04-11,3,703,64,1,3,Unconnected,Sparse
+HRV Twenty20,SSM,male,T20,Domestic,2014-01-03,2014-01-18,3,708,64,2,3,Unconnected,Sparse
+Hong Kong tour of Qatar,T20,male,T20,International,2024-02-27,2024-03-01,3,756,66,2,2,Unconnected,Sparse
+Hong Kong v Oman T20I Series,T20,male,T20,International,2015-11-21,2015-11-26,3,716,61,1,3,Unconnected,Sparse
+ICC Men's T20 World Cup Sub Regional Africa Qualifier Group A & B,T20,male,T20,International,2021-10-16,2021-10-16,3,628,58,2,3,Unconnected,Sparse
+ICC Women's World Cup Qualifying Series,ODI,female,ODI,International,2008-02-21,2008-02-22,3,1554,64,2,2,Unconnected,Sparse
+ICC Women's World Twenty20 Qualifier,T20,female,T20,International,2013-07-29,2015-12-05,3,581,56,2,2,Unconnected,Sparse
+ICC Women's World Twenty20 Qualifying Series European-Americas Region,IT20,female,T20,International,2017-08-14,2017-08-19,3,756,60,1,1,Unconnected,Sparse
+ICC World Cricket League Europe Region Division One,ODM,male,List A,International,2017-06-09,2017-06-12,3,1516,62,2,2,Unconnected,Sparse
+ICC World Test Championship,Test,male,Test,International,2021-06-18,2025-06-14,3,5539,66,3,0,Unconnected,Archive only
+Independence Cup,T20,male,T20,International,2017-09-12,2017-09-15,3,741,64,1,3,Unconnected,Sparse
+India Women tour of Sri Lanka,ODI,female,ODI,International,2022-07-01,2022-07-07,3,1610,64,1,3,Unconnected,Sparse
+India in New Zealand ODI Series,ODI,female,ODI,International,2019-01-24,2019-02-01,3,1435,59,3,2,Unconnected,Sparse
+India tour of Ireland and England,ODI,male,ODI,International,2018-07-12,2018-07-17,3,1741,64,3,3,Unconnected,Sparse
+"India tour of Ireland, England and Scotland",Test,male,Test,International,2007-07-19,2007-08-13,3,6909,66,3,0,Unconnected,Archive only
+India tour of Pakistan,Test,male,Test,International,2004-04-13,2006-02-01,3,6381,66,3,0,Unconnected,Archive only
+India tour of United States of America and West Indies,ODI,male,ODI,International,2019-08-08,2019-08-14,3,1070,52,2,0,Unconnected,Archive only
+India tour of United States of America and West Indies,T20,male,T20,International,2019-08-03,2019-08-06,3,699,66,2,2,Unconnected,Sparse
+India tour of West Indies,T20,male,T20,International,2022-07-29,2022-08-02,3,735,64,2,3,Unconnected,Sparse
+India tour of Zimbabwe,ODI,male,ODI,International,2022-08-18,2022-08-22,3,1472,62,1,2,Unconnected,Sparse
+Indian Oil Cup,ODI,male,ODI,International,2005-07-31,2005-08-06,3,1712,64,2,3,Unconnected,Sparse
+Indonesia Women tour of Singapore,T20,female,T20,International,2025-07-02,2025-07-05,3,326,42,1,1,Unconnected,Sparse
+Ireland Women tour of Bangladesh,ODI,female,ODI,International,2024-11-27,2024-12-02,3,1604,67,1,3,Unconnected,Sparse
+Ireland Women tour of Bangladesh,T20,female,T20,International,2024-12-05,2024-12-09,3,723,64,1,3,Unconnected,Sparse
+Ireland Women tour of England,ODI,female,ODI,International,2026-09-01,2026-09-06,3,1563,66,3,3,Unconnected,Sparse
+Ireland Women tour of India,ODI,female,ODI,International,2025-01-10,2025-01-15,3,1664,66,1,3,Unconnected,Sparse
+Ireland Women tour of Netherlands,ODI,female,ODI,International,2022-08-22,2022-08-26,3,1388,64,2,3,Unconnected,Sparse
+Ireland Women tour of Netherlands,T20,female,T20,International,2023-08-14,2023-08-17,3,672,61,1,3,Unconnected,Sparse
+Ireland Women tour of Pakistan,ODI,female,ODI,International,2022-11-04,2022-11-09,3,1709,62,1,3,Unconnected,Sparse
+Ireland Women tour of Pakistan,T20,female,T20,International,2022-11-12,2022-11-16,3,694,62,1,2,Unconnected,Sparse
+Ireland Women tour of South Africa,ODI,female,ODI,International,2025-12-13,2025-12-19,3,1622,63,3,2,Unconnected,Sparse
+Ireland Women tour of West Indies,ODI,female,ODI,International,2023-06-26,2023-07-01,3,1276,55,1,2,Unconnected,Sparse
+Ireland Women tour of West Indies,T20,female,T20,International,2023-07-04,2023-07-08,3,726,59,1,3,Unconnected,Sparse
+Ireland Women v Scotland Women,ODI,female,ODI,International,2023-10-17,2023-10-21,3,1744,66,1,3,Unconnected,Sparse
+Ireland in Kenya T20I Series,T20,male,T20,International,2012-02-22,2012-02-24,3,702,62,1,3,Unconnected,Sparse
+Ireland in Zimbabwe ODI Series,ODI,male,ODI,International,2015-10-09,2015-10-13,3,1801,66,1,3,Unconnected,Sparse
+Ireland tour of Bangladesh,ODI,male,ODI,International,2023-03-18,2023-03-23,3,1063,54,1,2,Unconnected,Sparse
+Ireland tour of Bangladesh,Test,male,Test,International,2023-04-04,2025-11-23,3,6121,66,2,0,Unconnected,Archive only
+Ireland tour of Netherlands,ODI,male,ODI,International,2021-06-02,2021-06-07,3,1787,64,1,2,Unconnected,Sparse
+Ireland tour of United States of America and West Indies,ODI,male,ODI,International,2022-01-08,2022-01-16,3,1682,66,1,2,Unconnected,Sparse
+Ireland tour of West Indies,ODI,male,ODI,International,2020-01-07,2020-01-12,3,1620,65,2,2,Unconnected,Sparse
+Ireland tour of West Indies,T20,male,T20,International,2020-01-15,2020-01-19,3,568,61,2,2,Unconnected,Sparse
+Ireland vs South Africa,ODI,male,ODI,International,2024-10-02,2024-10-07,3,1592,66,1,3,Unconnected,Sparse
+Jersey Women tour of Netherlands,T20,female,T20,International,2023-08-24,2023-08-25,3,640,56,1,2,Unconnected,Sparse
+Jersey tour of Guernsey,T20,male,T20,International,2024-06-22,2024-06-23,3,664,61,2,3,Unconnected,Sparse
+Kuwait tour of Hong Kong,T20,male,T20,International,2026-02-25,2026-03-01,3,746,66,1,3,Unconnected,Sparse
+Luxembourg Twenty20 Tri-Series,T20,male,T20,International,2020-08-29,2020-08-30,3,746,64,1,3,Unconnected,Sparse
+Malaysia tour of Singapore,T20,male,T20,International,2022-06-28,2022-06-30,3,671,63,1,2,Unconnected,Sparse
+Nepal Women tour of Qatar,T20,female,T20,International,2021-11-16,2021-11-18,3,720,62,1,3,Unconnected,Sparse
+Nepal tour of United Arab Emirates,ODI,male,ODI,International,2019-01-25,2019-01-28,3,1420,66,1,3,Unconnected,Sparse
+Nepal tour of United Arab Emirates,T20,male,T20,International,2019-01-31,2019-02-03,3,607,66,1,2,Unconnected,Sparse
+Nepal tour of United States of America,T20,male,T20,International,2024-10-17,2024-10-20,3,746,65,1,2,Unconnected,Sparse
+Nepal v West Indies T20I Series,T20,male,T20,International,2025-09-27,2025-09-30,3,689,64,1,3,Unconnected,Sparse
+Netherlands Women tour of Ireland,T20,female,T20,International,2021-07-26,2021-07-30,3,626,60,1,2,Unconnected,Sparse
+Netherlands tour of Bangladesh,T20,male,T20,International,2025-08-30,2025-09-03,3,516,50,1,2,Unconnected,Sparse
+Netherlands tour of New Zealand,ODI,male,ODI,International,2022-03-29,2022-04-04,3,1657,66,2,3,Unconnected,Sparse
+Netherlands tour of Oman,T20,male,T20,International,2024-11-13,2024-11-16,3,741,66,1,3,Unconnected,Sparse
+Netherlands tour of South Africa,ODI,male,ODI,International,2021-11-26,2023-04-02,3,1348,60,3,2,Unconnected,Sparse
+Netherlands tour of Zimbabwe,ODI,male,ODI,International,2023-03-21,2023-03-25,3,1766,64,1,3,Unconnected,Sparse
+New Zealand Women in Australia T20I Series,T20,female,T20,International,2017-02-17,2017-02-22,3,665,65,3,2,Unconnected,Sparse
+New Zealand Women tour of Australia,ODI,female,ODI,International,2020-10-03,2020-10-07,3,1564,64,1,3,Unconnected,Sparse
+New Zealand Women tour of India,ODI,female,ODI,International,2024-10-24,2024-10-29,3,1703,66,1,3,Unconnected,Sparse
+New Zealand Women tour of South Africa,ODI,female,ODI,International,2023-09-24,2023-10-01,3,1750,63,3,2,Unconnected,Sparse
+New Zealand Women tour of South Africa,T20,female,T20,International,2023-10-08,2023-10-15,3,608,56,2,2,Unconnected,Sparse
+New Zealand Women tour of Sri Lanka,T20,female,T20,International,2023-07-08,2023-07-12,3,702,59,1,3,Unconnected,Sparse
+New Zealand Women tour of United Arab Emirates,T20,female,T20,International,2017-11-09,2017-11-14,3,674,65,1,3,Unconnected,Sparse
+New Zealand Women tour of West Indies,ODI,female,ODI,International,2022-09-19,2022-09-25,3,1556,65,1,2,Unconnected,Sparse
+New Zealand in Bangladesh Test Series,Test,male,Test,International,2008-10-25,2013-10-25,3,5493,66,2,0,Unconnected,Archive only
+New Zealand in Sri Lanka T20I Series,T20,male,T20,International,2009-09-02,2013-11-21,3,716,64,2,3,Unconnected,Sparse
+New Zealand tour of Australia,Test,male,Test,International,2004-11-18,2026-12-13,3,6695,66,3,0,Unconnected,Archive only
+New Zealand tour of Bangladesh,Test,male,Test,International,2004-10-26,2023-12-09,3,5013,66,3,0,Unconnected,Archive only
+New Zealand tour of Ireland,ODI,male,ODI,International,2022-07-10,2022-07-15,3,1770,66,1,3,Unconnected,Sparse
+New Zealand tour of Ireland,T20,male,T20,International,2022-07-18,2022-07-22,3,696,65,1,3,Unconnected,Sparse
+New Zealand tour of Sri Lanka,ODI,male,ODI,International,2024-11-13,2024-11-19,3,1152,53,2,0,Unconnected,Archive only
+New Zealand tour of United Arab Emirates,ODI,male,ODI,International,2018-11-07,2018-11-11,3,1507,62,2,2,Unconnected,Sparse
+New Zealand tour of United Arab Emirates,Test,male,Test,International,2018-11-16,2018-12-07,3,6278,66,2,0,Unconnected,Archive only
+New Zealand tour of West Indies,T20,male,T20,International,2022-08-10,2022-08-14,3,740,65,1,3,Unconnected,Sparse
+Norway Tri-Nation T20I Series,T20,male,T20,International,2025-08-17,2025-08-17,3,745,66,1,3,Unconnected,Sparse
+Norway Women tour of Portugal,T20,female,T20,International,2025-04-07,2025-04-09,3,812,59,1,3,Unconnected,Sparse
+Norway tour of Portugal,T20,male,T20,International,2025-04-07,2025-04-09,3,741,65,1,2,Unconnected,Sparse
+Oman Women's T20I Tri-Series,T20,female,T20,International,2025-12-06,2025-12-10,3,687,57,1,3,Unconnected,Sparse
+Pakistan Women tour of Australia,ODI,female,ODI,International,2023-01-16,2023-01-21,3,1469,64,2,2,Unconnected,Sparse
+Pakistan Women tour of Bangladesh,ODI,female,ODI,International,2023-11-04,2023-11-10,3,1547,65,1,2,Unconnected,Sparse
+Pakistan Women tour of Bangladesh,T20,female,T20,International,2023-10-25,2023-10-29,3,724,65,1,3,Unconnected,Sparse
+Pakistan Women tour of England,ODI,female,ODI,International,2024-05-23,2024-05-29,3,1164,48,3,1,Unconnected,Sparse
+Pakistan Women tour of England,T20,female,T20,International,2024-05-11,2024-05-19,3,715,65,3,3,Unconnected,Sparse
+Pakistan Women tour of Ireland,T20,female,T20,International,2025-08-06,2025-08-10,3,723,64,1,3,Unconnected,Sparse
+Pakistan Women tour of New Zealand,ODI,female,ODI,International,2023-12-12,2023-12-18,3,1863,66,2,2,Unconnected,Sparse
+Pakistan Women tour of New Zealand,T20,female,T20,International,2023-12-03,2023-12-09,3,707,60,2,2,Unconnected,Sparse
+Pakistan Women tour of Sri Lanka,ODI,female,ODI,International,2026-07-23,2026-07-28,3,1656,61,1,3,Unconnected,Sparse
+Pakistan Women v South Africa Women T20I Series,T20,female,T20,International,2015-03-19,2015-03-22,3,711,58,1,3,Unconnected,Sparse
+Pakistan in Ireland ODI Series,ODI,male,ODI,International,2013-05-23,2016-08-18,3,1625,65,2,1,Unconnected,Sparse
+Pakistan in South Africa T20I Series,T20,male,T20,International,2013-03-03,2013-11-22,3,633,62,3,2,Unconnected,Sparse
+Pakistan in South Africa Test Series,Test,male,Test,International,2013-02-01,2013-02-24,3,5118,66,3,0,Unconnected,Archive only
+Pakistan tour of Australia,ODI,male,ODI,International,2024-11-04,2024-11-10,3,1243,59,3,2,Unconnected,Sparse
+Pakistan tour of Bangladesh,ODI,male,ODI,International,2026-03-11,2026-03-15,3,1332,64,1,2,Unconnected,Sparse
+Pakistan tour of England and Scotland,ODI,male,ODI,International,2003-06-17,2003-06-22,3,1645,64,3,3,Unconnected,Sparse
+Pakistan tour of India,Test,male,Test,International,2007-11-22,2007-12-12,3,7100,66,3,0,Unconnected,Archive only
+Pakistan tour of Ireland,T20,male,T20,International,2024-05-10,2024-05-14,3,713,64,1,3,Unconnected,Sparse
+"Pakistan tour of Ireland, England and Scotland",Test,male,Test,International,2018-05-11,2018-06-03,3,4741,66,3,0,Unconnected,Archive only
+Pakistan tour of Netherlands,ODI,male,ODI,International,2022-08-16,2022-08-21,3,1708,66,1,3,Unconnected,Sparse
+Pakistan v Australia T20I Series,T20,male,T20,International,2012-09-05,2012-09-10,3,706,63,1,2,Unconnected,Sparse
+Pakistan v New Zealand Test Series,Test,male,Test,International,2014-11-09,2014-11-30,3,6839,65,3,0,Unconnected,Archive only
+Pakistan v West Indies T20I Series,T20,male,T20,International,2016-09-23,2016-09-27,3,684,62,2,3,Unconnected,Sparse
+Pakistan v West Indies Test Series,Test,male,Test,International,2016-10-13,2016-11-03,3,6907,66,3,0,Unconnected,Archive only
+Papua New Guinea Women tour of Zimbabwe,T20,female,T20,International,2024-03-30,2024-04-02,3,752,63,1,2,Unconnected,Sparse
+Papua New Guinea in Hong Kong ODI Series,ODI,male,ODI,International,2016-11-04,2016-11-08,3,1642,64,1,2,Unconnected,Sparse
+Papua New Guinea in United Arab Emirates T20I Series,T20,male,T20,International,2017-04-12,2017-04-14,3,699,63,1,3,Unconnected,Sparse
+Papua New Guinea tour of Oman,T20,male,T20,International,2024-03-06,2024-03-08,3,729,62,1,3,Unconnected,Sparse
+Philippines Women tour of Singapore,T20,female,T20,International,2024-12-24,2024-12-27,3,770,56,1,3,Unconnected,Sparse
+Portugal tour of Sweden,T20,male,T20,International,2026-07-01,2026-07-02,3,746,65,1,2,Unconnected,Sparse
+Rwanda tour of Malawi,T20,male,T20,International,2024-10-09,2024-10-13,3,696,63,1,3,Unconnected,Sparse
+Saudari Cup,IT20,female,T20,International,2016-08-26,2016-08-28,3,786,54,1,3,Unconnected,Sparse
+Scotland in Ireland ODI Series,ODI,male,ODI,International,2014-09-08,2014-09-12,3,1646,63,1,3,Unconnected,Sparse
+Scotland tour of Namibia,T20,male,T20,International,2026-04-15,2026-04-18,3,744,65,1,3,Unconnected,Sparse
+Scotland tour of United Arab Emirates,T20,male,T20,International,2024-03-11,2024-03-14,3,700,65,1,3,Unconnected,Sparse
+Slovenia tour of Austria,T20,male,T20,International,2025-05-17,2025-05-18,3,668,64,2,1,Unconnected,Sparse
+Slovenia tour of Hungary,T20,male,T20,International,2025-06-21,2025-06-22,3,750,63,1,3,Unconnected,Sparse
+South Africa Women in England T20I Series,T20,female,T20,International,2014-09-01,2014-09-07,3,687,63,3,3,Unconnected,Sparse
+South Africa Women in New Zealand ODI Series,ODI,female,ODI,International,2020-01-25,2020-01-30,3,1439,63,2,2,Unconnected,Sparse
+South Africa Women in Sri Lanka T20I Series,T20,female,T20,International,2014-10-23,2014-10-26,3,600,60,2,2,Unconnected,Sparse
+South Africa Women tour of Australia,ODI,female,ODI,International,2024-02-03,2024-02-10,3,1247,64,2,0,Unconnected,Archive only
+South Africa Women tour of Australia,T20,female,T20,International,2024-01-27,2024-01-30,3,730,63,2,3,Unconnected,Sparse
+South Africa Women tour of England,ODI,female,ODI,International,2022-07-11,2022-07-18,3,1652,65,3,3,Unconnected,Sparse
+South Africa Women tour of England,T20,female,T20,International,2022-07-21,2022-07-25,3,705,64,3,3,Unconnected,Sparse
+South Africa Women tour of Ireland,ODI,female,ODI,International,2022-06-11,2022-06-17,3,1348,62,1,3,Unconnected,Sparse
+South Africa Women tour of Ireland,T20,female,T20,International,2022-06-03,2022-06-08,3,677,62,1,3,Unconnected,Sparse
+South Africa Women tour of New Zealand,ODI,female,ODI,International,2026-03-29,2026-04-04,3,1843,66,2,3,Unconnected,Sparse
+South Africa in England ODI Series,ODI,male,ODI,International,2017-05-24,2017-05-29,3,1571,65,3,3,Unconnected,Sparse
+South Africa in New Zealand T20I Series,T20,male,T20,International,2012-02-17,2012-02-22,3,716,64,3,3,Unconnected,Sparse
+South Africa in Sri Lanka T20I Series,T20,male,T20,International,2013-08-02,2013-08-06,3,730,64,2,3,Unconnected,Sparse
+South Africa in West Indies Test Series,Test,male,Test,International,2010-06-10,2010-06-29,3,6221,66,3,0,Unconnected,Archive only
+South Africa tour of Ireland,ODI,male,ODI,International,2021-07-11,2021-07-16,3,1449,52,1,2,Unconnected,Sparse
+South Africa tour of Ireland,T20,male,T20,International,2021-07-19,2021-07-24,3,738,65,2,3,Unconnected,Sparse
+South Africa tour of Namibia,ODI,male,ODI,International,2026-09-09,2026-09-13,3,1441,64,1,2,Unconnected,Sparse
+Sri Lanka Women in South Africa T20I Series,T20,female,T20,International,2013-10-31,2013-11-04,3,725,61,1,3,Unconnected,Sparse
+Sri Lanka Women tour of Australia,T20,female,T20,International,2019-09-29,2019-10-02,3,686,64,1,3,Unconnected,Sparse
+Sri Lanka Women tour of Bangladesh,ODI,female,ODI,International,2026-04-20,2026-04-25,3,1718,65,1,3,Unconnected,Sparse
+Sri Lanka Women tour of Bangladesh,T20,female,T20,International,2026-04-28,2026-05-02,3,611,60,1,2,Unconnected,Sparse
+Sri Lanka Women tour of England,ODI,female,ODI,International,2023-09-09,2023-09-14,3,837,58,3,1,Unconnected,Sparse
+Sri Lanka Women tour of England,T20,female,T20,International,2023-08-31,2023-09-06,3,569,60,3,2,Unconnected,Sparse
+Sri Lanka Women tour of Ireland,ODI,female,ODI,International,2024-08-16,2024-08-20,3,1646,63,1,3,Unconnected,Sparse
+Sri Lanka Women tour of New Zealand,ODI,female,ODI,International,2025-03-04,2025-03-09,3,1445,56,2,2,Unconnected,Sparse
+Sri Lanka Women tour of New Zealand,T20,female,T20,International,2025-03-14,2025-03-18,3,529,50,2,2,Unconnected,Sparse
+Sri Lanka Women tour of Pakistan,ODI,female,ODI,International,2022-06-01,2022-06-05,3,1748,62,1,3,Unconnected,Sparse
+Sri Lanka Women tour of Pakistan,T20,female,T20,International,2022-05-24,2022-05-28,3,713,64,1,3,Unconnected,Sparse
+Sri Lanka Women tour of South Africa,ODI,female,ODI,International,2024-04-09,2024-04-17,3,1536,56,3,2,Unconnected,Sparse
+Sri Lanka Women tour of West Indies,ODI,female,ODI,International,2026-02-20,2026-02-25,3,1790,64,1,3,Unconnected,Sparse
+Sri Lanka in Bangladesh Test Series,Test,male,Test,International,2009-01-03,2014-02-08,3,6608,66,2,0,Unconnected,Archive only
+Sri Lanka in India Test Series,Test,male,Test,International,2009-11-16,2009-12-06,3,6674,66,3,0,Unconnected,Archive only
+Sri Lanka in Pakistan ODI Series,ODI,male,ODI,International,2009-01-20,2009-01-24,3,1534,64,2,2,Unconnected,Sparse
+Sri Lanka in South Africa ODI Series,ODI,female,ODI,International,2019-02-11,2019-02-17,3,1696,65,1,1,Unconnected,Sparse
+Sri Lanka in South Africa T20I Series,T20,male,T20,International,2017-01-20,2017-01-25,3,610,66,3,2,Unconnected,Sparse
+Sri Lanka in West Indies ODI Series,ODI,male,ODI,International,2008-04-10,2008-04-15,3,1345,61,2,1,Unconnected,Sparse
+Sri Lanka tour of South Africa,T20,male,T20,International,2019-03-19,2019-03-24,3,739,63,3,1,Unconnected,Sparse
+Sri Lanka tour of United Arab Emirates and Pakistan,T20,male,T20,International,2017-10-26,2017-10-29,3,710,64,2,3,Unconnected,Sparse
+Sri Lanka tour of West Indies,ODI,male,ODI,International,2003-06-07,2026-06-03,3,1729,65,3,2,Unconnected,Sparse
+Sri Lanka tour of Zimbabwe,T20,male,T20,International,2025-09-03,2025-09-07,3,679,65,1,3,Unconnected,Sparse
+Switzerland tour of Estonia,T20,male,T20,International,2025-08-02,2025-08-03,3,728,66,1,2,Unconnected,Sparse
+Switzerland tour of Luxembourg,T20,male,T20,International,2025-06-21,2025-06-22,3,728,63,1,2,Unconnected,Sparse
+Thailand Women tour of Papua New Guinea,ODI,female,ODI,International,2026-08-13,2026-08-17,3,1543,66,1,3,Unconnected,Sparse
+Thailand Women tour of Zimbabwe,T20,female,T20,International,2021-08-27,2021-08-30,3,736,62,1,3,Unconnected,Sparse
+UAE Women's ODI Tri-Series,ODI,female,ODI,International,2024-04-11,2024-04-14,3,1619,66,1,3,Unconnected,Sparse
+United Arab Emirates tour of Malaysia,T20,male,T20,International,2026-09-14,2026-09-17,3,707,60,1,0,Unconnected,Archive only
+United Arab Emirates tour of Nepal,ODI,male,ODI,International,2022-11-14,2022-11-18,3,1738,66,1,3,Unconnected,Sparse
+United Arab Emirates tour of Zimbabwe,ODI,male,ODI,International,2019-04-10,2019-04-16,3,1281,64,1,1,Unconnected,Sparse
+West Indies Women in South Africa T20I Series,T20,female,T20,International,2009-10-28,2016-03-09,3,745,64,3,3,Unconnected,Sparse
+West Indies Women in Sri Lanka ODI Series,ODI,female,ODI,International,2013-02-22,2013-02-26,3,1774,66,1,3,Unconnected,Sparse
+West Indies Women tour of Australia,ODI,female,ODI,International,2023-10-08,2023-10-14,3,717,58,2,2,Unconnected,Sparse
+West Indies Women tour of Australia,T20,female,T20,International,2023-10-01,2023-10-05,3,711,62,2,3,Unconnected,Sparse
+West Indies Women tour of England,ODI,female,ODI,International,2025-05-30,2025-06-07,3,1399,63,3,2,Unconnected,Sparse
+West Indies Women tour of India,ODI,female,ODI,International,2024-12-22,2024-12-27,3,1502,66,1,3,Unconnected,Sparse
+West Indies Women tour of India,T20,female,T20,International,2024-12-15,2024-12-19,3,725,63,1,3,Unconnected,Sparse
+West Indies Women tour of Ireland,ODI,female,ODI,International,2026-07-10,2026-07-15,3,1690,63,1,3,Unconnected,Sparse
+West Indies Women tour of Pakistan and United Arab Emirates,T20,female,T20,International,2019-01-31,2019-02-03,3,738,61,1,2,Unconnected,Sparse
+West Indies Women tour of Sri Lanka,ODI,female,ODI,International,2024-06-15,2024-06-21,3,1355,65,1,3,Unconnected,Sparse
+West Indies Women tour of Zimbabwe,ODI,female,ODI,International,2026-09-24,2026-09-30,3,1679,66,1,3,Unconnected,Sparse
+West Indies Women tour of Zimbabwe,T20,female,T20,International,2026-10-03,2026-10-07,3,630,58,1,3,Unconnected,Sparse
+West Indies in New Zealand T20I Series,T20,male,T20,International,2008-12-28,2014-01-15,3,738,66,3,3,Unconnected,Sparse
+West Indies in New Zealand Test Series,Test,male,Test,International,2013-12-03,2013-12-22,3,5624,66,3,0,Unconnected,Archive only
+West Indies in Sri Lanka Test Series,Test,male,Test,International,2010-11-15,2010-12-05,3,3997,60,3,0,Unconnected,Archive only
+West Indies in Zimbabwe ODI Series,ODI,male,ODI,International,2007-11-30,2007-12-07,3,1794,66,2,3,Unconnected,Sparse
+West Indies tour of Australia,ODI,male,ODI,International,2024-02-02,2024-02-06,3,1302,63,3,3,Unconnected,Sparse
+West Indies tour of Ireland,ODI,male,ODI,International,2025-05-21,2025-05-25,3,1336,59,1,1,Unconnected,Sparse
+West Indies tour of Netherlands,ODI,male,ODI,International,2022-05-31,2022-06-04,3,1758,65,1,2,Unconnected,Sparse
+West Indies tour of Pakistan,ODI,male,ODI,International,2022-06-08,2022-06-12,3,1643,65,1,2,Unconnected,Sparse
+West Indies tour of South Africa,Test,male,Test,International,2003-12-12,2023-03-11,3,5652,66,2,0,Unconnected,Archive only
+West Indies tour of United Arab Emirates,ODI,male,ODI,International,2023-06-04,2023-06-09,3,1566,66,1,2,Unconnected,Sparse
+West Indies v Sri Lanka,ODI,male,ODI,International,2021-03-10,2021-03-14,3,1799,65,1,3,Unconnected,Sparse
+Women's ICC T20 Tri-Series,T20,female,T20,International,2025-08-31,2025-09-02,3,548,60,1,2,Unconnected,Sparse
+Zimbabwe Women tour of India,ODI,female,ODI,International,2026-10-23,2026-10-28,3,1439,61,1,3,Unconnected,Sparse
+Zimbabwe Women tour of India,T20,female,T20,International,2026-10-16,2026-10-20,3,651,61,1,3,Unconnected,Sparse
+Zimbabwe Women tour of Ireland,T20,female,T20,International,2025-07-20,2025-07-23,3,752,63,1,3,Unconnected,Sparse
+Zimbabwe Women tour of New Zealand,ODI,female,ODI,International,2026-03-05,2026-03-11,3,1395,62,1,3,Unconnected,Sparse
+Zimbabwe Women tour of New Zealand,T20,female,T20,International,2026-02-25,2026-03-01,3,655,57,1,3,Unconnected,Sparse
+Zimbabwe Women tour of Pakistan,T20,female,T20,International,2026-05-12,2026-05-15,3,735,65,1,3,Unconnected,Sparse
+Zimbabwe Women tour of Thailand,ODI,female,ODI,International,2023-04-19,2023-04-23,3,1480,65,1,3,Unconnected,Sparse
+Zimbabwe Women tour of Thailand,T20,female,T20,International,2023-04-25,2023-04-28,3,736,64,1,3,Unconnected,Sparse
+Zimbabwe Women tour of United States of America,T20,female,T20,International,2025-04-25,2025-04-29,3,749,64,1,3,Unconnected,Sparse
+Zimbabwe in Bangladesh Test Series,Test,male,Test,International,2014-10-25,2014-11-16,3,6593,66,3,0,Unconnected,Archive only
+Zimbabwe in New Zealand ODI Series,ODI,male,ODI,International,2012-02-03,2012-02-09,3,1741,66,3,3,Unconnected,Sparse
+Zimbabwe tour of Australia,ODI,male,ODI,International,2022-08-28,2022-09-03,3,1193,65,1,3,Unconnected,Sparse
+Zimbabwe tour of Ireland and Scotland,ODI,male,ODI,International,2021-09-08,2021-09-13,3,1262,60,1,0,Unconnected,Archive only
+Zimbabwe tour of Netherlands and Ireland,T20,male,T20,International,2019-06-23,2019-07-12,3,657,63,2,1,Unconnected,Sparse
+Zimbabwe tour of Pakistan,ODI,male,ODI,International,2020-10-30,2020-11-03,3,1730,66,1,2,Unconnected,Sparse
+Zimbabwe tour of Pakistan,T20,male,T20,International,2020-11-07,2020-11-10,3,675,62,1,3,Unconnected,Sparse
+Zimbabwe tour of South Africa,Test,male,Test,International,2005-03-04,2017-12-27,3,3431,64,3,0,Unconnected,Archive only
+Zimbabwe tour of Sri Lanka,T20,male,T20,International,2024-01-14,2024-01-18,3,644,62,1,3,Unconnected,Sparse
+Asia XI tour of South Africa,ODI,male,ODI,International,2005-08-17,2005-08-21,2,807,43,2,1,Unconnected,Sparse
+Australia Women tour of Ireland,ODI,female,ODI,International,2023-07-25,2023-07-29,2,1080,40,1,1,Unconnected,Sparse
+Australia in New Zealand T20I Series,T20,male,T20,International,2010-02-26,2010-02-28,2,483,42,2,1,Unconnected,Sparse
+Australia in West Indies T20I Series,T20,male,T20,International,2012-03-27,2012-03-30,2,480,42,2,2,Unconnected,Sparse
+Australia tour of United Arab Emirates,Test,male,Test,International,2018-10-07,2018-10-19,2,4493,44,2,0,Unconnected,Archive only
+Austria tour of Cyprus,T20,male,T20,International,2026-03-14,2026-03-16,2,491,42,1,2,Unconnected,Sparse
+Austria tour of Netherlands,T20,male,T20,International,2023-06-29,2023-06-30,2,453,40,1,2,Unconnected,Sparse
+Bahrain Women v Oman Women T20I Series,T20,female,T20,International,2026-05-29,2026-05-30,2,470,38,1,2,Unconnected,Sparse
+Bahrain tour of Kenya,T20,male,T20,International,2026-07-31,2026-08-01,2,501,42,1,2,Unconnected,Sparse
+Bahrain tour of Uganda,T20,male,T20,International,2024-10-28,2024-10-29,2,344,42,1,1,Unconnected,Sparse
+Bangladesh Twenty20 Tri-Series,T20,male,T20,International,2019-09-13,2019-09-18,2,470,43,2,1,Unconnected,Sparse
+Bangladesh Women in Pakistan T20I Series,T20,female,T20,International,2015-09-30,2015-10-01,2,495,42,1,2,Unconnected,Sparse
+Bangladesh Women in South Africa ODI Series,ODI,female,ODI,International,2013-09-20,2013-09-24,2,1068,41,2,1,Unconnected,Sparse
+Bangladesh Women in South Africa T20I Series,T20,female,T20,International,2013-09-14,2013-09-15,2,442,40,1,2,Unconnected,Sparse
+Bangladesh Women tour of Malaysia,T20,female,T20,International,2022-01-19,2022-01-23,2,413,42,1,2,Unconnected,Sparse
+Bangladesh Women tour of Sri Lanka,ODI,female,ODI,International,2023-04-29,2023-05-04,2,594,33,2,0,Unconnected,Archive only
+Bangladesh in England Test Series,Test,male,Test,International,2010-05-27,2010-06-06,2,3485,44,2,0,Unconnected,Archive only
+Bangladesh in India Test Series,Test,male,Test,International,2019-11-14,2019-11-24,2,2433,46,2,0,Unconnected,Archive only
+Bangladesh in Netherlands T20I Series,T20,male,T20,International,2012-07-25,2012-07-26,2,472,43,1,2,Unconnected,Sparse
+Bangladesh in South Africa Test Series,Test,male,Test,International,2008-11-19,2008-11-28,2,2686,44,2,0,Unconnected,Archive only
+Bangladesh in Sri Lanka T20I Series,T20,male,T20,International,2017-04-04,2017-04-06,2,477,42,1,2,Unconnected,Sparse
+Bangladesh in Zimbabwe T20I Series,T20,male,T20,International,2013-05-11,2013-05-12,2,500,44,1,1,Unconnected,Sparse
+Bangladesh in Zimbabwe Test Series,Test,male,Test,International,2013-04-17,2013-04-29,2,4307,44,1,0,Unconnected,Archive only
+Bangladesh tour of India,Test,male,Test,International,2024-09-19,2024-10-01,2,2643,44,2,0,Unconnected,Archive only
+Bangladesh tour of West Indies and United States of America,Test,male,Test,International,2018-07-04,2018-07-14,2,2671,44,2,0,Unconnected,Archive only
+Bangladesh tour of Zimbabwe,Test,male,Test,International,2021-07-07,2026-06-30,2,3632,44,1,0,Unconnected,Archive only
+Belgium tour of Germany,T20,male,T20,International,2023-06-10,2023-06-11,2,453,41,1,2,Unconnected,Sparse
+Bulgaria Women tour of Estonia,T20,female,T20,International,2025-05-15,2025-05-15,2,490,37,1,1,Unconnected,Sparse
+Bulgaria in Cyprus T20I Series,T20,male,T20,International,2025-11-03,2025-11-03,2,498,43,1,2,Unconnected,Sparse
+Canada in Kenya ODI Series,ODI,male,ODI,International,2007-10-18,2007-10-20,2,1163,43,1,2,Unconnected,Sparse
+Canada v Kenya T20I Series,T20,male,T20,International,2013-03-15,2013-03-16,2,479,43,1,2,Unconnected,Sparse
+Chile Women tour of Argentina,T20,female,T20,International,2023-10-14,2023-10-15,2,477,40,1,1,Unconnected,Sparse
+Chile Women tour of Costa Rica,T20,female,T20,International,2026-04-25,2026-04-26,2,379,38,1,2,Unconnected,Sparse
+Clive Lloyd Trophy,Test,male,Test,International,2013-03-12,2013-03-22,2,2575,44,2,0,Unconnected,Archive only
+Cook Islands tour of Japan,T20,male,T20,International,2025-05-13,2025-05-14,2,484,43,1,2,Unconnected,Sparse
+Croatia Women tour of Malta,T20,female,T20,International,2025-05-05,2025-05-05,2,548,35,1,2,Unconnected,Sparse
+Croatia tour of Hungary,T20,male,T20,International,2023-08-05,2023-08-06,2,371,42,1,2,Unconnected,Sparse
+Cyprus Women tour of Serbia,T20,female,T20,International,2024-09-14,2024-09-14,2,542,39,1,2,Unconnected,Sparse
+Desert T20 Challenge,IT20,male,T20,International,2017-01-15,2017-01-17,2,492,44,1,2,Unconnected,Sparse
+England Women tour of Australia,Test,female,Test,International,2003-02-22,2011-01-25,2,4724,44,1,0,Unconnected,Archive only
+England Women tour of Ireland,T20,female,T20,International,2024-09-14,2024-09-15,2,491,44,1,0,Unconnected,Archive only
+England in Sri Lanka Test Series,Test,male,Test,International,2012-03-26,2012-04-07,2,4389,44,2,0,Unconnected,Archive only
+England tour of Bangladesh,Test,male,Test,International,2003-10-21,2003-11-01,2,3961,44,2,0,Unconnected,Archive only
+England tour of Ireland,T20,male,T20,International,2025-09-17,2025-09-21,2,467,44,1,0,Unconnected,Archive only
+Estonia tour of Gibraltar,T20,male,T20,International,2023-09-30,2023-09-30,2,481,42,1,2,Unconnected,Sparse
+European Championship Division One,ODI,male,ODI,International,2008-07-29,2008-07-31,2,740,41,1,1,Unconnected,Sparse
+Finland Women tour of Estonia,T20,female,T20,International,2026-07-25,2026-07-25,2,442,37,1,2,Unconnected,Sparse
+Finland tour of Estonia,T20,male,T20,International,2025-07-26,2025-07-27,2,458,43,1,2,Unconnected,Sparse
+Guernsey Women tour of Jersey,T20,female,T20,International,2026-06-14,2026-06-14,2,516,43,1,2,Unconnected,Sparse
+Hong Kong in Qatar T20I Series,T20,male,T20,International,2025-11-12,2025-11-13,2,494,44,2,2,Unconnected,Sparse
+Hong Kong in Scotland ODI Series,ODI,male,ODI,International,2016-09-08,2016-09-10,2,827,41,1,1,Unconnected,Sparse
+Hungary tour of Czech Republic,T20,male,T20,International,2023-06-11,2023-06-11,2,512,44,1,1,Unconnected,Sparse
+ICC Intercontinental Shield,MDM,male,First-class,International,2009-08-14,2010-02-23,2,4248,44,2,0,Unconnected,Archive only
+ICC Women's Cricket World Cup Qualifier,ODI,female,ODI,International,2021-11-21,2021-11-27,2,1080,44,2,2,Unconnected,Sparse
+ICC World Cricket League Division Two,ODI,male,ODI,International,2019-04-27,2019-04-27,2,953,42,2,2,Unconnected,Sparse
+ICC World Cup Qualifiers,ODI,male,ODI,International,2009-04-01,2009-04-08,2,1051,44,1,2,Unconnected,Sparse
+ICC World XI tour of Australia,ODI,male,ODI,International,2005-10-07,2005-10-09,2,1072,45,1,2,Unconnected,Sparse
+India Women in Australia T20I Series,T20,female,T20,International,2016-01-29,2016-01-31,2,416,42,2,1,Unconnected,Sparse
+India Women in England T20I Series,T20,female,T20,International,2012-06-26,2012-06-28,2,468,40,2,2,Unconnected,Sparse
+India Women tour of Australia,Test,female,Test,International,2021-09-30,2026-03-08,2,3016,44,2,0,Unconnected,Archive only
+India Women tour of England,Test,female,Test,International,2021-06-16,2026-07-13,2,3652,44,2,0,Unconnected,Archive only
+India Women tour of West Indies,ODI,female,ODI,International,2019-11-03,2019-11-06,2,1158,43,1,1,Unconnected,Sparse
+India Women v South Africa Women,ODI,female,ODI,International,2021-03-12,2021-03-14,2,1199,41,1,1,Unconnected,Sparse
+India in Bangladesh Test Series,Test,male,Test,International,2010-01-17,2010-01-27,2,3623,44,2,0,Unconnected,Archive only
+India in New Zealand T20I Series,T20,male,T20,International,2009-02-25,2009-02-27,2,487,43,2,2,Unconnected,Sparse
+India tour of New Zealand,Test,male,Test,International,2026-11-19,2026-12-01,2,4558,45,2,0,Unconnected,Archive only
+India tour of West Indies and United States of America,ODI,male,ODI,International,2023-07-29,2023-08-01,2,1005,44,2,2,Unconnected,Sparse
+Indonesia tour of Japan,T20,male,T20,International,2022-10-10,2022-10-11,2,431,42,1,1,Unconnected,Sparse
+Inter-Insular Women's Twenty20 Series,T20,female,T20,International,2022-06-25,2024-07-14,2,519,42,1,2,Unconnected,Sparse
+Ireland Women tour of Scotland,T20,female,T20,International,2022-09-05,2022-09-06,2,382,40,1,1,Unconnected,Sparse
+Ireland Women tour of South Africa,T20,female,T20,International,2025-12-05,2025-12-07,2,481,41,2,2,Unconnected,Sparse
+Ireland Women v Scotland Women,T20,female,T20,International,2023-10-23,2023-10-24,2,461,39,1,2,Unconnected,Sparse
+Ireland in England ODI Series,ODI,male,ODI,International,2017-05-05,2017-05-07,2,909,43,2,2,Unconnected,Sparse
+Ireland in United Arab Emirates ODI Series,ODI,male,ODI,International,2017-03-02,2017-03-04,2,1116,43,1,2,Unconnected,Sparse
+Ireland in United Arab Emirates T20I Series,T20,male,T20,International,2016-02-14,2016-02-16,2,493,44,1,2,Unconnected,Sparse
+Ireland in West Indies T20I Series,T20,male,T20,International,2014-02-19,2014-02-21,2,485,43,1,2,Unconnected,Sparse
+Ireland tour of England,Test,male,Test,International,2019-07-24,2023-06-03,2,2428,42,1,0,Unconnected,Archive only
+Ireland tour of Sri Lanka,Test,male,Test,International,2023-04-16,2023-04-28,2,3682,43,1,0,Unconnected,Archive only
+Ireland tour of United Arab Emirates,ODI,male,ODI,International,2021-01-08,2021-01-18,2,1140,44,1,2,Unconnected,Sparse
+Ireland tour of United States of America and West Indies,T20,male,T20,International,2021-12-22,2021-12-23,2,491,44,1,2,Unconnected,Sparse
+Ireland vs South Africa,T20,male,T20,International,2024-09-27,2024-09-29,2,497,43,1,2,Unconnected,Sparse
+Italy Women tour of Netherlands,T20,female,T20,International,2024-05-28,2024-05-30,2,452,42,1,2,Unconnected,Sparse
+Japan Women tour of Fiji,T20,female,T20,International,2025-09-05,2025-09-06,2,480,44,1,2,Unconnected,Sparse
+Japan Women tour of Vanuatu,T20,female,T20,International,2023-08-28,2023-08-30,2,330,39,1,1,Unconnected,Sparse
+Japan tour of South Korea,T20,male,T20,International,2024-09-25,2024-09-26,2,426,44,1,1,Unconnected,Sparse
+Jersey Women tour of Gibraltar,T20,female,T20,International,2024-12-15,2024-12-16,2,376,39,1,2,Unconnected,Sparse
+Jersey tour of Denmark,T20,male,T20,International,2024-06-16,2024-06-16,2,450,43,1,2,Unconnected,Sparse
+Jersey tour of Spain,T20,male,T20,International,2024-04-14,2024-04-14,2,494,43,1,2,Unconnected,Sparse
+Kenya Women tour of Malaysia,T20,female,T20,International,2022-01-20,2022-01-23,2,435,39,1,2,Unconnected,Sparse
+Kuwait Women tour of Malaysia,T20,female,T20,International,2024-02-04,2024-02-05,2,487,42,1,2,Unconnected,Sparse
+Kuwait Women v Myanmar Women T20I Series,T20,female,T20,International,2026-05-30,2026-05-31,2,520,39,1,2,Unconnected,Sparse
+Luxembourg tour of Gibraltar,T20,male,T20,International,2023-10-15,2023-10-15,2,509,43,1,2,Unconnected,Sparse
+MCC Spirit of Cricket T20I Series,T20,male,T20,International,2010-07-05,2010-07-06,2,492,44,1,2,Unconnected,Sparse
+MCC Spirit of Cricket Test Series,Test,male,Test,International,2010-07-13,2010-07-24,2,3316,44,2,0,Unconnected,Archive only
+Malaysia Women tour of Japan,T20,female,T20,International,2026-09-12,2026-09-13,2,502,42,1,2,Unconnected,Sparse
+Mali tour of Gambia,T20,male,T20,International,2026-12-12,2026-12-13,2,498,40,1,2,Unconnected,Sparse
+Namibia Women tour of Malaysia,T20,female,T20,International,2024-12-10,2024-12-12,2,442,38,1,1,Unconnected,Sparse
+Nepal Women in Malaysia T20I Series,T20,female,T20,International,2026-05-20,2026-05-22,2,439,42,1,2,Unconnected,Sparse
+Nepal in Netherlands T20I Series,T20,male,T20,International,2015-07-01,2015-07-02,2,475,43,2,2,Unconnected,Sparse
+Nepal tour of Malaysia,T20,male,T20,International,2019-07-13,2019-07-14,2,487,43,1,2,Unconnected,Sparse
+Nepal v Papua New Guinea ODI Series,ODI,male,ODI,International,2021-09-07,2021-09-10,2,873,44,2,2,Unconnected,Sparse
+New Zealand Women in India ODI Series,ODI,female,ODI,International,2015-07-06,2015-07-08,2,992,39,1,2,Unconnected,Sparse
+New Zealand in England T20I Series,T20,male,T20,International,2013-06-25,2013-06-27,2,254,23,1,1,Unconnected,Sparse
+New Zealand in West Indies T20I Series,T20,male,T20,International,2014-07-05,2014-07-06,2,452,41,1,1,Unconnected,Sparse
+New Zealand in Zimbabwe T20I Series,T20,male,T20,International,2011-10-15,2011-10-17,2,428,40,1,1,Unconnected,Sparse
+New Zealand in Zimbabwe Test Series,Test,male,Test,International,2016-07-28,2016-08-10,2,4361,44,1,0,Unconnected,Archive only
+New Zealand tour of Netherlands,T20,male,T20,International,2022-08-04,2022-08-05,2,456,42,1,2,Unconnected,Sparse
+New Zealand tour of Pakistan,Test,male,Test,International,2022-12-26,2023-01-06,2,5261,44,1,0,Unconnected,Archive only
+New Zealand tour of Scotland,T20,male,T20,International,2022-07-27,2022-07-29,2,501,43,1,2,Unconnected,Sparse
+New Zealand tour of Sri Lanka,Test,male,Test,International,2024-09-18,2024-09-29,2,3825,44,1,0,Unconnected,Archive only
+New Zealand v Sri Lanka T20I Series,T20,male,T20,International,2010-05-22,2010-05-23,2,448,42,1,2,Unconnected,Sparse
+New Zealand v West Indies T20I Series,T20,male,T20,International,2012-06-30,2012-07-01,2,489,42,1,1,Unconnected,Sparse
+Oman tour of United Arab Emirates,ODM,male,List A,International,2015-11-12,2015-11-14,2,1049,44,2,1,Unconnected,Sparse
+Pakistan Women in England ODI Series,ODI,female,ODI,International,2013-07-01,2013-07-03,2,1113,44,2,1,Unconnected,Sparse
+Pakistan Women in Ireland ODI Series,ODI,female,ODI,International,2013-07-17,2013-07-19,2,1099,43,2,2,Unconnected,Sparse
+Pakistan Women tour of Australia,T20,female,T20,International,2023-01-24,2023-01-26,2,413,41,2,2,Unconnected,Sparse
+Pakistan Women v Sri Lanka Women T20I Series,T20,female,T20,International,2015-01-16,2015-01-17,2,462,44,1,2,Unconnected,Sparse
+Pakistan in England T20I Series,T20,male,T20,International,2010-09-05,2010-09-07,2,426,43,1,2,Unconnected,Sparse
+Pakistan in India T20I Series,T20,male,T20,International,2012-12-25,2012-12-28,2,489,44,2,2,Unconnected,Sparse
+Pakistan in Zimbabwe Test Series,Test,male,Test,International,2013-09-03,2013-09-14,2,4667,44,1,0,Unconnected,Archive only
+"Pakistan tour of Ireland, England and Scotland",T20,male,T20,International,2018-06-12,2018-06-13,2,467,44,1,2,Unconnected,Sparse
+Pakistan tour of New Zealand,Test,male,Test,International,2020-12-26,2021-01-06,2,4563,44,2,0,Unconnected,Archive only
+Pakistan tour of Sri Lanka,T20,male,T20,International,2026-01-07,2026-01-11,2,376,44,1,1,Unconnected,Sparse
+Pakistan tour of Zimbabwe,Test,male,Test,International,2021-04-29,2021-05-10,2,3104,44,1,0,Unconnected,Archive only
+Pakistan v Australia Test Series,Test,male,Test,International,2014-10-22,2014-11-03,2,4805,44,2,0,Unconnected,Archive only
+Pakistan v Sri Lanka T20I Series,T20,male,T20,International,2013-12-11,2013-12-13,2,494,42,1,2,Unconnected,Sparse
+Pakistan vs West Indies ODI Series,ODI,female,ODI,International,2019-02-07,2019-02-09,2,1107,43,2,1,Unconnected,Sparse
+Papua New Guinea Women tour of Zimbabwe,ODI,female,ODI,International,2024-03-26,2024-03-28,2,1054,44,1,2,Unconnected,Sparse
+Papua New Guinea tour of Malaysia,T20,male,T20,International,2024-03-16,2024-03-17,2,487,40,1,2,Unconnected,Sparse
+Papua New Guinea tour of Nepal,ODI,male,ODI,International,2022-03-25,2022-03-26,2,1218,43,1,2,Unconnected,Sparse
+Papua New Guinea tour of Singapore,T20,male,T20,International,2022-07-02,2022-07-03,2,489,43,1,1,Unconnected,Sparse
+Papua New Guinea v Ireland T20I Series,T20,male,T20,International,2016-02-07,2016-02-09,2,375,44,1,1,Unconnected,Sparse
+Papua New Guinea v United States of America ODI Series,ODI,male,ODI,International,2021-09-06,2021-09-09,2,983,44,2,2,Unconnected,Sparse
+Portugal tour of Finland,T20,male,T20,International,2026-07-03,2026-07-04,2,491,43,1,2,Unconnected,Sparse
+Quadrangular Series (Ireland),ODI,male,ODI,International,2007-07-13,2007-07-14,2,245,20,2,0,Unconnected,Archive only
+Scotland Women tour of Malaysia,T20,female,T20,International,2022-01-19,2022-01-22,2,354,38,1,1,Unconnected,Sparse
+Scotland in Hong Kong T20I Series,T20,male,T20,International,2016-01-30,2016-01-31,2,343,40,1,1,Unconnected,Sparse
+Scotland tour of Netherlands,ODI,male,ODI,International,2021-05-19,2021-05-20,2,967,44,1,1,Unconnected,Sparse
+Slovenia tour of Serbia,T20,male,T20,International,2025-06-07,2025-06-08,2,495,40,1,2,Unconnected,Sparse
+Sobers/Tissera Trophy,Test,male,Test,International,2015-10-14,2015-10-26,2,3473,44,2,0,Unconnected,Archive only
+South Africa Women in Bangladesh ODI Series,ODI,female,ODI,International,2017-01-18,2017-01-20,2,894,42,1,2,Unconnected,Sparse
+South Africa Women in West Indies T20I Series,T20,female,T20,International,2013-01-19,2013-01-20,2,469,38,1,2,Unconnected,Sparse
+South Africa in Bangladesh T20I Series,T20,male,T20,International,2015-07-05,2015-07-07,2,485,44,1,2,Unconnected,Sparse
+South Africa in India T20I Series,T20,male,T20,International,2015-10-02,2015-10-05,2,470,43,2,2,Unconnected,Sparse
+South Africa in Sri Lanka Test Series,Test,male,Test,International,2014-07-16,2014-07-28,2,4905,44,2,0,Unconnected,Archive only
+South Africa in West Indies T20I Series,T20,male,T20,International,2010-05-19,2010-05-20,2,502,44,1,2,Unconnected,Sparse
+South Africa tour of Bangladesh,Test,male,Test,International,2024-10-21,2024-10-31,2,2874,44,2,0,Unconnected,Archive only
+South Africa tour of West Indies,ODI,male,ODI,International,2005-05-08,2005-05-15,2,712,41,2,0,Unconnected,Archive only
+South Africa tour of Zimbabwe,Test,male,Test,International,2025-06-28,2025-07-08,2,3267,45,1,0,Unconnected,Archive only
+South American Women's Championships,T20,female,T20,International,2026-09-23,2026-09-25,2,550,37,1,2,Unconnected,Sparse
+Sri Lanka Women in South Africa ODI Series,ODI,female,ODI,International,2013-10-26,2013-10-28,2,929,39,1,1,Unconnected,Sparse
+Sri Lanka Women tour of Ireland,T20,female,T20,International,2024-08-11,2024-08-13,2,474,41,1,2,Unconnected,Sparse
+Sri Lanka in Bangladesh T20I Series,T20,male,T20,International,2014-02-12,2014-02-14,2,490,44,1,2,Unconnected,Sparse
+Sri Lanka in West Indies Test Series,Test,male,Test,International,2008-03-22,2008-04-06,2,4388,44,2,0,Unconnected,Archive only
+Sri Lanka in Zimbabwe Test Series,Test,male,Test,International,2016-10-29,2016-11-10,2,4700,44,1,0,Unconnected,Archive only
+Sri Lanka tour of Pakistan,Test,male,Test,International,2026-11-09,2026-11-20,2,3296,44,1,0,Unconnected,Archive only
+Sri Lanka tour of United Arab Emirates and Pakistan,Test,male,Test,International,2017-09-28,2017-10-10,2,4823,44,2,0,Unconnected,Archive only
+Sri Lanka tour of Zimbabwe,Test,male,Test,International,2020-01-19,2020-01-31,2,4910,46,1,0,Unconnected,Archive only
+Sweden tour of Denmark,T20,male,T20,International,2021-08-14,2021-08-15,2,498,43,1,2,Unconnected,Sparse
+Switzerland tour of Guernsey,T20,male,T20,International,2025-08-30,2025-08-30,2,222,26,1,0,Unconnected,Archive only
+T20 Canada,T20,male,T20,International,2008-10-11,2008-10-13,2,498,44,1,2,Unconnected,Sparse
+Thailand Women tour of Netherlands,ODI,female,ODI,International,2023-07-03,2023-07-07,2,1016,44,1,1,Unconnected,Sparse
+Thailand Women tour of Papua New Guinea,T20,female,T20,International,2026-08-10,2026-08-11,2,480,43,1,1,Unconnected,Sparse
+Uganda tour of Namibia,ODM,male,List A,International,2021-04-07,2021-04-08,2,1211,44,1,2,Unconnected,Sparse
+United Arab Emirates T20I Tri-Series,T20,male,T20,International,2025-08-30,2025-09-04,2,494,44,1,2,Unconnected,Sparse
+United Arab Emirates Women tour of Zimbabwe,T20,female,T20,International,2025-10-05,2025-10-06,2,501,42,1,1,Unconnected,Sparse
+United Arab Emirates tour of Nepal,T20,male,T20,International,2026-04-20,2026-04-21,2,388,42,1,1,Unconnected,Sparse
+United Arab Emirates tour of Netherlands,T20,male,T20,International,2019-08-05,2019-08-08,2,493,42,2,2,Unconnected,Sparse
+United States of America tour of Oman,T20,male,T20,International,2025-02-21,2025-02-23,2,455,41,1,0,Unconnected,Archive only
+United States of America tour of United Arab Emirates,T20,male,T20,International,2019-03-15,2019-03-16,2,363,39,1,1,Unconnected,Sparse
+Videocon Cup,ODI,male,ODI,International,2004-08-21,2004-08-23,2,563,36,1,0,Unconnected,Archive only
+West Indies Women in Australia T20I Series,T20,female,T20,International,2014-11-02,2014-11-07,2,483,44,2,2,Unconnected,Sparse
+West Indies in Australia T20I Series,T20,male,T20,International,2010-02-21,2010-02-23,2,445,41,2,2,Unconnected,Sparse
+West Indies in Sri Lanka T20I Series,T20,male,T20,International,2015-11-09,2015-11-11,2,500,43,2,2,Unconnected,Sparse
+West Indies tour of Sri Lanka,Test,male,Test,International,2021-11-21,2021-12-03,2,4129,44,1,0,Unconnected,Archive only
+Women's Asia Cup,ODI,female,ODI,International,2008-05-08,2008-05-11,2,990,43,1,2,Unconnected,Sparse
+Women's T20 Pentangular Series (in Spain),T20,female,T20,International,2022-11-13,2022-11-14,2,545,40,1,2,Unconnected,Sparse
+Women's T20I Quadrangular Series (in UAE),T20,female,T20,International,2022-09-12,2022-09-13,2,509,44,1,2,Unconnected,Sparse
+Zimbabwe Women tour of Bangladesh,IT20,female,T20,International,2015-11-17,2015-11-19,2,449,41,1,2,Unconnected,Sparse
+Zimbabwe Women tour of Ireland,ODI,female,ODI,International,2025-07-26,2025-07-28,2,1180,44,1,2,Unconnected,Sparse
+Zimbabwe Women tour of United States of America,ODI,female,ODI,International,2025-05-01,2025-05-03,2,1062,43,1,0,Unconnected,Archive only
+Zimbabwe in Bangladesh T20I Series,T20,male,T20,International,2015-11-13,2015-11-15,2,479,44,1,2,Unconnected,Sparse
+Zimbabwe in New Zealand T20I Series,T20,male,T20,International,2012-02-11,2012-02-14,2,477,40,2,2,Unconnected,Sparse
+Zimbabwe in Pakistan T20I Series,T20,male,T20,International,2015-05-22,2015-05-24,2,488,43,1,2,Unconnected,Sparse
+Zimbabwe in Scotland ODI Series,ODI,male,ODI,International,2017-06-15,2017-06-17,2,1050,42,1,1,Unconnected,Sparse
+Zimbabwe in South Africa T20I Series,T20,male,T20,International,2010-10-08,2010-10-10,2,467,42,2,2,Unconnected,Sparse
+Zimbabwe in West Indies T20I Series,T20,male,T20,International,2013-03-02,2013-03-03,2,477,43,1,2,Unconnected,Sparse
+Zimbabwe tour of Australia,Test,male,Test,International,2003-10-09,2003-10-20,2,4225,44,2,0,Unconnected,Archive only
+Zimbabwe tour of South Africa,T20,male,T20,International,2018-10-09,2018-10-12,2,458,44,2,2,Unconnected,Sparse
+Asia Cup Qualifiers,ODI,male,ODI,International,2018-08-30,2018-08-30,1,611,22,1,1,Unconnected,Sparse
+Asia Cup Rising Stars,T20,male,T20,International,2025-11-16,2025-11-16,1,255,22,1,1,Unconnected,Sparse
+Asia Cup Rising Stars (50 Overs),ODI,male,ODI,International,2026-11-22,2026-11-22,1,383,21,1,1,Unconnected,Sparse
+Asian Cricket Council Premier League,ODI,male,ODI,International,2014-05-04,2014-05-04,1,577,22,1,1,Unconnected,Sparse
+Asian Cricket Council Women's Emerging Teams Cup,T20,female,T20,International,2023-06-14,2023-06-14,1,69,16,1,0,Unconnected,Archive only
+Australia Women in England ODI Series,ODI,female,ODI,International,2009-06-29,2009-06-29,1,481,20,1,1,Unconnected,Sparse
+Australia Women in Sri Lanka ODI Series,ODI,female,ODI,International,2016-09-18,2016-09-18,1,253,22,1,1,Unconnected,Sparse
+Australia Women tour of India,Test,female,Test,International,2023-12-21,2023-12-24,1,1976,22,1,0,Unconnected,Archive only
+Australia in India Test Series,Test,male,Test,International,2017-02-23,2017-02-25,1,1542,22,1,0,Unconnected,Archive only
+Australia tour of England and Scotland,ODI,male,ODI,International,2005-07-12,2005-07-12,1,526,21,1,1,Unconnected,Sparse
+Bangladesh Women in Ireland T20I Series,T20,female,T20,International,2016-09-05,2016-09-05,1,122,22,1,0,Unconnected,Archive only
+Bangladesh Women in Pakistan ODI Series,ODI,female,ODI,International,2015-10-06,2015-10-06,1,544,21,1,1,Unconnected,Sparse
+Bangladesh Women in Zimbabwe ODI Series,ODI,female,ODI,International,2021-11-15,2021-11-15,1,289,21,1,1,Unconnected,Sparse
+Bangladesh Women tour of Pakistan,T20,female,T20,International,2019-10-26,2019-10-26,1,248,22,1,1,Unconnected,Sparse
+Bangladesh in Ireland ODI Series,ODI,male,ODI,International,2010-07-16,2010-07-16,1,519,22,1,0,Unconnected,Archive only
+Bangladesh in Ireland T20I Series,T20,male,T20,International,2012-07-18,2012-07-18,1,244,22,1,0,Unconnected,Archive only
+Bangladesh in Pakistan Test Series,Test,male,Test,International,2020-02-07,2020-02-10,1,1617,22,1,0,Unconnected,Archive only
+Bangladesh in South Africa ODI Series,ODI,male,ODI,International,2008-11-07,2008-11-07,1,594,22,1,1,Unconnected,Sparse
+Bangladesh tour of England,Test,male,Test,International,2005-06-03,2005-06-05,1,1166,21,1,0,Unconnected,Archive only
+Bermuda in Canada ODI Series,ODI,male,ODI,International,2008-06-29,2008-06-29,1,589,22,1,0,Unconnected,Archive only
+Bulgaria Women tour of Greece,T20,female,T20,International,2024-10-26,2024-10-26,1,155,21,1,1,Unconnected,Sparse
+Continental Cup,IT20,male,T20,International,2024-05-26,2024-05-26,1,218,17,1,1,Unconnected,Sparse
+Dubai Triangular Series,ODI,male,ODI,International,2015-01-12,2015-01-12,1,603,22,1,1,Unconnected,Sparse
+England Women tour of Australia and New Zealand,Test,female,Test,International,2008-02-15,2008-02-18,1,2239,22,1,0,Unconnected,Archive only
+England Women tour of India,Test,female,Test,International,2023-12-14,2023-12-16,1,1259,22,1,0,Unconnected,Archive only
+England Women tour of South Africa,Test,female,Test,International,2024-12-15,2024-12-17,1,1652,22,1,0,Unconnected,Archive only
+England tour of Ireland,ODI,male,ODI,International,2019-05-03,2019-05-03,1,527,22,1,0,Unconnected,Archive only
+England tour of South Africa,Test,male,Test,International,2005-01-02,2005-01-06,1,2400,22,1,0,Unconnected,Archive only
+Germany tour of Finland,T20,male,T20,International,2026-08-11,2026-08-11,1,209,22,1,0,Unconnected,Archive only
+HRV Cup,SSM,male,T20,Domestic,2013-01-20,2013-01-20,1,238,22,1,1,Unconnected,Sparse
+Hong Kong Men's T20I Series,T20,male,T20,International,2024-03-12,2024-03-12,1,196,18,1,1,Unconnected,Sparse
+Hong Kong in Ireland T20I Series,T20,male,T20,International,2016-09-05,2016-09-05,1,249,21,1,1,Unconnected,Sparse
+Hong Kong tour of Japan,T20,male,T20,International,2026-09-19,2026-09-19,1,244,22,1,1,Unconnected,Sparse
+Hong Kong tour of Namibia,IT20,male,T20,International,2015-05-18,2015-05-18,1,249,20,1,1,Unconnected,Sparse
+Hong Kong v Nepal T20I Series,T20,male,T20,International,2014-11-24,2014-11-24,1,242,21,1,1,Unconnected,Sparse
+ICC Men's Cricket World Cup League 2,ODM,male,List A,International,2024-10-27,2024-10-27,1,611,22,1,1,Unconnected,Sparse
+ICC Women's World Cup Qualifying Series Europe Region,ODM,female,List A,International,2016-07-15,2016-07-15,1,559,20,1,1,Unconnected,Sparse
+ICC World XI tour of Australia,Test,male,Test,International,2005-10-14,2005-10-17,1,1535,22,1,0,Unconnected,Archive only
+ICC World XI tour of England,T20,male,T20,International,2018-05-31,2018-05-31,1,232,22,1,0,Unconnected,Archive only
+India Women in West Indies,ODI,female,ODI,International,2019-11-01,2019-11-01,1,617,23,1,1,Unconnected,Sparse
+India Women tour of Ireland and England,Test,female,Test,International,2006-08-08,2006-08-11,1,2423,22,1,0,Unconnected,Archive only
+India Women tour of South Africa,Test,female,Test,International,2026-12-09,2026-12-12,1,2323,22,1,0,Unconnected,Archive only
+India tour of Japan,T20,male,T20,International,2026-09-22,2026-09-22,1,64,15,1,0,Unconnected,Archive only
+India tour of Zimbabwe,Test,male,Test,International,2005-09-13,2005-09-16,1,1823,22,1,0,Unconnected,Archive only
+India v England,T20,male,T20,International,2021-03-12,2021-03-12,1,217,21,1,1,Unconnected,Sparse
+Ireland Women v Thailand Women T20I Series,T20,female,T20,International,2024-04-18,2024-04-18,1,200,20,1,0,Unconnected,Archive only
+Ireland in Canada ODI Series,ODI,male,ODI,International,2010-09-06,2010-09-06,1,417,22,1,0,Unconnected,Archive only
+Ireland tour of Zimbabwe,Test,male,Test,International,2025-02-06,2025-02-10,1,1950,22,1,0,Unconnected,Archive only
+Ireland v Bangladesh,ODI,male,ODI,International,2023-05-09,2023-05-09,1,411,22,1,0,Unconnected,Archive only
+Ireland v Zimbabwe,T20,male,T20,International,2019-07-14,2019-07-14,1,225,19,1,1,Unconnected,Sparse
+Italy Women in Germany T20I Match,T20,female,T20,International,2024-07-28,2024-07-28,1,264,22,1,1,Unconnected,Sparse
+Kenya in Canada ODI Series,ODI,male,ODI,International,2009-08-19,2009-08-19,1,305,17,1,1,Unconnected,Sparse
+Kenya in Ireland ODI Series,ODI,male,ODI,International,2008-08-25,2008-08-25,1,48,6,1,0,Unconnected,Archive only
+Kenya in Scotland ODI Series,ODI,male,ODI,International,2008-08-12,2008-08-12,1,268,17,1,0,Unconnected,Archive only
+Kenya in South Africa ODI Series,ODI,male,ODI,International,2008-10-31,2008-10-31,1,625,22,1,1,Unconnected,Sparse
+Kuwait in Oman T20I Series,T20,male,T20,International,2025-09-29,2025-09-29,1,248,22,1,1,Unconnected,Sparse
+Marylebone Cricket Club Tri-Nation T20 Series,T20,male,T20,International,2018-07-29,2018-07-29,1,102,12,1,0,Unconnected,Archive only
+Namibia v Papua New Guinea T20I Match,T20,male,T20,International,2021-10-10,2021-10-10,1,250,21,1,1,Unconnected,Sparse
+Namibia v Scotland T20I Match,T20,male,T20,International,2021-10-09,2021-10-09,1,233,21,1,1,Unconnected,Sparse
+NatWest Women's T20 Quadrangular Series,T20,female,T20,International,2011-06-26,2011-06-26,1,242,22,1,1,Unconnected,Sparse
+Netherlands Women tour of Scotland,ODI,female,ODI,International,2026-08-30,2026-08-31,1,309,18,1,0,Unconnected,Archive only
+Netherlands in Ireland ODI Series,ODI,male,ODI,International,2010-08-18,2010-08-18,1,413,21,1,1,Unconnected,Sparse
+New Zealand Women tour of Ireland and England,ODI,female,ODI,International,2018-06-10,2018-06-10,1,546,22,1,1,Unconnected,Sparse
+New Zealand Women tour of Ireland and England,T20,female,T20,International,2018-06-06,2018-06-06,1,194,19,1,1,Unconnected,Sparse
+New Zealand in India T20I Series,T20,male,T20,International,2012-09-11,2012-09-11,1,244,21,1,1,Unconnected,Sparse
+New Zealand tour of Ireland,Test,male,Test,International,2026-05-27,2026-05-29,1,1381,22,1,0,Unconnected,Archive only
+New Zealand tour of Scotland,ODI,male,ODI,International,2022-07-31,2022-07-31,1,586,21,1,1,Unconnected,Sparse
+Nigeria Cricket Federation Women's T20I Tournament,T20,female,T20,International,2023-03-27,2023-03-27,1,240,20,1,1,Unconnected,Sparse
+Nigeria Women tour of Rwanda,T20,female,T20,International,2019-09-07,2019-09-07,1,255,20,1,1,Unconnected,Sparse
+Norway Women tour of Sweden,T20,female,T20,International,2021-08-29,2021-08-29,1,184,22,1,1,Unconnected,Sparse
+Pakistan Women in New Zealand ODI Series,ODI,female,ODI,International,2016-11-11,2016-11-11,1,520,19,1,0,Unconnected,Archive only
+Pakistan Women in West Indies T20I Series,T20,female,T20,International,2015-10-29,2015-10-29,1,233,20,1,1,Unconnected,Sparse
+Pakistan Women tour of Zimbabwe,ODM,female,List A,International,2021-02-09,2021-02-09,1,523,22,1,1,Unconnected,Sparse
+Pakistan in Scotland ODI Series,ODI,male,ODI,International,2013-05-17,2013-05-17,1,545,22,1,1,Unconnected,Sparse
+Papua New Guinea in United Arab Emirates ODI Series,ODI,male,ODI,International,2017-04-04,2017-04-04,1,521,22,1,1,Unconnected,Sparse
+Papua New Guinea tour of Guernsey,T20,male,T20,International,2025-08-14,2025-08-14,1,240,20,1,1,Unconnected,Sparse
+Papua New Guinea v Scotland T20I Match,T20,male,T20,International,2021-10-08,2021-10-08,1,233,21,1,1,Unconnected,Sparse
+RSA Challenge,ODI,male,ODI,International,2013-09-03,2013-09-03,1,570,21,1,1,Unconnected,Sparse
+Rose Bowl,T20,female,T20,International,2010-12-30,2010-12-30,1,239,22,1,1,Unconnected,Sparse
+Scotland in Ireland T20I Series,T20,male,T20,International,2015-06-20,2015-06-20,1,237,21,1,1,Unconnected,Sparse
+Seychelles in Kenya T20I Match,T20,male,T20,International,2024-10-18,2024-10-18,1,234,21,1,1,Unconnected,Sparse
+South Africa Women in Australia ODI Series,ODI,female,ODI,International,2016-11-29,2016-11-29,1,608,22,1,1,Unconnected,Sparse
+South Africa Women in Ireland ODI Series,ODI,female,ODI,International,2016-08-11,2016-08-11,1,512,20,1,1,Unconnected,Sparse
+South Africa Women in Sri Lanka ODI Series,ODI,female,ODI,International,2014-10-21,2014-10-21,1,490,22,1,1,Unconnected,Sparse
+South Africa Women tour of Australia,Test,female,Test,International,2024-02-15,2024-02-17,1,1539,22,1,0,Unconnected,Archive only
+South Africa Women tour of England,Test,female,Test,International,2022-06-27,2022-06-30,1,1690,22,1,0,Unconnected,Archive only
+South Africa Women tour of India,Test,female,Test,International,2024-06-28,2024-07-01,1,2187,22,1,0,Unconnected,Archive only
+South Africa tour of Namibia,T20,male,T20,International,2025-10-11,2025-10-11,1,254,22,1,1,Unconnected,Sparse
+South Africa tour of New Zealand,ODI,male,ODI,International,2004-02-25,2004-02-25,1,604,21,1,1,Unconnected,Sparse
+Sri Lanka Women tour of Malaysia,T20,female,T20,International,2022-01-22,2022-01-22,1,252,20,1,1,Unconnected,Sparse
+Sri Lanka in Ireland ODI Series,ODI,male,ODI,International,2016-06-18,2016-06-18,1,584,22,1,1,Unconnected,Sparse
+Sri Lanka tour of England and Ireland,ODI,male,ODI,International,2014-05-06,2014-05-06,1,554,22,1,1,Unconnected,Sparse
+Sri Lanka tour of England and Scotland,ODI,male,ODI,International,2019-05-21,2019-05-21,1,513,22,1,0,Unconnected,Archive only
+Sri Lanka v Bangladesh,Test,male,Test,International,2021-04-21,2021-04-25,1,2334,22,1,0,Unconnected,Archive only
+Stan Nagaiah Trophy,IT20,male,T20,International,2016-02-21,2016-02-21,1,257,22,1,1,Unconnected,Sparse
+Stan Nagaiah Trophy,ODM,male,List A,International,2016-02-20,2016-02-20,1,572,21,1,1,Unconnected,Sparse
+Switzerland Women tour of Denmark,T20,female,T20,International,2026-06-27,2026-06-27,1,246,20,1,1,Unconnected,Sparse
+TVS Cup (Bangladesh),ODI,male,ODI,International,2003-04-21,2003-04-21,1,106,9,1,0,Unconnected,Archive only
+Test international,Test,female,Test,International,2014-08-13,2014-08-16,1,1800,22,1,0,Unconnected,Archive only
+Tri-Nation Tournament in Kenya,ODI,male,ODI,International,2008-10-17,2008-10-17,1,593,22,1,0,Unconnected,Archive only
+Twenty20 Quadrangular (in Namibia),T20,male,T20,International,2013-04-20,2013-04-20,1,193,22,1,1,Unconnected,Sparse
+UAE ODI Tri-Series,ODI,male,ODI,International,2026-10-17,2026-10-17,1,514,22,1,1,Unconnected,Sparse
+United States of America in Oman T20I Series,T20,male,T20,International,2025-02-20,2025-02-20,1,245,21,1,0,Unconnected,Archive only
+Uzbekistan tour of Singapore,T20,male,T20,International,2026-12-09,2026-12-09,1,264,19,1,1,Unconnected,Sparse
+West Indies Women in Australia ODI Series,ODI,female,ODI,International,2014-11-18,2014-11-18,1,471,22,1,0,Unconnected,Archive only
+West Indies Women in South Africa ODI Series,ODI,female,ODI,International,2009-10-21,2009-10-21,1,552,22,1,1,Unconnected,Sparse
+West Indies tour of Ireland,T20,male,T20,International,2025-06-15,2025-06-15,1,257,22,1,1,Unconnected,Sparse
+West Indies tour of Zimbabwe and South Africa,Test,male,Test,International,2007-12-26,2007-12-29,1,1986,22,1,0,Unconnected,Archive only
+Women's Asia Cup Rising Stars,T20,female,T20,International,2026-02-14,2026-02-14,1,247,22,1,1,Unconnected,Sparse
+Women's Quadrangular Series,ODI,female,ODI,International,2007-03-05,2007-03-05,1,543,21,1,1,Unconnected,Sparse
+Women's T20 Challenge Match,WTC,female,T20,Domestic,2018-05-22,2018-05-22,1,246,24,1,1,Unconnected,Sparse
+Zimbabwe Women tour of Pakistan,ODI,female,ODI,International,2026-05-09,2026-05-09,1,518,21,1,1,Unconnected,Sparse
+Zimbabwe in Kenya ODI Series,ODI,male,ODI,International,2009-01-31,2009-01-31,1,598,22,1,0,Unconnected,Archive only
+Zimbabwe tour of England,Test,male,Test,International,2025-05-22,2025-05-24,1,1327,22,1,0,Unconnected,Archive only
+Zimbabwe tour of Ireland,Test,male,Test,International,2024-07-25,2024-07-28,1,1438,23,1,0,Unconnected,Archive only
+Zimbabwe tour of Sri Lanka,Test,male,Test,International,2017-07-14,2017-07-18,1,2531,22,1,0,Unconnected,Archive only

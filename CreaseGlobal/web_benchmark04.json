@@ -1,0 +1,184 @@
+{
+  "cold_ms": 194.764,
+  "panels": {
+    "Forecasts": {
+      "n": 60,
+      "cpu_ms": 125.0,
+      "wall_ms": {
+        "p50": 1.717,
+        "p95": 2.5882,
+        "mean": 1.8992,
+        "max": 2.7176
+      },
+      "gzip_bytes": 3324,
+      "json_bytes": 10463,
+      "first_ms": 4.699
+    },
+    "Intel": {
+      "n": 25,
+      "cpu_ms": 109.375,
+      "wall_ms": {
+        "p50": 3.4889,
+        "p95": 4.4866,
+        "mean": 3.6076,
+        "max": 4.9245
+      },
+      "gzip_bytes": 6446,
+      "json_bytes": 38506,
+      "first_ms": 36.639
+    },
+    "News": {
+      "n": 25,
+      "cpu_ms": 62.5,
+      "wall_ms": {
+        "p50": 2.2132,
+        "p95": 3.1512,
+        "mean": 2.3097,
+        "max": 3.2053
+      },
+      "gzip_bytes": 3054,
+      "json_bytes": 8892,
+      "first_ms": 2.605
+    },
+    "Full compatibility": {
+      "n": 25,
+      "cpu_ms": 125.0,
+      "wall_ms": {
+        "p50": 4.3387,
+        "p95": 6.0975,
+        "mean": 4.6205,
+        "max": 6.1331
+      },
+      "gzip_bytes": 7500,
+      "json_bytes": 41740,
+      "first_ms": 7.479
+    },
+    "Directory": {
+      "n": 12,
+      "cpu_ms": 93.75,
+      "wall_ms": {
+        "p50": 7.8563,
+        "p95": 8.1177,
+        "mean": 7.8842,
+        "max": 8.1177
+      },
+      "gzip_bytes": 800,
+      "json_bytes": 800,
+      "first_ms": 9.332
+    },
+    "Coverage": {
+      "n": 15,
+      "cpu_ms": 15.625,
+      "wall_ms": {
+        "p50": 0.8033,
+        "p95": 1.0663,
+        "mean": 0.8379,
+        "max": 1.0663
+      },
+      "gzip_bytes": 3438,
+      "json_bytes": 18203,
+      "first_ms": 41.606
+    },
+    "Archive": {
+      "n": 15,
+      "cpu_ms": 31.25,
+      "wall_ms": {
+        "p50": 1.9974,
+        "p95": 2.6907,
+        "mean": 2.0623,
+        "max": 2.6907
+      },
+      "gzip_bytes": 10709,
+      "json_bytes": 53050,
+      "first_ms": 2.238
+    },
+    "Engines": {
+      "n": 20,
+      "cpu_ms": 46.875,
+      "wall_ms": {
+        "p50": 1.6577,
+        "p95": 1.9835,
+        "mean": 1.7336,
+        "max": 2.3264
+      },
+      "gzip_bytes": 1938,
+      "json_bytes": 5942,
+      "first_ms": 1.879
+    }
+  },
+  "advance_seconds": 0.429,
+  "advance_count": 12,
+  "ledger_initial_bytes": 204800,
+  "ledger_bytes": 327680,
+  "memory_bytes": {
+    "working_set": 89079808,
+    "peak_working_set": 98177024,
+    "private_commit": 75726848,
+    "peak_commit": 85061632
+  },
+  "ram_bytes": 34029125632,
+  "cpus": 12,
+  "front_bytes": {
+    "index.html": 1179,
+    "style.css": 17555,
+    "app.js": 54536,
+    "Inter.ttf": 876576,
+    "stadium.jpg": 431581
+  },
+  "separate_training_seconds": 0.924,
+  "training": {
+    "status": "OK",
+    "stamp": 1797350836.7631943,
+    "report": {
+      "ledger_rows": 25,
+      "news": {
+        "groups": 0,
+        "enabled": 0
+      },
+      "opening": {
+        "digest": "28a7a4f4b77df71c81b7fa6d1fee73667c457d96b6bd8588739d54a33f4263ea",
+        "through": "2026-12-15",
+        "eligible": 3,
+        "evaluated": 2058
+      }
+    }
+  },
+  "loopback": {
+    "clients": 8,
+    "seconds": 0.9931287999988854,
+    "cpu_seconds": 1.453125,
+    "bytes": {
+      "working_set": 92229632,
+      "peak_working_set": 98394112,
+      "private_commit": 78794752,
+      "peak_commit": 85475328
+    },
+    "write": {
+      "n": 8,
+      "p50": 66.0854,
+      "p95": 79.4792,
+      "mean": 67.55,
+      "max": 79.4792
+    },
+    "read": {
+      "n": 184,
+      "p50": 30.3384,
+      "p95": 78.0631,
+      "mean": 37.8633,
+      "max": 133.3533
+    }
+  },
+  "disk_bytes": {
+    "world.db": 31371264,
+    "deliveries.sqlite": 209170432,
+    "formats_replay.sqlite": 3817472
+  },
+  "checksums": {
+    "app.js": "c970ed0dc09a361381abff164e0ec6e8166fe65aca0a7dd224ef362d328aa535",
+    "core.py": "a8fa2e36b4c32ed3eddeb695c99c0c1f734b5f538115989ffb540f8df6968378",
+    "server.py": "a1dcd3e4f0de48df1c630836f7c2d1d193fd58430c70ec77dd732dc83a27b42e",
+    "style.css": "075915d6c9711da13e294ee5d93ba028cf645c4a61acc3ebeefd51f5b2ec926e",
+    "web_benchmark.py": "f1e3e3509c5d5cc04ee30d7881755d8b0eaf002adbcb5a6dabcce3434f99a0b7",
+    "bench_http04.py": "c175522307b9c2767e4a6925c4d6366a6776f1e6f7fbd054460fb66cc05e6dde"
+  }
+}

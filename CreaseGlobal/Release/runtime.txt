@@ -1,0 +1,4 @@
+Windows x64 embedded CPython 3.14.11
+SQLite 3.50.4
+OpenSSL 3.5.10 1 Dec 2026
+Caddy 2.11.9 tested separately on loopback only. Provision the approved proxy and certificates locally.

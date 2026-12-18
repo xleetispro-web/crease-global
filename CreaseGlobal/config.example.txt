@@ -1,0 +1,6 @@
+Optional process environment. Defaults use the private subdirectory. The launcher secures only this default location.
+CREASE_DATA=
+CREASE_ALLOW_FALLBACK=0
+CREASE_TELEGRAM_IDS=
+CREASE_TELEGRAM_TOKEN=
+Do not save credentials here. Use Admin > Live API setup. See LIVE_SETUP.md.

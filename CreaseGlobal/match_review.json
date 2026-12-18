@@ -1,0 +1,260 @@
+{
+  "version": "match-1",
+  "groups": {
+    "Hundred/female": {
+      "pre": {
+        "passed": false,
+        "method": "rating",
+        "reason": "Did not pass the 2025 comparison.",
+        "matches": 26,
+        "brier": 0.5189885636114924,
+        "baseline": "Recent Elo",
+        "baseline_brier": 0.4997236698079091
+      },
+      "first": {
+        "passed": true,
+        "method": "score",
+        "reason": "Passed the comparison.",
+        "matches": 33,
+        "brier": 0.4294925266040975,
+        "baseline": "Recent Elo",
+        "baseline_brier": 0.4927320629784846
+      },
+      "total": {
+        "passed": false,
+        "method": "regression",
+        "reason": "Did not pass the 2025 comparison.",
+        "matches": 33,
+        "brier": null,
+        "baseline": "Resource regression",
+        "baseline_brier": null
+      }
+    },
+    "Hundred/male": {
+      "pre": {
+        "passed": false,
+        "method": "rating",
+        "reason": "Did not pass the 2025 comparison.",
+        "matches": 27,
+        "brier": 0.49068864502248005,
+        "baseline": "Equal teams",
+        "baseline_brier": 0.5001644691757352
+      },
+      "first": {
+        "passed": true,
+        "method": "resource",
+        "reason": "Passed the comparison.",
+        "matches": 34,
+        "brier": 0.42168872798382284,
+        "baseline": "Score and wickets",
+        "baseline_brier": 0.424925639725401
+      },
+      "total": {
+        "passed": true,
+        "method": "regression",
+        "reason": "Passed the comparison.",
+        "matches": 34,
+        "brier": null,
+        "baseline": "Resource regression",
+        "baseline_brier": null
+      }
+    },
+    "List A/female": {
+      "pre": {
+        "passed": false,
+        "method": "rating",
+        "reason": "Did not pass the 2025 comparison.",
+        "matches": 59,
+        "brier": 0.46729343275971563,
+        "baseline": "Smoothed form",
+        "baseline_brier": 0.467842699120608
+      },
+      "first": {
+        "passed": true,
+        "method": "resource",
+        "reason": "Passed the comparison.",
+        "matches": 62,
+        "brier": 0.38870151366691996,
+        "baseline": "Score and wickets",
+        "baseline_brier": 0.4010435438547383
+      },
+      "total": {
+        "passed": false,
+        "method": "regression",
+        "reason": "Did not pass the 2025 comparison.",
+        "matches": 62,
+        "brier": null,
+        "baseline": "Resource regression",
+        "baseline_brier": null
+      }
+    },
+    "List A/male": {
+      "pre": {
+        "passed": false,
+        "method": "rating",
+        "reason": "Did not pass the 2025 comparison.",
+        "matches": 137,
+        "brier": 0.4734649776934537,
+        "baseline": "Smoothed form",
+        "baseline_brier": 0.46717501648879245
+      },
+      "first": {
+        "passed": true,
+        "method": "resource",
+        "reason": "Passed the comparison.",
+        "matches": 137,
+        "brier": 0.4276587843216734,
+        "baseline": "Score and wickets",
+        "baseline_brier": 0.4373281960871105
+      },
+      "total": {
+        "passed": true,
+        "method": "regression",
+        "reason": "Passed the comparison.",
+        "matches": 137,
+        "brier": null,
+        "baseline": "Resource regression",
+        "baseline_brier": null
+      }
+    },
+    "ODI/female": {
+      "pre": {
+        "passed": false,
+        "method": "rating",
+        "reason": "A simpler baseline matched or beat this estimate.",
+        "matches": 45,
+        "brier": 0.3333599763540809,
+        "baseline": "Smoothed form",
+        "baseline_brier": 0.3176665864619152
+      },
+      "first": {
+        "passed": false,
+        "method": "score",
+        "reason": "Did not pass the 2025 comparison.",
+        "matches": 45,
+        "brier": 0.3482096584805661,
+        "baseline": "Smoothed form",
+        "baseline_brier": 0.31981017642467946
+      },
+      "total": {
+        "passed": true,
+        "method": "regression",
+        "reason": "Passed the comparison.",
+        "matches": 45,
+        "brier": null,
+        "baseline": "Resource regression",
+        "baseline_brier": null
+      }
+    },
+    "ODI/male": {
+      "pre": {
+        "passed": false,
+        "method": "rating",
+        "reason": "A simpler baseline matched or beat this estimate.",
+        "matches": 109,
+        "brier": 0.5229971826538072,
+        "baseline": "Equal teams",
+        "baseline_brier": 0.5001297998918335
+      },
+      "first": {
+        "passed": false,
+        "method": "full",
+        "reason": "A simpler baseline matched or beat this estimate.",
+        "matches": 117,
+        "brier": 0.4757749254035442,
+        "baseline": "Score and wickets",
+        "baseline_brier": 0.4700793975150275
+      },
+      "total": {
+        "passed": true,
+        "method": "regression",
+        "reason": "Passed the comparison.",
+        "matches": 117,
+        "brier": null,
+        "baseline": "Resource regression",
+        "baseline_brier": null
+      }
+    },
+    "T20/female": {
+      "pre": {
+        "passed": false,
+        "method": "strength",
+        "reason": "A simpler baseline matched or beat this estimate.",
+        "matches": 526,
+        "brier": 0.46198126985850435,
+        "baseline": "Recent Elo",
+        "baseline_brier": 0.45953648607907155
+      },
+      "first": {
+        "passed": true,
+        "method": "full",
+        "reason": "Passed the comparison.",
+        "matches": 544,
+        "brier": 0.4014157259970084,
+        "baseline": "Elo and resources",
+        "baseline_brier": 0.4106371233317746
+      },
+      "total": {
+        "passed": true,
+        "method": "regression",
+        "reason": "Passed the comparison.",
+        "matches": 544,
+        "brier": null,
+        "baseline": "Resource regression",
+        "baseline_brier": null
+      }
+    },
+    "T20/male": {
+      "pre": {
+        "passed": true,
+        "method": "rating",
+        "reason": "Passed the comparison.",
+        "matches": 1121,
+        "brier": 0.470057251657606,
+        "baseline": "Smoothed form",
+        "baseline_brier": 0.4766144739779952
+      },
+      "first": {
+        "passed": true,
+        "method": "full",
+        "reason": "Passed the comparison.",
+        "matches": 1169,
+        "brier": 0.39302391958224026,
+        "baseline": "Elo and resources",
+        "baseline_brier": 0.40177765909391705
+      },
+      "total": {
+        "passed": true,
+        "method": "regression",
+        "reason": "Passed the comparison.",
+        "matches": 1169,
+        "brier": null,
+        "baseline": "Resource regression",
+        "baseline_brier": null
+      }
+    }
+  },
+  "through": "2026-12-14",
+  "model_sha256": "1e63d0b01572aaedba17e6e6ff31c73ac3d96e757f95b57809b032693f88e237",
+  "source": {
+    "counts": {
+      "games": 17707,
+      "regulation_ties": 176,
+      "super_over_followed": 108,
+      "prefixes": 2898766,
+      "lag_buffer": 29
+    },
+    "catalogue": "9d02d65cba173fbbba810e400567f68606969dd7b8d36c1d42c38ece8b515116",
+    "deliveries": "8170b01aabb15bc45e21668a933f00b5353e8fdc97e082a5ac3abb8d60b78ba2",
+    "groups": {
+      "Hundred_female": "88971220f84fa8ddd1ad437bff546344eaefaf2ff5a25e3bda45f6a4348ef7f2",
+      "Hundred_male": "03b7fc169cd19134d6d9778dad89dca19e17c7e7ead3ca709d1eb1cfdaa9467a",
+      "ListA_female": "43e217725f35252ee2a6ca0a5560fd17e1a2763350c2a58cb1b7fcf03efd3964",
+      "ListA_male": "1e3d74ce4de6daa988e97a4ed7b89448a5e71ac83201fbe2dfe5353b7d6a4b9f",
+      "ODI_female": "63ecd7b53a54a8e8ffd59b5256c12b8453081fb1077994226b9a607926632687",
+      "ODI_male": "007dea8156a8fb976fe0c6a3dad415e9b3ae9d07668071be375c46b77d6bba51",
+      "T20_female": "d3ddd8a1f5dc359d2a1dab4d12a8b51087c12e3b35b2f268d5fdfa7f36ba236d",
+      "T20_male": "dd34863b5aed8a6d44b8cda2e789ac128fc008245ccd87595ec99e284f48df28"
+    }
+  }
+}

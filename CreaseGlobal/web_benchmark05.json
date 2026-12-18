@@ -1,0 +1,215 @@
+{
+  "cold_ms": 360.319,
+  "panels": {
+    "Forecasts": {
+      "n": 60,
+      "cpu_ms": 250.0,
+      "wall_ms": {
+        "p50": 3.6025,
+        "p95": 5.086,
+        "mean": 3.7918,
+        "max": 6.3263
+      },
+      "gzip_bytes": 3451,
+      "json_bytes": 10708,
+      "first_ms": 5.453
+    },
+    "Intel": {
+      "n": 25,
+      "cpu_ms": 234.375,
+      "wall_ms": {
+        "p50": 7.8925,
+        "p95": 10.3188,
+        "mean": 8.0635,
+        "max": 10.6129
+      },
+      "gzip_bytes": 6449,
+      "json_bytes": 38508,
+      "first_ms": 76.911
+    },
+    "Conditions": {
+      "n": 15,
+      "cpu_ms": 62.5,
+      "wall_ms": {
+        "p50": 3.4868,
+        "p95": 4.4398,
+        "mean": 3.5185,
+        "max": 4.4398
+      },
+      "gzip_bytes": 1424,
+      "json_bytes": 4777,
+      "first_ms": 3.095
+    },
+    "News": {
+      "n": 25,
+      "cpu_ms": 109.375,
+      "wall_ms": {
+        "p50": 3.7531,
+        "p95": 4.6201,
+        "mean": 4.0331,
+        "max": 7.0689
+      },
+      "gzip_bytes": 3057,
+      "json_bytes": 8894,
+      "first_ms": 3.627
+    },
+    "Full compatibility": {
+      "n": 25,
+      "cpu_ms": 312.5,
+      "wall_ms": {
+        "p50": 10.8275,
+        "p95": 14.9748,
+        "mean": 11.0092,
+        "max": 17.3962
+      },
+      "gzip_bytes": 7665,
+      "json_bytes": 42144,
+      "first_ms": 35.439
+    },
+    "Directory": {
+      "n": 12,
+      "cpu_ms": 203.125,
+      "wall_ms": {
+        "p50": 16.1181,
+        "p95": 17.4848,
+        "mean": 16.3133,
+        "max": 17.4848
+      },
+      "gzip_bytes": 800,
+      "json_bytes": 800,
+      "first_ms": 23.194
+    },
+    "Coverage": {
+      "n": 15,
+      "cpu_ms": 31.25,
+      "wall_ms": {
+        "p50": 1.8985,
+        "p95": 3.13,
+        "mean": 2.1982,
+        "max": 3.13
+      },
+      "gzip_bytes": 3438,
+      "json_bytes": 18203,
+      "first_ms": 90.45
+    },
+    "Archive": {
+      "n": 15,
+      "cpu_ms": 93.75,
+      "wall_ms": {
+        "p50": 4.4825,
+        "p95": 7.2809,
+        "mean": 4.9328,
+        "max": 7.2809
+      },
+      "gzip_bytes": 10709,
+      "json_bytes": 53050,
+      "first_ms": 3.901
+    },
+    "Engines": {
+      "n": 20,
+      "cpu_ms": 93.75,
+      "wall_ms": {
+        "p50": 3.8737,
+        "p95": 5.8787,
+        "mean": 4.279,
+        "max": 7.0126
+      },
+      "gzip_bytes": 1940,
+      "json_bytes": 5944,
+      "first_ms": 3.814
+    }
+  },
+  "advance_seconds": 0.827,
+  "advance_count": 12,
+  "ledger_initial_bytes": 253952,
+  "ledger_bytes": 376832,
+  "memory_bytes": {
+    "working_set": 89473024,
+    "peak_working_set": 98701312,
+    "private_commit": 75759616,
+    "peak_commit": 86138880
+  },
+  "ram_bytes": 34029125632,
+  "cpus": 12,
+  "front_bytes": {
+    "index.html": 1179,
+    "style.css": 18957,
+    "app.js": 63934,
+    "Inter.ttf": 876576,
+    "stadium.jpg": 431581
+  },
+  "separate_training_seconds": 2.041,
+  "training": {
+    "status": "OK",
+    "stamp": 1797353637.8566039,
+    "report": {
+      "ledger_rows": 25,
+      "news": {
+        "groups": 0,
+        "enabled": 0
+      },
+      "conditions": {
+        "audit": {
+          "blocked": "No active training and retention approval"
+        },
+        "study": {
+          "status": "Blocked",
+          "reason": "No authorized, settled condition and outcome pairs.",
+          "stamp": 1797353636.373425,
+          "eligible_rows": 0,
+          "excluded": {},
+          "evaluated_groups": 0,
+          "report": "models/conditions/report-f41473104e6d50935014d2167c372421515c9db805b8e9a57ba40ff29762142d.json",
+          "active": false,
+          "operational": false,
+          "version": null,
+          "active_targets": 0
+        }
+      },
+      "opening": {
+        "digest": "28a7a4f4b77df71c81b7fa6d1fee73667c457d96b6bd8588739d54a33f4263ea",
+        "through": "2026-12-15",
+        "eligible": 3,
+        "evaluated": 2058
+      }
+    }
+  },
+  "loopback": {
+    "clients": 8,
+    "seconds": 1.879321100001107,
+    "cpu_seconds": 2.9375,
+    "bytes": {
+      "working_set": 93003776,
+      "peak_working_set": 98701312,
+      "private_commit": 80990208,
+      "peak_commit": 86138880
+    },
+    "write": {
+      "n": 8,
+      "p50": 134.9516,
+      "p95": 165.0477,
+      "mean": 131.4871,
+      "max": 165.0477
+    },
+    "read": {
+      "n": 184,
+      "p50": 52.7452,
+      "p95": 139.8081,
+      "mean": 70.8114,
+      "max": 246.6302
+    }
+  },
+  "disk_bytes": {
+    "world.db": 31371264,
+    "deliveries.sqlite": 209170432,
+    "formats_replay.sqlite": 3817472
+  },
+  "checksums": {
+    "app.js": "42aa9cc5ab4912720480cba80361007ec6d3e349fbc2afa6a9cfbae3a9cb9caa",
+    "core.py": "9b6a85cbf4d0d5bd608415277349751a3c34cb1b1bda644dd0fa34be7d53d5c5",
+    "server.py": "3451d0c48112e1a23a67666515ae00052730cf3ba144916bd97506122b4e4dd9",
+    "style.css": "f1692ce0be17cd5bf3777b41f51b66766907524ef766f47826ffbff9b6b86de8",
+    "web_benchmark.py": "05616865298c6c53b08dd83e981e3876debc7adf2df03b4df07e44b2324c37dc",
+    "bench_http05.py": "ed1bd3ccdc5dd17ee170a7db371548f38e9636bdb8e79f91946a8b3b32961c97"
+  }
+}

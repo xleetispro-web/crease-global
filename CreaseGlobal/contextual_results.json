@@ -1,0 +1,184 @@
+{
+  "always_cricket": 15,
+  "always_report": 15,
+  "keywords": {
+    "abstained": 0,
+    "by_language": {
+      "bn": {
+        "exact": 2,
+        "n": 2,
+        "topic_correct": 2
+      },
+      "en": {
+        "exact": 4,
+        "n": 9,
+        "topic_correct": 4
+      },
+      "hi": {
+        "exact": 2,
+        "n": 3,
+        "topic_correct": 2
+      },
+      "ta": {
+        "exact": 2,
+        "n": 2,
+        "topic_correct": 2
+      },
+      "ur": {
+        "exact": 2,
+        "n": 2,
+        "topic_correct": 2
+      }
+    },
+    "correct": {
+      "category": 12,
+      "kind": 15,
+      "language": 18,
+      "relevance": 12
+    },
+    "exact": 12,
+    "macro_f1": 0.65,
+    "mismatches": {
+      "E03": {
+        "category": "Other",
+        "kind": "report",
+        "language": "en",
+        "relevance": "other"
+      },
+      "E06": {
+        "category": "Other",
+        "kind": "report",
+        "language": "en",
+        "relevance": "other"
+      },
+      "E12": {
+        "category": "Other",
+        "kind": "report",
+        "language": "en",
+        "relevance": "other"
+      },
+      "E13": {
+        "category": "Other",
+        "kind": "report",
+        "language": "en",
+        "relevance": "other"
+      },
+      "E14": {
+        "category": "Other",
+        "kind": "report",
+        "language": "hi",
+        "relevance": "other"
+      },
+      "E15": {
+        "category": "Other",
+        "kind": "report",
+        "language": "en",
+        "relevance": "other"
+      }
+    },
+    "n": 18,
+    "opinion_as_report": 3,
+    "topic_f1": {
+      "Expert": 0,
+      "Injury": 0.8,
+      "Other": 0.5,
+      "Pitch": 1,
+      "Team": 0.8,
+      "Weather": 0.8
+    }
+  },
+  "local": {
+    "abstained": 2,
+    "by_language": {
+      "bn": {
+        "exact": 2,
+        "n": 2,
+        "topic_correct": 2
+      },
+      "en": {
+        "exact": 6,
+        "n": 9,
+        "topic_correct": 6
+      },
+      "hi": {
+        "exact": 3,
+        "n": 3,
+        "topic_correct": 3
+      },
+      "ta": {
+        "exact": 1,
+        "n": 2,
+        "topic_correct": 1
+      },
+      "ur": {
+        "exact": 1,
+        "n": 2,
+        "topic_correct": 2
+      }
+    },
+    "correct": {
+      "category": 14,
+      "kind": 14,
+      "language": 18,
+      "relevance": 15
+    },
+    "exact": 13,
+    "macro_f1": 0.8206,
+    "mismatches": {
+      "E03": {
+        "category": "Weather",
+        "kind": "report",
+        "language": "en",
+        "relevance": "cricket"
+      },
+      "E07": {
+        "category": "Unknown",
+        "kind": "unclear",
+        "language": "en",
+        "relevance": "unclear"
+      },
+      "E10": {
+        "category": "Weather",
+        "kind": "unclear",
+        "language": "ur",
+        "relevance": "cricket"
+      },
+      "E12": {
+        "category": "Unknown",
+        "kind": "unclear",
+        "language": "en",
+        "relevance": "unclear"
+      },
+      "E18": {
+        "category": "Expert",
+        "kind": "opinion",
+        "language": "ta",
+        "relevance": "cricket"
+      }
+    },
+    "n": 18,
+    "opinion_as_report": 0,
+    "topic_f1": {
+      "Expert": 0.8571,
+      "Injury": 0.8,
+      "Other": 0.8,
+      "Pitch": 0.8,
+      "Team": 1,
+      "Weather": 0.6667
+    }
+  },
+  "remote_runs": 0,
+  "sha256": {
+    "contextual.py": "34a54eee0c8eec0764b90fb2872812fc77f81ab3ed800f8cb241d5207937e1dd",
+    "contextual_cases.json": "ae39a4e9b17768f9011fd0a312a2a7c299eec163094ff583c10f5e3ce4077e17",
+    "contextual_train.json": "2cc2558d1e3108786a0dba570f6a474e86343e735f85f26b83fb08e7b9c4d739",
+    "sports_news.py": "f771ed56655ce80c4f3ef447243a6c4668fd5224821fd06372437fc8cf2e6d80"
+  },
+  "topic_exact_mcnemar_p": 0.6875,
+  "topic_pairs": {
+    "both": 10,
+    "keywords_only": 2,
+    "local_only": 4,
+    "neither": 2
+  }
+}

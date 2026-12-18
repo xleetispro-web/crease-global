@@ -1,0 +1,57 @@
+{
+  "1422119": [
+    {
+      "category": "Injury",
+      "subject": "Devon Conway",
+      "publisher": "Hindustan Times",
+      "published": "2024-03-04T16:28:56+05:30",
+      "summary": "A thumb injury was expected to keep Conway out of Chennai’s early matches.",
+      "link": "https://www.hindustantimes.com/cricket/csk-suffer-major-injury-blow-ahead-of-ipl-2024-as-devon-conway-ruled-out-until-may-101709517079735.html",
+      "reviewed": "2026-12-15",
+      "status": "Retrospective only"
+    },
+    {
+      "category": "Team",
+      "subject": "Chennai Super Kings",
+      "publisher": "India Today",
+      "published": "2024-03-21T21:47:00+05:30",
+      "summary": "Ruturaj Gaikwad succeeded MS Dhoni as Chennai captain.",
+      "link": "https://www.indiatoday.in/sports/cricket/story/ipl-2024-ruturaj-gaikwad-record-as-skipper-ahead-of-chennai-super-kings-captaincy-2517847-2024-03-21",
+      "reviewed": "2026-12-15",
+      "status": "Retrospective only"
+    },
+    {
+      "category": "Pitch",
+      "subject": "Chepauk",
+      "publisher": "myKhel",
+      "published": "2024-03-20T14:26:00+05:30",
+      "summary": "The preview anticipated help for spin on a slow surface.",
+      "link": "https://www.mykhel.com/cricket/csk-vs-rcb-ipl-2024-match-1-chennai-weather-forecast-pitch-report-live-streaming-details-271383.html",
+      "opinion": true,
+      "reviewed": "2026-12-15",
+      "status": "Retrospective only"
+    },
+    {
+      "category": "Weather",
+      "subject": "Chennai",
+      "publisher": "myKhel",
+      "published": "2024-03-20T14:26:00+05:30",
+      "summary": "The pre-match city forecast suggested roughly 31°C and high humidity.",
+      "link": "https://www.mykhel.com/cricket/csk-vs-rcb-ipl-2024-match-1-chennai-weather-forecast-pitch-report-live-streaming-details-271383.html",
+      "reviewed": "2026-12-15",
+      "status": "Retrospective only"
+    },
+    {
+      "category": "Former player",
+      "subject": "CSK leadership",
+      "speaker": "Stephen Fleming",
+      "publisher": "India Today",
+      "published": "2024-03-21T21:47:00+05:30",
+      "summary": "Fleming considered the team ready for a change of captain.",
+      "opinion": true,
+      "link": "https://www.indiatoday.in/sports/cricket/story/ipl-2024-ruturaj-gaikwad-record-as-skipper-ahead-of-chennai-super-kings-captaincy-2517847-2024-03-21",
+      "reviewed": "2026-12-15",
+      "status": "Retrospective only"
+    }
+  ]
+}

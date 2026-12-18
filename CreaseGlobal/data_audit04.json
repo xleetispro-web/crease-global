@@ -1,0 +1,231 @@
+{
+  "archive": {
+    "world.db": "9d02d65cba173fbbba810e400567f68606969dd7b8d36c1d42c38ece8b515116",
+    "formats_replay.sqlite": "2d38e7a566a3cf7a0062c62736df00a1432c9fec96a722510329032d62560603",
+    "sample": {
+      "Hundred female": 20,
+      "Hundred male": 20,
+      "List A female": 20,
+      "List A male": 20,
+      "ODI female": 20,
+      "ODI male": 20,
+      "T20 female": 20,
+      "T20 male": 20
+    },
+    "tables": {
+      "records": 23605,
+      "notice": 2,
+      "sources": 3,
+      "daily": 39016,
+      "cohorts": 47,
+      "studies": 6961
+    },
+    "sample_splits": 3219,
+    "players": 13860,
+    "grounds": 550,
+    "coords": 52,
+    "blank_country": 0,
+    "regular": 17628,
+    "attempts": 11877036,
+    "exclusions": {
+      "Incomplete": 637,
+      "Irregular innings": 11,
+      "Modified conditions": 1083,
+      "Multi-day": 3191,
+      "No result": 501,
+      "Nonstandard length": 19,
+      "Revised target": 87,
+      "Special innings": 340,
+      "Super over": 108
+    },
+    "date_anomalies": 0,
+    "range": [
+      "2001-12-19",
+      "2026-12-14"
+    ],
+    "formats": [
+      [
+        "First-class",
+        "male",
+        2260,
+        0
+      ],
+      [
+        "Hundred",
+        "female",
+        188,
+        178
+      ],
+      [
+        "Hundred",
+        "male",
+        201,
+        186
+      ],
+      [
+        "List A",
+        "female",
+        357,
+        276
+      ],
+      [
+        "List A",
+        "male",
+        1740,
+        1296
+      ],
+      [
+        "ODI",
+        "female",
+        620,
+        499
+      ],
+      [
+        "ODI",
+        "male",
+        2648,
+        2102
+      ],
+      [
+        "T20",
+        "female",
+        3616,
+        3157
+      ],
+      [
+        "T20",
+        "male",
+        11043,
+        9934
+      ],
+      [
+        "Test",
+        "female",
+        25,
+        0
+      ],
+      [
+        "Test",
+        "male",
+        907,
+        0
+      ]
+    ],
+    "splits": 354596,
+    "historical_boundaries": 24
+  },
+  "supplement": {
+    "result_rows": 1140,
+    "honour_rows": 403,
+    "pages_checked": 108,
+    "pages_used": 83,
+    "pre2000": 180,
+    "honours_competitions": 16,
+    "flags": {
+      "missing venue": 40,
+      "List A winner not ahead": 13,
+      "T20 winner not ahead": 7
+    },
+    "results": [
+      [
+        "Deodhar Trophy",
+        "male",
+        28,
+        "2018-03-04",
+        "2023-08-03"
+      ],
+      [
+        "Duleep Trophy",
+        "male",
+        15,
+        "2024-09-08",
+        "2026-09-10"
+      ],
+      [
+        "Global Super League",
+        "male",
+        33,
+        "2024-11-26",
+        "2026-08-01"
+      ],
+      [
+        "Irani Cup",
+        "male",
+        5,
+        "2023-03-05",
+        "2026-10-04"
+      ],
+      [
+        "National T20 Cup",
+        "male",
+        173,
+        "2022-08-30",
+        "2026-06-07"
+      ],
+      [
+        "Pakistan Cup",
+        "male",
+        91,
+        "2022-03-02",
+        "2023-11-19"
+      ],
+      [
+        "Quaid-e-Azam Trophy",
+        "male",
+        130,
+        "2021-10-23",
+        "2025-12-05"
+      ],
+      [
+        "Ranji Trophy",
+        "male",
+        251,
+        "2016-12-27",
+        "2026-11-05"
+      ],
+      [
+        "Tamil Nadu Premier League",
+        "male",
+        52,
+        "2016-09-16",
+        "2024-08-04"
+      ],
+      [
+        "Vijay Hazare Trophy",
+        "male",
+        283,
+        "2008-04-01",
+        "2026-01-18"
+      ],
+      [
+        "Women's Senior One Day Trophy",
+        "female",
+        12,
+        "2023-02-01",
+        "2024-12-30"
+      ],
+      [
+        "Women's Senior T20 Trophy",
+        "female",
+        19,
+        "2022-10-30",
+        "2023-11-09"
+      ],
+      [
+        "Zim Afro T10",
+        "male",
+        48,
+        "2023-07-21",
+        "2024-09-29"
+      ]
+    ],
+    "results_gender": {
+      "male": 1109,
+      "female": 31
+    },
+    "honours_gender": {
+      "male": 364,
+      "female": 39
+    }
+  }
+}
