@@ -14,4 +14,10 @@ The original Windows signature verifies against the exact Git blob for Release/S
 
 ## Verification limits
 
-The original signed checklist, GitHub App access and negative package tests can be verified without a new publisher signature. A successful signed v20.24 installation and full end-to-end UI rehearsal require the authorized signer.
+The RDP rehearsal verified the original checklist against its Git blob, obtained two distinct short-lived installation tokens as the dedicated Windows service account and checked the downloaded checksum asset. The installed reader credential is protected by Windows DPAPI. The application requests a new installation token for each job and renews once on a 401 during an asset download.
+
+The disposable v20.23 copy used all 598 verified application files and a fresh profile. A local migration fixture exercised real encrypted backup, unpack, ledger validation, recovery after interruption, a new runtime process, a replay prediction and rollback retaining that record. This local test does not authorize distribution. A signed v20.24 installation, full owner UI rehearsal and service restart through that update require the authorized signer.
+
+The candidate snapshots baseline files, data and models by SHA-256 under protected-backups/objects44. Each DPAPI-protected assets44 index maps paths to objects. The supervisor separately protects private state, validates the database and preserves live credentials during code rollback. Portable recovery has its own authenticator enrollment requirements.
+
+Operations exposes holds for periodic jobs. Resuming permits the next scheduled check subject to all existing role and rights gates. Dynamic Context-Aware Engine Gating starts paused. Its experimental next-wicket estimates can only use previously settled observations from the active paired study within the same format, gender and phase. The shadow uses up to 512 recent joined observations with existing condition features and recent batting behavior. Its empirical pairwise blend is experimental. No Test-match base model, calibrated uncertainty claim or production promotion is included.

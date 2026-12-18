@@ -135,6 +135,14 @@ def revise(c,key,m,balls,p,data,cut=None):
         used=candidate.get('used',[]) if active else [],status='Shadow' if shadow else 'Unavailable',
         detail=str(candidate.get('reason') or 'Research only')[:500],calibration=candidate.get('calibration'),
         support=candidate.get('support'),prefix=p.get('prefix'))
+    if payload['study']:
+        try:
+            import gating44
+            challenger=gating44.shadow(c,data,m,mapped,p,f,cut)
+            if challenger:
+                payload['gating44']=challenger
+        except Exception as exc:
+            logging.warning('Shadow held (%s)',type(exc).__name__)
     created=time.time()
     if created<cut or created-row[2]>90:return
     record(c,'revision',key,2 if m['target'] else 1,pos,rev,snap['version'],descriptor,cut,created,payload)

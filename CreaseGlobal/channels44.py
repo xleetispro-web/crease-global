@@ -7,6 +7,7 @@ import release31
 import vault
 
 CHANNELS = {
+    'gating44':'Dynamic Context-Aware Engine Gating (shadow)',
     'providers':'Live providers', 'discovery':'Fixture discovery', 'major':'Sportmonks Major',
     'major_context':'Major context', 'public_rss':'RSS news', 'gemini':'Gemini news and weather',
     'weather':'Open-Meteo weather', 'conditions':'Condition bulletins', 'pitch':'Pitch intelligence',
@@ -24,7 +25,7 @@ LAST = {}
 def settings():
     path = core.DATA/'channels44.dpapi'
     if not path.exists():
-        return dict(paused=[], history=[])
+        return dict(paused=['gating44'], history=[])
     return json.loads(vault.read(path))
 
 

@@ -195,6 +195,7 @@ export async function open(view,ui){
  }
  const history=i=>table(['Format','Finished','Fit','Test','Prior Brier','Selected Brier','Log loss','ECE','Decision'],jobs.map(j=>[j.group,at(j.finished),j.fit,j.parts?.[3],num(j.old?.[i]?.brier),num(j.new?.[i]?.brier),num(j.new?.[i]?.loss),num(j.new?.[i]?.ece),j.decision]))
  if(view==='EngineHealth'){
+  const gate=await request({op:'gating44'})
   const state=m.active?'Manager busy':d.master?.stale?'Check worker heartbeat':last?'Waiting for new evidence':'Waiting for first fit'
   const engines=names.map((name,i)=>{
    const r=metrics6[i],delta=r?.[0]?(r[0]-r[1])/r[0]:null
@@ -206,6 +207,9 @@ export async function open(view,ui){
   const matrix=table(['Feature group','Data processed','Nonzero fit cells',...names.slice(0,6)],workers.map(w=>[w.label,fmt(w.processed),w.training||'—',...names.slice(0,6).map((_,i)=>!w.training?'—':x.effects[w.i]?.[i]==null?'Fit':num(x.effects[w.i][i]))]))
   render('AI engines & workers',headlines+N(x.reason41)+P('Wicket risk · chronological replay',engines)+P('Worker contributions',N('Numbers are changes in test Brier when adding a feature group. Negative is better. Fit means the design contained active cells but no isolated effect was measured. A dash means no demonstrated fit in this study. Groups overlap and cannot be added. Autonomous Research is the joint final block with disagreement, contact, weather and pitch.  All candidate production weights are zero.')+matrix)+
    P('Supervisor',overview+alerts+table(['Worker','Status','Last success','Next due','Queue','Missing','Retries','Error'],workers.map(w=>[w.label,w.status,at(w.last_ok),at(w.due),w.pending,w.missing,w.retries,w.error])))+
+   P('Dynamic Context-Aware Engine Gating',metrics({'Shadow':gate.paused?'Paused':gate.authorized?'Collecting evidence':'Awaiting study permissions','Eligible comparisons':gate.n,'Champion Brier':num(gate.champion),'Challenger Brier':num(gate.probability)})+
+    (gate.latest?N(gate.latest.cohort.join(' · ')+' · '+gate.latest.support+' neighboring deliveries')+table(['Engine','Shadow weight'],gate.latest.names.map((name,i)=>[name,num(gate.latest.weights[i])])):'')+
+    N('Experimental next-wicket estimates use authorized paired observations. Production uses the existing champion.')+link('Manage monitoring','/operations'))+
    more('Live execution and model traces','<div id="legacy40"></div>'))
   return
  }

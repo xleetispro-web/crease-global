@@ -115,6 +115,8 @@ def stage(root, archive, tag):
                 f.write(z.read(item))
         meta = json.loads((folder/pack.PROOF).read_bytes())
         rel.require((folder/'version44.py').read_text('ascii').strip()==f"VERSION = '{tag[1:]}'")
+        verify_delta(root,folder,meta)
+        snapshot_assets(root)
         # A previous completed install leaves its original staging folder in place.
         old = root/'staging31'
         state = rel.state(root)
@@ -123,6 +125,47 @@ def stage(root, archive, tag):
                         rel.current(old) in (state.get('previous'),state.get('version')))
             old.rename(root/('installed44-'+state['id']))
         return pack.receive(root,folder,meta['tree'],PIN)
+
+
+def verify_delta(root,folder,meta):
+    import bootstrap
+    import crypto40
+    pub=bytes.fromhex(meta['key'])
+    rel.require(hashlib.sha256(pub).hexdigest()==PIN)
+    target=rel.current(folder)
+    rel.require(meta['base']==rel.current(root) and meta['target']==target)
+    crypto40.authenticate(pub,pack.proof(meta['tree'],meta['base'],target),bytes.fromhex(meta['sig']))
+    new=bootstrap.manifest(folder,'FILES.sha256')
+    edits=rel.changes(root,folder,bootstrap.verify_app(root),new,False)
+    rel.require({p.name for p in folder.iterdir()}=={*edits,'FILES.sha256',pack.PROOF})
+
+
+def snapshot_assets(root):
+    """Keep immutable release and history objects by digest alongside the encrypted private backup."""
+    import bootstrap
+    import shutil
+    global PROGRESS
+    PROGRESS='Backing up installed files, models and history'
+    store=rel.loc(root,'protected-backups')
+    store.mkdir(exist_ok=True)
+    objects=rel.loc(store,'objects44')
+    objects.mkdir(exist_ok=True)
+    files=bootstrap.verify_app(root)
+    files.update(bootstrap.data_manifest(root))
+    for name in ('FILES.sha256','pitch-profiles.sqlite','github44.dpapi'):
+        files[name]=rel.digest(rel.loc(root,name))
+    for name,digest in files.items():
+        target=rel.loc(objects,digest)
+        if not target.exists():
+            with tempfile.TemporaryDirectory(dir=objects) as temp:
+                copy=Path(temp)/'snapshot'
+                shutil.copyfile(rel.loc(root,name),copy)
+                rel.require(rel.digest(copy)==digest)
+                copy.rename(target)
+        else:
+            rel.require(rel.digest(target)==digest)
+    record=rel.loc(store,'assets44-'+str(time.time_ns())+'.dpapi')
+    rel.write(record,vault.transform(json.dumps(files).encode(),True))
 
 
 def run(approved):
@@ -137,7 +180,13 @@ def run(approved):
         if approved:
             rel.require(info['compatible'] and approved==[info['latest'],info['asset']])
             ident,size,digest = info['asset']
-            raw = fetch(token,f'/releases/assets/{ident}',size,True)
+            try:
+                raw = fetch(token,f'/releases/assets/{ident}',size,True)
+            except urllib.error.HTTPError as error:
+                error.close()
+                if error.code!=401:
+                    raise
+                raw = fetch(installation_token(data['app']),f'/releases/assets/{ident}',size,True)
             PROGRESS = 'Verifying package and schema'
             rel.require(len(raw)==size and hashlib.sha256(raw).hexdigest()==digest)
             with rel.LOCK:
@@ -145,8 +194,8 @@ def run(approved):
                 stage(ROOT,raw,info['latest'])
                 result = rel.report(ROOT)
                 rel.require(result.get('compatible') and result.get('approval'))
-                event('Verified '+info['latest']+' and requested installation')
                 rel.request(ROOT,result['approval'])
+                event('Verified '+info['latest']+' and requested installation')
             PROGRESS = 'Waiting for supervisor backup and restart'
         else:
             PROGRESS = 'Checked '+info['latest']

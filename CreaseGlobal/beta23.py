@@ -232,6 +232,10 @@ def handle(server,env,respond,cookies):
                 elif not owner:return respond('403 Forbidden',{})
                 elif op=='users40':result=accounts40.users(c,q,server.gateway)
                 elif op=='manage40':result=accounts40.manage(c,q,server.gateway)
+                elif op=='gating44':
+                    import gating44,channels44
+                    result=gating44.summary(c,core.DATA)
+                    result['paused']=channels44.paused('gating44')
                 elif op in ('channels44','hold44'):
                     import channels44
                     if op=='hold44':

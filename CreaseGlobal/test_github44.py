@@ -31,3 +31,43 @@ class ReleaseReader(unittest.TestCase):
         data=dict(latest='v20.25',compatible=True,asset=[1,10,'a'*64],schedule=None)
         with patch.object(updater,'config',return_value=data),self.assertRaises(ValueError):
             updater.command(dict(action='install',tag='v20.25',digest='b'*64))
+
+    def test_expired_download_renews_once(self):
+        import hashlib
+        import urllib.error
+        data=dict(app={},events=[])
+        asset=[1,3,hashlib.sha256(b'zip').hexdigest()]
+        info=dict(latest='v20.25',compatible=True,asset=asset)
+        expired=urllib.error.HTTPError('https://api.github.com',401,'Expired',{},None)
+        with patch.object(updater,'config',return_value=data),patch.object(updater,'save'), \
+                patch.object(updater,'installation_token',side_effect=['first','second']), \
+                patch.object(updater,'latest',return_value=info), \
+                patch.object(updater,'fetch',side_effect=[expired,b'zip']) as fetch, \
+                patch.object(updater.rel,'state',return_value={}), \
+                patch.object(updater,'stage',side_effect=ValueError) as stage, \
+                patch.object(updater.rel,'request') as request:
+            updater.run(['v20.25',asset])
+            self.assertEqual([x.args[0] for x in fetch.call_args_list],['first','second'])
+            stage.assert_called_once()
+            request.assert_not_called()
+
+    def test_persistent_holds(self):
+        import channels44 as channels
+        with tempfile.TemporaryDirectory() as folder,patch.object(channels.core,'DATA',Path(folder)):
+            self.assertTrue(channels.paused('gating44'))
+            for value in (True,False):
+                channels.control(dict(op='hold44',channel='weather',hold=value))
+                self.assertEqual(channels.paused('weather'),value)
+            self.assertEqual(len(channels.settings()['history']),2)
+            with self.assertRaises(ValueError):
+                channels.control(dict(op='hold44',channel='service',hold=True))
+
+    def test_shadow_cohort_isolation(self):
+        import gating44
+        context=dict(cohort=['ODI','female','middle'],names=['a','b'],features={'dot':0.25})
+        prior=[(dict(context,votes=[0.1,0.8]),i%2) for i in range(9)]
+        result=gating44.estimate(context,[0.1,0.8],prior)
+        self.assertAlmostEqual(sum(result['weights']),1)
+        self.assertAlmostEqual(sum(result['contributions']),result['probability'])
+        context['cohort']=['T20','female','middle']
+        self.assertNotIn('weights',gating44.estimate(context,[0.1,0.8],prior))
