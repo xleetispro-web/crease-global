@@ -405,7 +405,14 @@ def periodic(health, stop, interval, actions, initial_delay=0):
         for name,action in actions:
             if stop.is_set() or offline():
                 return
+            import channels44
+            if channels44.paused(name):
+                health[name] = {'status':'Paused by owner'}
+                continue
             update(health,name,action)
+            result = health.get(name)
+            state = result.get('status') if isinstance(result,dict) else None
+            channels44.observed(name,state if state in ('Off','Blocked','OK','Paused','Error') else 'Checked')
         stop.wait(max(1, interval-(time.monotonic()-start)))
 
 

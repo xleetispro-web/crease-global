@@ -173,8 +173,24 @@ export async function open(view,ui){
   return
  }
  if(view==='Operations'){
+  const control=await request({op:'channels44'})
+  const rows=control.channels.map(item=>{
+   const state=item.hold?'Paused':item.last?.state||'Awaiting first check'
+   return '<tr><td>'+E(item.label)+'</td><td>'+E(state)+'</td><td>'+E(at(item.last?.at))+'</td><td>'+
+    B('hold-'+item.name,item.hold?'Resume':'Pause')+'</td></tr>'
+  }).join('')
   render('Storage & backups',overview+P('Recovery copies',metrics({'Local encrypted copy':at(x.local?.at),'Encrypted size':x.local?.size?fmt(x.local.size)+' bytes':'—','Sync':x.relay?.status,'Pending':x.relay?.pending,'Feed window':'72 h','Remote verified':backup.remote_confirmed?'Yes':'No'})+N(backup.state)+N('Last encrypted local copy · '+(x.local?.name||'None found')))+
    P('Firebase Storage',N(fb.state||'Not configured')+metrics({'Destination':fb.destination||'—','Last readback':at(fb.verified_at),'Size · bytes':fb.bytes,'Next check':at(fb.next),'Retention · days':fb.retention_days,'Monthly estimate':fb.storage_inr_month==null?'Unconfirmed':'₹'+fb.storage_inr_month})+N('Use Offsite Backup.cmd on the hosting PC to configure, verify or pause. Keep the separate recovery key offline.'))+alerts+more('Server settings & local backups','<div id="legacy40"></div>'))
+  const html='<div class="scroll"><table><thead><tr><th>Worker</th><th>Status</th><th>Last check</th><th>Action</th></tr></thead><tbody>'+rows+'</tbody></table></div>'
+  root.querySelector('.desk40').insertAdjacentHTML('beforeend',P('Automatic monitoring',
+   N('Pause takes effect at the next scheduled check. Resume keeps existing provider permissions and resource limits.')+
+   B('refreshChannels','Refresh status')+html+more('Activity',table(['Time','Worker','Change'],
+    control.history.slice().reverse().map(e=>[at(e.at),e.name,e.hold?'Paused':'Resumed'])))))
+  on('refreshChannels',()=>location.reload())
+  for(const item of control.channels){
+   on('hold-'+item.name,()=>confirmAction((item.hold?'Resume ':'Pause ')+item.label,
+    current=>request({op:'hold44',channel:item.name,hold:!item.hold,current})))
+  }
   return
  }
  const history=i=>table(['Format','Finished','Fit','Test','Prior Brier','Selected Brier','Log loss','ECE','Decision'],jobs.map(j=>[j.group,at(j.finished),j.fit,j.parts?.[3],num(j.old?.[i]?.brier),num(j.new?.[i]?.brier),num(j.new?.[i]?.loss),num(j.new?.[i]?.ece),j.decision]))

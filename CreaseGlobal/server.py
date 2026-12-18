@@ -95,8 +95,12 @@ def monitor():
     import feed
     while True:
         try:
-            import wire_commentary
+            import wire_commentary, channels44
+            if channels44.paused('feeds'):
+                time.sleep(3)
+                continue
             health.update(feeds=feed.scan(),checked=time.time())
+            channels44.observed('feeds','Checked')
             wire=wire_commentary.flush()
             if wire["saved"] or wire["skipped"]:
                 health.update(wire=dict(status="Checked",**wire),wire_checked=time.time())

@@ -232,6 +232,13 @@ def handle(server,env,respond,cookies):
                 elif not owner:return respond('403 Forbidden',{})
                 elif op=='users40':result=accounts40.users(c,q,server.gateway)
                 elif op=='manage40':result=accounts40.manage(c,q,server.gateway)
+                elif op in ('channels44','hold44'):
+                    import channels44
+                    if op=='hold44':
+                        accounts40.reauth(c,q.get('current'))
+                    result=channels44.control(q)
+                    if op=='hold44':
+                        log(c,0,('Paused ' if q['hold'] else 'Resumed ')+q['channel'])
                 elif op=='github44':
                     import github44
                     if q.get('action')=='status':

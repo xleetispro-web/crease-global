@@ -477,7 +477,12 @@ def monitor(stop):
     startup=True
     while not stop.is_set() and not worker.offline():
         try:
+            import channels44
+            if channels44.paused('major'):
+                stop.wait(5)
+                continue
             tick(startup)
+            channels44.observed('major','Checked')
             startup=False
             stop.wait(1)
         except Exception as exc:

@@ -312,7 +312,12 @@ def refresh(data):
 def monitor():
     while True:
         try:
+            import channels44
+            if channels44.paused('live_validation'):
+                time.sleep(15)
+                continue
             cfg=journal._policy(core.DATA,time.time())
+            channels44.observed('live_validation','Checked' if cfg else 'Off')
             if cfg and _guard.acquire(False):refresh(core.DATA)
             if not cfg:_cache.clear()
         except Exception as exc:LOG.warning("Lab monitor (%s)",type(exc).__name__)

@@ -46,7 +46,8 @@ def prepare(repo, reviewed, output):
     rel.changes(rel.ROOT,output,old,new,False)
     rel.require((output/'version44.py').is_file() and base==rel.current(rel.ROOT))
     payload=pack.proof(reviewed,base,rel.current(output))
-    output.with_suffix('.request').open('xb').write(payload)
+    with output.with_suffix('.request').open('xb') as request:
+        request.write(payload)
     print('Review base, target and tree before authorizing a signature',base,rel.current(output),reviewed)
 
 

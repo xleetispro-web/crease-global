@@ -193,7 +193,7 @@ def command(q):
         return report()
 
 
-def installation_token(app):
+def app_authorization(app):
     import base64
     import crypto40
 
@@ -205,14 +205,25 @@ def installation_token(app):
     message = encode(b'{"alg":"RS256","typ":"JWT"}') + b'.' + encode(payload)
     signature = crypto40.rs256(app['pem'].encode('ascii'), message)
     jwt = (message + b'.' + encode(signature)).decode('ascii')
+    return {'Authorization':'Bearer '+jwt, 'Content-Type':'application/json',
+            'User-Agent':'CreaseGlobal-Updater'}
+
+
+def installation_token(app):
+    headers = app_authorization(app)
     ident = app['installation']
     rel.require(type(ident) is int and ident>0)
     url = f'https://api.github.com/app/installations/{ident}/access_tokens'
     scope = dict(repositories=['crease-global'],permissions=dict(contents='read'))
-    request = urllib.request.Request(url, data=json.dumps(scope).encode(), headers={
-        'Authorization':'Bearer '+jwt, 'Content-Type':'application/json',
-        'User-Agent':'CreaseGlobal-Updater'})
-    with urllib.request.build_opener(NoRedirect).open(request,timeout=25) as response:
+    opener = urllib.request.build_opener(NoRedirect)
+    check = urllib.request.Request(API+'/installation',headers=headers)
+    with opener.open(check,timeout=25) as response:
+        installed = json.loads(response.read(100000))
+    rel.require(installed['id']==ident and installed['app_id']==app['id']
+                and installed['repository_selection']=='selected'
+                and installed['permissions']=={'contents':'read','metadata':'read'})
+    request = urllib.request.Request(url, data=json.dumps(scope).encode(), headers=headers)
+    with opener.open(request,timeout=25) as response:
         result = json.loads(response.read(100000))
     rel.require(result['permissions'].get('contents')=='read')
     rel.require(all(k in ('contents','metadata') and v=='read'
