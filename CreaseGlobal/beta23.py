@@ -232,6 +232,14 @@ def handle(server,env,respond,cookies):
                 elif not owner:return respond('403 Forbidden',{})
                 elif op=='users40':result=accounts40.users(c,q,server.gateway)
                 elif op=='manage40':result=accounts40.manage(c,q,server.gateway)
+                elif op=='github44':
+                    import github44
+                    if q.get('action')=='status':
+                        result=github44.report()
+                    else:
+                        accounts40.reauth(c,q.get('current'))
+                        result=github44.command(q)
+                        log(c,0,'GitHub release '+q['action'])
                 elif op in ('updates31','deploy31'):
                     import release31
                     if op=='deploy31':

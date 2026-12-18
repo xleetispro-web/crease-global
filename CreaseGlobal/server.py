@@ -1,4 +1,4 @@
-﻿import gzip,functools,sys, time, secrets, threading, webbrowser, logging, json, sqlite3
+import gzip,functools,sys, time, secrets, threading, webbrowser, logging, json, sqlite3
 from collections import deque
 import core, world, intelligence, worker, audit
 from core import ROOT, DATA
@@ -414,6 +414,9 @@ if __name__=='__main__':
         stream43.start(sys.modules[__name__])
     with gateway.service():
         core.init()
+        import github44
+        github44.verify_startup()
+        threading.Thread(target=github44.monitor,daemon=True).start()
         with core.db()as db43:stream43.init(db43)
         if not gateway.beta_host:stream43.start(sys.modules[__name__])
         from logging.handlers import RotatingFileHandler

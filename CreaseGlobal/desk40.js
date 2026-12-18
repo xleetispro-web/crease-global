@@ -103,10 +103,50 @@ export async function open(view,ui){
  if(view==='Updates'){
   const u=await request({op:'updates31'})
   const act=(token,label)=>confirmAction(label,current=>request({op:'deploy31',approval:token,current}),N('Processing pauses briefly while the supervisor creates a backup and verifies the package.'))
-  render('Software updates',P('Installed release',metrics({'Crease Global':'20.23','Integrity':u.ok?'Verified':'Check files','Free space':fmt(u.free)+' MiB','Backup':u.backup||'Before update'})+N('Installed package · '+u.installed))+
+  const remote=async (action,fields={})=>request({op:'github44',action,...fields})
+  const g=await remote('status')
+  const target={tag:g.latest,digest:g.digest}
+  const blocked=g.busy||!g.compatible||!!g.schedule||!u.ok||!!u.approval
+  const change=(action,label,fields={})=>confirmAction(label,current=>remote(action,{current,...fields}))
+  const plan=g.schedule?N('Scheduled '+g.schedule.approved[0]+' · '+at(g.schedule.at))+B('cancelPlan','Cancel scheduled install'):
+    inp('installAt','Optional installation time within 24 hours','','datetime-local')+B('schedule','Schedule this release',false,blocked)
+  render('Software updates',P('Installed release',metrics({'Crease Global':g.version,'Integrity':u.ok?'Verified':'Check files','Free space':fmt(u.free)+' MiB','Backup':u.backup||'Before update'})+N('Installed package · '+u.installed))+
+   P('Private GitHub releases',N(g.configured?'Latest · '+(g.latest||'Check required')+' · '+at(g.checked):'Provision the read-only GitHub App under the service account.')+
+    '<output id="releaseProgress" role="status">'+E(g.progress)+' · '+E(u.status)+'</output>'+
+    A(B('check44','Check for updates',false,!g.configured||g.busy)+B('get44','Download and install update',true,blocked))+
+    '<pre style="white-space:pre-wrap">'+E(g.notes||'')+'</pre>'+
+    (g.configured?plan+A(B('auto44',g.auto?'Disable daily checks':'Enable daily checks')):'')+
+    table(['Time','Update activity'],g.events.slice().reverse().map(x=>[at(x.at),x.message])))+
    P('Available release',N(u.available||'No staged release')+N(u.notes||u.status)+N(u.compatible?'Compatible package verified':'No compatible change approved')+A(B('install','Install update',true,!u.approval)+B('rollback','Rollback',false,!u.rollback)+B('refresh','Refresh status'))+N('Only signed, compatible packages may be applied. Training stays separate. Recovery runs if startup checks fail.'))+
    more('Previous releases',table(['Version','Time','Status','Backup'],u.history.map(x=>[x.version,at(x.at),x.status,x.backup]))))
   on('install',()=>act(u.approval,'Install approved update'));on('rollback',()=>act(u.rollback,'Restore previous software'));on('refresh',()=>location.reload())
+  on('check44',()=>change('check','Check private releases'))
+  on('auto44',()=>change('configure','Change daily checks',{auto:!g.auto}))
+  on('get44',()=>change('install','Back up and install '+g.latest,target))
+  on('cancelPlan',()=>change('cancel','Cancel scheduled installation'))
+  on('schedule',()=>{
+   const time=Date.parse(root.querySelector('[name=installAt]').value)
+   if(!(time>Date.now()&&time<Date.now()+86400000))throw Error('Choose a time within the next 24 hours.')
+   return change('schedule','Install '+g.latest+' at '+new Date(time).toLocaleString(),{...target,at:time/1000})
+  })
+  const output=root.querySelector('#releaseProgress')
+  if(g.busy||['Requested','Switching','Verifying'].includes(u.status)){
+   const poll=async()=>{
+    if(!output.isConnected)return
+    try{
+     const next=await remote('status')
+     if(!next.busy){
+      const state=await request({op:'updates31'})
+      if(!['Requested','Switching','Verifying'].includes(state.status))return location.reload()
+      output.textContent=state.status
+     }else{
+      output.textContent=next.progress
+     }
+    }catch{output.textContent='Waiting for the local service to restart'}
+    setTimeout(poll,3000)
+   }
+   setTimeout(poll,3000)
+  }
   return
  }
  const x=await desk({op:'summary',view})
