@@ -427,7 +427,7 @@ def unlockable(fixture,live,experimental=False):
     f=beta(q,live=True,experimental=experimental)['major'].get('detail',{})
     return f.get('access',{}).get('eligible') is True and f.get('available_until',0)>time.time()+2
 
-def beta(q,live=False,weather=False,experimental=False,access=None):
+def beta(q,live=False,weather=False,experimental=False,access=None,guest=None):
     if type(q)!=dict:raise ValueError('Invalid match query')
     if q.get('action')=='reviewCase' and set(q)=={'action','sample'} and q['sample'] in ('early','late'):
         with _beta_lock:return {'review':json.loads(_demo23(q['sample'],experimental is True))}
@@ -472,5 +472,17 @@ def beta(q,live=False,weather=False,experimental=False,access=None):
              'The feed is delayed or paused.' if not data['enabled'] else
              'Score and delivery checks are pending.' if f.get('diagnostics') else
              'Waiting for a fresh supported forecast for this innings.')
+    if guest is not None:
+        # A guest never receives a member grant or the authenticated detail payload.
+        now=time.time()
+        f=out.get('detail') or {}
+        review=f.get('review') or {}
+        if (all(guest.get(k)is True for k in ('online','guests','fixtures','forecasts')) and
+            guest.get('maintenance') is False and guest.get('until',0)>now and experimental is True and
+            out.get('enabled') and f.get('status')=='Live' and review.get('rows') and
+            not review.get('replay') and f.get('valid_until',0)>now):
+            import guest44
+            return dict(title=f['title'],projection=guest44.outlook(review))
+        return {}
     return restrict({'major':out},access)
 

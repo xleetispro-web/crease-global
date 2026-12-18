@@ -199,13 +199,15 @@ def reserve(c,d,code,network):
         note(c,network,'owner','Emergency recovery code used',1)
     save(c,d)
 @contextmanager
-def verification(env):
+def verification(env,password_login=False):
     """A reservation is durable only after the primary credential is accepted."""
     check(not env.get('crease.external'))
     p=peer(env)
     with store()as (c,d):
         check(matches(d,p))
-        reserve(c,d,env.get('HTTP_X_CREASE_FACTOR'),mask(p))
+        local=password_login and env.get('crease.private') is True and p.is_loopback and env.get('REMOTE_ADDR')=='127.0.0.1'
+        if not (local and d.get('local_password') is True):
+            reserve(c,d,env.get('HTTP_X_CREASE_FACTOR'),mask(p))
         yield
 def factor(env):
     with verification(env):pass
@@ -214,7 +216,7 @@ def status(c,d):
     rows=[dict(at=at,network=ip,scope=scope,event=kind,warning=bool(level),seen=bool(seen))
           for at,ip,scope,kind,level,seen in c.execute(
           'select at,network,service,kind,severity,seen from notices order by id desc limit 60')]
-    return dict(mandatory=True,method='Authenticator' if d['mode']=='totp' else 'Windows',
+    return dict(mandatory=d.get('local_password') is not True,method='Authenticator' if d['mode']=='totp' else 'Windows',
       remaining=len(d['recovery']),networks=d['networks'],retention=c.execute('select days from state').fetchone()[0],
       alerts=c.execute('select count(*) from notices where severity>=1 and seen=0').fetchone()[0],events=rows,
       failed=c.execute('select count(*) from trials where success=0 and at>?',(time.time()-900,)).fetchone()[0])
@@ -236,9 +238,17 @@ def dispatch(env,q):
             check(set(q)=={'op','action'})
         else:
             fields={'op','action','confirm','current'}
-            check(action in ('ack','allowlist')and set(q)==(fields|({'networks'}if action=='allowlist'else set())))
+            extra={'allowlist':{'networks'},'localFactor':{'mandatory','factor'}}
+            check(action in ('ack','allowlist','localFactor')and set(q)==fields|extra.get(action,set()))
             check(q['confirm']is True and type(q['current'])is str and bool(q['current']))
-            if action=='ack':
+            if action=='localFactor':
+                check(env.get('crease.private') is True and p.is_loopback and env.get('REMOTE_ADDR')=='127.0.0.1')
+                check(type(q['mandatory']) is bool and q['mandatory']==(d.get('local_password') is True))
+                reserve(c,d,q['factor'],mask(p))
+                d['local_password']=not q['mandatory']
+                save(c,d)
+                note(c,mask(p),'owner','Local password login '+('enabled' if d['local_password'] else 'disabled'),1)
+            elif action=='ack':
                 c.execute('update notices set seen=1 where severity>=1')
                 note(c,mask(p),'owner','Reviewed security notices')
             else:
@@ -285,7 +295,7 @@ def enroll(current,seed,digits,previous=''):
         if d['mode']=='totp':reserve(c,d,previous,'Windows')
         # Replacing the TOTP invalidates *all* prior fallback proofs, including unexpired desktop codes.
         kit=[base64.b32encode(secrets.token_bytes(13)).decode('ascii')[:20]for _ in range(10)]
-        d.update(seed=seed.hex(),mode='totp',last=first,recovery=[proof(d,'recovery',v)for v in kit])
+        d.update(seed=seed.hex(),mode='totp',last=first,local_password=False,recovery=[proof(d,'recovery',v)for v in kit])
         c.execute('delete from windows')
         save(c,d)
         note(c,'Windows','owner','Authenticator linked and recovery kit changed',1)

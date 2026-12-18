@@ -138,7 +138,7 @@ def revise(c,key,m,balls,p,data,cut=None):
     if payload['study']:
         try:
             import gating44
-            challenger=gating44.shadow(c,data,m,mapped,p,f,cut)
+            challenger=gating44.shadow(c,data,m,mapped,p,f,cut,snap,base,shadow,label)
             if challenger:
                 payload['gating44']=challenger
         except Exception as exc:

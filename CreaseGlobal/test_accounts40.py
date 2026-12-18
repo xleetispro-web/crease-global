@@ -89,6 +89,8 @@ class Accounts(unittest.TestCase):
             c.execute('update account40 set granted=0')
             self.assertFalse(a.access(c,beta23.who(c,'b:1:2'),19)['allowed'])
     def external(self):
+        self.site={'capacity':8,'registration':True}
+        self.enterContext(patch('hosting44.access',return_value=self.site))
         g=tls_settings.Gateway({'beta':{'host':'beta.example.invalid'}})
         self.enterContext(patch.object(server,'gateway',g))
         self.enterContext(patch('launch43.profile',return_value=dict(limit=8,mode='beta',contact='test@example.invalid')))
@@ -112,7 +114,7 @@ class Accounts(unittest.TestCase):
         cookie=self.headers['Set-Cookie'].split(';')[0]
         self.assertTrue(self.public(dict(op='profile'),200,cookie)['verified'])
         self.public(dict(op='users40'),403,cookie)
-        self.public(dict(op='checkout40'),400,cookie)
+        self.public(dict(op='checkout40'),403,cookie)
         with core.db()as c:
             r=a.users(c,{},server.gateway)['users'][0]
             self.assertEqual((r['state'],r['device'],r['login_ip']),('Approved','Desktop','192.0.2.0/24'))
@@ -129,6 +131,8 @@ class Accounts(unittest.TestCase):
         self.public(self.login)
         u=self.headers['Set-Cookie'].split(';')[0]
         orig=dict(op='checkout40')
+        self.public(orig,403,u)
+        self.site['payments']=True
         self.public(orig|{'paid':True},400,u)
         self.public(orig,400,u)
         self.assertIsNone(a.config())

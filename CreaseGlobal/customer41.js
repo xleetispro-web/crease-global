@@ -77,7 +77,7 @@ const fields={
 }
 const form=(op,body,b)=>'<form data-form="'+op+'" class="vertical" method="post">'+body+
  '<button class="primary" type="submit">'+esc(b)+'</button><output role="status"></output></form>'
-function gate(mode,mail,msg,s){
+function gate(mode,mail,msg,s,registration=false){
  const signup=mode==='signup',reset=mode==='reset',login=mode==='login'
  const heading=signup?'Create an account':reset?'Reset password':'Sign in'
  const label=signup?'Sign up':reset?'Save new password':'Sign in'
@@ -90,7 +90,7 @@ function gate(mode,mail,msg,s){
   (s.heading?esc(s.heading):'Read the game.<br> See what’s next.')+'</h2><p>'+esc(s.intro||'Follow every over with live scores, match outlooks and scoring ranges where available.')+
   '</p><div class="gatewayTags35"><span>Live matches</span><span>Upcoming</span><span>Results</span></div></div>'+
   '<article class="login"><h1>'+heading+'</h1>'+note(msg||intro)+form(mode,input,label)+
-  '<div class="actions">'+(login?button('signup','Sign up')+button('reset','Forgot password?','link41'):button('login','Back to sign in','link41'))+'</div>'+
+  '<div class="actions">'+(login?(registration?button('signup','Sign up'):'')+button('reset','Forgot password?','link41'):button('login','Back to sign in','link41'))+'</div>'+
   '<p class="note legal41">Learn how we use your information in our <a href="/privacy">privacy notice</a>.</p></article></section>'
 }
 const points=['Unlimited access to supported match predictions','Detailed Sixth Sense AI explanations','Player matchups, ground trends and weather where available','An ad-free match centre']
@@ -180,13 +180,15 @@ async function entry(mode='login',msg=''){
  track(mode==='signup'?'Sign up':'Sign in')
  const root=$('#main')
  root.innerHTML=loading
- let mail=false
- if(mode!=='login'){
-   try{mail=(await request({op:'policy35'})).mail35===true}
-   catch{if(rev===revision)entry('login','Account access is temporarily unavailable. Please try again.');return}
- }
+ let mail=false,registration=false
+ try{
+  const policy=await request({op:'policy35'})
+  mail=mode!=='login'&&policy.mail35===true
+  registration=policy.registration===true
+ }catch{if(mode!=='login'){if(rev===revision)entry('login','Account access is temporarily unavailable. Please try again.');return}}
+ if(mode==='signup'&&!registration)return entry('login','Registration is closed.')
  if(rev!==revision)return
- root.innerHTML=gate(mode,mail,msg,site)
+ root.innerHTML=gate(mode,mail,msg,site,registration)
  if(mode==='signup'&&!mail)root.querySelector('form').dataset.review='yes'
 }
 function failed(){

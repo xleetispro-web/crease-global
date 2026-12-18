@@ -36,7 +36,7 @@ export async function mount(root,request){
   shell.className='panel'
   const windows=d.method==='Windows'
   const title=el('h2','Sign-in protection')
-  const summary=el('p',d.method+' second factor required · '+d.alerts+' unread notices · '+d.failed+' failed sign-ins in the last 15 minutes')
+  const summary=el('p',(d.mandatory?d.method+' second factor required':'Password-only login enabled on this PC')+' · '+d.alerts+' unread notices · '+d.failed+' failed sign-ins in the last 15 minutes')
   if(d.alerts)summary.setAttribute('role','alert')
   shell.append(title,summary)
   const methods=section('Verification and recovery',windows?
@@ -80,6 +80,9 @@ export async function mount(root,request){
    secret.autocomplete='current-password'
    secret.maxLength=128
    const [confirm,yes]=field('I confirm this action','checkbox','confirm')
+   const [factorLabel,factor]=field('Current authenticator, Windows or recovery code','password','factor')
+   factor.autocomplete='one-time-code'
+   if(action==='localFactor')form.append(factorLabel)
    const button=el('button',label)
    button.type='submit'
    const message=el('output')
@@ -94,6 +97,7 @@ export async function mount(root,request){
     evt.preventDefault()
     if(!yes.checked||!secret.value||button.disabled)return
     const data={current:secret.value,confirm:true}
+    if(action==='localFactor'){data.mandatory=!d.mandatory;data.factor=factor.value;factor.value=''}
     if(textarea)data.networks=textarea.value
     secret.value=''
     button.disabled=true
@@ -105,7 +109,9 @@ export async function mount(root,request){
    panel.append(form)
   }
   if(d.alerts)controls(log,'ack','Mark notices reviewed')
-  const trusted=section('Trusted owner networks',d.networks.length?'Restricted to the following addresses. Keep your current address included.':'No additional network restriction. The private gateway, sign-in and second factor remain required.')
+  methods.append(el('p','This setting applies only to password sign-in on the server itself. Access keys, resets and remote connections still require a second factor. Your enrolled authenticator stays linked.'))
+  controls(methods,'localFactor',d.mandatory?'Disable local two-factor requirement':'Require local two-factor authentication')
+  const trusted=section('Trusted owner networks',d.networks.length?'Restricted to the following addresses. Keep your current address included.':'No additional network restriction. Remote access still requires a second factor.')
   const allowed=el('textarea')
   allowed.name='networks'
   allowed.rows=4

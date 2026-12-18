@@ -138,7 +138,9 @@ def dataset(c,now,policy,counters,training=False):
                     if not g.target and match_result:y['match']=match_result
                     yield dict(r,key=key,pos=i,issued=issued,event=event,received=received,revision=revision,p=p,
                                ledger=g,final=bool(g.final),base=payload['base'],shadow=payload.get('shadow',{}),
-                               field_pairs=payload.get('field_pairs',{}))
+                               field_pairs=payload.get('field_pairs',{}),variant=payload.get('variant'),
+                               features=payload.get('features',{}),gate=payload.get('gating44'),
+                               paired=marker.get('decision')=='Eligible' and len(set(marker.get('sources',[])))>=2)
                 except INVALID:counters['invalid']+=1
 
 class Summary:
@@ -288,13 +290,16 @@ class Summary:
 
 _cache={}
 _guard=threading.Lock()
-def compute(c,now,cfg):
+def compute(c,now,cfg,bank=None):
     import integrity
     z=Summary()
     if cfg:
         integrity.verify(c)
         for row in dataset(c,now,cfg,z.counts):
             z.event(row)
+            if bank is not None and row.get('paired'):
+                import gating44
+                gating44.collect(bank,row,now)
     return z.report()
 def refresh(data):
     try:
@@ -303,7 +308,10 @@ def refresh(data):
         with core.db() as c,closing(sqlite3.connect("")) as dest:
             c.backup(dest,pages=100,sleep=.04)
             moment=time.time()
-            report=compute(dest,moment,cfg)
+            import gating44,channels44
+            bank={} if not channels44.paused('gating44') else None
+            report=compute(dest,moment,cfg,bank)
+            if bank is not None:gating44.publish(data,cfg,moment,bank)
         _cache[data,cfg['token']]=(moment,report)
     except Exception as exc:
         LOG.warning("Lab check failed (%s)",type(exc).__name__)

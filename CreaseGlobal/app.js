@@ -25,16 +25,16 @@ const destinations={
  Assistant:['/assistant','Gemini Admin Assistant'],Admin:['','Overview'],Users:['/users','Users & Subscriptions'],Security:['/account/security','Account & Security'],Pitch:['/pitch-library','Pitch library'],Budget:['/budget','API & Budget'],Activation:['/api-setup','API setup & coverage'],Major:['/feeds','Live feeds & traces'],
  NewsWeather:['/news-weather','News & weather'],Laboratory:['/validation','Validation & spend'],
  EngineHealth:['/engines','AI Engines & Workers'],Training:['/training','AI Training'],Players:['/players','Player intelligence'],Updates:['/updates','Software Updates'],Records:['/records','Records used'],
- Matches:['/archive','Archive & evidence'],Accounts:['/accounts','Accounts'],Operations:['/operations','Workers & Backups']
+ Hosting:['/hosting','Domain & Hosting'],Matches:['/archive','Archive & evidence'],Accounts:['/accounts','Accounts'],Operations:['/operations','Workers & Backups']
 }
 const destination=Object.keys(destinations).find(k=>'/admin'+destinations[k][0]===adminPath)||'Admin'
-const primary40=['Admin','Users','Analytics','EngineHealth','Training','Intelligence','Assistant','Operations','Budget','Updates','Security']
+const primary40=['Admin','Users','Analytics','EngineHealth','Training','Intelligence','Assistant','Operations','Budget','Updates','Security','Hosting']
 const sections40=['Home','Live','Upcoming','Results','Premium','My Account']
 let active40
 function sidebar(){
  const y=$('#ownerNav')
  if(!y)return
- y.innerHTML='<div class="adminBadge">OWNER</div>'+primary40.map((key,i)=>'<a href="/admin'+destinations[key][0]+'"'+(destination===key?' aria-current="page"':'')+'>'+icon(['grid','user','bars','wave','replay','ball','sun','down','swap','arrow','shield'][i],16)+E40(destinations[key][1])+'</a>').join('')
+ y.innerHTML='<div class="adminBadge">OWNER</div>'+primary40.map((key,i)=>'<a href="/admin'+destinations[key][0]+'"'+(destination===key?' aria-current="page"':'')+'>'+icon(['grid','user','bars','wave','replay','ball','sun','down','swap','arrow','shield','grid'][i],16)+E40(destinations[key][1])+'</a>').join('')
  function E40(v){return esc(v)}
 }
 const signoutChannel=typeof BroadcastChannel==='function'?new BroadcastChannel('crease-sign-out'):null

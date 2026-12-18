@@ -77,6 +77,8 @@ class TestBeta(unittest.TestCase):
         self.beta(dict(op='components'),403)
         self.beta(dict(op='pitch'),403)
     def test_external(self):
+        site={'capacity':8,'registration':False}
+        self.enterContext(patch('hosting44.access',return_value=site))
         import tls_settings as tls,beta_edge
         g=tls.Gateway({'beta':{'host':'beta.example.invalid'}})
         with self.assertRaises(ValueError):beta_edge.host('unsafe.example/path')
@@ -84,6 +86,8 @@ class TestBeta(unittest.TestCase):
             config=dict(HTTP_HOST=g.beta_host,HTTP_ORIGIN='https://'+g.beta_host,REMOTE_ADDR='127.0.0.1',HTTP_X_CREASE_PEER='192.0.2.9')
             self.send(dict(op='users'),403,path='/api/beta',**config)
             config['HTTP_X_CREASE_GATEWAY']=g._proof
+            self.send(self.signup,403,path='/api/beta',**config)
+            site['registration']=True
             self.send(self.signup,200,path='/api/beta',**config)
             self.send(dict(op='home'),403,path='/api/owner-password',**config)
             secured=self.owner.replace('crease_control=','__Host-crease=')

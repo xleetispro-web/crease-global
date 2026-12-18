@@ -21,7 +21,7 @@ class Gate(unittest.TestCase):
             HTTP_X_CREASE_GATEWAY=self.gateway._proof,HTTP_X_CREASE_PEER='192.0.2.77')
         self.now=time.time()
         self.enterContext(patch.object(release.time,'time',lambda:self.now))
-        self.report=dict(version='20.23',machine=release.machine(),mode='isolated-local',verified=100,sessions=1000,
+        self.report=dict(version=release.VERSION,machine=release.machine(),mode='isolated-local',verified=100,sessions=1000,
           refused=True,revocation_closed=True,drained=0,recovery_ms=51.3,
           stages=[dict(users=100,failure_rate=.004,sustained_seconds=60,verified=True,connections=100,
                        feed_calls=5,forecast_publications=5,delivered=500),
@@ -37,7 +37,7 @@ class Gate(unittest.TestCase):
             key='rzp_live_'+secrets.token_hex(8),secret=secrets.token_hex(20),webhook=secrets.token_hex(20))
         vault.write(self.data/accounts40.COMMERCE,json.dumps(self.charge))
     def ticket(self,mode='beta'):
-        return dict(host=self.edge['host'],bind=self.edge['bind'],mode=mode,version='20.23',machine=release.machine(),
+        return dict(host=self.edge['host'],bind=self.edge['bind'],mode=mode,version=release.VERSION,machine=release.machine(),
             approved=self.now-100,until=self.now+3600,contact='support@club.org',tested=100,limit=1,
             pins=release.pins(self.data,mode),reviews=dict.fromkeys(release.REQUIRED+(release.PAID if mode=='commercial'else ()),True))
     def test_target_specific_load(self):
@@ -93,6 +93,7 @@ class Gate(unittest.TestCase):
         self.assertEqual(marker,['503'])
         release.persist(self.ticket())
         with ThreadPoolExecutor(max_workers=1)as pool:
+            self.enterContext(patch('hosting44.access',return_value=dict(capacity=1)))
             x=pool.submit(request,busy)
             self.assertTrue(entered.wait(5))
             try:request(good)

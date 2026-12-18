@@ -28,7 +28,12 @@ def config(profile,token):
     return '\nhttps://'+name+''' {
     bind '''+ip+'''
     tls "'''+cert.as_posix()+'" "'+key.as_posix()+'''"
-    @stream {
+''' + routes(name,token)+'}\n'
+
+def routes(name,token,guest_only=False):
+    host(name)
+    if not re.fullmatch('[A-Za-z0-9_-]{40,128}',token):raise ValueError()
+    stream='''    @stream {
         path /api/stream/*
         method GET
     }
@@ -45,7 +50,10 @@ def config(profile,token):
             header_up X-Crease-Gateway '''+token+'''
         }
     }
-    @allowed path / /favicon.ico /customer41.js /publicmatch41.js /probability41.js /customer41.css /publicbase41.css /Inter.ttf /stadium.jpg /site.json /logo.png /banner.png /api /api/beta /api/matches /api/visit /api/payments/notify /match40.css /robots.txt /sitemap.xml /privacy /match/* /competition/*
+'''
+    paths='/ /guest/* /privacy /publicbase41.css /Inter.ttf'
+    if not guest_only:paths+=' /account /favicon.ico /customer41.js /publicmatch41.js /probability41.js /customer41.css /stadium.jpg /site.json /logo.png /banner.png /api /api/beta /api/matches /api/visit /api/payments/notify /match40.css /robots.txt /sitemap.xml /match/* /competition/*'
+    return ('' if guest_only else stream)+'    @allowed path '+paths+'''
     handle @allowed {
         reverse_proxy 127.0.0.1:8765 {
             header_up -Forwarded
@@ -61,7 +69,6 @@ def config(profile,token):
     handle {
         respond 403
     }
-}
 '''
 if __name__=='__main__':
     import tls_settings as t,json,vault

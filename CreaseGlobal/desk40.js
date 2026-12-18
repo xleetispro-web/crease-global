@@ -33,6 +33,44 @@ export async function open(view,ui){
  const links=(...pairs)=>pairs.map(([n,p])=>link(n,p)).join('')
  const counts=d=>metrics({'Registered':d.registered,'Active users':d.active,'Free accounts':d.free,'Premium':d.premium,'Paid revenue':'₹'+d.revenue,'Expiring soon':d.expiring})
  const username=x=>x.name+' · #'+x.id
+ if(view==='Hosting'){
+  const d=await request({op:'hosting44'}),p=d.policy
+  const flags={online:'Public website',guests:'Guest home',registration:'Registration',maintenance:'Maintenance mode',canonical:'Redirect aliases to primary',fixtures:'Guest match listings',scores:'Guest scores',forecasts:'Experimental guest forecasts',history:'Completed matches and archive',research:'Public research replays'}
+  const rows=Object.entries(p.domains).map(([h,x],i)=>more(h+(h===p.primary?' · Primary':'')+(x.enabled?' · Enabled':' · Disabled'),
+   table(['Record','Host','Value'],[['A',h,p.public||'Set public IPv4'],['TXT','_crease.'+h,'crease='+x.proof]])+
+   metrics({'Ownership verified':at(x.verified),'Trusted TLS expires':at(x.expiry),'Last HTTP':x.http})+
+   A(B('verify'+i,'Check DNS')+B('edit'+i,'Edit')+B('enable'+i,x.enabled?'Disable':'Enable')+
+    B('primary'+i,'Make primary',false,!x.enabled||h===p.primary)+B('test'+i,'Test HTTPS',false,!x.enabled)+B('remove'+i,'Remove')))).join('')
+  const local=d.addresses.length===1?d.addresses[0]:''
+  render('Domain & Hosting',metrics({'Public listener':d.status,'Launch approval':d.approved?'Current':'Required','Primary':p.primary||'None','Detected IPv4':d.addresses.join(', ')||'Unavailable'})+
+   P('Domains',N('Add each DNS name separately, including www. Save the dedicated address, publish the A and TXT records, then verify and enable each name. Keep TXT records in place. Caddy manages trusted certificates on TCP 443 after approval.')+
+    A(B('addHost','Add domain',true)+B('refreshHost','Refresh')+B('closeHost','Stop public access',false,!p.online)+B('restartHost','Restart public hosting',false,!p.online)+B('backupHost','Back up settings')+B('rollbackHost','Restore previous settings',false,!d.backup))+rows)+
+   P('Publication settings',N('Guest content requires current distribution permission for every selected category. Each public launch still requires the separate security, rights and capacity review. Payments remain off.')+
+    form('policy44',inp('bind','Dedicated local IPv4',p.bind||local)+inp('public','Public DNS IPv4 · confirm NAT mapping',p.public||local)+
+     inp('capacity','Concurrent requests',p.capacity,'number','min="1" max="100000" required')+inp('rpm','Requests per IP per minute',p.rpm,'number','min="1" max="6000" required')+
+     inp('until','Guest distribution expires at start of date · UTC',p.until?new Date(p.until*1000).toISOString().slice(0,10):'','date')+
+     Object.entries(flags).map(([k,label])=>tick(k,label,p[k])).join(''),'Save settings'))+
+   P('Hosting activity',table(['Time','Event'],d.events.map(e=>[at(e.at),e.event]))))
+  const change=(action,label,args={},extra='')=>confirmAction(label,(current,v)=>request({op:'hosting44',action,current,confirm:true,...args,
+   ...(action==='add'?{host:v.hostname.trim().toLowerCase()}:action==='edit'?{new:v.hostname.trim().toLowerCase()}:{})}),extra)
+  on('refreshHost',()=>location.reload())
+  on('closeHost',()=>change('close','Stop public access and registration'))
+  on('addHost',()=>change('add','Add domain',{},inp('hostname','DNS hostname','','text','required maxlength="253"')))
+  for(const a of ['restart','backup','rollback'])on(a+'Host',()=>change(a,a==='rollback'?'Restore previous settings with public access off':a+' public hosting'))
+  Object.entries(p.domains).forEach(([host,x],i)=>{
+   for(const a of ['edit','enable','disable','verify','primary','remove','test']){
+    if(a==='disable'||a==='enable'&&x.enabled)continue
+    on(a+i,()=>change(a,a+' · '+host,{host},a==='edit'?inp('hostname','New hostname · requires new proof',host,'text','required'):''))
+   }
+   if(x.enabled)on('enable'+i,()=>change('disable','Disable '+host,{host}))
+  })
+  submit('policy44',v=>{
+   const settings={bind:v.bind.trim(),public:v.public.trim(),capacity:+v.capacity,rpm:+v.rpm,until:v.until?Date.parse(v.until)/1000:0}
+   for(const k in flags)settings[k]=!!v[k]
+   change('save','Confirm settings and distribution permissions',{settings})
+  })
+  return
+ }
  if(view==='Users'){
   async function users(q={}){
    const d=await request({op:'users40',...q}),p=d.policy
@@ -238,15 +276,18 @@ export async function open(view,ui){
    P('Dynamic Context-Aware Engine Gating',metrics({'Shadow':gate.paused?'Paused':gate.authorized?'Collecting evidence':'Awaiting study permissions','Eligible comparisons':gate.n,'Champion Brier':num(gate.champion),'Challenger Brier':num(gate.probability)})+
     N('Selected · '+gate.selected.join(', '))+
     (gate.latest?N(gate.latest.cohort.join(' · ')+' · '+gate.latest.support+' neighboring deliveries · Outside prior range · '+(gate.latest.unusual.join(', ')||'None'))+
-     metrics({'Vote spread':num(gate.latest.disagreement),'Prior absolute error · 90th percentile':num(gate.latest.error90),'Calibration outcomes':gate.latest.calibrationN})+
+     metrics({'Issued':at(gate.latest.issued),'Oldest active condition · seconds':num(gate.latest.oldestActiveSeconds),'Vote spread':num(gate.latest.disagreement),'Prior absolute error · 90th percentile':num(gate.latest.error90),'Calibration outcomes':gate.latest.calibrationN})+
      table(['Engine','Shadow weight','Contribution'],gate.latest.names.map((name,i)=>[name,num(gate.latest.weights[i]),num(gate.latest.contributions?.[i])])):'')+
     more('Installed ensemble · '+gate.version,table(['Cohort','Available from','Records','Calibration',...gate.engines],gate.models.map(v=>[v.cohort,v.available,v.records,v.calibration,...v.weights.map(num)]))+
      N('Base weights before prospective method selection. Only listed cohorts have installed models. Test cricket has no approved model.'))+
-    N('Experimental next-wicket estimates use authorized paired observations. Production uses the existing champion.')+link('Manage monitoring','/operations'))+
+    N('Run estimates use paired champion and condition forecasts from completed matches. Missing targets lack comparable evidence. Test cricket remains unsupported.')+
+    table(['Latest shadow target','Matches','Base weight','Condition weight','Runs','Fit RMSE'],Object.entries(gate.horizons).map(([k,v])=>[k,v.matches,...v.weights.map(num),num(v.value),num(v.residualRMSE)]))+
+    link('Manage monitoring','/operations'))+
    more('Live execution and model traces','<div id="legacy40"></div>'))
   return
  }
  if(view==='Training'){
+  const cfg=(await request({op:'channels44'})).training
   const run=action=>confirmAction('Training Manager · '+action,current=>desk({op:'manager',action,current,confirm:true}),N('Heavy jobs run on the paired laptop. Deployment keeps the live champion unless every validation gate passes.'),r=>{ui.toast(r.message);setTimeout(()=>location.reload(),2200)})
   const actions={auto:m.automatic?'Automatic training · ON':'Automatic training · OFF',manager:'Import dataset',file:'Select file',folder:'Select folder',train:'Start training',custom:'Train imported data',pause:'Pause training',resume:'Resume training',sync:'Synchronize live data',deploy:'Deploy verified model',rollback:'Rollback'}
   const files=x.imports||{}
@@ -260,6 +301,10 @@ export async function open(view,ui){
     N(files.state||'Only completed fits count as training.')+importHistory+details+table(['Digest','Fit per eligible engine','Calibration','Validation','Test'],Object.entries(files.used||{}).map(([k,v])=>[k.slice(0,12),v.fit,v.cal,v.validation,v.test])))+
    more('Source permissions, accuracy history & league profiles','<div id="legacy40"></div>'))
   for(const k in actions)on(k,()=>run(k==='auto'?m.automatic?'off':'on':k))
+  root.querySelector('.desk40').insertAdjacentHTML('beforeend',P('Automatic learning limits',N('Local automatic checks only. Equal hours allow all day. Server role still prohibits heavy fitting. Below either free-space threshold the worker waits.')+
+   form('schedule44',inp('start','Start hour UTC',cfg.start,'number','required min="0" max="23"')+inp('end','End hour UTC',cfg.end,'number','required min="0" max="23"')+
+    inp('ram','Free RAM · MiB',cfg.ram,'number','required min="1500" max="1048576"')+inp('disk','Free disk · GiB',cfg.disk,'number','required min="2" max="10000"'),'Save limits')))
+  submit('schedule44',v=>confirmAction('Save automatic learning limits',current=>request({op:'manage44',channel:'memory37',action:'training',current,confirm:true,training:{start:+v.start,end:+v.end,ram:+v.ram,disk:+v.disk}})))
   on('accuracy',()=>location.assign('/admin/engines'));on('refresh',()=>location.reload())
  }
 }

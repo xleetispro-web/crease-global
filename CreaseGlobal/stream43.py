@@ -179,7 +179,15 @@ class Hub:
     def limit_now(self):
         if not self.server.gateway.secure:return MAX
         import launch43
-        return max(0,min(MAX,launch43.stream_limit(self.server.gateway)))
+        limit=launch43.stream_limit(self.server.gateway)
+        if limit and getattr(self.server.gateway,'managed44',False):
+            import hosting44
+            try:
+                p=hosting44.read()['policy']
+                if not p['online'] or p['maintenance'] or not hosting44.verified(p) or hosting44.key(p)!=hosting44.RUNNING:return 0
+                limit=min(limit,p['capacity'])
+            except Exception:return 0
+        return max(0,min(MAX,limit))
     async def start(self):
         self.finished=asyncio.Event();self.closed=False
         self.listener=await asyncio.start_server(self.accept,'127.0.0.1',PORT,limit=8192,backlog=1024)

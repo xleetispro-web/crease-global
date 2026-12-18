@@ -232,7 +232,8 @@ if __name__=='__main__':
         label='probe43' if trial else 'load43'
         levels=[100]if trial else [100,500,1000,2500,5000,10000]
         rounds=2 if trial else 5;period=1 if trial else 6
-        result=dict(machine=platform.node(),mode='isolated-local',version='20.23',cores=os.cpu_count(),sessions=10000,verified=0,stages=[])
+        from version44 import VERSION
+        result=dict(machine=platform.node(),mode='isolated-local',version=VERSION,cores=os.cpu_count(),sessions=10000,verified=0,stages=[])
         with (base/(label+'server.log')).open('w')as err:
             proc=subprocess.Popen([sys.executable,'-B',__file__,'--server'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,
                 stderr=err,text=True,creationflags=subprocess.CREATE_NO_WINDOW)

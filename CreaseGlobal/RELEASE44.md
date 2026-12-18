@@ -1,5 +1,19 @@
 # Crease Global release reader — review branch
 
+## v20.24 public hosting and private access
+
+The private owner panel adds **Domain & Hosting** at /admin/hosting. Start with the website off. Select a dedicated local IPv4, confirm the public address if NAT is used, and save. Add each name including www separately. Publish the exact A and _crease TXT records shown. The direct IPv4 deployment rejects extra A addresses and AAAA records. DNS checks use Google Public DNS over HTTPS. Keep ownership records in place. Enable verified names, choose one primary and select canonical redirects if needed. Other aliases serve read-only guest views with account access on the primary.
+
+Use the existing launch43 preflight and local approval process with v20.24 measurements, SMTP verification, reviewed rights, current backups and the approved capacity. A service restart is unnecessary for changing managed domains. The browser cannot issue a launch ticket or change firewall rules. A legacy static public TLS binding must be reviewed separately. The dedicated Windows service launches edge44 in a kill-on-close job. Its only inputs are an ephemeral upstream proof and binding digest. It independently verifies the installed release, protected configuration, launch approval, DNS, interface and Caddy pin. It runs under the standard service identity. Only its public Caddy child binds the approved IP on TCP 443. Caddy uses TLS-ALPN for automatic certificate issuance and renewal. The panel reports local trusted TLS checks and expiry. No external reachability or renewal is claimed from a configuration validation alone.
+
+Guest access starts off. Confirm the permitted content categories and UTC expiry before opening access. The customer home renders a restricted guest view, with account sign-in at /account. Commercial checkout stays closed. Maintenance suspends public traffic. Stop public access closes admission and the public job. A settings rollback restores the previous protected policy with access off and requires DNS verification again.
+
+The private security panel requires a current password, explicit confirmation and a fresh factor to toggle password-only loopback login. Existing factors stay enrolled. Access-key login, password reset and non-loopback sources retain verification. Public Caddy routes exclude administration. New enrollment restores mandatory verification.
+
+Automatic learning observes a UTC run window and minimum free memory and disk settings on the training host. Server-role restrictions remain in force. Software deltas are limited to reviewed code and release metadata. Database, model archive and profile replacements are rejected.
+
+The shadow evidence cache is rebuilt from the live validation ledger with witnessed pre-event timing, paired sources and study authorization. It expires after ten minutes. Wicket cohorts separate innings, format, gender and phase. Run targets use the champion and condition estimates only where at least two distinct completed matches have comparable forecasts, with a two-day settlement delay. Each match contributes once per target. Fit errors do not measure future performance. No release alters the champion through this feature.
+
 ## Owner controls audit for sections 1–3
 
 * **API & Budget** links to provider setup, news and weather, validation and the spending ledger. Use the existing protected key forms, activation checks, fixture approvals and RSS permissions there. The assistant page manages fixed language routes, task approvals, provider prices and benchmarks. Provider fees remain estimates against the shared ledger. Local HTTP success indicates a 2xx response only. Check the provider panel for parsed data, freshness, permissions and actual availability.

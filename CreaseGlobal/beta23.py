@@ -1,5 +1,5 @@
 """Approved accounts never receive a legacy key. Identity includes a revocation generation."""
-import re,secrets,time,json,threading
+import re,secrets,time,json,threading,sqlite3
 from collections import deque
 import core,owner_password as pw,membership,public35,accounts40
 attempts=deque()
@@ -185,7 +185,8 @@ def handle(server,env,respond,cookies):
                     accounts40.touch(c,r['id'])
                     c.commit()
                 cfg=public35.settings(server.gateway) if env.get('crease.external') else None
-                if op=='policy35':return respond('200 OK',dict(mail35=bool(cfg)))
+                if op=='policy35':return respond('200 OK',dict(mail35=bool(cfg),
+                    registration=bool(env.get('crease.site',{}).get('registration'))))
                 if op in ('signup','login','reset','mail35') and cfg:
                     peer=accounts40.peer(env)
                     e=email(q['email'])
@@ -236,6 +237,10 @@ def handle(server,env,respond,cookies):
                     import gating44,channels44
                     result=gating44.summary(c,core.DATA)
                     result['paused']=channels44.paused('gating44')
+                elif op=='hosting44':
+                    import hosting44
+                    if q.get('action','status')!='status':accounts40.reauth(c,q.get('current'))
+                    result=None
                 elif op=='source44':
                     import activation_sources,rss_live
                     accounts40.reauth(c,q.get('current'))
@@ -281,7 +286,12 @@ def handle(server,env,respond,cookies):
                         release31.request(core.ROOT,q['approval'])
                         log(c,0,'Software change requested')
                     else:check(set(q)=={'op'})
-                    result=release31.report(core.ROOT)
+                    try:result=release31.report(core.ROOT)
+                    except (ValueError,OSError,sqlite3.Error,KeyError):
+                        if op!='updates31':raise
+                        import shutil
+                        result=dict(ok=False,installed='Unverified',status='Check the package manifest and installation database',
+                                    history=[],free=shutil.disk_usage(core.ROOT).free//1048576)
                 elif op=='players33':
                     import players33
                     check(all(type(v)==str for v in q.values()))
@@ -319,6 +329,10 @@ def handle(server,env,respond,cookies):
                         if accounts40.configured(c) and op in ('erase','suspend','decline','block','revoke'):check(q.get('confirm')is True)
                     result=manage(c,q,server.gateway)
         # Slow provider IO never holds the auth mutex or the session lock.
+        if op=='hosting44':
+            result=hosting44.manage(server.gateway,q)
+            if result['action']!='status':
+                with core.db() as c:log(c,0,'Hosting '+result['action'])
         if op=='source44' and action=='check':
             result=dict(message=activation_sources.manage44(core.DATA,kind,name,action))
         if op=='checkout40':

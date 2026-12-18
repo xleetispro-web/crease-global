@@ -34,6 +34,21 @@ ENGINES={'engine'+str(i):name for i,name in enumerate(NAMES)}
 CHANNELS.update({'api_'+v:'Connection · '+v for v in HOSTS.values()})
 CHANNELS.update({k:'Shadow · '+v for k,v in ENGINES.items()})
 LOCK = threading.RLock()
+DEFAULT_TRAINING=dict(start=0,end=0,ram=1500,disk=2)
+
+def training():
+    with LOCK:return settings().get('training',DEFAULT_TRAINING)
+
+def training_ready():
+    import meta42,shutil
+    try:
+        cfg=training()
+        start,end=cfg['start'],cfg['end']
+        hour=time.gmtime().tm_hour
+        inside=(start==end or start<=hour<end or (start>end and (hour>=start or hour<end)))
+        return (inside and not paused('memory37') and (meta42.available_memory() or 0)>=cfg['ram']*1024**2
+                and shutil.disk_usage(core.DATA).free>=cfg['disk']*1024**3)
+    except Exception:return False
 
 
 def settings():
@@ -125,6 +140,12 @@ def control(q):
             else:
                 action=q['action']
             if action=='pause':active.add(name)
+            elif action=='training' and name=='memory37' and q.get('confirm') is True:
+                cfg=q['training']
+                if set(cfg)!=set(DEFAULT_TRAINING) or not all(type(cfg[k])is int and low<=cfg[k]<=high
+                    for k,low,high in [('start',0,23),('end',0,23),('ram',1500,1048576),('disk',2,10000)]):
+                    raise ValueError('Invalid training schedule')
+                data['training']=cfg
             elif action=='resume':active.discard(name)
             elif action=='disable':disabled.add(name)
             elif action=='enable':disabled.discard(name)
@@ -149,7 +170,7 @@ def control(q):
             events={}
             for name,t,state in db.execute('select name,at,state from events order by id desc'):
                 events.setdefault(name,[]).append(dict(at=t,state=state))
-        return dict(history=data['history'],channels=[
+        return dict(history=data['history'],training=data.get('training',DEFAULT_TRAINING),channels=[
             dict(name=name,label=label,hold=name in data['paused'],disabled=name in disabled,
                  limits=None if name in ENGINES or name=='gating44' else limits.get(name,[0,0]),
                  meter=meters.get(name,{}),events=events.get(name,[]))

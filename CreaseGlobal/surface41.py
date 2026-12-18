@@ -51,6 +51,11 @@ def page(s,env,respond):
             role=s.page_access(env)
             if role!=200:return respond('403 Forbidden' if role==403 else '401 Unauthorized',{})
     else:
+        if env['crease.external'] and (p=='/' or p.startswith('/guest/')):
+            import guest44
+            if env.get('crease.site',{}).get('guests'):return guest44.page(env,respond)
+            if p!='/':return respond('404 Not Found',{})
+        if env['crease.external'] and p=='/account':p='/'
         if p in ('/','/robots.txt','/sitemap.xml','/privacy') or p.startswith(('/match/','/competition/')):
             import portal40
             return portal40.page(p,env,respond,s.static('customer41.html')[0],s.gateway.beta_host if env['crease.external'] else None)
@@ -79,6 +84,10 @@ def member(s,env,respond,cookies):
     if env['crease.private']:
         if s.page_access(env)!=200 or op in OPS-{'policy35'}:return respond('403 Forbidden',{})
     elif op not in OPS:return respond('403 Forbidden',{})
+    if env.get('crease.external'):
+        if op=='checkout40' and not env.get('crease.site',{}).get('payments'):return respond('403 Forbidden',{})
+        if (op=='signup' or (op=='mail35' and q.get('purpose')!='reset')) and not env.get('crease.site',{}).get('registration'):
+            return respond('403 Forbidden',{})
     env['wsgi.input']=io.BytesIO(data)
     if op not in ('login','signup','reset','mail35','change','delete','cancel40'):return beta23.handle(s,env,respond,cookies)
     scope='customer' if op in ('login','signup') else 'customer-reset'
@@ -109,7 +118,14 @@ def control(env,respond):
             if assistant:result=assistant41.action(c,q,hooks(c,env))
             else:
                 if q.get('action')!='status':accounts40.reauth(c,q.get('current'))
-                result=shield41.dispatch(env,q)
+                if q.get('action')=='localFactor':
+                    ticket=shield41.begin(env,'owner')
+                    ok=False
+                    try:
+                        result=shield41.dispatch(env,q)
+                        ok=True
+                    finally:shield41.finish(ticket,ok)
+                else:result=shield41.dispatch(env,q)
         return respond('200 OK',result)
     except shield41.Denied as e:return respond(e.status,e.body)
     except assistant41.Invalid as e:return respond('400 Bad Request',dict(error=str(e)[:220]))

@@ -23,7 +23,7 @@ last_sweep=0
 launch=None
 sessions={}
 health={}
-ADMIN_ROUTES=frozenset(('/admin','/admin/login','/admin/api-setup','/admin/feeds',
+ADMIN_ROUTES=frozenset(('/admin','/admin/hosting','/admin/login','/admin/api-setup','/admin/feeds',
     '/admin/news-weather','/admin/validation','/admin/engines','/admin/updates','/admin/training','/admin/players','/admin/records',
     '/admin/analytics','/admin/intelligence','/admin/users','/admin/account/security','/admin/pitch-library','/admin/budget','/admin/archive','/admin/accounts','/admin/operations'))
 ADMIN_ASSETS=frozenset(('/activation.js','/engine-health.js','/radar19.js',
@@ -70,7 +70,7 @@ def password_request(env,respond,cookies):
                 active=pair[0] if pair and pair[1]>now and active_until.get(sid,0)>now else None
             if q['op']=='change' and not active:
                 raise owner_password.Denied('Sign in as the owner first.')
-            with shield41.verification(env),core.db() as c:
+            with shield41.verification(env,password_login=q['op']=='login'),core.db() as c:
                 identity=owner_password.authenticate(c,core.DATA,q,active,now)
             with lock:
                 if q['op']!='login':
@@ -126,8 +126,10 @@ def compressed(name):
 def app(env,start):
     env=env.copy()
     try:
-        if gateway.beta_host and env.get('HTTP_HOST')==gateway.beta_host:
+        if gateway.secure and env.get('HTTP_HOST')!=gateway.host:
             import launch43
+            if not gateway.beta_host or env.get('HTTP_HOST')!=gateway.beta_host:
+                return launch43.unavailable(start,'403 Forbidden')
             return launch43.run(gateway,env,start,serve_request)
         return serve_request(env,start)
     except (RuntimeError,OSError,sqlite3.Error,ValueError,TypeError,KeyError):
@@ -177,11 +179,14 @@ def kernel(env,start):
     except (ValueError,TypeError,sqlite3.Error):return respond('403 Forbidden',{})
     external=env['crease.external']
     private=env['crease.private']
+    if external and not env.get('crease.plan'):return respond('403 Forbidden',{})
+    if external and path=='/api/payments/notify':
+        if not env.get('crease.site',{}).get('payments'):return respond('403 Forbidden',{})
+        return accounts40.notify(env,respond)
     if not private and env.get('HTTP_AUTHORIZATION'):return respond('403 Forbidden',{})
     if env['REQUEST_METHOD']=='GET':
         return surface41.page(sys.modules[__name__],env,respond)
     if env['REQUEST_METHOD']!='POST':return respond('404 Not Found',{})
-    if external and path=='/api/payments/notify':return accounts40.notify(env,respond)
     if path not in ('/api/beta','/api','/api/matches','/api/visit'):
         if not private or path not in ('/api/activation','/api/owner-password','/api/desk','/api/assistant','/api/shield41','/api/arena','/api/providers43'):
             return respond('403 Forbidden',{})
@@ -426,6 +431,9 @@ if __name__=='__main__':
         stream43.start(sys.modules[__name__])
     with gateway.service():
         core.init()
+        if gateway.secure and not gateway.beta_host:
+            import hosting44
+            threading.Thread(target=hosting44.monitor,args=(gateway,),daemon=True).start()
         import github44
         github44.verify_startup()
         threading.Thread(target=github44.monitor,daemon=True).start()

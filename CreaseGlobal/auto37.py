@@ -8,6 +8,8 @@ CHILD=None
 def disabled():
     p=core.DATA/'manager35'
     if (core.DATA/'server35.flag').exists() or (p/'pause').exists() or not (p/'auto').is_file():return True
+    import channels44
+    if not channels44.training_ready():return True
     if (core.DATA/'crease.db').is_file():
         with closing(sqlite3.connect((core.DATA/'crease.db').as_uri()+'?mode=ro',uri=True,timeout=3))as c:
             if c.execute('select paused from live_controls').fetchone()[0]:return True

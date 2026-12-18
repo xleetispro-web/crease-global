@@ -6,7 +6,7 @@ from contextlib import closing
 from pathlib import Path
 import core,tls_settings as tls,beta_edge,owner_password as pw,public35,vault
 
-VERSION='20.23'
+from version44 import VERSION
 FILE='launch43.dpapi'
 MODES=('beta','commercial')
 LOCK=threading.Lock()
@@ -113,9 +113,13 @@ def run(gateway,env,start,serve_request):
     if not gateway.accepts(env):return unavailable(start,'403 Forbidden')
     ticket=profile(gateway)
     if not ticket:return unavailable(start)
+    import hosting44
+    settings=hosting44.access(gateway,env)
+    if not settings:return unavailable(start)
+    env['crease.site']=settings
     host=gateway.beta_host
     with LOCK:
-        busy=ACTIVE.get(host,0)>=ticket['limit']
+        busy=ACTIVE.get(host,0)>=min(ticket['limit'],settings['capacity'])
         if not busy:ACTIVE[host]=ACTIVE.get(host,0)+1
     if busy:return unavailable(start)
     try:
@@ -153,7 +157,10 @@ def preflight(data,gateway,mode,host=None):
     def secure():
         check(gateway.secure and gateway.beta_host)
         beta_edge.address(gateway._profile['beta']['bind'])
-        gateway.validate()
+        if getattr(gateway,'managed44',False):
+            import hosting44
+            hosting44.preflight(gateway,hosting44.read()['policy'])
+        else:gateway.validate()
         return True
     def owner():
         p=data/'crease.db';pw.regular(p)
@@ -209,6 +216,8 @@ def main(action):
     check(core.DATA==(core.ROOT/'private').resolve()and action in ('check','beta','commercial','pause'))
     check(sys.stdin.isatty() and sys.stdout.isatty() or action=='check')
     data=core.DATA;gateway=tls.load(data)
+    import hosting44
+    hosting44.attach(gateway)
     if action=='pause':
         verify_owner()
         persist({'mode':'paused'})

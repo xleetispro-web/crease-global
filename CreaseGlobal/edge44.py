@@ -1,0 +1,27 @@
+"""One-shot Windows hosting broker. Receives only a loopback proof and expected binding digest."""
+import re,subprocess,sys
+import bootstrap,core,hosting44 as host,tls_settings as tls
+
+def run(line):
+    token,expected=line.strip().split(' ')
+    host.check(re.fullmatch('[A-Za-z0-9_-]{40,128}',token) and re.fullmatch('[0-9a-f]{64}',expected))
+    host.check(core.DATA==(core.ROOT/'private').resolve() and (core.DATA/'server35.flag').is_file())
+    bootstrap.verify_app(core.ROOT)
+    g=tls.load(core.DATA)
+    host.check(g.secure and not g.beta_host)
+    g._proof=token
+    p=host.read()['policy']
+    host.attach(g,p)
+    host.check(host.key(p)==expected and p['online'] and host.authorize(g,p))
+    host.preflight(g,p)
+    host.check(all(host.ownership(p,h) for h in host.names(p)))
+    host.beta_edge.available(p['bind'])
+    host.check(host.read()['policy']==p and host.authorize(g,p))
+    args,body=host.command(g,p,'run')
+    # The parent has already attached this process to its kill-on-close Windows job.
+    return subprocess.run(args,input=body,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,
+                          creationflags=subprocess.CREATE_NO_WINDOW).returncode
+
+if __name__=='__main__':
+    try:raise SystemExit(run(sys.stdin.readline(220)))
+    except Exception:raise SystemExit(1) from None

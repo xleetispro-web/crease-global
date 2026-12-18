@@ -59,8 +59,11 @@ def configure():
     import getpass,tls_settings,beta23,sys
     if not (sys.stdin.isatty()and sys.stdout.isatty()):raise ValueError('Use the local Windows console')
     gateway=tls_settings.load(core.DATA)
+    import hosting44
+    hosting44.attach(gateway)
     if not (gateway.secure and gateway.beta_host):raise ValueError('Set up the pinned TLS host first')
-    gateway.validate()
+    if getattr(gateway,'managed44',False):hosting44.preflight(gateway,hosting44.read()['policy'])
+    else:gateway.validate()
     v=dict(host=gateway.beta_host,smtp=beta_edge.host(input('SMTP TLS hostname > ').strip()),
         sender=beta23.email(input('Verified From address > ')),login=input('Mail account > '),
         password=getpass.getpass('SMTP application password > '),seats=int(input('Maximum registered accounts (1 to 100000). Connection limits are verified separately > ')))
