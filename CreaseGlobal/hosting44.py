@@ -255,6 +255,7 @@ def inspect_domains(p,live):
 def monitor(g):
     """Own only the child in this job. The web process has no service-control privileges."""
     global RUNNING
+    import stream43
     while True:
         try:
             d=read()
@@ -266,6 +267,9 @@ def monitor(g):
                 WAKE.wait(30)
                 WAKE.clear()
                 continue
+            # Do not forward customer cookies until this process owns the stream listener.
+            hub=stream43.GLOBAL
+            check(hub is not None and hub.listener.is_serving())
             args=[str(core.ROOT/'runtime/python.exe'),'-B',str(core.ROOT/'edge44.py')]
             body=(g._proof+' '+key(p)+'\n').encode('ascii')
             child=subprocess.Popen(args,cwd=core.ROOT,stdin=subprocess.PIPE,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,
@@ -279,7 +283,7 @@ def monitor(g):
                     while True:
                         WAKE.wait(10)
                         WAKE.clear()
-                        check(child.poll() is None)
+                        check(child.poll() is None and stream43.GLOBAL is hub and hub.listener.is_serving())
                         current=read()
                         policy=current['policy']
                         if (not policy['online'] or key(policy)!=RUNNING or current['restart']!=d['restart']

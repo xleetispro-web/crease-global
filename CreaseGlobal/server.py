@@ -431,14 +431,15 @@ if __name__=='__main__':
         stream43.start(sys.modules[__name__])
     with gateway.service():
         core.init()
-        if gateway.secure and not gateway.beta_host:
-            import hosting44
-            threading.Thread(target=hosting44.monitor,args=(gateway,),daemon=True).start()
         import github44
         github44.verify_startup()
         threading.Thread(target=github44.monitor,daemon=True).start()
         with core.db()as db43:stream43.init(db43)
-        if not gateway.beta_host:stream43.start(sys.modules[__name__])
+        if not gateway.beta_host:
+            stream43.start(sys.modules[__name__])
+            if gateway.secure:
+                import hosting44
+                threading.Thread(target=hosting44.monitor,args=(gateway,),daemon=True).start()
         from logging.handlers import RotatingFileHandler
         logging.basicConfig(handlers=[RotatingFileHandler(DATA/'server.log',maxBytes=2000000,backupCount=3)],level=logging.INFO,format='%(asctime)s %(levelname)s %(message)s')
         import maintenance,live_validation
