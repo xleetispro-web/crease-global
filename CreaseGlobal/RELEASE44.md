@@ -14,6 +14,8 @@ The original Windows signature verifies against the exact Git blob for Release/S
 
 ## Verification limits
 
+After reviewing and rehearsing the signed archive, run `runtime\python.exe -B PATH_TO_REVIEWED_PREPARE44.py publish REPO NEW_FOLDER PROOF_JSON PUBLIC_RELEASE_NOTES` on the authorized publishing host with GitHub CLI. Use the same build runtime and a dedicated publishing login. The command checks the main commit on GitHub, both local branch trees, the pinned proof and a byte-for-byte reconstruction before creating a release. Review the notes for sensitive information before publication. The release reader has no publishing permissions.
+
 The RDP rehearsal verified the original checklist against its Git blob, obtained two distinct short-lived installation tokens as the dedicated Windows service account and checked the downloaded checksum asset. The installed reader credential is protected by Windows DPAPI. The application requests a new installation token for each job and renews once on a 401 during an asset download.
 
 The disposable v20.23 copy used all 598 verified application files and a fresh profile. A local migration fixture exercised real encrypted backup, unpack, ledger validation, recovery after interruption, a new runtime process, a replay prediction and rollback retaining that record. This local test does not authorize distribution. A signed v20.24 installation, full owner UI rehearsal and service restart through that update require the authorized signer.

@@ -3,6 +3,8 @@ Use the base runtime from its application directory. No signing material needed.
 """
 import hashlib
 import json
+import re
+import subprocess
 from pathlib import Path
 import sys
 import tempfile
@@ -64,9 +66,43 @@ def seal(folder,proof):
     dest=folder.parent/'CreaseGlobal-update.zip'
     with zipfile.ZipFile(dest,'x',zipfile.ZIP_DEFLATED) as z:
         for name in edits+['FILES.sha256']:
-            z.write(folder/name,name)
-        z.writestr(pack.PROOF,json.dumps({k:meta[k] for k in ('tree','base','target','key','sig')}))
+            raw=(folder/name).read_bytes()
+            expected=meta['target'] if name=='FILES.sha256' else bootstrap.manifest(folder,'FILES.sha256')[name]
+            rel.require(hashlib.sha256(raw).hexdigest()==expected)
+            z.writestr(zipfile.ZipInfo(name),raw,compress_type=zipfile.ZIP_DEFLATED)
+        signed=json.dumps({k:meta[k] for k in ('tree','base','target','key','sig')})
+        z.writestr(zipfile.ZipInfo(pack.PROOF),signed,compress_type=zipfile.ZIP_DEFLATED)
     (folder.parent/'SHA256SUMS-update.txt').write_bytes(f'{rel.digest(dest)}  {dest.name}\n'.encode())
+
+
+def publish(repo,folder,proof,notes):
+    """Run on the trusted publisher host after a successful rehearsal."""
+    meta=json.loads(proof.read_bytes())
+    target='xleetispro-web/crease-global'
+    commit=pack.git(repo,'rev-parse','refs/heads/main').decode().strip()
+    for branch in ('staging','main'):
+        tree=pack.git(repo,'rev-parse','refs/heads/'+branch+'^{tree}').decode().strip()
+        rel.require(tree==meta['tree'])
+    version=rel.loc(folder,'version44.py').read_text('ascii').strip()
+    match=re.fullmatch(r"VERSION = '([0-9]{1,5}\.[0-9]{1,5})'",version)
+    rel.require(match and notes.is_file() and 0<notes.stat().st_size<=32000)
+    tag='v'+match.group(1)
+    remote=subprocess.check_output(['gh','api','repos/'+target+'/commits/main','--jq','.sha'],
+                                   timeout=60,text=True).strip()
+    rel.require(remote==commit)
+    archive=folder.parent/'CreaseGlobal-update.zip'
+    checksum=folder.parent/'SHA256SUMS-update.txt'
+    # Rebuild in a new directory and compare the exact reviewed bytes, including proof.
+    import shutil
+    with tempfile.TemporaryDirectory() as tmp:
+        copy=Path(tmp)/'delta'
+        shutil.copytree(folder,copy)
+        seal(copy,proof)
+        rel.require(rel.digest(archive)==rel.digest(Path(tmp)/archive.name))
+        rel.require(checksum.read_bytes()==(Path(tmp)/checksum.name).read_bytes())
+    subprocess.run(['gh','release','create',tag,str(archive),str(checksum),
+                    '--repo',target,'--target',commit,'--title','Crease Global '+tag,
+                    '--notes-file',str(notes)],check=True,timeout=300)
 
 
 if __name__=='__main__':
@@ -74,5 +110,7 @@ if __name__=='__main__':
         prepare(Path(sys.argv[2]).resolve(),sys.argv[3],Path(sys.argv[4]).resolve())
     elif sys.argv[1]=='seal':
         seal(Path(sys.argv[2]).resolve(),Path(sys.argv[3]).resolve())
+    elif sys.argv[1]=='publish':
+        publish(*(Path(arg).resolve() for arg in sys.argv[2:]))
     else:
-        raise SystemExit('Expected prepare or seal')
+        raise SystemExit('Expected prepare, seal or publish')

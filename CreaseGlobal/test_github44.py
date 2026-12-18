@@ -6,6 +6,26 @@ import zipfile
 from pathlib import Path
 from unittest.mock import patch
 import github44 as updater
+import test_activation
+
+
+class OwnerAccess(unittest.TestCase):
+    setUp = test_activation.OwnerSetup.setUp
+    sign = test_activation.OwnerSetup.sign
+    send = test_activation.OwnerSetup.send
+
+    def test_owner_projection(self):
+        with patch.object(updater,'CONFIG',self.root/'test-reader.dpapi'):
+            updater.save(dict(app={'pem':self.sample},auto=False,schedule=None,events=[]))
+            for query in [dict(op='github44',action='status'),dict(op='channels44'),dict(op='gating44')]:
+                self.send(query,403,path='/api/beta')
+                result=self.send(query,200,self.owner,'/api/beta')
+                self.assertNotIn('app',result)
+            self.send(dict(op='hold44',channel='weather',hold=True,current='invalid'),
+                      400,self.owner,'/api/beta')
+            self.send(dict(op='github44',action='install',current='invalid'),
+                      400,self.owner,'/api/beta')
+            self.assertFalse(updater.BUSY)
 
 
 class ReleaseReader(unittest.TestCase):
