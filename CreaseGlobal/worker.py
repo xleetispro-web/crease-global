@@ -86,6 +86,9 @@ def general_calls(c,today=None):
 
 def reserve(host, micros=0):
     """Legacy explicit accounting only. Automatic callers cannot set a charge."""
+    import channels44
+    if isinstance(host,str) and host in channels44.HOSTS:
+        core.require(not channels44.paused('api_'+channels44.HOSTS[host]),'Connection paused by owner')
     core.require(type(micros) is int and 0 <= micros <= 100_000_000)
     core.require(isinstance(host,str) and HOST.fullmatch(host))
     with core.db() as c:
@@ -119,6 +122,9 @@ def endpoint(url):
 
 
 def addresses(host):
+    import channels44
+    if host in channels44.HOSTS:
+        core.require(not channels44.paused('api_'+channels44.HOSTS[host]),'Connection paused by owner')
     records = socket.getaddrinfo(host,443,type=socket.SOCK_STREAM)
     core.require(records, "Unresolved host")
     ips = []
@@ -142,6 +148,25 @@ def external(url):
 class DirectTLS(http.client.HTTPConnection):
     """Use only a previously checked address. Authenticate TLS against the exact DNS name."""
     default_port = 443
+
+    def request(self,*args,**kwargs):
+        import channels44
+        self.channel='api_'+channels44.HOSTS[self.host] if self.host in channels44.HOSTS else None
+        if self.channel:
+            core.require(channels44.due(self.channel),'Connection paused or owner limit reached')
+        try:return super().request(*args,**kwargs)
+        except Exception:
+            if self.channel:channels44.observed(self.channel,'HTTP failure')
+            raise
+
+    def getresponse(self,*args,**kwargs):
+        import channels44
+        try:res=super().getresponse(*args,**kwargs)
+        except Exception:
+            if self.channel:channels44.observed(self.channel,'HTTP failure')
+            raise
+        if self.channel:channels44.observed(self.channel,'HTTP success' if 200<=res.status<300 else 'HTTP failure')
+        return res
 
     def __init__(self, host, ip):
         super().__init__(host, port=443, timeout=8)
@@ -406,13 +431,13 @@ def periodic(health, stop, interval, actions, initial_delay=0):
             if stop.is_set() or offline():
                 return
             import channels44
-            if channels44.paused(name):
-                health[name] = {'status':'Paused by owner'}
+            if not channels44.due(name):
+                health[name] = {'status':'Held or limited'}
                 continue
             update(health,name,action)
             result = health.get(name)
             state = result.get('status') if isinstance(result,dict) else None
-            channels44.observed(name,state if state in ('Off','Blocked','OK','Paused','Error') else 'Checked')
+            channels44.observed(name,state)
         stop.wait(max(1, interval-(time.monotonic()-start)))
 
 

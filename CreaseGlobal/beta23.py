@@ -236,13 +236,35 @@ def handle(server,env,respond,cookies):
                     import gating44,channels44
                     result=gating44.summary(c,core.DATA)
                     result['paused']=channels44.paused('gating44')
-                elif op in ('channels44','hold44'):
+                elif op=='source44':
+                    import activation_sources,rss_live
+                    accounts40.reauth(c,q.get('current'))
+                    kind,name,action=q['kind'],q['name'],q['action']
+                    check(q.get('confirm') is True)
+                    if kind=='rss' and action=='remove':
+                        rss_live.remove44(name)
+                        message='Preferences removed'
+                    elif action=='check':
+                        check(kind in ('news','commentary','weather') and type(name)is str and activation_sources.NAME.fullmatch(name))
+                        message='Policy check requested'
+                    else:
+                        message=activation_sources.manage44(core.DATA,kind,name,action,q.get('key',''))
+                    log(c,0,action+' '+kind+' '+name)
+                    result=dict(message=message)
+                elif op in ('channels44','hold44','manage44'):
                     import channels44
-                    if op=='hold44':
+                    if op!='channels44':
                         accounts40.reauth(c,q.get('current'))
                     result=channels44.control(q)
-                    if op=='hold44':
-                        log(c,0,('Paused ' if q['hold'] else 'Resumed ')+q['channel'])
+                    if op=='channels44':
+                        import activation_sources,rss_live
+                        status=activation_sources.status(core.DATA)
+                        result['sources']=[dict(item,kind=k) for k,v in status.items() for item in v['items'] if item['name']]
+                        with rss_live.LOCK:
+                            result['sources']+=[dict(kind='rss',name=k,ids=[],enabled=v.get('enabled')) for k,v in
+                                activation_sources.read(core.DATA/'reader-rss.json').items() if k in rss_live.SOURCES]
+                    if op!='channels44':
+                        log(c,0,result['history'][-1]['action']+' '+q['channel'])
                 elif op=='github44':
                     import github44
                     if q.get('action')=='status':
@@ -297,6 +319,8 @@ def handle(server,env,respond,cookies):
                         if accounts40.configured(c) and op in ('erase','suspend','decline','block','revoke'):check(q.get('confirm')is True)
                     result=manage(c,q,server.gateway)
         # Slow provider IO never holds the auth mutex or the session lock.
+        if op=='source44' and action=='check':
+            result=dict(message=activation_sources.manage44(core.DATA,kind,name,action))
         if op=='checkout40':
             with core.db()as c:
                 result=accounts40.checkout(c,purchase,server.gateway)

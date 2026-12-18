@@ -96,15 +96,23 @@ def monitor():
     while True:
         try:
             import wire_commentary, channels44
-            if channels44.paused('feeds'):
+            channel='feeds'
+            if not channels44.due('feeds'):
                 time.sleep(3)
                 continue
             health.update(feeds=feed.scan(),checked=time.time())
             channels44.observed('feeds','Checked')
+            if not channels44.due('wire'):
+                time.sleep(3)
+                continue
+            channel='wire'
             wire=wire_commentary.flush()
+            channels44.observed('wire','OK')
             if wire["saved"] or wire["skipped"]:
                 health.update(wire=dict(status="Checked",**wire),wire_checked=time.time())
-        except Exception:logging.exception('Feed check failed')
+        except Exception:
+            channels44.observed(channel,'Error')
+            logging.exception('Feed check failed')
         time.sleep(3)
 
 @functools.lru_cache(maxsize=5)

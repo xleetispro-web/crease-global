@@ -478,7 +478,7 @@ def monitor(stop):
     while not stop.is_set() and not worker.offline():
         try:
             import channels44
-            if channels44.paused('major'):
+            if not channels44.due('major'):
                 stop.wait(5)
                 continue
             tick(startup)
@@ -487,6 +487,7 @@ def monitor(stop):
             stop.wait(1)
         except Exception as exc:
             # Expose failures outside the HTTP handler too, without paths or keys.
+            channels44.observed('major','Error')
             try:
                 with core.db() as c:
                     c.execute("update major_ctl set last_error=? where enabled=1",

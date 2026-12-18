@@ -117,6 +117,8 @@ def usage(c,p,now):
     retry=c.execute('select max(retry) from request43 where provider=?',(p,)).fetchone()[0] or 0
     return dict(used=held/1000,calls=n,next=retry if retry>now else None)
 def availability(c,p,cfg,pinned,now,b):
+    import channels44
+    if channels44.paused('api_'+p):return 'Connection paused by owner'
     if not cfg['tasks']:return 'Off'
     if not pinned or pin(p)!=pinned:return 'Save approval for the current key'
     if worker.offline()or b['paused']or worker.setting(c)<=0:return 'Requests paused'

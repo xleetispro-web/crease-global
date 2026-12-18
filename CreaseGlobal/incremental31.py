@@ -205,7 +205,7 @@ def rebuild(data,games,a,now,cfg):
     return dict(groups=groups,token=a['token'],signature=signature(games,a,now),status='Retrospective only',at=now,withheld=skipped)
 
 def monitor(stop):
-    import major_live,worker
+    import major_live,worker,channels44
     last=None
     while not stop.is_set() and not worker.offline():
         try:
@@ -228,10 +228,14 @@ def monitor(stop):
             with ip.LOCK:
                 if stamp!=last:ip.BOX['refit']={}
             if a and stamp!=last and not (core.DATA/'server35.flag').exists():
+                if not channels44.due('incremental'):
+                    stop.wait(60)
+                    continue
                 result=rebuild(core.DATA,store,a,now,cfg)
                 result.update(signature=signature(games,a,now),paired_key=obs.digest(cfg),comment_key=active)
                 if a==rights(core.DATA,time.time()) and cfg==paired(core.DATA,time.time()):
                     with ip.LOCK:ip.BOX['refit']=result
+                channels44.observed('incremental','OK')
             last=stamp if enabled else None
         except Exception:
             with ip.LOCK:ip.BOX['refit']={}

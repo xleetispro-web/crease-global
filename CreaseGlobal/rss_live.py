@@ -300,6 +300,8 @@ def status():
     with LOCK:return [_row(id,time.time()) for id in SOURCES]
 
 def _fetch(id,manual):
+    import channels44
+    if channels44.paused('api_'+id):return dict(state='Paused by owner',requests=0)
     if not POLL[id].acquire(blocking=False):return dict(state='Pending',requests=0)
     attempts=0
     try:
@@ -347,6 +349,15 @@ def _fetch(id,manual):
     except Exception:
         return dict(state='Blocked or unavailable',requests=attempts)
     finally:POLL[id].release()
+
+def remove44(id):
+    with LOCK:
+        require(type(id)is str and id in SOURCES)
+        path=core.DATA/'reader-rss.json'
+        rules=source.read(path)
+        require(id in rules)
+        del rules[id]
+        source.commit(path,rules)
 
 def probe(id):
     require(type(id) is str and id in SOURCES)

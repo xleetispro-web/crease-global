@@ -71,11 +71,15 @@ def estimate(context,votes,prior):
     weights=[0.0]*len(votes)
     weights[i],weights[j]=fraction,1-fraction
     parts=[w*v for w,v in zip(weights,votes)]
+    # Empirical prequential errors, never fitted residuals or future settlements.
+    errors=sorted(abs(p['probability']-y) for p,y in comparable if p.get('status')=='Shadow')
+    rank=math.ceil(.9*(len(errors)+1))
+    radius=errors[rank-1] if rank<=len(errors) else None
     outside=[k for k in spans if all(values[k]>p['features'].get(k,values[k]) for p,_ in comparable)
              or all(values[k]<p['features'].get(k,values[k]) for p,_ in comparable)]
     return dict(status='Shadow',support=len(neighbors),weights=weights,contributions=parts,
                 probability=sum(parts),brierByEngine=losses,unusual=outside,
-                disagreement=max(votes)-min(votes))
+                disagreement=max(votes)-min(votes),error90=radius,calibrationN=len(errors))
 
 
 def shadow(c,data,m,balls,p,features,cut):
@@ -87,7 +91,8 @@ def shadow(c,data,m,balls,p,features,cut):
         return None
     fmt=engine_rules.canonical(m['format'])
     phase=engine_rules.phase(p['clock']['legal'],engine_rules.rules(fmt))
-    engines=p['engines']
+    selected=channels44.selection()
+    engines=[e for e in p['engines'] if e['name'] in selected]
     votes=[e['wicket'] for e in engines]
     if len(votes)<2 or any(type(v) not in (int,float) or not 0<=v<=1 for v in votes):
         return None
@@ -104,12 +109,18 @@ def shadow(c,data,m,balls,p,features,cut):
 
 
 def summary(c,data):
+    import engine_global,channels44
     policy=journal._policy(data,time.time())
     pairs=[] if not policy else [(row,y) for row,y in evidence(c,policy,time.time())
                                 if row['status']=='Shadow']
-    result=dict(authorized=bool(policy),n=len(pairs))
+    selected=channels44.selection()
+    pairs=[(row,y) for row,y in pairs if row['names']==selected]
+    result=dict(authorized=bool(policy),n=len(pairs),selected=selected,version=engine_global.VERSION,
+                engines=engine_global.NAMES,models=[dict(cohort=k,available=v.get('available'),records=v.get('n'),
+                calibration=v.get('calibration_n'),weights=v['weights']) for k,v in engine_global.models().items()])
     if pairs:
         for field in ('champion','probability'):
             result[field]=sum((row[field]-y)**2 for row,y in pairs)/len(pairs)
-        result['latest']={k:pairs[0][0][k] for k in ('cohort','names','weights','support','unusual')}
+        result['latest']={k:pairs[0][0].get(k) for k in ('cohort','names','weights','support','unusual',
+            'contributions','disagreement','error90','calibrationN')}
     return result

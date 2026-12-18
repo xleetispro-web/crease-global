@@ -291,7 +291,23 @@ def request(env,health):
         q=json.loads(raw.decode("utf8"),object_pairs_hook=membership.no_duplicates,parse_constant=reject)
         check(type(q) is dict)
         if not mutex.acquire(timeout=1):return "409 Conflict",{"error":"Another setup check is in progress."}
-        try:return "200 OK",process(q,health)
+        try:
+            result=process(q,health)
+            # Only fixed action labels enter the audit trail, never submitted values.
+            action=q['action']
+            label=None
+            if action in ('saveKey','removeKey','configure','check'):
+                label=action+' '+q['kind']
+            elif action in ('majorControl','budget','pauseStudy','rollbackStudy','majorCheck20'):
+                label=action
+            elif action in ('newsWeather','radar19') and q.get('op') in (
+                    'weatherTest','geminiTest','rssTest','limits','geminiQueue','gemini','geminiRemove',
+                    'pause','rss','mapWeather','review','trial','enable27','stop27','approve','disable','probe'):
+                label=action+' '+q['op']
+            if label:
+                import beta23
+                with core.db() as c:beta23.log(c,0,label)
+            return "200 OK",result
         finally:mutex.release()
     except (Problem,activation_sources.FormError) as e:return "400 Bad Request",{"error":str(e)[:180]}
     except Exception:return "400 Bad Request",{"error":"Check setup fields, Windows account and local permissions."}

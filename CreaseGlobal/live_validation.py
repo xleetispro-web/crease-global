@@ -313,14 +313,16 @@ def monitor():
     while True:
         try:
             import channels44
-            if channels44.paused('live_validation'):
+            if not channels44.due('live_validation'):
                 time.sleep(15)
                 continue
             cfg=journal._policy(core.DATA,time.time())
-            channels44.observed('live_validation','Checked' if cfg else 'Off')
             if cfg and _guard.acquire(False):refresh(core.DATA)
             if not cfg:_cache.clear()
-        except Exception as exc:LOG.warning("Lab monitor (%s)",type(exc).__name__)
+            channels44.observed('live_validation','Checked' if cfg else 'Off')
+        except Exception as exc:
+            channels44.observed('live_validation','Error')
+            LOG.warning("Lab monitor (%s)",type(exc).__name__)
         time.sleep(180)
 def dashboard(health):
     import news_intel,worker
@@ -328,7 +330,8 @@ def dashboard(health):
     cfg=journal._policy(core.DATA,now)
     cachekey=(core.DATA,cfg.get('token'))
     at,report=_cache.get(cachekey,(None,Summary().report()))
-    if cfg and (not at or now-at>45) and _guard.acquire(False):
+    import channels44
+    if cfg and (not at or now-at>45) and not _guard.locked() and channels44.due('live_validation') and _guard.acquire(False):
         threading.Thread(target=refresh,args=(core.DATA,),daemon=True).start()
     with core.db() as c:
         budget=live_costs.screen(c,core.DATA,now)

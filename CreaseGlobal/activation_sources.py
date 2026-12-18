@@ -172,6 +172,7 @@ def merge(kind,key,old,new):
 
 def disable(kind,old,key):
     check(old,"No matching source was found.")
+    old.pop('held44',None)
     field="matches" if kind=="commentary" else "fixtures"
     if key:
         check(key in old[field],"This fixture has no mapping on the selected source.")
@@ -229,6 +230,56 @@ def _save(data,kind,q):
     return dict(ok=True,kind=kind,message=message)
 
 
+def manage44(root,kind,name,action,key=''):
+    """Keep the original expiry and key binding across a reversible owner pause."""
+    with LOCK:
+        folder(root)
+        check(kind in ('weather','news','commentary') and type(name)is str and NAME.fullmatch(name),'Invalid source')
+        if kind=='weather':
+            check(name=='openmeteo','Invalid mapping')
+            path=root/'weather.json'
+        elif kind=='news':
+            path=folder(root/'sources')/(name+'.json')
+        else:
+            path=root/'condition_sources.json'
+        saved=read(path)
+        cfg=saved.get(name) if kind=='commentary' else saved
+        check(cfg and (kind!='commentary' or cfg.get('source')=='commentary'),'Unknown source')
+        flag='licensed' if kind=='news' else 'enabled'
+        if action=='pause':
+            check(active(kind,cfg),'Already inactive')
+            cfg[flag]=False
+            cfg['held44']=True
+        elif action=='resume':
+            check(cfg.pop('held44',False)is True,'Approval required')
+            cfg[flag]=True
+            validate(root,kind,name,cfg)
+        elif action=='disable':
+            disable(kind,cfg,'')
+        elif action=='unmap':
+            check(type(key)is str and LIVE.fullmatch(key) and active(kind,cfg),'Invalid mapping')
+            disable(kind,cfg,key)
+        elif action=='remove':
+            check(not active(kind,cfg),'Disable first')
+            if kind=='commentary':del saved[name]
+            else:
+                import uuid
+                path.rename(path.with_suffix('.'+uuid.uuid4().hex+'.inactive'))
+                return 'Removed'
+        elif action=='check':
+            check(active(kind,cfg),'Approval required')
+            validate(root,kind,name,cfg)
+            if kind!='news':return 'Policy valid'
+            target=cfg['url']
+        else:raise ValueError('Unknown action')
+        if action!='check':
+            commit(path,saved)
+            return 'Saved'
+    # Never hold the configuration lock while waiting for a network response.
+    check(bool(worker.news_request(target,cfg,path)),'No response')
+    return 'Publisher responded'
+
+
 def save(data,kind,config):
     """Called only after the web application authenticates its owner and verifies the request."""
     with LOCK:
@@ -244,6 +295,7 @@ def summary(root,kind,name,cfg):
     item=dict(name=name,enabled=False,valid=False,ids=[],plan="",expires="")
     try:
         item["enabled"]=active(kind,cfg)
+        item["held"]=cfg.get('held44') is True
         keys=cfg["matches" if kind=="commentary" else "fixtures"]
         item["ids"]=sorted(k for k in keys if type(k) is str and LIVE.fullmatch(k))[:100]
         item["plan"]="free" if cfg["free"] is True else "prepaid" if cfg.get("prepaid") is True else ""

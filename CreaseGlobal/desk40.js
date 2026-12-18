@@ -160,7 +160,7 @@ export async function open(view,ui){
  if(view==='Admin'){
   render('Overview',counts(x.counts)+metrics({'Online · opt-in':x.online,'Live matches':x.feed.count,'Live feed':x.feed.status,'Website':'Responding','API estimate':'₹'+cost.estimated.toFixed(2),'Latest backup':at(x.local?.at)})+
    pair(P('Learning activity',N('Historical next-delivery wicket study. Lower Brier is better.')+headlines+N(x.reason41)+N('Latest study evaluated '+Math.min(6,metrics6.length)+' engines. Current inference count requires an active forecast.')+link('Engines & workers','/engines'),'wave'),P('System health',overview+alerts+link('Storage & backups','/operations'),'shield'))+
-   more('Advanced operations','<div id="legacy40"></div>'),'Private · 20.23')
+   more('Advanced operations','<div id="legacy40"></div>'),'Private')
   return
  }
  if(view==='Budget'){
@@ -175,19 +175,47 @@ export async function open(view,ui){
  if(view==='Operations'){
   const control=await request({op:'channels44'})
   const rows=control.channels.map(item=>{
-   const state=item.hold?'Paused':item.last?.state||'Awaiting first check'
-   return '<tr><td>'+E(item.label)+'</td><td>'+E(state)+'</td><td>'+E(at(item.last?.at))+'</td><td>'+
-    B('hold-'+item.name,item.hold?'Resume':'Pause')+'</td></tr>'
+   const m=item.meter,l=item.limits
+   const state=item.disabled?'Disabled':item.hold?'Paused':l?.[1]&&m.runs>=l[1]?'Daily limit':item.events[0]?.state||(l?'Awaiting first check':'Selected for shadow')
+   return '<tr><td>'+E(item.label)+'</td><td>'+E(state)+'</td><td>'+E(l?(m.runs||0)+' / '+(l[1]||'—')+' · '+l[0]+'s':'—')+'</td><td>'+E(at(m.stamp))+'</td><td>'+
+    A(B('toggle-'+item.name,item.disabled?'Enable':'Disable')+B('hold-'+item.name,item.hold?'Resume':'Pause',false,item.disabled)+
+    (l?B('edit-'+item.name,'Edit limits')+B('logs-'+item.name,'Logs'):'')+B('reset-'+item.name,'Reset'))+'</td></tr>'
+  }).join('')
+  const sourceActions=[]
+  const profiles=control.sources.map(item=>{
+   const make=(action,label,key='')=>{
+    const id='source44-'+sourceActions.length
+    sourceActions.push(()=>on(id,()=>confirmAction(label+' · '+item.name,current=>request({op:'source44',action,name:item.name,kind:item.kind,current,confirm:true,key}),
+     N(action==='check'?'Approved publisher tests use the shared request allowance.':'Existing historical records are retained.'),
+     r=>action==='check'?ui.toast(r.message):location.reload())))
+    return B(id,label)
+   }
+   return more(item.kind+' · '+item.name+' · '+(item.held?'Paused':item.enabled?'Enabled':'Disabled'),
+    N(item.expires?'Permission expires '+item.expires:'')+A(item.kind==='rss'?make('remove','Remove preferences'):
+     item.enabled?make('pause','Pause')+make('disable','Disable')+make('check',item.kind==='news'?'Test connection':'Validate policy')+
+      item.ids.map(k=>make('unmap','Remove '+k,k)).join(''):
+      (item.held?make('resume','Resume'):'')+make('remove','Remove source')))
   }).join('')
   render('Storage & backups',overview+P('Recovery copies',metrics({'Local encrypted copy':at(x.local?.at),'Encrypted size':x.local?.size?fmt(x.local.size)+' bytes':'—','Sync':x.relay?.status,'Pending':x.relay?.pending,'Feed window':'72 h','Remote verified':backup.remote_confirmed?'Yes':'No'})+N(backup.state)+N('Last encrypted local copy · '+(x.local?.name||'None found')))+
    P('Firebase Storage',N(fb.state||'Not configured')+metrics({'Destination':fb.destination||'—','Last readback':at(fb.verified_at),'Size · bytes':fb.bytes,'Next check':at(fb.next),'Retention · days':fb.retention_days,'Monthly estimate':fb.storage_inr_month==null?'Unconfirmed':'₹'+fb.storage_inr_month})+N('Use Offsite Backup.cmd on the hosting PC to configure, verify or pause. Keep the separate recovery key offline.'))+alerts+more('Server settings & local backups','<div id="legacy40"></div>'))
-  const html='<div class="scroll"><table><thead><tr><th>Worker</th><th>Status</th><th>Last check</th><th>Action</th></tr></thead><tbody>'+rows+'</tbody></table></div>'
+  const html='<div class="scroll"><table><thead><tr><th>Control</th><th>Gate or last result</th><th>Today / cap · gap</th><th>Last dispatch</th><th>Actions</th></tr></thead><tbody>'+rows+'</tbody></table></div>'
   root.querySelector('.desk40').insertAdjacentHTML('beforeend',P('Automatic monitoring',
-   N('Pause takes effect at the next scheduled check. Resume keeps existing provider permissions and resource limits.')+
+   N('Worker counts include scheduled checks. Connections count outbound attempts, including tests. Days use UTC. Provider permissions, shared usage limits and costs still apply. Shadow selection only affects the experimental challenger.')+
    B('refreshChannels','Refresh status')+html+more('Activity',table(['Time','Worker','Change'],
-    control.history.slice().reverse().map(e=>[at(e.at),e.name,e.hold?'Paused':'Resumed'])))))
+    control.history.slice().reverse().map(e=>[at(e.at),e.name,(e.action||(e.hold?'Paused':'Resumed'))+(e.limits?' · '+e.limits.join('s / '):'')]))))+
+   P('Saved source policies',controls+N('Use provider setup to add or edit permissions. Disable a source before removing it. Fixed feeds retain their built-in addresses.')+profiles))
+  sourceActions.forEach(bind=>bind())
   on('refreshChannels',()=>location.reload())
   for(const item of control.channels){
+   const change=(action,label,fields='')=>confirmAction(label+' · '+item.label,(current,v)=>request({op:'manage44',action,channel:item.name,current,confirm:true,
+    ...(action==='configure'?{gap:+v.gap,cap:+v.cap}:{})}),fields)
+   on('toggle-'+item.name,()=>change(item.disabled?'enable':'disable',item.disabled?'Enable':'Disable'))
+   on('edit-'+item.name,()=>change('configure','Edit limits',N('Zero keeps the existing system limits. These settings can only reduce dispatch frequency.')+
+    inp('gap','Minimum seconds between attempts',item.limits[0],'number','required min="0" max="86400"')+
+    inp('cap','Maximum daily attempts',item.limits[1],'number','required min="0" max="100000"')))
+   on('reset-'+item.name,()=>change('reset','Clear extra limits and pause',N('Resume separately. Credentials, usage and billing limits are preserved.')))
+   on('logs-'+item.name,()=>show(item.label,N('Failures since tracking began · '+(item.meter.errors||0)+' · Last explicit success · '+at(item.meter.success))+
+    table(['Time','Result'],item.events.map(e=>[at(e.at),e.state]))))
    on('hold-'+item.name,()=>confirmAction((item.hold?'Resume ':'Pause ')+item.label,
     current=>request({op:'hold44',channel:item.name,hold:!item.hold,current})))
   }
@@ -208,7 +236,12 @@ export async function open(view,ui){
   render('AI engines & workers',headlines+N(x.reason41)+P('Wicket risk · chronological replay',engines)+P('Worker contributions',N('Numbers are changes in test Brier when adding a feature group. Negative is better. Fit means the design contained active cells but no isolated effect was measured. A dash means no demonstrated fit in this study. Groups overlap and cannot be added. Autonomous Research is the joint final block with disagreement, contact, weather and pitch.  All candidate production weights are zero.')+matrix)+
    P('Supervisor',overview+alerts+table(['Worker','Status','Last success','Next due','Queue','Missing','Retries','Error'],workers.map(w=>[w.label,w.status,at(w.last_ok),at(w.due),w.pending,w.missing,w.retries,w.error])))+
    P('Dynamic Context-Aware Engine Gating',metrics({'Shadow':gate.paused?'Paused':gate.authorized?'Collecting evidence':'Awaiting study permissions','Eligible comparisons':gate.n,'Champion Brier':num(gate.champion),'Challenger Brier':num(gate.probability)})+
-    (gate.latest?N(gate.latest.cohort.join(' · ')+' · '+gate.latest.support+' neighboring deliveries')+table(['Engine','Shadow weight'],gate.latest.names.map((name,i)=>[name,num(gate.latest.weights[i])])):'')+
+    N('Selected · '+gate.selected.join(', '))+
+    (gate.latest?N(gate.latest.cohort.join(' · ')+' · '+gate.latest.support+' neighboring deliveries · Outside prior range · '+(gate.latest.unusual.join(', ')||'None'))+
+     metrics({'Vote spread':num(gate.latest.disagreement),'Prior absolute error · 90th percentile':num(gate.latest.error90),'Calibration outcomes':gate.latest.calibrationN})+
+     table(['Engine','Shadow weight','Contribution'],gate.latest.names.map((name,i)=>[name,num(gate.latest.weights[i]),num(gate.latest.contributions?.[i])])):'')+
+    more('Installed ensemble · '+gate.version,table(['Cohort','Available from','Records','Calibration',...gate.engines],gate.models.map(v=>[v.cohort,v.available,v.records,v.calibration,...v.weights.map(num)]))+
+     N('Base weights before prospective method selection. Only listed cohorts have installed models. Test cricket has no approved model.'))+
     N('Experimental next-wicket estimates use authorized paired observations. Production uses the existing champion.')+link('Manage monitoring','/operations'))+
    more('Live execution and model traces','<div id="legacy40"></div>'))
   return

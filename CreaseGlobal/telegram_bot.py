@@ -478,14 +478,21 @@ def run():
         req = Request("https://api.telegram.org/bot"+token+"/"+method,
                       json.dumps(params).encode(), {"Content-Type":"application/json"})
         check()
+        import channels44
+        if not channels44.due('api_telegram'):raise ValueError('Telegram paused or limited')
         try:
             with opener.open(req,timeout=20) as response:
                 raw=response.read(2_000_001)
         except HTTPError as e:
+            channels44.observed('api_telegram','HTTP failure')
             e.close()
             if e.code in (401,403,404,409):
                 raise SystemExit("Telegram rejected the request or another reader is active. Reader stopped.") from None
             raise
+        except Exception:
+            channels44.observed('api_telegram','HTTP failure')
+            raise
+        channels44.observed('api_telegram','HTTP success')
         # Do not process an in-flight response if approval, token or recipient set changed.
         check()
         if not 0<len(raw)<=2_000_000:raise ValueError("Invalid Telegram response size.")
