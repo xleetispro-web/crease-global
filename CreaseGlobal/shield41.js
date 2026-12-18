@@ -73,7 +73,7 @@ export async function mount(root,request){
   }
   details.append(d.events.length?list:el('p','No recent events.'))
   log.append(details)
-  shell.append(log)
+
   function controls(panel,action,label,textarea){
    const form=el('form')
    const [pwd,secret]=field('Current owner password','password','current')
@@ -82,7 +82,7 @@ export async function mount(root,request){
    const [confirm,yes]=field('I confirm this action','checkbox','confirm')
    const [factorLabel,factor]=field('Current authenticator, Windows or recovery code','password','factor')
    factor.autocomplete='one-time-code'
-   if(action==='localFactor')form.append(factorLabel)
+   if(action==='localFactor'){factor.required=true;factor.maxLength=32;form.append(factorLabel)}
    const button=el('button',label)
    button.type='submit'
    const message=el('output')
@@ -103,14 +103,18 @@ export async function mount(root,request){
     button.disabled=true
     yes.checked=false
     try{draw(await call(action,data))}
-    catch{message.textContent='Unable to confirm this change. Check your current password, permissions and network entries.'}
+    catch{message.textContent='Unable to confirm this change. Check your password, code and permissions. Local sign-in changes require a private connection on the server.'}
     finally{data.current='';button.disabled=false}
    })
    panel.append(form)
   }
   if(d.alerts)controls(log,'ack','Mark notices reviewed')
   methods.append(el('p','This setting applies only to password sign-in on the server itself. Access keys, resets and remote connections still require a second factor. Your enrolled authenticator stays linked.'))
-  controls(methods,'localFactor',d.mandatory?'Disable local two-factor requirement':'Require local two-factor authentication')
+  const change=el('details')
+  change.append(el('summary',d.mandatory?'Allow password-only sign-in on this PC':'Restore two-factor sign-in on this PC'))
+  change.append(el('p','Confirm with your current second factor and owner password. This does not change your Windows account.'))
+  controls(change,'localFactor',d.mandatory?'Allow local password sign-in':'Require local two-factor authentication')
+  methods.append(change)
   const trusted=section('Trusted owner networks',d.networks.length?'Restricted to the following addresses. Keep your current address included.':'No additional network restriction. Remote access still requires a second factor.')
   const allowed=el('textarea')
   allowed.name='networks'
@@ -120,7 +124,10 @@ export async function mount(root,request){
   allowed.value=d.networks.join('\n')
   trusted.append(el('p','Enter one address or network per line. Leave empty to remove the optional restriction. This does not change visitor IP blocks.'))
   controls(trusted,'allowlist','Save trusted networks',allowed)
-  shell.append(trusted)
+  const restrictions=el('details')
+  restrictions.append(el('summary','Trusted networks · '+(d.networks.length?d.networks.length+' allowed':'Optional')),trusted)
+  shell.append(restrictions)
+  shell.append(log)
   root.replaceChildren(shell)
  }
  try{draw(await call('status'))}

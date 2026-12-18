@@ -97,6 +97,7 @@ def publish(repo,folder,proof,notes):
     with tempfile.TemporaryDirectory() as tmp:
         copy=Path(tmp)/'delta'
         shutil.copytree(folder,copy)
+        shutil.copyfile(folder.with_suffix('.request'),copy.with_suffix('.request'))
         seal(copy,proof)
         rel.require(rel.digest(archive)==rel.digest(Path(tmp)/archive.name))
         rel.require(checksum.read_bytes()==(Path(tmp)/checksum.name).read_bytes())

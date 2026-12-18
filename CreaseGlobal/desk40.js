@@ -196,8 +196,11 @@ export async function open(view,ui){
  const alerts=(x.alerts||[]).map(t=>'<p class="alert40">'+E(t)+'</p>').join('')
  const overview=metrics({'Worker heartbeat':at(d.master?.at),'Jobs running':workers.filter(w=>w.status==='Running').length,'Workers checked':workers.filter(w=>w.last_ok).length+' / 18','Queue backlog':x.backlog,'Last archive sync':at(x.relay?.last_sync),'Storage free':x.free+' GiB'})
  if(view==='Admin'){
-  render('Overview',counts(x.counts)+metrics({'Online · opt-in':x.online,'Live matches':x.feed.count,'Live feed':x.feed.status,'Website':'Responding','API estimate':'₹'+cost.estimated.toFixed(2),'Latest backup':at(x.local?.at)})+
-   pair(P('Learning activity',N('Historical next-delivery wicket study. Lower Brier is better.')+headlines+N(x.reason41)+N('Latest study evaluated '+Math.min(6,metrics6.length)+' engines. Current inference count requires an active forecast.')+link('Engines & workers','/engines'),'wave'),P('System health',overview+alerts+link('Storage & backups','/operations'),'shield'))+
+  render('Overview',alerts+metrics({'Live matches':x.feed.count,'Live feed':x.feed.status,'API estimate':'₹'+cost.estimated.toFixed(2),'Latest backup':at(x.local?.at)})+
+   pair(P('Cricket & AI',N('Feed updated · '+at(x.feed.last))+links(['Providers','/api-setup'],['Engines','/engines'],['Training','/training']),'wave'),
+        P('Manage site',links(['Private sign-in','/account/security'],['Domains','/hosting'],['Updates','/updates'],['Backups','/operations']),'shield'))+
+   more('Audience & system health',counts(x.counts)+metrics({'Online · opt-in':x.online,'Website':'Responding'})+overview)+
+   more('Learning activity',N('Historical next-delivery wicket study. Lower Brier is better.')+headlines+N(x.reason41)+N('Latest study evaluated '+Math.min(6,metrics6.length)+' engines. Current inference count requires an active forecast.'))+
    more('Advanced operations','<div id="legacy40"></div>'),'Private')
   return
  }
