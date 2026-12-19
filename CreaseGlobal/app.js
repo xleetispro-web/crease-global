@@ -51,7 +51,7 @@ function clearAdmin(){
  $('#ownerNav')?.remove()
 }
 const openPasswordSetup=location.search==='?setup=owner'
-sessionStorage.removeItem('cg');history.replaceState(null,'',location.pathname)
+sessionStorage.removeItem('cg');history.replaceState(null,'',location.pathname+(['#budget','#workers46'].includes(location.hash)?location.hash:''))
 document.documentElement.dataset.mode=mode
 function toast(message){let n=$('#notice');n.hidden=false;n.textContent=message;clearTimeout(timer);timer=setTimeout(()=>n.hidden=true,4400)}
 function track40(page,remove=false){
