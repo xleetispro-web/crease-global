@@ -38,6 +38,8 @@ def save(data):
 def report():
     with LOCK:
         data = config()
+        if data.get('latest')=='v'+VERSION:
+            data=dict(data,compatible=False)
         return dict(version=VERSION, configured=bool(data.get('app')), busy=BUSY,
                     progress=PROGRESS, digest=(data.get("asset") or [None])[-1], **{k:data.get(k) for k in
                     ('auto','schedule','events','latest','notes','checked','compatible')})

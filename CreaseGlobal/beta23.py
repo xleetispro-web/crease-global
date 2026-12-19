@@ -263,6 +263,10 @@ def handle(server,env,respond,cookies):
                     result=channels44.control(q)
                     if op=='channels44':
                         import activation_sources,rss_live
+                        result['resources']=channels44.resources()
+                        import activation,meteo_live
+                        result['venues']=list(meteo_live.CATALOG)
+                        result['keys']={n:activation.key_state(core.DATA,n) for n in (*activation.NAMES,'gemini')}
                         status=activation_sources.status(core.DATA)
                         result['sources']=[dict(item,kind=k) for k,v in status.items() for item in v['items'] if item['name']]
                         with rss_live.LOCK:

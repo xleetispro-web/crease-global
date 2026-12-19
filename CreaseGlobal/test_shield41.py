@@ -28,6 +28,18 @@ class Shield(unittest.TestCase):
         pw.save(self.root,doc)
     def status(self):return guard.dispatch(self.local,self.q)
     def code(self,text):return self.local|dict(HTTP_X_CREASE_FACTOR=text)
+    def test_unlink_local_only(self):
+        self.password()
+        seed=secrets.token_bytes(20)
+        codes=guard.enroll(self.current,seed,guard.totp(seed,self.now//guard.PERIOD))
+        local=self.local|{'crease.private':True,'REMOTE_ADDR':'127.0.0.1'}
+        q=dict(self.q,action='unlink',factor=codes[0],confirm=True,current=self.current)
+        self.assertRaises(guard.Denied,guard.dispatch,local|{'crease.external':True},q)
+        self.assertRaises(guard.Denied,guard.dispatch,local,dict(q,factor=''))
+        self.assertEqual(guard.dispatch(local,q)['method'],'Windows')
+        self.assertTrue(self.status()['mandatory'])
+        self.assertRaises(guard.Denied,guard.factor,self.code(codes[1]))
+
     def test_windows_confirmation(self):
         self.assertTrue(self.status()['mandatory'])
         self.assertEqual(self.status()['method'],'Windows')

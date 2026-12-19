@@ -76,7 +76,34 @@ def ledger():
     db=sqlite3.connect(core.DATA/'dispatch44.sqlite',timeout=2)
     db.execute('create table if not exists meter(name text primary key, day int, runs int, stamp real, success real, errors int)')
     db.execute('create table if not exists events(id integer primary key,name text,at real,state text)')
+    db.execute('create table if not exists usage46(name text,period text,bucket int,n int,primary key(name,period))')
     return db
+
+def windows(now):
+    return dict(minute=int(now//60),hour=int(now//3600),day=int(now//86400),month=int(time.strftime('%Y%m',time.gmtime(now))))
+
+def resources():
+    import ctypes,shutil
+    out={'free':shutil.disk_usage(core.DATA).free//2**30}
+    try:
+        k=ctypes.windll.kernel32
+        m=(ctypes.c_uint64*8)()
+        m[0]=64
+        if k.GlobalMemoryStatusEx(ctypes.byref(m)):
+            out.update(total=m[1]//2**20,available=m[2]//2**20)
+        def sample():
+            a,b,c=[ctypes.c_uint64() for _ in range(3)]
+            if not k.GetSystemTimes(*(ctypes.byref(v) for v in (a,b,c))):raise OSError()
+            return a.value,b.value+c.value
+        i,t=sample()
+        time.sleep(.12)
+        j,u=sample()
+        if u>t:out['cpu']=round(100*(1-(j-i)/(u-t)),1)
+        pm=(ctypes.c_size_t*9)()
+        if ctypes.windll.psapi.GetProcessMemoryInfo(ctypes.c_void_p(-1),ctypes.byref(pm),ctypes.sizeof(pm)):
+            out['rss']=pm[2]//2**20
+    except (AttributeError,OSError):pass
+    return out
 
 
 def due(name):
@@ -86,6 +113,9 @@ def due(name):
         with LOCK:
             data=settings()
             if blocked(data,name):return False
+            if name in ('meta42','deep36','evolution35','form34','incremental','local_topics','licensed35'):
+                import meta42
+                if (meta42.available_memory() or 0)<data.get('training',DEFAULT_TRAINING)['ram']*2**20:return False
             gap,cap=data.get('limits',{}).get(name,[0,0])
             now=time.time()
             day=int(now//86400)
@@ -94,6 +124,17 @@ def due(name):
                 row=db.execute('select day,runs,stamp from meter where name=?',(name,)).fetchone()
                 count=row[1] if row and row[0]==day else 0
                 if (cap and count>=cap) or (row and gap and now-row[2]<gap):return False
+                if name.startswith('api_'):
+                    cfg=data.get('allowances',{}).get(name,{})
+                    usage={k:(bucket,n) for k,bucket,n in db.execute('select period,bucket,n from usage46 where name=?',(name,))}
+                    pending=[]
+                    for k,bucket in windows(now).items():
+                        prev,n=usage.get(k,(-1,0))
+                        if prev!=bucket:n=0
+                        if k=='day':n=max(count,n)
+                        if cfg.get(k) is not None and n>=cfg[k]:return False
+                        pending.append((name,k,bucket,n+1))
+                    db.executemany('insert or replace into usage46 values(?,?,?,?)',pending)
                 db.execute('insert into meter values(?,?,?,?,null,0) on conflict(name) do update set day=excluded.day,runs=excluded.runs,stamp=excluded.stamp',
                            (name,day,count+1,now))
                 return True
@@ -139,7 +180,15 @@ def control(q):
                 action='pause' if q['hold'] else 'resume'
             else:
                 action=q['action']
-            if action=='pause':active.add(name)
+            if action in ('startStudy','pauseValidation','stopValidation') and name=='live_validation' and q.get('confirm') is True:
+                if action=='startStudy':
+                    disabled.discard(name)
+                    active.discard(name)
+                elif action=='pauseValidation':active.add(name)
+                else:
+                    disabled.add(name)
+                    active.discard(name)
+            elif action=='pause':active.add(name)
             elif action=='training' and name=='memory37' and q.get('confirm') is True:
                 cfg=q['training']
                 if set(cfg)!=set(DEFAULT_TRAINING) or not all(type(cfg[k])is int and low<=cfg[k]<=high
@@ -149,13 +198,22 @@ def control(q):
             elif action=='resume':active.discard(name)
             elif action=='disable':disabled.add(name)
             elif action=='enable':disabled.discard(name)
-            elif action=='configure' and name not in ENGINES and name!='gating44':
+            elif action=='allowance' and name.startswith('api_') and q.get('confirm') is True:
+                cfg=q['allowance']
+                gap=q['gap']
+                if (type(cfg)!=dict or set(cfg)!=set(windows(time.time())) or type(gap)!=int or not 0<=gap<=86400
+                    or any(v is not None and (type(v)!=int or not 0<=v<=100000000) for v in cfg.values())):
+                    raise ValueError('Invalid request limits')
+                data.setdefault('allowances',{})[name]=cfg
+                limits[name]=[gap,0]
+            elif action=='configure' and not name.startswith('api_') and name not in ENGINES and name!='gating44':
                 gap,cap=q['gap'],q['cap']
                 if not all(type(v)is int and 0<=v<=mx for v,mx in ((gap,86400),(cap,100000))):
                     raise ValueError('Invalid limits')
                 limits[name]=[gap,cap]
             elif action=='reset' and q.get('confirm') is True:
                 limits.pop(name,None)
+                data.get('allowances',{}).pop(name,None)
                 disabled.discard(name)
                 active.add(name)
             else:raise ValueError('Invalid action')
@@ -168,10 +226,14 @@ def control(q):
             meters={k:dict(runs=n if day==int(time.time()//86400) else 0,stamp=t,success=s,errors=e)
                     for k,day,n,t,s,e in db.execute('select * from meter')}
             events={}
+            periods=windows(time.time())
+            for name,k,b,n in db.execute('select name,period,bucket,n from usage46'):
+                if periods.get(k)==b:meters.setdefault(name,{})[k]=n
             for name,t,state in db.execute('select name,at,state from events order by id desc'):
                 events.setdefault(name,[]).append(dict(at=t,state=state))
         return dict(history=data['history'],training=data.get('training',DEFAULT_TRAINING),channels=[
             dict(name=name,label=label,hold=name in data['paused'],disabled=name in disabled,
                  limits=None if name in ENGINES or name=='gating44' else limits.get(name,[0,0]),
+                 allowance=data.get('allowances',{}).get(name,dict(day=limits.get(name,[0,0])[1] or None)),
                  meter=meters.get(name,{}),events=events.get(name,[]))
             for name,label in CHANNELS.items()])

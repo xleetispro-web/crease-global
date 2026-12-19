@@ -34,7 +34,14 @@ let active40
 function sidebar(){
  const y=$('#ownerNav')
  if(!y)return
- y.innerHTML='<div class="adminBadge">OWNER</div>'+primary40.map((key,i)=>'<a href="/admin'+destinations[key][0]+'"'+(destination===key?' aria-current="page"':'')+'>'+icon(['grid','user','bars','wave','replay','ball','sun','down','swap','arrow','shield','grid'][i],16)+E40(destinations[key][1])+'</a>').join('')
+ const menu=[
+ ['Admin','Overview','grid'],['Budget','API Management','swap'],['Laboratory','Live Matches & Accuracy','wave'],
+ ['EngineHealth','AI Engines & Training','replay'],['Intelligence','News, Weather & Pitch','sun'],
+ ['Hosting','Domains & Hosting','grid'],['Users','Users & Access','user'],['Security','Security','shield'],
+ ['Updates','Software Updates','arrow'],['Operations','Backup & Recovery','down'],['Laboratory','Usage & Budget','bars','#budget'],
+ ['Analytics','Advanced Settings','grid']]
+ const section=({Training:'EngineHealth',Major:'Laboratory',NewsWeather:'Intelligence',Pitch:'Intelligence',Activation:'Budget',Assistant:'Analytics',Accounts:'Users'})[destination]||destination
+ y.innerHTML='<div class="adminBadge">CREASE / ADMIN</div>'+menu.map(([key,label,glyph,hash=''])=>'<a href="/admin'+destinations[key][0]+hash+'"'+(section===key&&(key!=='Laboratory'||hash===(location.hash==='#budget'?'#budget':''))?' aria-current="page"':'')+'>'+icon(glyph,16)+E40(label)+'</a>').join('')
  function E40(v){return esc(v)}
 }
 const signoutChannel=typeof BroadcastChannel==='function'?new BroadcastChannel('crease-sign-out'):null
@@ -592,7 +599,7 @@ async function go(name,initial=false){
    }
    if(name==='Security'){
      const box=document.createElement('article');box.id='security41'
-     root.querySelector('.desk40').append(box)
+     root.querySelector('.desk40').firstElementChild.after(box)
      await (await import('/shield41.js')).mount(box,send41('shield41'))
    }
    const target=$('#legacy40')

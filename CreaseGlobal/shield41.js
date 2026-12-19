@@ -54,7 +54,9 @@ export async function mount(root,request){
    p.append(el('br'),el('code','& ".\\Owner security.cmd" '+verb))
    help.append(p)
   }
+  methods.append(el('p','Authenticator · '+(windows?'Not enrolled':'Enrolled')+' · On the server, run Owner security.cmd setup to enroll or replace. Use Owner security.cmd recover for a temporary code after losing your authenticator.'))
   methods.append(help)
+  if(!windows)controls(methods,'unlink','Remove authenticator and require Windows codes')
   shell.append(methods)
   const log=section('Security notices','This private log includes masked addresses and unusual activity. Notices stay on this device for up to '+d.retention+' days. No email or Telegram alerts are sent.')
   const refresh=el('button','Refresh')
@@ -82,7 +84,7 @@ export async function mount(root,request){
    const [confirm,yes]=field('I confirm this action','checkbox','confirm')
    const [factorLabel,factor]=field('Current authenticator, Windows or recovery code','password','factor')
    factor.autocomplete='one-time-code'
-   if(action==='localFactor'){factor.required=true;factor.maxLength=32;form.append(factorLabel)}
+   if(action==='localFactor'||action==='unlink'){factor.required=true;factor.maxLength=32;form.append(factorLabel)}
    const button=el('button',label)
    button.type='submit'
    const message=el('output')
@@ -98,6 +100,10 @@ export async function mount(root,request){
     if(!yes.checked||!secret.value||button.disabled)return
     const data={current:secret.value,confirm:true}
     if(action==='localFactor'){data.mandatory=!d.mandatory;data.factor=factor.value;factor.value=''}
+    if(action==='unlink'){
+     if(!confirm('Delete the linked authenticator and all emergency codes? A new Windows code will be required.'))return
+     data.factor=factor.value;factor.value=''
+    }
     if(textarea)data.networks=textarea.value
     secret.value=''
     button.disabled=true
@@ -114,6 +120,7 @@ export async function mount(root,request){
   change.append(el('summary',d.mandatory?'Allow password-only sign-in on this PC':'Restore two-factor sign-in on this PC'))
   change.append(el('p','Confirm with your current second factor and owner password. This does not change your Windows account.'))
   controls(change,'localFactor',d.mandatory?'Allow local password sign-in':'Require local two-factor authentication')
+  change.open=true
   methods.append(change)
   const trusted=section('Trusted owner networks',d.networks.length?'Restricted to the following addresses. Keep your current address included.':'No additional network restriction. Remote access still requires a second factor.')
   const allowed=el('textarea')

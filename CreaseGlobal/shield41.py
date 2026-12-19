@@ -238,8 +238,8 @@ def dispatch(env,q):
             check(set(q)=={'op','action'})
         else:
             fields={'op','action','confirm','current'}
-            extra={'allowlist':{'networks'},'localFactor':{'mandatory','factor'}}
-            check(action in ('ack','allowlist','localFactor')and set(q)==fields|extra.get(action,set()))
+            extra={'allowlist':{'networks'},'localFactor':{'mandatory','factor'},'unlink':{'factor'}}
+            check(action in ('ack','allowlist','localFactor','unlink')and set(q)==fields|extra.get(action,set()))
             check(q['confirm']is True and type(q['current'])is str and bool(q['current']))
             if action=='localFactor':
                 check(env.get('crease.private') is True and p.is_loopback and env.get('REMOTE_ADDR')=='127.0.0.1')
@@ -248,6 +248,15 @@ def dispatch(env,q):
                 d['local_password']=not q['mandatory']
                 save(c,d)
                 note(c,mask(p),'owner','Local password login '+('enabled' if d['local_password'] else 'disabled'),1)
+            elif action=='unlink':
+                check(env.get('crease.private') is True and p.is_loopback and env.get('REMOTE_ADDR')=='127.0.0.1')
+                check(d['mode']=='totp')
+                reserve(c,d,q['factor'],mask(p))
+                d.pop('seed',None)
+                d.update(mode='windows',last=-1,recovery=[],local_password=False)
+                c.execute('delete from windows')
+                save(c,d)
+                note(c,mask(p),'owner','Authenticator removed. Windows factor required.',1)
             elif action=='ack':
                 c.execute('update notices set seen=1 where severity>=1')
                 note(c,mask(p),'owner','Reviewed security notices')

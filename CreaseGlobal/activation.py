@@ -290,6 +290,9 @@ def request(env,health):
         def reject(_):raise Problem("Use ordinary finite numbers.")
         q=json.loads(raw.decode("utf8"),object_pairs_hook=membership.no_duplicates,parse_constant=reject)
         check(type(q) is dict)
+        if 'ownerConfirmation' in q:
+            import accounts40
+            with core.db() as c:accounts40.reauth(c,q.pop('ownerConfirmation'))
         if not mutex.acquire(timeout=1):return "409 Conflict",{"error":"Another setup check is in progress."}
         try:
             result=process(q,health)

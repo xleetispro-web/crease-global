@@ -1,6 +1,22 @@
 // Owner-only laboratory. Keep the public application bundle independent of the research dashboard.
 export async function openLab({esc,note,chip,panel,stat,title,table,guard,toast,login}){
- let data,box,screen='Summary'
+ let data,box,screen=location.hash==='#budget'?'Budget':'Summary',matches=[],feed,selected,control
+ const {request}=await import('./beta23.js')
+ async function refresh(){
+  const r=await fetch('/api/activation',{method:'POST',cache:'no-store',redirect:'error',headers:{'Content-Type':'application/json','X-Crease-Client':'web'},body:JSON.stringify({action:'major',page:1,filter:'Live',fixture:0})})
+  feed=r.ok?(await r.json()).major:null
+  matches=feed?.rows||[]
+  control=(await request({op:'channels44'})).channels.find(i=>i.name==='live_validation')
+ }
+ await refresh()
+ function live(){
+  const m=matches.find(m=>String(m.id)===selected)||matches[0]
+  return panel('Live matches',b('Refresh match list','data-refresh46')+' <a class="jump40" href="/admin/feeds">Discover live matches & feed settings</a>'+
+   (m?'<label>Match<select id="fixture46">'+matches.map(t=>'<option value="'+esc(t.id)+'" '+(t===m?'selected':'')+'>'+esc(t.title)+'</option>').join('')+'</select></label>'+note('Last reported score · '+(m.score||'Unavailable')+' · received '+utc(m.received)+' UTC') :note(feed?'No accessible live matches. Check feed permissions and discovery.':'Live feed status unavailable.'))+
+   note('Validation worker · '+(control.disabled?'Stopped':control.hold?'Paused':data.authorized?'Enabled':'Waiting for an approved study')+'. All eligible matches are assessed together. Pausing stops new assessments. Receipt collection and history continue.')+
+   '<div class="actions wrap">'+[['startStudy','Start validation'],['pauseValidation','Pause validation'],['stopValidation','Stop validation']].map(([v,n])=>b(n,'data-study46="'+v+'"')).join('')+b('Validation history','data-screen="Deliveries"')+'</div>'+
+   '<form id="validate46" hidden><label>Owner password<input type="password" required autocomplete="current-password"></label><button>Confirm</button></form>')
+ }
  const money=x=>'₹'+Number(x).toLocaleString('en-IN',{maximumFractionDigits:3})
  const n=(x,d=3)=>x==null?'—':Number(x).toFixed(d)
  const utc=t=>t?new Date(t*1000).toISOString().slice(0,-1).replace('T',' '):'—'
@@ -75,19 +91,32 @@ export async function openLab({esc,note,chip,panel,stat,title,table,guard,toast,
  }
  function draw(){
   const t=data.budget
-  box.innerHTML=title('Live validation lab',b('Back to Admin','data-page="Admin"'))+
+  box.innerHTML=title('Live Matches & Accuracy',b('Back to Admin','data-page="Admin"'))+
    `<div class="actions" style="flex-wrap:wrap;margin-bottom:16px">${chip(data.offline?'Offline mode':data.daily?data.calls+' / '+data.daily+' requests today':'Polling off')}${chip(t.level+' · '+money(t.estimated)+' / '+money(t.cap))}${action('laboratory','Refresh results')}</div>
    <div class="actions" style="flex-wrap:wrap;margin-bottom:18px">${['Summary','Scores','Deliveries','Learning','Budget'].map(k=>b(k,'data-screen="'+k+'"',k===screen)).join('')}</div>`+
-   ({Summary:summary,Scores:scores,Deliveries:events,Learning:learning,Budget:budget})[screen]()
+   (screen==='Summary'?live():'')+({Summary:summary,Scores:scores,Deliveries:events,Learning:learning,Budget:budget})[screen]()
   choose()
  }
  return root=>{
   root.innerHTML='<section id="labOwner"></section>';box=root.firstElementChild;draw()
+  box.addEventListener('change',e=>{if(e.target.id==='fixture46'){selected=e.target.value;draw()}})
+  window.onhashchange=()=>{if(box.isConnected){
+   screen=location.hash==='#budget'?'Budget':'Summary'
+   for(const a of document.querySelectorAll('#ownerNav a')){if(a.href===location.href)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
+   draw()
+  }}
   box.addEventListener('input',e=>{if(e.target.id==='metricSearch')box.querySelector('#metricTable').innerHTML=metrics(e.target.value)})
   box.addEventListener('change',e=>{if(e.target.name==='key')choose()})
   box.addEventListener('click',e=>{
    const target=e.target.closest('button[type=button]');if(!target||target.dataset.page)return
    guard(async()=>{
+    if(target.hasAttribute('data-refresh46')){await refresh();await call({action:'laboratory'});draw();return}
+    if(target.dataset.study46){
+     const f=box.querySelector('#validate46')
+     f.dataset.action=target.dataset.study46;f.hidden=false
+     f.querySelector('button').textContent='Confirm · '+target.textContent
+     f.querySelector('input').focus();return
+    }
     if(target.dataset.screen){screen=target.dataset.screen;draw();return}
     const action=target.dataset.operation
     if(action!=='laboratory'&&!confirm('Change the news study? This can pause all active research corrections.'))return
@@ -96,6 +125,12 @@ export async function openLab({esc,note,chip,panel,stat,title,table,guard,toast,
   })
   box.addEventListener('submit',e=>{
    e.preventDefault()
+   if(e.target.id==='validate46'){
+    const f=e.target,field=f.querySelector('input'),current=field.value
+    field.value=''
+    guard(async()=>{await request({op:'manage44',channel:'live_validation',action:f.dataset.action,current,confirm:true});await refresh();draw()})
+    return
+   }
    const f=e.target,q=Object.fromEntries(new FormData(f)),month=data.budget.month
    guard(async()=>{
     const settings=f.dataset.budget==='policy'?{month,cap:+q.cap,alert:+q.alert,target:+q.target,higher:!!q.higher}:{month,key:q.key,committed:+q.committed,per_thousand:+q.per_thousand,actual:q.actual===''?null:+q.actual}

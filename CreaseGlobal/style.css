@@ -445,3 +445,28 @@ nav{min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}nav::-web
 }
 @media(max-width:720px){.gateway35 .mast35{min-height:116px}.desk40 .tiles40{grid-template-columns:repeat(2,minmax(0,1fr))}.desk40 .stat{padding:12px}.desk40 .fold40{padding:12px}.desk40 article{padding:15px}.desk40 .pair{gap:4px}.gateway35 .mast35 h2{font-size:29px}.gateway35 .mast35 p{display:none}}
 
+
+/* Owner console only */
+.ownerSite #validate46[hidden]{display:none!important}
+.ownerSite .provider46 header{box-shadow:none}
+.ownerSite .desk40 .cards46 .panel{min-width:0}
+.ownerSite #ownerNav{background:#10243a;color:#edf5ff;padding:18px 12px;gap:6px}
+.ownerSite #ownerNav .adminBadge{color:#83dbcd;font-weight:750;letter-spacing:2px}
+.ownerSite #ownerNav a{color:#c8d6e6;font-size:13px;line-height:1.35;padding:12px 10px;border-radius:9px}
+.ownerSite #ownerNav a:hover{background:#213c57;color:white}
+.ownerSite #ownerNav a[aria-current]{background:#146357;color:#fff;box-shadow:inset 3px 0 #65e4bd}
+.ownerSite .desk40{gap:18px;min-width:0}
+.ownerSite .desk40 .jump40{margin:4px 8px 4px 0}
+.ownerSite .desk40 button,.ownerSite #labOwner button{min-height:38px;border-radius:9px}
+.ownerSite .cards46{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr))}
+.ownerSite .provider46{min-width:0;padding:20px;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 4px 16px #10243a09}
+.ownerSite .provider46 header{position:static;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0;background:none;border:0;height:auto;flex-wrap:wrap}
+.ownerSite .provider46 .tiles40{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ownerSite .provider46 .actions,.ownerSite #labOwner .actions{flex-wrap:wrap;gap:8px;margin-block:12px}
+.ownerSite .inputs46{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px}
+.ownerSite .inputs46 input,.ownerSite .inputs46 label{min-width:0;width:100%}
+.ownerSite .desk40 summary{cursor:pointer;line-height:1.6}
+@media(min-width:1001px){.ownerSite #ownerNav{position:sticky;top:0;max-height:100vh;overflow:auto}}
+@media(max-width:700px){.ownerSite .desk40 .pair,.ownerSite .cards46{grid-template-columns:minmax(0,1fr)}.ownerSite #ownerNav{padding:8px}.ownerSite .provider46{padding:12px}}
+
+.ownerSite .cards46>article{margin:0}

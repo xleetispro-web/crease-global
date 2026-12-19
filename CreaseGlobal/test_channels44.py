@@ -54,12 +54,29 @@ class Controls(unittest.TestCase):
             with self.assertRaises(ValueError):conn.request('GET','/')
             send.assert_not_called()
             ch.control(dict(q,action='enable'))
-            ch.control(dict(q,action='configure',cap=1,gap=0))
+            ch.control(dict(q,action='allowance',allowance=dict(minute=None,hour=None,day=1,month=None),gap=0,confirm=True))
             conn.request('GET','/')
             with self.assertRaises(ValueError):conn.request('GET','/')
             send.assert_called_once()
         with patch('time.time',return_value=ch.time.time()+86400):
             self.assertTrue(ch.due(name))
+
+    def test_windows46(self):
+        name='api_sportmonks'
+        base=dict(op='manage44',action='allowance',channel=name,confirm=True,gap=0)
+        cfg=dict.fromkeys(ch.windows(0))
+        for k in cfg:
+            ch.control(dict(base,allowance=dict(cfg,**{k:0})))
+            self.assertFalse(ch.due(name))
+        ch.control(dict(base,allowance=dict(cfg,month=1)))
+        with patch('time.time',return_value=1767225601):
+            self.assertTrue(ch.due(name))
+        with patch('time.time',return_value=1767312001):
+            self.assertFalse(ch.due(name))
+        with patch('time.time',return_value=1770000000):
+            self.assertTrue(ch.due(name))
+        with self.assertRaises(ValueError):
+            ch.control(dict(base,allowance=dict(cfg,minute=True)))
 
     def test_shadow(self):
         for i in range(3):

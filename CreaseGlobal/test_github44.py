@@ -30,7 +30,7 @@ class OwnerAccess(unittest.TestCase):
 
 class ReleaseReader(unittest.TestCase):
     def test_version_gate(self):
-        for tag, expected in [('v20.23',False),('v20.24',False),('v20.25',True)]:
+        for tag, expected in [('v20.23',False),('v20.24',False),('v20.25',False),('v20.26',False),('v20.27',True)]:
             release=dict(tag_name=tag,draft=False,prerelease=False,assets=[
                 dict(name=updater.ASSET,id=1,size=10,digest='sha256:'+'1'*64)])
             with patch.object(updater,'fetch',return_value=json.dumps(release)):

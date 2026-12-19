@@ -118,7 +118,7 @@ def control(env,respond):
             if assistant:result=assistant41.action(c,q,hooks(c,env))
             else:
                 if q.get('action')!='status':accounts40.reauth(c,q.get('current'))
-                if q.get('action')=='localFactor':
+                if q.get('action') in ('localFactor','unlink'):
                     ticket=shield41.begin(env,'owner')
                     ok=False
                     try:
