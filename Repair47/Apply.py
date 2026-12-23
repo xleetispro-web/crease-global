@@ -5,6 +5,33 @@ from contextlib import closing
 import bootstrap,release31 as rel,releasepack40 as pack,owner_password,crypto40,tls_settings,core
 PIN='accac75eae436d08fa2fbb16f8e9fa29a06588966b2203895b799ae0f682d80a'
 root=Path.cwd()
+def snapshot_assets(root):
+    """Keep immutable release and history objects by digest alongside the encrypted private backup."""
+    import bootstrap
+    import shutil
+    import vault
+    store=rel.loc(root,'protected-backups')
+    store.mkdir(exist_ok=True)
+    objects=rel.loc(store,'objects44')
+    objects.mkdir(exist_ok=True)
+    files=bootstrap.verify_app(root)
+    files.update(bootstrap.data_manifest(root))
+    for name in ('FILES.sha256','pitch-profiles.sqlite','github44.dpapi'):
+        if name!='github44.dpapi' or (root/name).exists():files[name]=rel.digest(rel.loc(root,name))
+    for name,digest in files.items():
+        target=rel.loc(objects,digest)
+        if not target.exists():
+            with tempfile.TemporaryDirectory(dir=objects) as temp:
+                copy=Path(temp)/'snapshot'
+                shutil.copyfile(rel.loc(root,name),copy)
+                rel.require(rel.digest(copy)==digest)
+                copy.rename(target)
+        else:
+            rel.require(rel.digest(target)==digest)
+    record=rel.loc(store,'assets44-'+str(time.time_ns())+'.dpapi')
+    rel.write(record,vault.transform(json.dumps(files).encode(),True))
+
+
 def install():
     rel.require(root==rel.ROOT and core.DATA==root/'private' and rel.current(root)==BASE)
     bootstrap.verify_app()
@@ -36,9 +63,8 @@ def install():
         rel.require(rel.current(folder)==TARGET and (folder/'version44.py').read_text().strip()=="VERSION = '20.27'")
         edits=rel.changes(root,folder,bootstrap.verify_app(),bootstrap.manifest(folder,'FILES.sha256'),False)
         rel.require(set(z.namelist())=={*edits,'FILES.sha256',pack.PROOF})
-        if (root/'github44.py').exists():
-            import github44
-            github44.snapshot_assets(root)
+        # Older snapshots assumed a reader credential always existed.
+        snapshot_assets(root)
         rel.require(heartbeat()==old_pid and rel.state(root)==state and rel.current(root)==BASE)
         stage=root/'staging31'
         if stage.exists():
@@ -53,7 +79,7 @@ def install():
     for _ in range(300):
         time.sleep(2)
         state=rel.state(root)
-        if state.get('status') in ('Rolled back','Failed'):return 4
+        if state.get('status') in ('Rolled back','Failed','Blocked before deployment'):return 4
         if state.get('status')=='Healthy' and state.get('version')==TARGET:
             rel.require(rel.current(root)==TARGET and state.get('backup') and heartbeat()!=old_pid)
             bootstrap.verify_app()
