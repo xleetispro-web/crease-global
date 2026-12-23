@@ -60,7 +60,7 @@ def install():
         pub=bytes.fromhex(proof['key'])
         rel.require(hashlib.sha256(pub).hexdigest()==PIN and proof['base']==BASE and proof['target']==TARGET)
         crypto40.authenticate(pub,pack.proof(proof['tree'],BASE,TARGET),bytes.fromhex(proof['sig']))
-        rel.require(rel.current(folder)==TARGET and (folder/'version44.py').read_text().strip()=="VERSION = '20.28'")
+        rel.require(rel.current(folder)==TARGET and (folder/'version44.py').read_text().strip()=="VERSION = '20.29'")
         edits=rel.changes(root,folder,bootstrap.verify_app(),bootstrap.manifest(folder,'FILES.sha256'),False)
         rel.require(set(z.namelist())=={*edits,'FILES.sha256',pack.PROOF})
         # Older snapshots assumed a reader credential always existed.
@@ -90,7 +90,7 @@ def install():
                 connection.request('GET','/health')
                 response=connection.getresponse()
                 h=json.loads(response.read(512))
-                rel.require(response.status==200 and h.get('up') and h.get('manifest')==TARGET and h.get('version')=='20.28')
+                rel.require(response.status==200 and h.get('up') and h.get('manifest')==TARGET and h.get('version')=='20.29')
             return 0
     return 3
 sys.exit(install())

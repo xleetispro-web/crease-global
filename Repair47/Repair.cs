@@ -62,7 +62,7 @@ class Repair {
             for(string p=path;p.Length>root.Length;p=Path.GetDirectoryName(p))Plain(p);
             Require(Hash(File.OpenRead(path))==row.Substring(0,64),"The installed files differ from the official package. Nothing was installed.");
         }
-        if(current==Target)return "The service folder already contains verified 20.28 files. Check the running version under Software Updates.";
+        if(current==Target)return "The service folder already contains verified 20.29 files. Check the running version under Software Updates.";
         string program="BASE='"+current+"'\nTARGET='"+Target+"'\nPAYLOAD='"+Convert.ToBase64String(Resource(current==Old?"direct":current==Prior?"prior":"recent"))+"'\n"+Encoding.UTF8.GetString(Resource("apply"));
         var options=new ProcessStartInfo(Path.Combine(root,@"runtime\python.exe"),"-B -"){
             UseShellExecute=false,WorkingDirectory=root,CreateNoWindow=true,RedirectStandardInput=true
@@ -79,11 +79,11 @@ class Repair {
             Require(p.ExitCode==0,"Installation not confirmed. Check the service account, free disk space, and Software Updates before retrying.");
         }
         Require(FindRoot()==root && Hash(File.OpenRead(manifest))==Target,"Review the service and installed version.");
-        return "Crease Global v20.28 installed. Backup, application restart and private health verified. Open Software Updates for rollback.";
+        return "Crease Global v20.29 installed. Backup, application restart and private health verified. Open Software Updates for rollback.";
     }
     // All progress and results belong to one UI window. Worker threads never open dialogs.
     internal static Form Window(Func<Action<string>,string> job) {
-        var form=new Form{Text="Crease Global v20.28 - Update",Width=540,Height=230,ControlBox=false,StartPosition=FormStartPosition.CenterScreen,Padding=new Padding(18)};
+        var form=new Form{Text="Crease Global v20.29 - Update",Width=540,Height=230,ControlBox=false,StartPosition=FormStartPosition.CenterScreen,Padding=new Padding(18)};
         form.MinimumSize=form.Size;
         var heading=new Label{Text="Checking Windows account",Dock=DockStyle.Top,Height=32};
         heading.Font=new System.Drawing.Font(heading.Font,System.Drawing.FontStyle.Bold);
@@ -94,7 +94,7 @@ class Repair {
         form.FormClosing+=(sender,e)=>{if(!close.Enabled && e.CloseReason==CloseReason.UserClosing)e.Cancel=true;};
         var elapsed=System.Diagnostics.Stopwatch.StartNew();
         var timer=new Timer{Interval=1000};
-        timer.Tick+=delegate {form.Text="Crease Global v20.28 - Checking ("+(int)elapsed.Elapsed.TotalSeconds+" s)";};
+        timer.Tick+=delegate {form.Text="Crease Global v20.29 - Checking ("+(int)elapsed.Elapsed.TotalSeconds+" s)";};
         form.Shown+=delegate {
             var worker=new System.ComponentModel.BackgroundWorker{WorkerReportsProgress=true};
             worker.ProgressChanged+=(sender,e)=>{heading.Text="In progress";body.Text=(string)e.UserState;};
@@ -103,7 +103,7 @@ class Repair {
                 timer.Stop();
                 bool ok=e.Error==null;
                 heading.Text=ok?"Check complete":"Update not confirmed";
-                form.Text="Crease Global v20.28 - "+heading.Text;
+                form.Text="Crease Global v20.29 - "+heading.Text;
                 body.Text=ok?(string)e.Result:e.Error is InvalidOperationException?e.Error.Message:
                     "Check access to the service and its backup in Software Updates. No password is needed in this window.";
                 close.Enabled=true;
@@ -128,7 +128,7 @@ class Repair {
                 catch(System.Threading.AbandonedMutexException){acquired=true;}
             } catch(UnauthorizedAccessException) {}
             if(!acquired) {
-                MessageBox.Show("Another Crease repair window may already be open. Check the taskbar for its result. No second update was started.","Crease Global v20.28");
+                MessageBox.Show("Another Crease repair window may already be open. Check the taskbar for its result. No second update was started.","Crease Global v20.29");
                 return;
             }
             using(var form=Window(Run))Application.Run(form);

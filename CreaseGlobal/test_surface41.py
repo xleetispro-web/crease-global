@@ -15,6 +15,18 @@ class Boundaries(unittest.TestCase):
         self.assertEqual(heads[1]['X-Frame-Options'],'DENY')
         self.assertNotIn(self.private.encode(),b)
         return b
+    def test_match_start_without_owner_session(self):
+        op='localhost:8765'
+        for cookie in ('',self.owner):
+            view=self.get('/',op,200,cookie).lower()
+            for word in (b'match centre',b'live',b'upcoming',b'results'):self.assertIn(word,view)
+            for word in (b'/admin',b'password',b'signin',b'/account',b'<form',b'owner'):self.assertNotIn(word,view)
+        self.get('/guest/live/1',op,404)
+        self.get('/app.js',op,401)
+        self.get('/admin/updates',op,401)
+        self.assertIn(b'/signin41.js',self.get('/admin',op,200))
+        self.send({'op':'shield41','action':'status'},401,path='/api/shield41')
+
     def test_roles_and_origin(self):
         client=server.HOST
         op='localhost:8765'

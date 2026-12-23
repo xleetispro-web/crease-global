@@ -1,8 +1,6 @@
-# Update 20.28
+# Update 20.29
 
-The update keeps the owner's sign-in settings. When the owner is signed in at the private server console, **Sign-in protection** offers a choice when removing the authenticator. Check **Use only my owner password** before confirming removal to keep local password login after a restart. The original password, a fresh second factor and explicit confirmation are required. A saved recovery code can be used once. If one was used to sign in, use a different one to confirm the change. An owner signed into the original Windows service profile can also use the installed Owner security recovery option. The updater never prompts for a password.
-
-Removing the authenticator revokes the previous codes and restores the idle lock. Remote sign-in, access keys and resets still require a Windows code. Public launch preflight requires an enrolled authenticator with recovery codes. To retain enrollment, use **Allow password-only sign-in on this PC** instead. Linking a new authenticator requires a code at local sign-in again.
+Open the server home page for the read-only match centre. It requires no login and does not grant a session. Guest data remains subject to the existing publishing rules. The protected management address is separate. Credentials and enrollment do not change. Use one update package per installation, in the current service directory. No parallel site is required.
 
 For an existing supervised Windows installation only. Never switch Windows identities or service folders to work around a protected profile. Launch the published helper under the Windows identity already running Crease. Use the Windows Run as different user dialog when the desktop account differs. The file must be readable by that account. No password goes into the utility.
 

@@ -56,6 +56,26 @@ class Hosting(unittest.TestCase):
             p['maintenance']=True
             self.assertFalse(h.access(self.g,dict(HTTP_X_CREASE_PEER='192.0.2.5')))
 
+    def test_read_only_directory(self):
+        core.init()
+        respond=lambda *v:v
+        with patch('portal40.permitted',return_value={'/match/12':('<abc>','Live'),'/competition/1':('private','Live')}) as titles:
+            self.assertNotIn(b'/match/',guest44.directory(self.host,respond)[1])
+            titles.assert_not_called()
+            with patch('portal40.get',return_value=dict(index=True,canonical='https://'+self.host)):
+                raw=guest44.directory(self.host,respond)[1]
+                self.assertIn(b'&lt;abc&gt;',raw)
+                self.assertNotIn(b'private',raw)
+                self.assertNotIn(b'password',raw)
+                self.assertNotIn(b'/match/',guest44.directory('invalid.example',respond)[1])
+        e={'PATH_INFO':'/','crease.ip':'127.0.0.1','REMOTE_ADDR':'127.0.0.1','crease.private':True}
+        for bad in ({'crease.external':True},{'crease.ip':'192.0.2.3'},{'REMOTE_ADDR':'192.0.2.3'}):
+            self.assertTrue(guest44.local_view(self.g,e|bad,respond)[0].startswith('403'))
+        with patch.object(guest44,'page') as view:
+            raw=guest44.local_view(self.g,e,respond)[1]
+            self.assertIn(b'Match centre',raw)
+            view.assert_not_called()
+
     def test_guest(self):
         core.init()
         p=h.defaults()

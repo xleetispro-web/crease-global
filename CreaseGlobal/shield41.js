@@ -40,7 +40,7 @@ export async function mount(root,request){
   if(d.alerts)summary.setAttribute('role','alert')
   shell.append(title,summary)
   const methods=section('Verification and recovery',windows?
-   (d.mandatory?'Open Owner security.cmd on the original Windows profile for a single-use sign-in code.':'On this server, sign in with your owner password and leave Second factor blank. Remote sign-in still needs a Windows code.') :
+   'Open Owner security.cmd on this Windows profile for a single-use sign-in code. You can link a separate authenticator device for stronger protection.':
    'Use the current six-digit code from the linked authenticator. '+d.remaining+' unused emergency codes remain. Each emergency code works once.')
   const help=el('details')
   help.append(el('summary','Windows setup and emergency access'))
@@ -84,10 +84,7 @@ export async function mount(root,request){
    }
    methods.append(open)
   }
-  if(!windows){
-   methods.append(el('p','Removing the authenticator deletes all recovery codes. Public launch checks require an enrolled authenticator and recovery kit. To keep them, use the sign-in setting below.'))
-   controls(methods,'unlink','Remove authenticator and require Windows codes')
-  }
+  if(!windows)controls(methods,'unlink','Remove authenticator and require Windows codes')
   shell.append(methods)
   const log=section('Security notices','This private log includes masked addresses and unusual activity. Notices stay on this device for up to '+d.retention+' days. No email or Telegram alerts are sent.')
   const refresh=el('button','Refresh')
@@ -117,13 +114,6 @@ export async function mount(root,request){
    factor.autocomplete='one-time-code'
    if(['localFactor','unlink','idle'].includes(action)){factor.required=true;factor.maxLength=32;form.append(factorLabel)}
    const button=el('button',label)
-   let localPassword
-   if(action==='unlink'){
-    const [choice,box]=field('Use only my owner password for sign-in on this server after removal. Remote sign-in still requires a Windows code.','checkbox','localPassword',false)
-    localPassword=box
-    form.append(choice)
-    box.onchange=()=>{yes.checked=false;button.textContent=box.checked?'Remove authenticator and allow local password sign-in':label}
-   }
    button.type='submit'
    const message=el('output')
    message.setAttribute('role','alert')
@@ -140,9 +130,7 @@ export async function mount(root,request){
     if(action==='localFactor'){data.mandatory=!d.mandatory;data.factor=factor.value;factor.value=''}
     if(action==='idle'){data.locked=!d.idleLock;data.factor=factor.value;factor.value=''}
     if(action==='unlink'){
-     const local=localPassword.checked
-     if(!window.confirm(local?'Delete the authenticator and all recovery codes? Anyone with your owner password on this server can sign in without a code. Remote sign-in will require a Windows code.':'Delete the linked authenticator and all emergency codes? A new Windows code will be required.'))return
-     if(local)data.localPassword=true
+     if(!window.confirm('Delete the linked authenticator and all emergency codes? A new Windows code will be required.'))return
      data.factor=factor.value;factor.value=''
     }
     if(textarea)data.networks=textarea.value
@@ -156,7 +144,7 @@ export async function mount(root,request){
    panel.append(form)
   }
   if(d.alerts)controls(log,'ack','Mark notices reviewed')
-  methods.append(el('p','The sign-in setting below changes only password sign-in on the server itself. Access keys, resets and remote connections still require a second factor.'+(windows?'':' It keeps the authenticator and recovery codes.')))
+  methods.append(el('p','This setting applies only to password sign-in on the server itself. Access keys, resets and remote connections still require a second factor. Your enrolled authenticator stays linked.'))
   const change=el('details')
   change.append(el('summary',d.mandatory?'Allow password-only sign-in on this PC':'Restore two-factor sign-in on this PC'))
   change.append(el('p','Confirm with your current second factor and owner password. This does not change your Windows account.'))

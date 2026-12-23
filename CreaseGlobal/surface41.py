@@ -40,10 +40,13 @@ def page(s,env,respond):
         return respond('200 OK',runtime47.health())
     private=env['crease.private']
     if private:
+        if p=='/' or p.startswith('/guest/'):
+            import guest44
+            return guest44.local_view(s.gateway,env,respond)
         prefix=slug()
         path=p.rstrip('/')
         route='/admin'+path[len(prefix):] if path==prefix or path.startswith(prefix+'/') else ''
-        if p=='/' or route in s.ADMIN_ROUTES or route=='/admin/assistant':
+        if route in s.ADMIN_ROUTES or route=='/admin/assistant':
             status=s.page_access(env)
             if status==403:return respond('403 Forbidden',{})
             if status!=200 and route not in ('','/admin','/admin/login'):return respond('401 Unauthorized',{})
@@ -59,6 +62,7 @@ def page(s,env,respond):
             import guest44
             if env.get('crease.site',{}).get('guests'):return guest44.page(env,respond)
             if p!='/':return respond('404 Not Found',{})
+            return guest44.directory(s.gateway.beta_host,respond)
         if env['crease.external'] and p=='/account':p='/'
         if p in ('/','/robots.txt','/sitemap.xml','/privacy') or p.startswith(('/match/','/competition/')):
             import portal40
