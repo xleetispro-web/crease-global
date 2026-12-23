@@ -1,6 +1,6 @@
-# MatchPulse MP1.0 · private validation candidate
+# MatchPulse MP1.0 · v20.38
 
-The published channel stays on its approved build until owner release criteria are met. This tree carries the next code-only update. Keep private studies, operational logs, databases, model coefficients, transfer grants and provider data out of source control.
+This release separates software rollout from model approval. Keep private studies, operational logs, databases, model coefficients, transfer grants and provider data out of source control. See [the operating notes](AUTOMATIC38.md) for the observation schedule and release gates.
 
 ## Flow
 

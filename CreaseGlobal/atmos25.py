@@ -4,7 +4,7 @@ ZONES={105:'Africa/Johannesburg',12:'Australia/Sydney',14:'Australia/Hobart',116
 EXTRA={'wind_direction_10m':('direction','°',0,360),'surface_pressure':('pressure','hPa',300,1120),'shortwave_radiation':('solar','W/m²',0,1700)}
 def instant(t):
     return datetime.strptime(t,'%Y-%m-%dT%H:%M').replace(tzinfo=timezone.utc).timestamp()
-def parse(obj,now):
+def parse(obj,now,hours=12):
     import evidence
     out=dict(rows=[],sun=[],issued=None)
     specs=dict(evidence.WEATHER_FIELDS,**EXTRA,rain=('liquid_rain_mm','mm',0,1000))
@@ -17,7 +17,7 @@ def parse(obj,now):
         for i,t in enumerate(times):
             if not t or times.count(t)!=1:continue
             valid=instant(t)
-            if not (0<valid-now<=12*3600 if hourly else 0<=now-valid<=1800):continue
+            if not (0<valid-now<=hours*3600 if hourly else 0<=now-valid<=1800):continue
             vals={}
             for key,(name,unit,lo,hi) in specs.items():
                 v=raw.get(key)

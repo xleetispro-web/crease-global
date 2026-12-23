@@ -18,10 +18,16 @@ def check(ok):
 def defaults():
     return dict(dict.fromkeys(FLAGS,False),domains={},primary='',bind='',public='',capacity=5,rpm=120,until=0)
 
+from functools import lru_cache
+@lru_cache(1)
+def _policy_text(path,ciphertext):
+    # Cache a single authenticated decryption by exact ciphertext, never a TTL grant.
+    # Never cache a mutable policy. Re-read bytes and validate access on every request.
+    return vault.transform(ciphertext,False).decode()
 def read():
     path=core.DATA/'hosting44.dpapi'
     if not path.exists():return dict(policy=defaults(),previous=None,events=[],restart=0)
-    return json.loads(vault.read(path))
+    return json.loads(_policy_text(path,path.read_bytes()))
 
 def write(d):
     release31.write(core.DATA/'hosting44.dpapi',vault.transform(json.dumps(d,allow_nan=False).encode(),True))
@@ -240,9 +246,11 @@ def access(g,env):
         RATES[addr]=RATES.get(addr,0)+1
     import viewer_edge34
     if viewer_edge34.mode(p):
-        if not viewer_edge34.ticket(g,p):return
+        ticket=viewer_edge34.ticket(g,p)
+        if not ticket:return
+        env['crease.viewer38']=ticket
         return dict(p,payments=False,stream=True,sources34=viewer_edge34.sources(p))
-    return dict(p,payments=False,stream=viewer_edge34.mode(p))
+    return dict(p,payments=False,stream=False)
 
 def inspect_domains(p,live):
     for h in names(p):

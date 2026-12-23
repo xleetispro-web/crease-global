@@ -21,7 +21,7 @@ HOURLY=evidence.FIELDS+",cloud_cover,precipitation,rain"
 def _args(lat,lon):
     return urlencode(dict(latitude=lat,longitude=lon,hourly=HOURLY+",wind_direction_10m,wind_gusts_10m,surface_pressure,shortwave_radiation,is_day",
                   current=CURRENT+",wind_direction_10m,surface_pressure,shortwave_radiation",daily="sunrise,sunset",timezone="UTC",
-                  forecast_days=2,temperature_unit="celsius",wind_speed_unit="kmh",precipitation_unit="mm"))
+                forecast_days=4,temperature_unit="celsius",wind_speed_unit="kmh",precipitation_unit="mm"))
 
 def _num(value,lo,hi):
     return type(value) in (float,int) and lo<=value<=hi
@@ -72,7 +72,10 @@ def _parse(obj,station,at,strict=False):
     import atmos25
     result=dict(grid=grid,received=at.timestamp(),blocks=blocks)
     if grid:
-        try:result['atmos25']=atmos25.parse(obj,at.timestamp())
+        try:
+            extended=atmos25.parse(obj,at.timestamp(),60)
+            result['matchHours']=extended['rows']
+            result['atmos25']=dict(extended,rows=[r for r in extended['rows'] if r['valid']<=at.timestamp()+43200])
         except (TypeError,ValueError,AttributeError,OverflowError):pass
     return result
 

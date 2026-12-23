@@ -75,6 +75,7 @@ def summarize(g,obj,checked,sha):
                 if i and n>=d:st['defendLegal']+=legal;st['defendCost']+=bat+x['wide']+x['noball']
             if a and b:
                 row=pairs[a+':'+b];row['attempts']+=1;row['dismissals']+=credit;row['runs']+=bat
+                row['legal']+=legal;row['boundaries']+=int(x['boundary']);row['dots']+=int(legal and x['runs']==0)
             n+=legal;r+=x['runs'];w+=x['wicket']
             if legal and n%6==0:checkpoints.append([r,w])
         stages.append(dict(series=checkpoints,top=top,late=late,end=[r,w,n]))

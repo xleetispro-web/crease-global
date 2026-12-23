@@ -75,6 +75,13 @@ def targets(doc,attempts,history=False):
         else:held('win','match')
     if s.get('format') in ('T20','ODI'):
         out['id']=doc.get('forecast_id')
+        out['marks']={}
+        for k,r in (doc.get('checkpoints') or {}).items():
+            if k not in ('6','10','12','15','20','50'):continue
+            kind=r.get('kind')
+            if kind in ('actual','reviewed') and number(r.get('value')):
+                out['marks'][k]=dict(kind=kind,value=r['value'])
+            else:out['marks'][k]=dict(kind='held')
         out['windows']={}
         for key in ('next','2','3','5','6','10','12','15'):
             valid=left>unit-legal%unit if key=='next' else left>=int(key)*unit

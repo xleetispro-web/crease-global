@@ -10,6 +10,8 @@ SLIM=SIGNATURE+('id','title','league','updated','received','stamp','date','seaso
                 'diagnostics','legal','super_over','follow_on','revised','corrections','gaps')
 def init(c):
     recovery21.init(c)
+    import intel38
+    intel38.schema(c)
     # Match release40.json exactly. Old receivers install this schema before starting any worker.
     c.execute("create table if not exists cg_ext_collection35 (id text primary key,v_pages INTEGER)")
     c.execute("create table if not exists cg_ext_removed35 (id text primary key,v_binding TEXT)")
@@ -169,6 +171,10 @@ def prepare_one(c,now):
         result=dict(ground=quality_venues.summary(f),teams=teams,players=players,provisional=True,
                     at=now,start=f['start'],xi_confirmed=bool(f.get('xi_confirmed')),
                     note='Prior archive appearances only. No implied lineup, batting order or current players.')
+        if not result['ground'].get('n'):
+            import intel38,sqlite3
+            try:result['ground']=intel38.descriptive(f) or result['ground']
+            except (ValueError,KeyError,TypeError,OSError,sqlite3.Error):pass
         if f['gender'] in ('male','female') and all(f['teams']):
             with world.database() as db:
                 for t in f['teams']:

@@ -65,6 +65,14 @@ def build(m,b,doc,six,frame=None,get=pf.warm,xi=()):
         roles={k:(frame or {}).get(k) for k in ['striker','non_striker','bowler']})
     if not frame:
         stage['roles']=dict(zip(('striker','non_striker','bowler'),core_roles(b,s)))
+    try:
+        import evolution38
+        if get in (pf.warm,pf.fetch):
+            stage['evolution']=evolution38.snapshot(m,s,get)
+        if frame:
+            import intel38
+            stage['dossier']=intel38.evidence(doc,stage.get('evolution'))
+    except Exception as exc:stage['contextHold']=type(exc).__name__
     for c in profiles['cards']:
         refs=c['sources'];c['sourceDigest']=digest(refs)
         if refs:c['from']=refs[-1]['date'];c['through']=refs[0]['date']
@@ -102,7 +110,7 @@ def safe_build(m,b,doc,six,frame=None,xi=(),get=pf.warm):
     if frame and v:
         with LOCK:
             LATEST.clear()
-            LATEST.update({k:v.get(k) for k in ('id','built','held','state','revision','ms','features','shadow','reason','candidate','mode')})
+            LATEST.update({k:v.get(k) for k in ('id','built','held','state','revision','ms','features','shadow','reason','candidate','mode','dossier','contextHold')})
     return v
 def valid(v,doc,issued):
     if not v or not v.get('seal') or not isinstance(issued,(int,float)) or not math.isfinite(issued):return False
@@ -138,10 +146,14 @@ def visitor(v,history):
         out['comparables']=v['profiles'].get('analogs')
         out['before']=v['profiles']['cutoff']
         out['profiles']=[]
+        evo=v.get('evolution') or {}
+        if evo.get('pair') and evo['pair']['recent']['attempts']:
+            out['matchup']={k:x for k,x in evo['pair']['recent'].items() if k!='sources'}
         for c in v['profiles']['cards']:
             name=v['roles'].get({'partner':'non_striker','batter':'striker','bowler':'bowler'}.get(c['role'])) or (c['id'] if c['role'] in ('chase','defense') else None)
             if not name:continue
             out['profiles'].append(dict(role=c['role'],name=name,summary=c['summary'],trait=c['trait'],matches=c['matches'],status=c['status'].replace('Insufficient evidence','Insufficient'),
+               windows=evo.get('roles',{}).get(c['role'],{}).get('series',[]),
                split=situational(c,s['phase']),num=c['estimate']['num'],den=c['estimate']['den'],start=c.get('from'),end=c.get('through'),
                games=[i['game'] for i in c['examples']] if 'examples' in c else [x[0] for x in c['sources'][:3]]))
     return out

@@ -51,6 +51,20 @@ def site(f):
     if type(vid) is not int or type(cid) is not int or type(name) is not str or type(city) is not str:
         return None
     record = ALIASES.get((vid,name,city,cid))
+    if not record and vid>0 and not any(key[0]==vid for key in ALIASES):
+        location=' '.join(city.split())
+        if cid==98 and name=='Junction Oval' and location in ('Melbourne','Melbourne, Victoria','St Kilda','St Kilda, Melbourne','St Kilda, Victoria','St Kilda, Melbourne, Victoria','St. Kilda, Melbourne, Victoria','St. Kilda, Victoria'):
+            record=(dict(venue='Junction Oval, Melbourne',lat=-37.85583,lon=144.98,
+                source='https://en.wikipedia.org/wiki/Junction_Oval'),('Australia',))
+        if cid==98 and name=='Sydney Cricket Ground' and location in ('Sydney','Sydney, New South Wales','Moore Park, Sydney, New South Wales'):
+            record=(dict(venue='Sydney Cricket Ground',lat=-33.89167,lon=151.22472,
+                source='https://en.wikipedia.org/wiki/Sydney_Cricket_Ground'),('Australia',))
+        if cid==153732 and name=='Barabati Stadium' and city in ('Cuttack','Cuttack, Orissa','Cuttack, Odisha'):
+            record=(dict(venue='Barabati Stadium, Cuttack',lat=20.48111,lon=85.86861,
+                source='https://en.wikipedia.org/wiki/Barabati_Stadium'),('India',))
+        if cid==98 and name in ('Simonds Stadium','GMHBA Stadium','Kardinia Park') and city in ('Geelong','Geelong, Victoria','South Geelong, Victoria'):
+            record=(dict(venue='Kardinia Park, Geelong',lat=-38.15806,lon=144.35472,
+                source='https://en.wikipedia.org/wiki/Kardinia_Park_(stadium)'),('Australia',))
     if not record or (f.get('country') and f['country'] not in record[1]):
         return None
     return dict(record[0])
@@ -98,15 +112,17 @@ def _fixture25(c,f,now,pin):
     net.check(c,now,pin,False)
     row=c.execute("select summary,received from major_fixtures where id=? and status='Upcoming'",(f['id'],)).fetchone()
     net.exact(row and row[1]==f['received'] and 0<=now-row[1]<86400 and json.loads(row[0])==f)
-    net.exact(f['provider_status']=='NS' and 0<f['start']-now<=21600 and site(f)
+    import intel38
+    net.exact(f['provider_status']=='NS' and 0<f['start']-now<=(172800 if intel38.enabled(c) else 21600) and site(f)
         and f['date']==datetime.fromtimestamp(f['start'],timezone.utc).date().isoformat()
         and len(f['teams'])==2 and len(set(f['teams']))==2 and ' vs '.join(f['teams'])==f['title'])
     net.exact(not c.execute('select paused from live_controls').fetchone()[0])
     return f
 
 def upcoming25(c,now):
-    return c.execute("select summary from major_fixtures where status='Upcoming' and start>? and start<=? and received between ? and ? order by start limit 12",
-                     (now,now+21600,now-86400,now)).fetchall()
+    import intel38
+    return c.execute("select summary from major_fixtures where status='Upcoming' and start>? and start<=? and received between ? and ? order by start",
+                     (now,now+(172800 if intel38.enabled(c) else 21600),now-86400,now)).fetchall()
 
 def _reserve(f,station,pin):
     with core.db() as c:
@@ -119,7 +135,8 @@ def _reserve(f,station,pin):
         count = c.execute('select count(*) from usage where day=? and host=?',(worker.day(),worker.WEATHER)).fetchone()[0]
         net.exact(worker.policy29.active() or count<DAY_MAX)
         # Coordinate with the existing weather worker; segregate the cache by permission.
-        if not conditions.due(c,'weather:'+met._loc(station,worker.WEATHER),3600 if f['status']=='Upcoming' else INTERVAL,now):
+        import intel38
+        if not conditions.due(c,'weather:'+met._loc(station,worker.WEATHER),intel38.interval(f,now),now):
             return None
         live_costs.reserve(c,core.DATA,worker.WEATHER,now)
         net.track(c,worker.WEATHER,now)
@@ -141,6 +158,7 @@ def refresh():
                 (now-90,now)).fetchall()
             rows.extend(upcoming25(c,now))
         for raw, in rows:
+            if stats['requests']>=4:break
             try:
                 f = json.loads(raw)
                 station = site(f)

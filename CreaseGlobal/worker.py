@@ -518,8 +518,9 @@ def monitor(health, stop=None):
         t.start()
         workers.append(t)
     def major_context_worker():
-        import major_context
-        return major_context.refresh()
+        import major_context,intel38
+        try:return major_context.refresh()
+        finally:intel38.tick()
     try:
         major=threading.Thread(target=major_live.monitor,daemon=True,name="CreaseMajor",args=(stop,))
         major.start()

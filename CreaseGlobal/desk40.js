@@ -610,7 +610,41 @@ export async function open(view,ui){
     (report?more('Replay validation · existing selection overlaps this period',table(['Wicket model','Attempts','Brier','Log loss','ECE'],Object.entries(report.metrics).map(([k,r])=>[k,r.n,num(r.brier),num(r.logLoss),num(r.ece)]))+
       table(['Horizon','N','MAE','Range coverage'],Object.entries(report.windows).map(([k,r])=>[k,r.n,num(r.mae),num(r.coverage)]))+
       table(['Event','Origins','Brier','False alerts / match'],Object.entries(report.alerts).flatMap(([fmt,r])=>Object.entries(r.events).map(([k,v])=>[fmt+' '+k,v.n,num(v.brier),num(v.falsePerMatch)])))):''))
-  render('AI & Learning',headlines+pulsePanel+N('Switches affect experimental selection only. Keep at least two engines available. The production champion is unchanged.')+cards+N(x.reason41)+P('Wicket risk · chronological replay',engines)+P('Worker contributions',N('Numbers are changes in test Brier when adding a feature group. Negative is better. Fit means the design contained active cells but no isolated effect was measured. A dash means no demonstrated fit in this study. Groups overlap and cannot be added. Autonomous Research is the joint final block with disagreement, contact, weather and pitch.  All candidate production weights are zero.')+matrix)+
+  const auto=x.auto38||{},run=auto.run||{},catalog=auto.catalog||{},group=auto.queue||[],rewards=x.badges38||{}
+  const ist=t=>t?new Date(t*1000).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',hour12:false}):'—'
+  const policyChange=cost.cap>9000||cost.alert_inr>7200
+  const dossier=group.map(v=>{
+   const f=v.fixture,w=v.weather||{},a=v.archive||{},hour=(w.hours||[]).find(t=>t.valid>=v.effective)||w.hours?.[0]
+   const grid=hour?Object.entries(hour).filter(([k,z])=>k!=='valid'&&typeof z==='number').map(([k,z])=>k+' '+z+' '+(w.units?.[k]||'')).join(' · '):w.hold
+   return more((f.teams||[]).join(' vs ')+' · '+ist(f.start)+' IST · '+f.status+(v.stale?' · stale':''),
+    N([f.league,f.season,f.format,f.gender,f.venue,f.city,v.stadiumTime].filter(Boolean).join(' · '))+
+    N(v.source+' '+v.reference+' · received '+ist(v.received)+' · first seen '+ist(v.first)+' · next check '+ist(v.due)+' IST')+
+    N('Revision '+v.serial+' · '+v.revision.slice(0,16)+' · '+v.allowed+' · zero production adjustment')+
+    N([a.ground||'Ground history unavailable',a.players+' prior player profiles',Object.entries(a.teamForm||{}).map(([k,z])=>k+' '+z.join('')).join(' · ')].join(' · '))+
+    N(hour?'Open-Meteo · grid model received '+ist(w.received)+' · valid '+ist(hour.valid)+' IST · issue time unknown · '+grid+' · Surface and actual dew unknown':grid||'No match hours')+
+    N(Object.values(v.news||{}).join(' · '))+N('Missing · '+v.missing.join(', '))+
+    more('Revision history',table(['Observed IST','Version','Venue ID','Grid revision'],v.versions.map(h=>[ist(h.at),h.id.slice(0,10),h.venue,h.weather.slice(0,10)]))))
+  }).join('')
+  const badge=w=>{const r=rewards[w.i];return !r?'No ledger':(['Rookie Agent','Sharp Scout Agent','Reliable Specialist Agent','Match Captain Agent'][Math.min(4,r.level||1)-1])+' · '+Number(r.points||0).toFixed(1)+' pts'+(r.last?' · '+ist(r.last):' · no scored block')}
+  const registry=(auto.agents||[]).map(([label,impl,where,mission,cadence,ids])=>{
+   const src=workers.filter(w=>ids.includes(w.i))
+   return more(label+' Agent · '+where,N(impl+' · '+mission+' · '+cadence)+
+    (ids.length?N('Worker dependencies · '+ids.join(', '))+(src.length?table(['Worker','State','Last OK IST','Next IST','Missing','Referee'],src.map(w=>[w.label,w.error||w.status,ist(w.last_ok),ist(w.due),w.missing,badge(w)])):N('Worker telemetry pending')):N('Queue · '+(run.hold||ist(run.at))+' · next check '+ist(run.due))))
+  }).join('')
+  const autoLabel=auto.enabled?'Pause match dossiers':'Enable match dossiers'
+  const autoPanel=P('Automatic Match Intelligence',metrics({'Dossiers':auto.enabled?'Enabled':'Paused','T−48h and live':group.length,'Last check IST':ist(run.at),'Due IST':ist(run.due),'Revised':run.changed,'Unchanged':run.unchanged,'Errors':run.errors,'Queue ms':run.ms})+
+   N(run.hold||'Private match research · existing feed, weather and AI permissions apply. Score verification runs separately.')+
+   N('Anonymous feed responses since startup · '+(x.polls38?.ok||0)+' · latest '+ist(x.polls38?.last)+' IST')+
+   (snap.dossier?N('Local context trace · '+snap.dossier.ref.slice(0,16)+' · '+Object.keys(snap.dossier.inputs).join(', ')+' · no numerical adjustment'):N('No matching context on last forecast.'))+
+   B('toggleAuto38',autoLabel,false,auto.enabled==null)+
+   (dossier||N('Waiting for an eligible cached fixture.'))+
+   more('Agent roles and measured progress',registry+N('Badges use the referee ledger. No change to spending, rights or forecast weights.'))+
+   more('Connections and budget',N('Gemini catalog · '+(catalog.status||'Waiting for eligible account')+' · '+(catalog.routine||'routine ID unconfirmed')+' · stronger candidates '+(catalog.review||[]).join(', '))+
+    N('URL and media analysis require tested support and permission. External grounding is excluded from training.')+
+    metrics({'Monthly cap ₹':cost.cap,'Alert ₹':cost.alert_inr,'Gemini ₹':cost.gemini.cap,'Commitments ₹':cost.fixed,'Estimate ₹':cost.estimated})+
+    (policyChange?N('Saved settings exceed the earlier ₹9,000 / ₹7,200 policy. No new spending authority assumed.'): '')+
+    table(['Saved IST','Was ₹','Cap ₹','Alert %','Gemini ₹'],(auto.limits||[]).map(([t,...v])=>[ist(t),...v]))))
+  render('AI & Learning',headlines+autoPanel+pulsePanel+N('Switches affect experimental selection only. Keep at least two engines available. The production champion is unchanged.')+cards+N(x.reason41)+P('Wicket risk · chronological replay',engines)+P('Worker contributions',N('Numbers are changes in test Brier when adding a feature group. Negative is better. Fit means the design contained active cells but no isolated effect was measured. A dash means no demonstrated fit in this study. Groups overlap and cannot be added. Autonomous Research is the joint final block with disagreement, contact, weather and pitch.  All candidate production weights are zero.')+matrix)+
    P('Supervisor',overview+alerts+table(['Worker','Status','Last success','Next due','Queue','Missing','Retries','Error'],workers.map(w=>[w.label,w.status,at(w.last_ok),at(w.due),w.pending,w.missing,w.retries,w.error])))+
    P('Dynamic Context-Aware Engine Gating',metrics({'Shadow':gate.paused?'Paused':gate.authorized?'Collecting evidence':'Awaiting study permissions','Eligible comparisons':gate.n,'Champion Brier':num(gate.champion),'Challenger Brier':num(gate.probability)})+
     N('Selected · '+gate.selected.join(', '))+
@@ -623,6 +657,7 @@ export async function open(view,ui){
     table(['Latest shadow target','Matches','Base weight','Condition weight','Runs','Fit RMSE'],Object.entries(gate.horizons).map(([k,v])=>[k,v.matches,...v.weights.map(num),num(v.value),num(v.residualRMSE)]))+
     link('Manage monitoring','/operations'))+
    more('Live execution and model traces','<div id="legacy40"></div>'))
+  on('toggleAuto38',()=>confirmAction(autoLabel,current=>desk({op:'auto38',enabled:!auto.enabled,current,confirm:true})))
   for(const i of ctl){
    const set=action=>confirmAction(action+' · '+i.label,current=>request({op:'manage44',channel:i.name,action,current,confirm:true}))
    on('toggle-'+i.name,()=>set(i.disabled?'enable':'disable'))

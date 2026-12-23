@@ -1,1 +1,1 @@
-{"notes":"Automatic live collection and read-only viewer. Install two approved extension tables before starting the scheduler. Preserve existing data and settings.","tables":{"cg_ext_collection35":{"v_pages":"INTEGER"},"cg_ext_removed35":{"v_binding":"TEXT"}}}
+{"notes":"Automatic Match Intelligence, MatchPulse and chronological evaluation. Add the private dossier queue. No champion, credential or publication changes.","tables":{"cg_ext_collection35":{"v_pages":"INTEGER"},"cg_ext_removed35":{"v_binding":"TEXT"},"cg_ext_intel38":{"v_body":"TEXT","v_end":"REAL"}}}

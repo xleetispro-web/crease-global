@@ -239,13 +239,31 @@ def _detail(c,key,status,scores,forecasts,active,now,history=False):
         else:result['reason']='Waiting for a checked forecast for this exact score and delivery.'
     return result
 
+from contextlib import contextmanager
+_readers=threading.local()
+@contextmanager
+def _reader():
+    if not threading.current_thread().name.startswith('waitress'):
+        with core.db() as c:yield c
+        return
+    # Only Waitress's fixed pool. Never leave a read transaction open across requests.
+    path=core.DATA/'crease.db'
+    st=path.stat();stamp=(path,st.st_dev,st.st_ino)
+    c=getattr(_readers,'db',None)
+    if not c or stamp!=_readers.stamp:
+        if c:c.close()
+        c=sqlite3.connect(path.as_uri()+'?mode=ro',uri=True,timeout=.6)
+        c.row_factory=sqlite3.Row
+        _readers.db=c;_readers.stamp=stamp
+    try:yield c
+    finally:c.rollback()
 def read(p,key,query,now):
     """Bounded public projection. Never invoke the intake queue, inference, or owner intelligence."""
     scores=p.get('scores') is True
     forecasts=scores and p.get('forecasts') is True
     history=p.get('history') is True
     if p.get('fixtures') is not True:return dict(unavailable=True)
-    with core.db() as c:
+    with _reader() as c:
         c.execute('pragma query_only=on')
         c.execute('pragma busy_timeout=600')
         c.execute('begin')
@@ -274,6 +292,9 @@ def read(p,key,query,now):
         card=card.copy()
         if card.get('status')=='Live' and scores:
             card['freshUntil']=min(cfg['last_live']+90,card['received']+90) if active else 0
+            if active and cfg.get('next_live') and now<cfg['next_live']:
+                # Return a cadence, not an absolute wake-up shared by thousands of browsers.
+                card['refreshAfter']=max(5,min(15,cfg['next_live']-cfg['last_live']))
             if card.get('forecast'):
                 card['forecast']=dict(card['forecast'],expires=min(card['forecast']['expires'],card['freshUntil'],p['until']))
         if card.get('forecast') and card['forecast']['expires']<=time.time():

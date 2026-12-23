@@ -40,8 +40,11 @@ def summary(c,view):
     safe('backup',offsite38.report)
     safe('relay',relay38.report)
     if view=='EngineHealth':
-        import pulse_runtime38
+        import pulse_runtime38,intel38
         safe('pulse38',pulse_runtime38.admin)
+        safe('auto38',lambda:intel38.report(c,now))
+        x['polls38']=dict(a.FEED38)
+        safe('badges38',lambda:intel38.rewards(now))
     if view=='Training':
         import instance49
         x['separate49']=instance49.separate()
@@ -245,6 +248,12 @@ def dispatch(c,q,env,gateway):
             if set(q)!={'op','key','current','transfer','confirm'}:
                 raise PairField('Check the pairing form fields and current owner password.')
         acct.reauth(c,q['current'])
+        if op=='auto38':
+            import intel38
+            check(set(q)=={'op','enabled','confirm','current'})
+            intel38.toggle(c,q['enabled'])
+            a.edit(c,'Automatic Match Intelligence · '+('on' if q['enabled'] else 'paused'))
+            return dict(message='Private context schedule saved.')
         if op=='manager':return manager(c,q['action'],env)
         if op=='pair49':
               import browser48,instance49,manager35,sync35

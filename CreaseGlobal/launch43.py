@@ -10,6 +10,7 @@ from version44 import VERSION
 FILE='launch43.dpapi'
 MODES=('beta','commercial')
 LOCK=threading.Lock()
+SLOTS38=threading.Condition(LOCK)
 ACTIVE={}
 CACHED={}
 REQUIRED=('security','hosting','scope','privacy','delivery','recovery','capacity')
@@ -115,11 +116,13 @@ def run(gateway,env,start,serve_request):
     """
     if not gateway.beta_host or env.get('HTTP_HOST')!=gateway.beta_host:return serve_request(env,start)
     if not gateway.accepts(env):return unavailable(start,'403 Forbidden')
-    ticket=profile(gateway)
-    if not ticket:return unavailable(start)
     import hosting44
+    env.pop('crease.viewer38',None)
     settings=hosting44.access(gateway,env)
     if not settings:return unavailable(start)
+    ticket=env.pop('crease.viewer38',None)
+    if ticket is None:ticket=profile(gateway)
+    if not ticket:return unavailable(start)
     if ticket['mode']=='viewer' or settings.get('stream'):
         import viewer_edge34
         if ticket['mode']!='viewer' or not settings.get('stream') or not viewer_edge34.allowed(env):
@@ -127,8 +130,11 @@ def run(gateway,env,start,serve_request):
         env.pop('HTTP_COOKIE',None)
     env['crease.site']=settings
     host=gateway.beta_host
-    with LOCK:
-        busy=ACTIVE.get(host,0)>=min(ticket['limit'],settings['capacity'])
+    with SLOTS38:
+        def room():return ACTIVE.get(host,0)<min(ticket['limit'],settings['capacity'])
+        busy=not room()
+        if busy and ticket['mode']=='viewer':
+            busy=not SLOTS38.wait_for(room,timeout=.1) or time.time()>=ticket['until']
         if not busy:ACTIVE[host]=ACTIVE.get(host,0)+1
     if busy:return unavailable(start)
     try:
@@ -136,7 +142,9 @@ def run(gateway,env,start,serve_request):
         env['crease.support']=ticket['contact']
         return serve_request(env,start)
     finally:
-        with LOCK:ACTIVE[host]-=1
+        with SLOTS38:
+            ACTIVE[host]-=1
+            SLOTS38.notify()
 def contact(raw):
     import beta23
     e=beta23.email(raw)

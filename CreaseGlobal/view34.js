@@ -117,8 +117,11 @@
     const cards=(x?.profiles||[]).map((c,i)=>'<details data-keep="role'+i+'"><summary>'+escape(c.name)+' · '+escape(c.role)+' <small>'+escape(c.status)+'</small></summary>'+
        '<p>'+escape(c.summary)+'</p><p>'+escape(c.trait)+' · '+(c.den ? escape(c.num)+' / '+escape(c.den)+' historical · '+escape(c.start)+' to '+escape(c.end):'No qualifying sample')+'</p>'+
        (c.split||[]).map(line=>'<p>'+escape(line)+'</p>').join('')+
+       (c.windows||[]).filter(r=>r.count).map(r=>'<p>Last '+escape(r.count)+' of '+escape(r.window)+' '+(c.role==='bowler'?'spells':'innings')+' · '+escape(r.runs)+' runs '+(c.role==='bowler'?'conceded':'scored')+' · '+escape(r.wickets)+(c.role==='bowler'?' wickets':' outs')+' · '+escape(r.fromDate)+' to '+escape(r.to)+'</p>').join('')+
        '<p>'+escape(c.matches)+' matches reviewed'+(c.games.length?' · Cricsheet IDs '+c.games.map(escape).join(', '):'')+'</p></details>').join('');
     const comp=x?.comparables;
+    const pair=x?.matchup;
+    const meetings=pair?'<h3>Last 24 months · available meetings</h3><p>'+escape(pair.attempts)+' attempts · '+escape(pair.runs)+' bat runs · '+escape(pair.dismissals)+' bowler wickets'+(pair.legal!=null?' · '+escape(pair.legal)+' legal balls · '+escape(pair.dots)+' dots · '+escape(pair.boundaries)+' boundaries':'')+'</p><p>'+pair.dates.map(escape).join(' · ')+(pair.support==='small'?' · Small sample':'')+'</p>':'';
     const past=comp?'<h3>Comparable innings · '+escape(comp.n)+'</h3><p>Before '+escape(x.before)+' · '+escape(comp.rule)+'</p>'+
       comp.examples.map(e=>'<p>'+join(e.day,'vs '+e.opponent,e.r+'/'+e.w+' after '+e.over+' overs','finished '+e.runs+'/'+e.lost,'Cricsheet '+e.id)+'</p>').join(''):'';
     const evidence=available?'<h3>Match Pattern</h3><p>'+escape(x.tags.join(' · ')||'Mixed evidence')+'</p>'+
@@ -127,7 +130,7 @@
        (x.quota!=null?'<p>Current bowler · '+escape(x.quota)+' legal balls left in standard quota</p>':'')+
        (x.timeline.length?'<h3>What changed</h3><ol>'+x.timeline.map(e=>'<li>'+Math.floor(e.at/6)+'.'+e.at%6+' · '+e.score+'/'+e.lost+' · '+escape(e.reason)+' · '+e.windowRuns+' runs, '+e.windowWickets+' wickets in window</li>').join('')+'</ol>':'')+
        (x.ref?'<p>First innings reference · '+escape(x.ref.group)+' · '+escape(x.ref.period)+' · '+x.ref.n+' games · median '+x.ref.par+'</p>':'')+
-       (cards?'<h3>Player &amp; team evidence</h3>'+cards+past:'<p>Profile history unavailable for this view.</p>')+
+       (cards?'<h3>Player &amp; team evidence</h3>'+cards+meetings+past:'<p>Profile history unavailable for this view.</p>')+
        '<p>Past records are descriptive. Pitch and dew are unconfirmed. Pattern adjustments have zero live weight.</p>':'';
     return '<section class="pulse38"><div class="pair"><h2>Crease MatchPulse</h2><span>Match ka rukh</span></div>'+
        '<div class="pulsegrid"><div><small>ABHI</small><h3>'+ (available?join(x.side,x.label):a?'Data kam':'Update pending')+'</h3></div>'+
@@ -179,7 +182,8 @@
       value(w.runs,'more runs')+'<p>Up to '+w.balls+' legal '+(w.balls===1?'ball':'balls')+', including extras.'+
       (shorter?' This covers the rest of the innings.':a.windows?.['5']?' Projected '+decimal(a.windows['5'].score)+' runs.':'')+'</p>'+range(w) : held('window'));
     if (a?.windows) {
-      add('2+ wickets · 12 / 18 / 30 legal balls','window','<p>Research only. No validated cluster probability for this prefix.</p>');
+      if(Object.keys(a.marks||{}).length)add('Innings checkpoints','window',Object.entries(a.marks).map(([k,z])=>'<p>After '+escape(k)+' overs · '+(z.kind==='held'?'No reliable estimate at this ball':(z.kind==='actual'?'Actual ':'Estimated ')+decimal(z.value)+' runs')+'</p>').join(''));
+      add('2+ wickets · 12 / 18 / 30 legal balls','window','<p>No reliable estimate at this stage.</p>');
       add('Longer windows','window','<details data-keep="windows"><summary>Next 6 / 10 / 12 / 15 overs</summary>'+
         ['6','10','12','15'].map(k=>{const z=a.windows[k];return '<p><b>'+k+' overs</b></p>'+(z?value(z.runs,'expected added runs')+range(z):
           a.remaining<Number(k)*6?'<p>Fewer legal balls remain.</p>':held(k))}).join('')+'</details>');
@@ -270,19 +274,22 @@
       (same||link||el(to)||el('matches'))?.focus({preventScroll:true});
     }
   }
+  let retryStream=0;
   function events(enabled) {
     if (!enabled || document.hidden) {
       stream?.close();stream=null;
-    } else if (!stream && window.EventSource) {
+    } else if (!stream && window.EventSource && Date.now()>=retryStream) {
       stream=new EventSource('/guest/events');
       stream.onmessage=()=>{
         // Invalidate the displayed target immediately while checking which innings changed.
         if (data?.match?.forecast) {disconnected=true;paint();}
         ++epoch;
         clearTimeout(timer);
-        timer=setTimeout(refresh,250);
+        timer=setTimeout(refresh,150+Math.random()*650);
       };
-      stream.onerror=()=>{if (stream?.readyState===2) stream=null;};
+      stream.onerror=()=>{
+        stream?.close();stream=null;retryStream=Date.now()+120000+Math.random()*120000;
+      };
     }
   }
   async function refresh(){
@@ -326,10 +333,12 @@
       clearTimeout(deadline);
       board.removeAttribute('aria-busy');
       request=null;
+      // Poll with the live collection schedule and keep local expiration independent.
+      const next=data?.match?.refreshAfter;
       const delay=dirty ? 100 : disconnected || !data ? 15000 : stream?.readyState===1 ? 15000 :
-        data.match?.status==='Live' ? 5000 : 15000;
+        data.match?.status==='Live' ? (next?Math.min(15000,Math.max(1000,next*1000)):5000) : 15000;
       dirty=false;
-      timer=setTimeout(refresh,delay);
+      timer=setTimeout(refresh,delay+(delay<500?0:Math.random()*1200));
     }
   }
   document.addEventListener('visibilitychange',()=>{

@@ -6,6 +6,7 @@ import core
 LOCK=threading.Lock()
 READY=set()
 TRIM={};FAILED=0
+FEED38=dict(ok=0,last=None)
 VIEWS=('Home','Live','Upcoming','Results','Premium','My Account','Sign in','Sign up','Match','Competition','Privacy')
 ROUTES=('/','/api','/api/beta','/api/matches','/api/owner-password','/api/activation','/api/desk','/api/payments/notify','/api/visit','/health','/sitemap.xml','/robots.txt','/privacy')
 def check(q):
@@ -56,7 +57,8 @@ def audience(env,external):
     env['crease.ip']=str(ip)
     env['crease.client']=client(env.get('HTTP_USER_AGENT',''))
     if not external:return True
-    with core.db() as c:
+    import guest44
+    with guest44._reader() as c:
         item=c.execute('select until from blocks40 where ip=?',(str(ip),)).fetchone()
         return not item or (item[0]is not None and item[0]<=time.time())
 def mask(ip):
@@ -70,6 +72,13 @@ def purge(d,now,days):
 def record(env,status):
     global FAILED
     path=env['PATH_INFO']
+    if (status==200 and path.startswith('/guest/feed') and env.get('crease.plan')=='viewer'
+        and env.get('REQUEST_METHOD')=='GET'):
+        # Anonymous background refreshes aren't page visits. Avoid one disk write and IP row per poll.
+        with LOCK:
+            FEED38['ok']+=1
+            FEED38['last']=time.time()
+        return
     if 'crease.ip'not in env or path in ('/health','/api/visit')or (path.endswith(('.js','.css','.jpg','.ttf','.ico')) and status<400):return
     if path not in ROUTES:path='/admin'if path.startswith('/admin')else '/match'if path.startswith('/match/')else '/competition'if path.startswith('/competition/')else 'Other'
     now=time.time()
