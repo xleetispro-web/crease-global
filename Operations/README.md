@@ -11,6 +11,10 @@ The Operations directory contains the laptop companion to the signed v20.29 appl
 
 ## Two-machine handoff
 
+The desktop status separates a local check from a server receipt. **Server contact** is the last authenticated server storage message, in UTC. The queue size is a snapshot from that time. Contact older than 30 minutes is marked stale. **Commentary link** reports transport verification and the queue count, including pending rows. Only separately eligible features enter the training window. A weather-only transfer failure leaves the verified commentary path running. Storage, identity, grant and observation integrity holds still apply.
+
+Use **check_relay.py** in the offline test runtime to exercise two temporary profiles, authenticated receipt, deduplication, feature eligibility and a weather-only outage. This fixture cannot establish live server pairing.
+
 1. Install the same verified release using the existing server service identity. A GitHub source push does not install software. Back up and verify the active profile first. A PC-bound DPAPI file cannot be used as a replacement server credential.
 2. Choose a dedicated private synchronized directory available under both Windows profiles. Confirm sync in both directions and review the service's retention, version history and deletion behavior for every data licence. Do not sync the application tree, private folder or historical database. The local **Exchange** directory alone is not a network connection.
 3. In Training Manager use **Pair and sync**. On the PC choose **Laptop**, on the server choose **Server**. Generate one pairing secret in the manager and transfer it privately between the two Windows profiles. Never store it in the exchange, chat or a repository. Confirm only rights actually documented. Restart the application after role changes. Enable automatic synchronization on both sides. Confirm the server shows the inference-only flag and cannot start a training fit.

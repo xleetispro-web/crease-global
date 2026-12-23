@@ -106,7 +106,12 @@ def allowed(env):
         if not db.exists():return True
         with closing(sqlite3.connect(db.as_uri()+'?mode=ro',uri=True,timeout=1))as c:
             c.execute('pragma trusted_schema=off')
-            ok=matches(decode(c.execute('select seal from state where id=1').fetchone()[0]),p)
+            d=decode(c.execute('select seal from state where id=1').fetchone()[0])
+            ok=matches(d,p)
+            if ok and d.get('browser') and p.is_loopback and env.get('REMOTE_ADDR')=='127.0.0.1':
+                import browser48
+                b=browser48.current(d)
+                if b:env['crease.browser']=b['uid']
         if not ok:
             with store()as (c,_):note(c,mask(p),'owner','Outside trusted networks',1)
         return ok
@@ -199,7 +204,7 @@ def reserve(c,d,code,network):
         note(c,network,'owner','Emergency recovery code used',1)
     save(c,d)
 @contextmanager
-def verification(env,password_login=False):
+def verification(env,password_login=False,reset_browser=False):
     """A reservation is durable only after the primary credential is accepted."""
     check(not env.get('crease.external'))
     p=peer(env)
@@ -209,15 +214,19 @@ def verification(env,password_login=False):
         if local:env['crease.trusted_idle']=d.get('idle_off') is True
         if not (local and d.get('local_password') is True):
             reserve(c,d,env.get('HTTP_X_CREASE_FACTOR'),mask(p))
+        if reset_browser and d.pop('browser',None):save(c,d)
         yield
 def factor(env):
     with verification(env):pass
     return True
 def status(c,d):
+    import browser48
+    browser=browser48.current(d)
     rows=[dict(at=at,network=ip,scope=scope,event=kind,warning=bool(level),seen=bool(seen))
           for at,ip,scope,kind,level,seen in c.execute(
           'select at,network,service,kind,severity,seen from notices order by id desc limit 60')]
-    return dict(idleLock=not d.get('idle_off'),mandatory=d.get('local_password') is not True,method='Authenticator' if d['mode']=='totp' else 'Windows',
+    return dict(browserUntil=browser['start']+browser48.TTL if browser else None,
+        idleLock=not d.get('idle_off'),mandatory=d.get('local_password') is not True,method='Authenticator' if d['mode']=='totp' else 'Windows',
       remaining=len(d['recovery']),networks=d['networks'],retention=c.execute('select days from state').fetchone()[0],
       alerts=c.execute('select count(*) from notices where severity>=1 and seen=0').fetchone()[0],events=rows,
       failed=c.execute('select count(*) from trials where success=0 and at>?',(time.time()-900,)).fetchone()[0])
@@ -242,6 +251,7 @@ def dispatch(env,q):
             extra={'pair':{'factor','seed','digits','kit'},'allowlist':{'networks'},'localFactor':{'mandatory','factor'},'unlink':{'factor'},'idle':{'factor','locked'}}
             check(action in ('ack','allowlist','localFactor','unlink','idle','pair')and set(q)==fields|extra.get(action,set()))
             check(q['confirm']is True and type(q['current'])is str and bool(q['current']))
+            if action in ('pair','localFactor','unlink','allowlist'):d.pop('browser',None)
             if action=='pair':
                 check(env.get('crease.private') is True and p.is_loopback and env.get('REMOTE_ADDR')=='127.0.0.1')
                 check(d['mode']=='windows')
@@ -339,6 +349,7 @@ def unlock(current):
     with store()as (c,d):
         c.execute("delete from trials where service in ('owner','owner-reset')")
         d['networks']=[]
+        d.pop('browser',None)
         save(c,d)
         note(c,'Windows','owner','Cleared owner delays and trusted networks from Windows',1)
 def recover(current):
@@ -347,6 +358,7 @@ def recover(current):
     local_owner(current)
     with store()as (c,d):
         check(d['mode']=='totp','Run Owner security.cmd without arguments for a Windows code.')
+        if d.pop('browser',None):save(c,d)
         note(c,'Windows','owner','Emergency local second factor issued',1)
         return issue_code(c,d)
 def dialog(text,error=False):

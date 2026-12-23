@@ -8,6 +8,7 @@ APP=HOME/'Training'
 STATE=OPS/'state.json'
 sys.path.insert(0,str(OPS))
 from model_archive import PIN,check,sha,write,canonical,export,SOURCES
+import relay_status
 os.environ.update(CREASE_OFFLINE='1',CREASE_DATA=str(APP/'private'))
 os.chdir(APP)
 sys.path.insert(0,str(APP))
@@ -36,6 +37,9 @@ def status(state):
            'Laptop worker    '+state.get('worker','Waiting'),
            'Memory holds     '+str(state.get('pending','Checking')),
            'RDP relay        '+state.get('relay','Unpaired'),
+           'Server contact   '+state.get('contact','Not confirmed'),
+           'Commentary link  '+state.get('words','Not connected'),
+           'Server queue     '+state.get('backlog','Unknown'),
            'Commentary       '+state.get('study',{}).get('state','Waiting for authorized data'),
            'Model archive    '+state.get('archive','Not checked'),
            'Remote staging   '+state.get('stage','Off until paired'),
@@ -53,7 +57,9 @@ def cycle(state):
     check(core.ROOT==APP and core.DATA==APP/'private')
     cfg=sync35.config()
     check(not cfg or cfg['role']=='Laptop')
-    state.update(worker='Checking',stage='No upload',relay='Unpaired')
+    state.update(worker='Checking',stage='No upload',relay='Unpaired',contact='Not confirmed',
+                 words='Not connected',backlog='Unknown')
+    receive=False
     if time.time()>=state.get('study',{}).get('until',0):state.pop('study',None)
     p=core.DATA/'manager35'
     if (p/'eligible-window.db').exists():
@@ -63,14 +69,19 @@ def cycle(state):
         state['worker']='Paused by owner';return
     if cfg and cfg.get('transfer') is True:
         try:
-            state['relay']=str(relay38.tick().get('status','Pending'))
-            state['sync']=m.sync_tick().get('status','Pending')
+            result=relay38.tick()
+            state['relay']=str(result.get('status','Pending'))
+            receive=relay_status.summarize(state,result,relay38.report(),time.time())
         except Exception as e:state['relay']='Held '+type(e).__name__
-    else:state.pop('study',None)
+        try:state['sync']=m.sync_tick().get('status','Pending')
+        except Exception as e:state['sync']='Held '+type(e).__name__
+    else:
+        if cfg:state['relay']='Transfer disabled'
+        state.pop('study',None)
     if auto37.disabled() or shutil.disk_usage(HOME).free<4*1024**3:
         state['worker']='Paused by resource or training policy';return
     with m.guard():
-        if cfg and cfg.get('transfer') and state['relay']=='Checked':
+        if receive:
             try:
                 import relay_learning
                 state['study']=relay_learning.run(core.DATA,state.get('study',{}),state.get('model_hash',''))
@@ -99,7 +110,7 @@ def cycle(state):
                 if (state.get('staged')!=versions or time.time()-state.get('stage_time',0)>20*3600
                     or not sync35.exchange_path(cfg,'research').exists()):
                     n=sync35.export_models(cfg)
-                    state.update(staged=versions,stage_time=time.time(),stage=str(n)+' research groups sent')
+                    state.update(staged=versions,stage_time=time.time(),stage=str(n)+' groups staged locally, receipt unconfirmed')
                 else:state['stage']='Unchanged'
             except Exception as e:state['stage']='Held '+type(e).__name__
 

@@ -3,7 +3,7 @@ import io,json,re,sqlite3,time,sys
 import core,accounts40,beta23,audience40,membership,shield41
 
 PUBLIC=frozenset('/customer41.js /customer41.css /publicmatch41.js /publicbase41.css /probability41.js /match40.css /Inter.ttf /stadium.jpg'.split())
-SHARED=frozenset('/Inter.ttf /publicbase41.css /signin41.js /signin41.css'.split())
+SHARED=frozenset('/Inter.ttf /publicbase41.css /signin41.js /signin41.css /browser48.js'.split())
 PRIVATE=frozenset('/app.js /style.css /match40.css /stadium.jpg /beta23.js /major-ui.js /forecast17.js /assistant41.js /assistant41.css /shield41.js /arena42.js /arena42.css /providers43.css /providers43.js'.split())
 OPS=frozenset('policy35 mail35 signup login profile change delete rename reset unlock40 cancel40 checkout40'.split())
 KIND={'js':'text/javascript','css':'text/css','ttf':'font/ttf','jpg':'image/jpeg'}
@@ -24,6 +24,7 @@ def gateway(g,env):
         env['HTTP_HOST']=g.host
         if 'HTTP_ORIGIN'in env:env['HTTP_ORIGIN']=g.origin
     if not g.accepts(env):return False
+    env['crease.tls']=bool(g.secure)
     external=bool(g.beta_host and host==g.beta_host)
     # In HTTPS mode the pinned loopback listener is restricted to operations.
     # The public virtual host never carries a management capability.
@@ -52,7 +53,10 @@ def page(s,env,respond):
             if status!=200 and route not in ('','/admin','/admin/login'):return respond('401 Unauthorized',{})
             file='index.html' if status==200 and route else 'signin41.html'
             import runtime47
-            return respond('200 OK',s.static(file)[0].replace(b'/admin',prefix.encode()).replace(b'__RELEASE__',runtime47.VERSION.encode()),'text/html')
+            page=s.static(file)[0].replace(b'/admin',prefix.encode()).replace(b'__RELEASE__',runtime47.VERSION.encode())
+            if file=='signin41.html' and env.get('crease.tls') and env.get('crease.browser'):
+                page=page.replace(b'<main ',b'<main data-trusted="yes" ',1)
+            return respond('200 OK',page,'text/html')
         if p not in SHARED:
             if p not in PRIVATE and p not in s.ADMIN_ASSETS:return respond('404 Not Found',{})
             role=s.page_access(env)
@@ -124,6 +128,9 @@ def control(env,respond):
         if type(q)!=dict:raise ValueError()
         with core.db()as c:
             if assistant:result=assistant41.action(c,q,hooks(c,env))
+            elif q.get('action') in ('trustBrowser','forgetBrowser'):
+                import browser48
+                result=browser48.configure(env,c,q)
             else:
                 if q.get('action')!='status':accounts40.reauth(c,q.get('current'))
                 if q.get('action') in ('localFactor','unlink','idle','pair'):

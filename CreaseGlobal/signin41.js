@@ -1,5 +1,9 @@
 const form=document.querySelector('form'),f=form.elements,notice=document.querySelector('output')
 let mode='login'
+if(document.querySelector('main').dataset.trusted==='yes' && location.origin==='https://127.0.0.1:8443' && !location.search){
+ import('/browser48.js').then(m=>m.show(document.querySelector('#trustedBrowser'),notice,
+  document.querySelector('main').dataset.destination)).catch(()=>{})
+}
 function select(next){
  mode=mode===next?'login':next
  form.reset();notice.textContent=''
