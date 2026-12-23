@@ -30,6 +30,8 @@ def run(line):
         directory.mkdir(exist_ok=True)
         host.check(directory.is_dir() and not directory.is_symlink() and not directory.is_junction())
         env.update(APPDATA=str(directory),XDG_DATA_HOME=str(directory),XDG_CONFIG_HOME=str(directory))
+        import certificate36
+        return certificate36.run(args,body,env,expected)
     # The parent has already attached this process to its kill-on-close Windows job.
     return subprocess.run(args,input=body,env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,
                           creationflags=subprocess.CREATE_NO_WINDOW).returncode

@@ -87,6 +87,8 @@ def config(p,proof,port,host):
     if not re.fullmatch('[A-Za-z0-9_-]{40,128}',proof):raise ValueError()
     h=beta_edge.host(host)
     ip=beta_edge.address(p['bind'])
+    # ACME validation may use HTTP only when the owner has enabled this exact port-80 host.
+    challenge='disable_tlsalpn_challenge' if p['domains'][h]['viewer34']['redirect'] else 'disable_http_challenge'
     def upstream(n):
         return f"""reverse_proxy 127.0.0.1:{n} {{
    flush_interval -1
@@ -109,6 +111,10 @@ def config(p,proof,port,host):
  persist_config off
  auto_https disable_redirects
  skip_install_trust
+ log default {{
+  output stderr
+  format json
+ }}
  servers {{
   protocols h1 h2
  }}
@@ -117,7 +123,7 @@ https://{h} {{
  bind {ip}
  tls {{
   issuer acme {{
-   disable_http_challenge
+   {challenge}
   }}
  }}
  @changes {{

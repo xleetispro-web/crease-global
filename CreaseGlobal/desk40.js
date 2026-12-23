@@ -57,6 +57,7 @@ export async function open(view,ui){
     B('primary'+i,'Make primary',false,!x.enabled||h===p.primary)+B('test'+i,'Test HTTPS',false,!x.enabled)+B('remove'+i,'Remove')))).join('')
   const local=d.addresses.length===1?d.addresses[0]:''
   render('Domain & Hosting',metrics({'Public listener':d.status,'Launch approval':d.approved?'Current':'Required','Primary':p.primary||'None','Detected IPv4':d.addresses.join(', ')||'Unavailable'})+
+   (d.certificate36?.length?P('Certificate checks',d.certificate36.slice().reverse().map(r=>N(at(r.at)+' · '+r.event)).join('')):'')+
    P('Free visitor website',N(p.online?'Use Test HTTPS below, then check from outside the server. Stop public access before changing the visitor scope.':'A temporary name needs this server’s direct public IPv4 and a free TCP 443. Open TCP 80 only for redirects. Private admin stays on loopback. No account, payments or research study required.')+
     A(B('launch34','Launch visitor website',true,p.online))+(p.online&&p.primary?N('https://'+p.primary+'/'):'')+
     N('Use only approved distribution categories. With no categories selected the site opens without supplier data.'))+

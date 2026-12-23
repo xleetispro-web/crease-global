@@ -219,7 +219,9 @@ def manage(g,q):
             d['events']=(d['events']+[dict(at=time.time(),event=action)])[-60:]
             write(d)
             WAKE.set()
-        return dict(policy=p,addresses=interfaces(),status=STATE,events=sorted(d['events']+LOG,key=lambda e:e['at'],reverse=True),
+        import certificate36,viewer_edge34
+        diagnostics=certificate36.evidence(key(p)) if p['online'] and viewer_edge34.mode(p) else []
+        return dict(policy=p,addresses=interfaces(),status=STATE,certificate36=diagnostics,events=sorted(d['events']+LOG,key=lambda e:e['at'],reverse=True),
                     backup=bool(d['previous']),approved=bool(authorize(g,p)),action=action)
 
 def access(g,env):
