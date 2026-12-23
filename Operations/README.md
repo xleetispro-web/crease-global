@@ -1,8 +1,8 @@
 # Crease Global PC training and server handoff
 
-The Operations directory contains the laptop companion to the signed v20.32 application. It runs outside the application manifest. The Windows server can serve the site, collect permitted observations and use its existing production champion while the laptop is offline.
+The Operations directory contains the laptop companion to the signed v20.33 application. It runs outside the application manifest. The Windows server can serve the site, collect permitted observations and use its existing production champion while the laptop is offline.
 
-The scheduled worker accepts the reviewed v20.32 manifest. The archive reader also verifies v20.29, v20.30 and v20.31 snapshots. Updating the laptop changes the snapshot identifier even if all learned weights are unchanged. Check the count and timestamp of completed memory fits separately from the last good worker check. Leave the worker idle during software updates so an open manager lock does not interrupt the protected backup.
+The scheduled worker accepts the reviewed v20.33 manifest. The archive reader also verifies v20.29, v20.30, v20.31 and v20.32 snapshots. Updating the laptop changes the snapshot identifier even if all learned weights are unchanged. Check the count and timestamp of completed memory fits separately from the last good worker check. Leave the worker idle during software updates so an open manager lock does not interrupt the protected backup.
 
 ## Operator guide
 

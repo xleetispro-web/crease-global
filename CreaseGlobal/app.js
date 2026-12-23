@@ -621,9 +621,13 @@ async function go(name,initial=false){
      if(view!==name)return
    }
    if(name==='Security'){
-     const box=document.createElement('article');box.id='security41'
-     (root.querySelector('#securitySlot50')||root.querySelector('.desk40')).prepend(box)
-     await (await import('/shield41.js')).mount(box,send41('shield41'))
+     const slot=root.querySelector('#securitySlot50')||root.querySelector('.desk40')
+     if(view!==name||!slot)return
+     const box=document.createElement('article')
+     box.id='security41'
+     slot.prepend(box)
+     try {await (await import('/shield41.js')).mount(box,send41('shield41'))}
+     catch {box.textContent='Could not load security controls. Refresh Settings to retry.'}
    }
    const target=$('#legacy40')
    if(target){
