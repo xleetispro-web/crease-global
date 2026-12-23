@@ -1,6 +1,7 @@
 const form=document.querySelector('form'),f=form.elements,notice=document.querySelector('output')
 let mode='login'
-if(document.querySelector('main').dataset.trusted==='yes' && location.origin==='https://127.0.0.1:8443' && !location.search){
+const setup=document.querySelector('main').dataset.fresh==='yes'
+if(document.querySelector('main').dataset.trusted==='yes' && location.protocol==='https:' && !location.search){
  import('/browser48.js').then(m=>m.show(document.querySelector('#trustedBrowser'),notice,
   document.querySelector('main').dataset.destination)).catch(()=>{})
 }
@@ -20,6 +21,23 @@ function select(next){
 }
 for(const btn of document.querySelectorAll('nav button'))btn.onclick=()=>select(btn.id)
 if(location.search==='?setup=owner')select('reset')
+if(setup){
+ mode='first'
+ document.querySelector('h1').textContent='Set up this new server'
+ document.querySelector('nav').hidden=true
+ document.querySelector('nav').remove()
+ document.querySelector('b').textContent='Create a new owner passphrase · 15–128 characters'
+ f.password.autocomplete='new-password'
+ f.password.minLength=15
+ f.confirm.disabled=f.confirm.parentNode.hidden=false
+ f.confirm.required=true
+ f.code.disabled=f.code.parentNode.hidden=true
+ f.factor.required=true
+ f.factor.parentNode.firstChild.textContent='Windows setup code · 8 digits'
+ form.querySelector('p').textContent='Use the one-time code from the new server setup. Keep your new passphrase for sensitive changes and recovery. Anyone with this unlocked browser can open admin. Change the trust period or revoke access in Security.'
+ document.querySelector('#resetNote').hidden=true
+ form.querySelector('[type=submit]').textContent='Create owner and trust this browser for 30 days'
+}
 form.onsubmit=async e=>{
  e.preventDefault()
  const buttons=document.querySelectorAll('button')
@@ -31,12 +49,20 @@ form.onsubmit=async e=>{
  else q.password=f.password.value
  if(mode==='reset'){q.code=f.code.value;q.confirm=f.confirm.value}
  try{
+   if(setup){
+    if(f.password.value!==f.confirm.value){notice.textContent='Passphrases must match.';return}
+    notice.textContent='Verifying Windows setup…'
+    await (await import('/browser48.js')).first({current:f.password.value,factor:f.factor.value.trim(),days:30,confirm:true})
+    form.reset()
+    location.replace(document.querySelector('main').dataset.destination)
+    return
+   }
    notice.textContent='Checking…'
    const r=await fetch(key?'/api':'/api/owner-password',{method:'POST',headers,body:JSON.stringify(q),credentials:'same-origin',redirect:'error',cache:'no-store'})
    const result=await r.json()
    if(!r.ok||!(key?result.owner:result.ok)){notice.textContent=result.error||'Check your sign-in details and second factor.';return}
    form.reset()
    location.replace(document.querySelector('main').dataset.destination)
- }catch{notice.textContent='Sign-in unavailable. Try again shortly.'}
+ }catch{notice.textContent=setup?'Check the setup code and browser support. Refresh before retrying.':'Sign-in unavailable. Try again shortly.'}
  finally{buttons.forEach(b=>b.disabled=false)}
 }

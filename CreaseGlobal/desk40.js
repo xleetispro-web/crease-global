@@ -394,6 +394,18 @@ export async function open(view,ui){
     N(files.state||'Only completed fits count as training.')+importHistory+details+table(['Digest','Fit per eligible engine','Calibration','Validation','Test'],Object.entries(files.used||{}).map(([k,v])=>[k.slice(0,12),v.fit,v.cal,v.validation,v.test])))+
    more('Source permissions, accuracy history & league profiles','<div id="legacy40"></div>'))
   for(const k in actions)on(k,()=>run(k==='auto'?m.automatic?'off':'on':k))
+  const relay=x.relay||{}, peer=relay.peer||{}
+  root.querySelector('.desk40').insertAdjacentHTML('beforeend',P('Laptop connection',
+   metrics({'Local key':m.paired?'Configured':'Unpaired','Peer contact':peer.at?at(peer.at):'Unconfirmed',
+     'Last verified transfer':relay.last_sync?at(relay.last_sync):'None','Awaiting receipt':relay.pending||0,
+     'Acknowledged':relay.acknowledged||0,'Over 72 hours':relay.overdue||0})+
+   N(Object.entries(x.relaySources||{}).map(([k,v])=>k+' · '+(v?'scope present':'no transfer grant')).join(' / '))+
+   (x.separate49&&!m.paired?B('pair49','Pair laptop'):'')+N('Only authenticated messages are counted. Local configuration alone cannot confirm delivery.')))
+  if(x.separate49&&!m.paired)on('pair49',()=>confirmAction('Pair laptop',
+   (current,q)=>desk({op:'pair49',key:q.pairkey,transfer:q.transfer49,confirm:true,current}),
+   N('Use the dedicated CreasePrivate30 / Exchange folder. Configure private folder synchronization separately. Never use a source repository.')+
+   inp('pairkey','Training Manager pairing key','','password','required minlength="64" maxlength="64" autocomplete="off"')+
+   tick('transfer49','Allow transfers only within existing data grants',false)))
   root.querySelector('.desk40').insertAdjacentHTML('beforeend',P('Automatic learning limits',N('Local automatic checks only. Equal hours allow all day. Server role still prohibits heavy fitting. Below either free-space threshold the worker waits.')+
    form('schedule44',inp('start','Start hour UTC',cfg.start,'number','required min="0" max="23"')+inp('end','End hour UTC',cfg.end,'number','required min="0" max="23"')+
     inp('ram','Free RAM · MiB',cfg.ram,'number','required min="1500" max="1048576"')+inp('disk','Free disk · GiB',cfg.disk,'number','required min="2" max="10000"'),'Save limits')))

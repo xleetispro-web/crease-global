@@ -56,6 +56,10 @@ def page(s,env,respond):
             page=s.static(file)[0].replace(b'/admin',prefix.encode()).replace(b'__RELEASE__',runtime47.VERSION.encode())
             if file=='signin41.html' and env.get('crease.tls') and env.get('crease.browser'):
                 page=page.replace(b'<main ',b'<main data-trusted="yes" ',1)
+            if file=='signin41.html' and env.get('crease.tls'):
+                import instance49
+                if instance49.initial():
+                    page=page.replace(b'<main ',b'<main data-fresh="yes" ',1)
             return respond('200 OK',page,'text/html')
         if p not in SHARED:
             if p not in PRIVATE and p not in s.ADMIN_ASSETS:return respond('404 Not Found',{})

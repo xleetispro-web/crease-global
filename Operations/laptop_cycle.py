@@ -35,6 +35,10 @@ def status(state):
     write(STATE,canonical(state))
     lines=['CREASE GLOBAL    |    PC TRAINING',state['checked'],'',
            'Laptop worker    '+state.get('worker','Waiting'),
+           'Last good check  '+state.get('last_success','No completed check since update'),
+           'Memory fits      '+str(state.get('fits','Not checked'))+' completed | last '+state.get('last_fit','Unverified'),
+           'Training inputs  '+state.get('eligibility','Not checked'),
+           'Next action      '+state.get('next','Check worker state'),
            'Memory holds     '+str(state.get('pending','Checking')),
            'RDP relay        '+state.get('relay','Unpaired'),
            'Server contact   '+state.get('contact','Not confirmed'),
@@ -97,6 +101,12 @@ def cycle(state):
         if (core.DATA/'memory37.db').exists():
             with closing(sqlite3.connect((core.DATA/'memory37.db').as_uri()+'?mode=ro',uri=True))as db:
                 state['pending']=db.execute('select count(*) from pending').fetchone()[0]
+                n,t=db.execute("select count(*),max(updated) from runs where phase='complete' and model is not null").fetchone()
+                state['fits']=n
+                state['last_fit']=relay_status.stamp(t) if t else 'None'
+                collision=db.execute("select count(*) from pending where reason='Role collision'").fetchone()[0]
+                state['eligibility']=str(collision)+' identity conflicts held. '+('Review source grants in Training Manager.' if cfg else 'No paired live source.')
+                state['next']='Resolve player roles and check eligible changes' if state['pending'] else 'Await eligible new evidence'
         stamp=version()
         if stamp!=state.get('model_hash') or not (HOME/'Model history/CURRENT.txt').is_file():
             target,counts=export(APP,HOME/'Model history')
@@ -117,7 +127,10 @@ def cycle(state):
 def main():
     ctypes.windll.kernel32.SetPriorityClass(ctypes.c_void_p(-1),0x4000)
     state=json.loads(STATE.read_bytes()) if STATE.is_file() else {}
-    try:cycle(state)
+    try:
+        cycle(state)
+        if not state.get('worker','').startswith(('Paused','Held')):
+            state['last_success']=relay_status.stamp(time.time())
     except Exception as exc:
         state['worker']='Held '+type(exc).__name__;status(state)
         if sys.stdout:print('Held',type(exc).__name__)

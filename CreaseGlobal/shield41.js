@@ -114,6 +114,14 @@ export async function mount(root,request){
    factor.autocomplete='one-time-code'
    if(['localFactor','unlink','idle','trustBrowser'].includes(action)){factor.required=true;factor.maxLength=32;form.append(factorLabel)}
    const button=el('button',label)
+   let duration
+   if(action==='trustBrowser'){
+    duration=el('select')
+    for(const n of [7,30,90])duration.append(new Option(n+' days',n,n===30,n===30))
+    const period=el('label','Trust period')
+    period.append(duration)
+    form.append(period)
+   }
    button.type='submit'
    const message=el('output')
    message.setAttribute('role','alert')
@@ -139,6 +147,7 @@ export async function mount(root,request){
     yes.checked=false
     try{
      if(action==='trustBrowser'){
+      data.days=Number(duration.value)
       data.factor=factor.value;factor.value=''
       draw(await (await import('/browser48.js')).register(call,data))
      }else draw(await call(action,data))
@@ -156,13 +165,14 @@ export async function mount(root,request){
   controls(change,'localFactor',d.mandatory?'Allow local password sign-in':'Require local two-factor authentication')
   change.open=true
   methods.append(change)
-  if(location.origin==='https://127.0.0.1:8443' && !d.mandatory){
+  if(location.protocol==='https:' && location.hostname==='127.0.0.1' && !d.mandatory){
    const browser=section('Passwordless private browser',d.browserUntil?
     'One browser is trusted until '+new Date(d.browserUntil*1000).toLocaleString()+'.':
-    'Enable one-click sign-in for seven days on this private Windows browser.')
+    'Enable one-click sign-in on this private Windows browser.')
    browser.append(el('p','Anyone with this unlocked browser profile can open admin. Use only on your own device. Owner sign-out revokes access. Sensitive changes still require verification.'))
    if(d.browserUntil)controls(browser,'forgetBrowser','Revoke browser access')
-   else controls(browser,'trustBrowser','Trust this browser for seven days')
+   controls(browser,'trustBrowser',d.browserUntil?'Renew or replace with this browser':'Trust this browser')
+   if(location.port==='9443')browser.append(el('p','Use Windows code in the new setup utility. A new enrollment replaces the previous browser. Authenticator setup is optional.'))
    methods.append(browser)
   }
   const idle=section('Local admin lock · '+(d.idleLock?'ON':'OFF'),'ON locks an idle session after 30 minutes. OFF keeps this authenticated server browser open for up to four hours. The setting also applies after your next local password sign-in. Restart or sign-out always ends access. Remote sessions stay locked on idle.')

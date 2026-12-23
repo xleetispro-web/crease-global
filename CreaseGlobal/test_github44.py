@@ -8,6 +8,10 @@ from unittest.mock import patch
 import github44 as updater
 import test_activation
 
+def next_tag():
+    major,minor=map(int,updater.VERSION.split('.'))
+    return f'v{major}.{minor+1}'
+
 
 class OwnerAccess(unittest.TestCase):
     setUp = test_activation.OwnerSetup.setUp
@@ -30,7 +34,7 @@ class OwnerAccess(unittest.TestCase):
 
 class ReleaseReader(unittest.TestCase):
     def test_version_gate(self):
-        for tag, expected in [('v20.23',False),('v20.24',False),('v20.25',False),('v20.26',False),('v20.27',False),('v20.28',False),('v20.29',False),('v20.30',True)]:
+        for tag, expected in [('v20.23',False),('v20.24',False),('v20.25',False),('v20.26',False),('v20.27',False),('v20.28',False),('v20.29',False),('v'+updater.VERSION,False),(next_tag(),True)]:
             release=dict(tag_name=tag,draft=False,prerelease=False,assets=[
                 dict(name=updater.ASSET,id=1,size=10,digest='sha256:'+'1'*64)])
             with patch.object(updater,'fetch',return_value=json.dumps(release)):
@@ -39,7 +43,7 @@ class ReleaseReader(unittest.TestCase):
     def test_target_selection(self):
         sha='d'*64
         name='CreaseGlobal-update-from-v20.29.zip'
-        release=dict(tag_name='v20.30',draft=False,prerelease=False,
+        release=dict(tag_name=next_tag(),draft=False,prerelease=False,
                      body='CreaseBase '+sha+' '+name,
                      assets=[dict(name=name,id=10,size=20,digest='sha256:'+'2'*64)])
         with patch.object(updater,'fetch',return_value=json.dumps(release)),patch.object(updater.rel,'current',return_value=sha):

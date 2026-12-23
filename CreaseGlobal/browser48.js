@@ -17,9 +17,12 @@ function store(pair){
 export async function register(call,data){
  const pair=await crypto.subtle.generateKey('Ed25519',false,['sign','verify'])
  const publicKey=hex(await crypto.subtle.exportKey('raw',pair.publicKey))
- // A failed change must leave the previous browser key usable.
- const result=await call('trustBrowser',{...data,publicKey})
+ // Stage a non-exportable key before committing a change on the server.
+ const previous=await store()
  await store(pair.privateKey)
+ let result
+ try{result=await call('trustBrowser',{...data,publicKey})}
+ catch(e){if(previous)await store(previous);throw e}
  return result
 }
 async function send(q){
@@ -47,4 +50,7 @@ export async function show(button,notice,destination){
    button.hidden=true
   }finally{button.disabled=false}
  }
+}
+export async function first(data){
+ return register((_,q)=>send({...q,op:'onboard'}),data)
 }

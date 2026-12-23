@@ -3,6 +3,7 @@ import json, re, secrets, time
 import accounts40, core, membership, owner_password as pw, shield41 as guard
 
 TTL = 7*86400
+DAYS = (7,30,90)
 PENDING = {}  # challenge -> (monotonic deadline, enrollment), guarded by pw.mutex
 check = guard.check
 
@@ -21,11 +22,25 @@ def binding(db):
     return owner, core.digest(owner + ':' + record['salt'])
 
 
+def grant(q,env,bound):
+    days=q.get('days',7)
+    check(type(days) is int and days in DAYS)
+    return dict(key=q['publicKey'],uid=secrets.token_hex(16),start=time.time(),
+                bound=bound,origin=env['HTTP_ORIGIN'],days=days)
+
+
+def lifetime(b):
+    days=b.get('days',7)
+    check(type(days) is int and days in DAYS)
+    return days*86400
+
+
 def configure(env, db, q):
     # The ordinary owner session and control origin checks have already passed.
     check(local(env) and q.get('op') == 'shield41' and q.get('confirm') is True)
     enroll = q['action'] == 'trustBrowser'
     fields = {'op','action','current','confirm'}
+    if enroll and 'days' in q:fields.add('days')
     check(set(q) == (fields | {'publicKey','factor'} if enroll else fields))
     ticket = guard.begin(env,'owner')
     ok = False
@@ -40,13 +55,12 @@ def configure(env, db, q):
                 key = q['publicKey']
                 check(type(key) is str and re.fullmatch('[0-9a-f]{64}',key))
                 guard.reserve(c,d,q['factor'],guard.mask(p))
-                d['browser'] = dict(key=key, uid=secrets.token_hex(16), start=time.time(),
-                                    bound=before[1], origin=env['HTTP_ORIGIN'])
+                d['browser'] = grant(q,env,before[1])
             else:
                 d.pop('browser',None)
             guard.save(c,d)
             guard.note(c,guard.mask(p),'owner',
-                       'Private browser authorized for seven days' if enroll else 'Private browser revoked',1)
+                       'Private browser authorized for '+str(d['browser']['days'])+' days' if enroll else 'Private browser revoked',1)
             result = guard.status(c,d)
         ok = True
         return result
@@ -56,7 +70,7 @@ def configure(env, db, q):
 
 def current(d):
     b = d.get('browser')
-    if b and d.get('local_password') is True and 0 <= time.time()-b['start'] < TTL:
+    if b and d.get('local_password') is True and 0 <= time.time()-b['start'] < lifetime(b):
         return b
 
 
@@ -81,6 +95,12 @@ def login(s,env,respond,cookies):
         q = json.loads(raw,object_pairs_hook=membership.no_duplicates)
         check(type(q) is dict)
         with pw.mutex:
+            if q.get('op')=='onboard':
+                import instance49
+                ticket=guard.begin(env,'owner-reset')
+                instance49.onboard(env,q)
+                ok=True
+                return respond('200 OK',dict(ok=True))
             now = time.monotonic()
             for h,(deadline,_) in list(PENDING.items()):
                 if deadline<=now:
@@ -104,7 +124,7 @@ def login(s,env,respond,cookies):
                 crypto40.authenticate(bytes.fromhex(b['key']),message(b['origin'],q['challenge']),
                                       bytes.fromhex(q['signature']))
                 guard.note(c,guard.mask(guard.peer(env)),'owner','Signed in with private browser')
-                remaining = min(14400,int(b['start']+TTL-time.time()))
+                remaining = min(14400,int(b['start']+lifetime(b)-time.time()))
                 check(remaining>0)
             with s.lock:
                 now = time.monotonic()
@@ -112,6 +132,7 @@ def login(s,env,respond,cookies):
                 sid = core.digest(session)
                 s.sessions[sid] = (owner,now+remaining)
                 s.browser_sessions[sid] = uid
+                if d.get('idle_off') is True:s.trusted_local.add(sid)
             cookies.append(('Set-Cookie',membership.cookie(True,session,remaining,True)))
             ok = True
             return respond('200 OK',dict(ok=True))

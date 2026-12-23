@@ -4,9 +4,9 @@ Windows application source and tests for Crease Global. See the [PC training gui
 
 ## Source and validation
 
-The private-browser change on main is pending a signed release. It is absent from v20.29. Never overlay a source checkout on an installed service.
+The private-browser change starts in v20.30. It is absent from v20.29. See the [Windows staging and setup guide](Setup49/README.md). Never overlay a source checkout on an installed service.
 
-With a compatible signed build, use the Security panel on the server's private HTTPS origin. The owner must already have approved local password-only sign-in. Authorizing one browser requires a current owner session, password, fresh factor and explicit consent. Only a personal Windows browser profile should be trusted. Anyone who can use that unlocked profile can open the panel. The optional one-click login uses a non-exportable Ed25519 browser key and one-use server challenges. Trust expires after seven days. Signing out as owner, revoking the browser, changing the password or restoring mandatory local verification ends trust. Sensitive operations retain their usual reauthentication. A locked-out owner still needs the existing Windows or owner recovery process.
+On an existing installation, browser enrollment requires a current owner session, local password-only permission, password and fresh verification. A separate fresh profile has its own one-time Windows onboarding. Only trust a private browser. Anyone using that unlocked profile can open the panel. One-click login uses a non-exportable Ed25519 browser key, single-use challenges and 7, 30 or 90 days of trust. Sign-out, password changes and revocation end browser trust. Sensitive operations retain their own verification. This feature cannot recover the old account.
 
 - Compare the CreaseGlobal Git tree with the source tree of the reviewed local release. Versioned manifests, trained artifacts and the Windows runtime remain on the private host.
 - The continuous Sportmonks reader and the independent paired research path have different permissions. A provider key does not confer model training, retention or commercial rights.

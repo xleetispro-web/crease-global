@@ -35,6 +35,10 @@ def decode(blob):
     check(d['mode']!='totp' or len(d['seed'])==40)
     return d
 def save(c,d):
+    # A backup or recovery copy must never restore a remembered browser.
+    if c.execute('pragma database_list').fetchone()[2]!=str(path()):
+        d=dict(d,local_password=False,idle_off=False)
+        d.pop('browser',None)
     c.execute('update state set seal=? where id=1',(encode(d),))
 def proof(d,scope,text):
     return hmac.new(bytes.fromhex(d['key']),(scope+'\0'+text).encode(),hashlib.sha256).hexdigest()
@@ -190,6 +194,8 @@ def reserve(c,d,code,network):
     check(type(code)is str and len(code)<=36 and code.isascii())
     code=code.replace(' ','').replace('-','').upper()
     if re.fullmatch('[0-9]{8}',code):
+        import instance49
+        if instance49.windows_code(c,d,code):return
         check(c.execute('delete from windows where digest=? and created between ? and ?',
                         (proof(d,'desktop',code),time.time()-TTL,time.time())).rowcount==1)
         return
@@ -225,7 +231,7 @@ def status(c,d):
     rows=[dict(at=at,network=ip,scope=scope,event=kind,warning=bool(level),seen=bool(seen))
           for at,ip,scope,kind,level,seen in c.execute(
           'select at,network,service,kind,severity,seen from notices order by id desc limit 60')]
-    return dict(browserUntil=browser['start']+browser48.TTL if browser else None,
+    return dict(browserUntil=browser['start']+browser48.lifetime(browser) if browser else None,
         idleLock=not d.get('idle_off'),mandatory=d.get('local_password') is not True,method='Authenticator' if d['mode']=='totp' else 'Windows',
       remaining=len(d['recovery']),networks=d['networks'],retention=c.execute('select days from state').fetchone()[0],
       alerts=c.execute('select count(*) from notices where severity>=1 and seen=0').fetchone()[0],events=rows,

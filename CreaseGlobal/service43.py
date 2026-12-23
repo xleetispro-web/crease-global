@@ -19,6 +19,11 @@ def prepare():
     from contextlib import closing
     data=ROOT/'private'
     bootstrap.verify_app()
+    import instance49
+    if instance49.separate():
+        if ctypes.windll.shell32.IsUserAnAdmin():raise ValueError('Non-administrator service required')
+        instance49.service_identity(NAME)
+        instance49.initialize()
     owner_password.regular(data,True)
     owner_password.regular(data/'server35.flag')
     owner_password.regular(data/'crease.db')
@@ -82,7 +87,13 @@ def dispatcher():
             if not api.SetServiceStatus(handle,ctypes.byref(status(code,count,error))):stop.set()
         result=1
         try:result=serve(report,stop)
-        except Exception:result=1
+        except Exception as exc:
+            if ROOT.name=='CreasePrivate30':
+                import traceback
+                try:
+                    line=traceback.extract_tb(exc.__traceback__)[-1]
+                    (ROOT/'startup49.txt').write_text(type(exc).__name__+' / '+Path(line.filename).name+' / '+str(line.lineno))
+                except OSError:pass
         finally:report(STOPPED,error=result)
     table=(Entry*2)(Entry(NAME,main),Entry(None,main_type()))
     if not api.StartServiceCtrlDispatcherW(table):raise ctypes.WinError(ctypes.get_last_error())
