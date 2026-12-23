@@ -4,7 +4,7 @@ $ErrorActionPreference='Stop'
 Add-Type -AssemblyName System.Windows.Forms,System.Drawing
 $base=Split-Path -Parent $PSScriptRoot
 $dir=Join-Path $base 'Training'
-$expected='b8f9da67deefb5ba061cc0df3ec44bc0e3fac9c8df305061c9b757b01cfbc16d'
+$expected='429e70b183d0788dd4a70cbf78a0b8f7076dce628ba15c0f20f6249a80bfae1d'
 if((Get-FileHash -LiteralPath "$dir\FILES.sha256").Hash -ne $expected -or (Test-Path -LiteralPath "$dir\private\server35.flag")){throw 'Check laptop version and role.'}
 function Invoke-ConnectorRequest($payload) {
     $info=New-Object Diagnostics.ProcessStartInfo
