@@ -240,6 +240,8 @@ def dispatch(env,q):
         else:
             fields={'op','action','confirm','current'}
             extra={'pair':{'factor','seed','digits','kit'},'allowlist':{'networks'},'localFactor':{'mandatory','factor'},'unlink':{'factor'},'idle':{'factor','locked'}}
+            local_unlink=action=='unlink' and q.get('localPassword') is True
+            if local_unlink:extra['unlink'].add('localPassword')
             check(action in ('ack','allowlist','localFactor','unlink','idle','pair')and set(q)==fields|extra.get(action,set()))
             check(q['confirm']is True and type(q['current'])is str and bool(q['current']))
             if action=='pair':
@@ -276,10 +278,11 @@ def dispatch(env,q):
                 check(d['mode']=='totp')
                 reserve(c,d,q['factor'],mask(p))
                 d.pop('seed',None)
-                d.update(mode='windows',last=-1,recovery=[],local_password=False,idle_off=False)
+                d.update(mode='windows',last=-1,recovery=[],local_password=local_unlink,idle_off=False)
                 c.execute('delete from windows')
                 save(c,d)
-                note(c,mask(p),'owner','Authenticator removed. Windows factor required.',1)
+                note(c,mask(p),'owner','Authenticator removed. Local password login enabled.' if local_unlink
+                     else 'Authenticator removed. Windows factor required.',1)
             elif action=='ack':
                 c.execute('update notices set seen=1 where severity>=1')
                 note(c,mask(p),'owner','Reviewed security notices')

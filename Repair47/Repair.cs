@@ -1,4 +1,4 @@
-// Compile with the two sealed update archives and Apply.py as embedded resources.
+// Compile with the three sealed update archives and Apply.py as embedded resources.
 // No Windows credentials are accepted by this program. Use the existing service identity.
 using System;
 using System.Diagnostics;
@@ -14,6 +14,7 @@ using Microsoft.Win32;
 class Repair {
     const string Old = "9c64a9d34bb2fb02d7a819c38481122393163b565e9ba1271043cb37495a888c";
     const string Recent = "7d981b660e60f105691418d5d39ab037767dd1d38f8a553e577d05d261046d2e";
+    const string Prior = "6f49d1eec16ace3f3ba43d922d162263dec9619371852273a0a40f37388bd387";
     static string Target = Encoding.ASCII.GetString(Resource("target")).Trim();
     static byte[] Resource(string name) {
         using (Stream s = Assembly.GetExecutingAssembly().GetManifestResourceStream(name))
@@ -53,7 +54,7 @@ class Repair {
         string manifest=Path.Combine(root,"FILES.sha256");
         Plain(root);Plain(manifest);
         string current=Hash(File.OpenRead(manifest));
-        Require(current==Old||current==Recent||current==Target,"Unknown or newer build. Nothing was installed.");
+        Require(current==Old||current==Recent||current==Prior||current==Target,"Unknown or newer build. Nothing was installed.");
         foreach(string row in File.ReadAllLines(manifest)) {
             string name=row.Substring(66).Replace('/','\\');
             string path=Path.GetFullPath(Path.Combine(root,name));
@@ -61,8 +62,8 @@ class Repair {
             for(string p=path;p.Length>root.Length;p=Path.GetDirectoryName(p))Plain(p);
             Require(Hash(File.OpenRead(path))==row.Substring(0,64),"The installed files differ from the official package. Nothing was installed.");
         }
-        if(current==Target)return "The service folder already contains verified 20.27 files. Check the running version under Software Updates.";
-        string program="BASE='"+current+"'\nTARGET='"+Target+"'\nPAYLOAD='"+Convert.ToBase64String(Resource(current==Old?"direct":"recent"))+"'\n"+Encoding.UTF8.GetString(Resource("apply"));
+        if(current==Target)return "The service folder already contains verified 20.28 files. Check the running version under Software Updates.";
+        string program="BASE='"+current+"'\nTARGET='"+Target+"'\nPAYLOAD='"+Convert.ToBase64String(Resource(current==Old?"direct":current==Prior?"prior":"recent"))+"'\n"+Encoding.UTF8.GetString(Resource("apply"));
         var options=new ProcessStartInfo(Path.Combine(root,@"runtime\python.exe"),"-B -"){
             UseShellExecute=false,WorkingDirectory=root,CreateNoWindow=true,RedirectStandardInput=true
         };
@@ -78,11 +79,11 @@ class Repair {
             Require(p.ExitCode==0,"Installation not confirmed. Check the service account, free disk space, and Software Updates before retrying.");
         }
         Require(FindRoot()==root && Hash(File.OpenRead(manifest))==Target,"Review the service and installed version.");
-        return "Crease Global v20.27 installed. Backup, application restart and private health verified. Open Software Updates for rollback.";
+        return "Crease Global v20.28 installed. Backup, application restart and private health verified. Open Software Updates for rollback.";
     }
     // All progress and results belong to one UI window. Worker threads never open dialogs.
     internal static Form Window(Func<Action<string>,string> job) {
-        var form=new Form{Text="Crease Global v20.27 - Repair 2",Width=540,Height=230,ControlBox=false,StartPosition=FormStartPosition.CenterScreen,Padding=new Padding(18)};
+        var form=new Form{Text="Crease Global v20.28 - Update",Width=540,Height=230,ControlBox=false,StartPosition=FormStartPosition.CenterScreen,Padding=new Padding(18)};
         form.MinimumSize=form.Size;
         var heading=new Label{Text="Checking Windows account",Dock=DockStyle.Top,Height=32};
         heading.Font=new System.Drawing.Font(heading.Font,System.Drawing.FontStyle.Bold);
@@ -93,7 +94,7 @@ class Repair {
         form.FormClosing+=(sender,e)=>{if(!close.Enabled && e.CloseReason==CloseReason.UserClosing)e.Cancel=true;};
         var elapsed=System.Diagnostics.Stopwatch.StartNew();
         var timer=new Timer{Interval=1000};
-        timer.Tick+=delegate {form.Text="Crease Global v20.27 - Checking ("+(int)elapsed.Elapsed.TotalSeconds+" s)";};
+        timer.Tick+=delegate {form.Text="Crease Global v20.28 - Checking ("+(int)elapsed.Elapsed.TotalSeconds+" s)";};
         form.Shown+=delegate {
             var worker=new System.ComponentModel.BackgroundWorker{WorkerReportsProgress=true};
             worker.ProgressChanged+=(sender,e)=>{heading.Text="In progress";body.Text=(string)e.UserState;};
@@ -102,7 +103,7 @@ class Repair {
                 timer.Stop();
                 bool ok=e.Error==null;
                 heading.Text=ok?"Check complete":"Update not confirmed";
-                form.Text="Crease Global v20.27 - "+heading.Text;
+                form.Text="Crease Global v20.28 - "+heading.Text;
                 body.Text=ok?(string)e.Result:e.Error is InvalidOperationException?e.Error.Message:
                     "Check access to the service and its backup in Software Updates. No password is needed in this window.";
                 close.Enabled=true;
@@ -127,7 +128,7 @@ class Repair {
                 catch(System.Threading.AbandonedMutexException){acquired=true;}
             } catch(UnauthorizedAccessException) {}
             if(!acquired) {
-                MessageBox.Show("Another Crease repair window may already be open. Check the taskbar for its result. No second update was started.","Crease Global v20.27");
+                MessageBox.Show("Another Crease repair window may already be open. Check the taskbar for its result. No second update was started.","Crease Global v20.28");
                 return;
             }
             using(var form=Window(Run))Application.Run(form);

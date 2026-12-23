@@ -30,7 +30,7 @@ class OwnerAccess(unittest.TestCase):
 
 class ReleaseReader(unittest.TestCase):
     def test_version_gate(self):
-        for tag, expected in [('v20.23',False),('v20.24',False),('v20.25',False),('v20.26',False),('v20.27',False),('v20.28',True)]:
+        for tag, expected in [('v20.23',False),('v20.24',False),('v20.25',False),('v20.26',False),('v20.27',False),('v20.28',False),('v20.29',True)]:
             release=dict(tag_name=tag,draft=False,prerelease=False,assets=[
                 dict(name=updater.ASSET,id=1,size=10,digest='sha256:'+'1'*64)])
             with patch.object(updater,'fetch',return_value=json.dumps(release)):
@@ -38,8 +38,8 @@ class ReleaseReader(unittest.TestCase):
 
     def test_target_selection(self):
         sha='d'*64
-        name='CreaseGlobal-update-from-v20.27.zip'
-        release=dict(tag_name='v20.28',draft=False,prerelease=False,
+        name='CreaseGlobal-update-from-v20.28.zip'
+        release=dict(tag_name='v20.29',draft=False,prerelease=False,
                      body='CreaseBase '+sha+' '+name,
                      assets=[dict(name=name,id=10,size=20,digest='sha256:'+'2'*64)])
         with patch.object(updater,'fetch',return_value=json.dumps(release)),patch.object(updater.rel,'current',return_value=sha):

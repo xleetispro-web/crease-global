@@ -1,10 +1,14 @@
-# Repair 20.27
+# Update 20.28
+
+The update keeps the owner's sign-in settings. When the owner is signed in at the private server console, **Sign-in protection** offers a choice when removing the authenticator. Check **Use only my owner password** before confirming removal to keep local password login after a restart. The original password, a fresh second factor and explicit confirmation are required. A saved recovery code can be used once. If one was used to sign in, use a different one to confirm the change. An owner signed into the original Windows service profile can also use the installed Owner security recovery option. The updater never prompts for a password.
+
+Removing the authenticator revokes the previous codes and restores the idle lock. Remote sign-in, access keys and resets still require a Windows code. Public launch preflight requires an enrolled authenticator with recovery codes. To retain enrollment, use **Allow password-only sign-in on this PC** instead. Linking a new authenticator requires a code at local sign-in again.
 
 For an existing supervised Windows installation only. Never switch Windows identities or service folders to work around a protected profile. Launch the published helper under the Windows identity already running Crease. Use the Windows Run as different user dialog when the desktop account differs. The file must be readable by that account. No password goes into the utility.
 
-The launcher looks for one automatic, running, directory-bound Crease service in that profile. It checks both known base manifests and their files before starting the installed runtime. Unknown bases, modified files, wrong owner binding, a stale supervisor, a pending update or a signature failure block the upgrade. Only the existing supervisor applies a request. It verifies the encrypted private backup and restarts the Crease child. No Windows service command, credentials, firewall, DNS or unrelated application changes are made. The original directory name is retained. Verify the service parent, manifest, runtime, configured data paths and rollback under Software Updates. Use Rollback there to request the previous verified code. For a failed start the supervisor recovers the previous files and keeps private history.
+The launcher looks for one automatic, running, directory-bound Crease service in that profile. It checks the known base manifests and verifies the files before starting the installed runtime. Unknown bases, modified files, wrong owner binding, a stale supervisor, a pending update or a signature failure block the upgrade. Only the existing supervisor applies a request. It verifies the encrypted private backup and restarts the Crease child. No Windows service command, credentials, firewall, DNS or unrelated application changes are made. The original directory name is retained. Verify the service parent, manifest, runtime, configured data paths and rollback under Software Updates. Use Rollback there to request the previous verified code. For a failed start the supervisor recovers the previous files and keeps private history.
 
-The helper is a Windows launcher with embedded Ed25519-signed deltas. Windows Authenticode is separate. For release engineering use RELEASE44.md in the application source twice on the same tree, first for 20.26 and again for 20.23 under the direct subdirectory. Run Build.ps1 with that output directory. Verify the embedded packages, signatures, mounted health, backup restore and both rollback paths on staging. Publish checksums and detached publisher proof. No publisher material belongs in a checkout.
+The helper is a Windows launcher with embedded Ed25519-signed deltas. Windows Authenticode is separate. Follow RELEASE44.md on the same tree for 20.26, 20.23 under the direct subdirectory and 20.27 under prior. Run Build.ps1 with that output directory. Verify the embedded packages, signatures, mounted health, backup restore and rollback paths on staging. Publish checksums and detached publisher proof. No publisher material belongs in a checkout.
 
 ## Owner controls
 
@@ -16,7 +20,7 @@ Under Security, local pairing requires the owner password, a Windows code and a 
 
 AI & Learning shows historical execution and source-specific evidence. A voter running is distinct from a positive selected weight. Sixth Sense is evaluated as a historical challenger only with a verified local artifact. No production weights or study grants change.
 
-## Launcher revision 2
+## Earlier launcher revision 2 for v20.27
 
 Use CreaseGlobal-Repair-20.27-r2.exe if the verified in-app update route is unavailable and you already have access to the original service account. The initial helper could display an error behind its waiting window. Revision 2 shows the result and a Close button inside the same window. A wrong Windows identity stops before installation. Repeated launches are refused while another helper is open. There is no password input in this program.
 

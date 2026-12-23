@@ -59,6 +59,34 @@ class Shield(unittest.TestCase):
         self.assertTrue(self.status()['mandatory'])
         self.assertRaises(guard.Denied,guard.factor,self.code(codes[1]))
 
+    def test_unlink_with_explicit_private_password_login(self):
+        self.password()
+        seed=secrets.token_bytes(20)
+        kit=guard.enroll(self.current,seed,guard.totp(seed,self.now//guard.PERIOD))
+        local=self.local|{'crease.private':True,'REMOTE_ADDR':'127.0.0.1'}
+        q=dict(self.q,action='unlink',factor=kit[0],current=self.current,confirm=True,localPassword=True)
+        pending=guard.recover(self.current)
+        for bad in [dict(q,confirm=False),dict(q,factor=''),dict(q,localPassword=1),
+                    dict(q,localPassword='true'),dict(q,localPassword=None)]:
+            self.assertRaises(guard.Denied,guard.dispatch,local,bad)
+        others=[self.local,local|{'crease.external':True},local|{'REMOTE_ADDR':'192.0.2.7'},local|{'crease.ip':'192.0.2.7'}]
+        for env in others:self.assertRaises(guard.Denied,guard.dispatch,env,q)
+        self.assertTrue(self.status()['mandatory'])
+        self.assertEqual(self.status()['remaining'],len(kit))
+        guard.dispatch(local,q)
+        state=self.status()
+        self.assertEqual((state['method'],state['remaining'],state['mandatory'],state['idleLock']),('Windows',0,False,True))
+        with guard.store()as (_,d):self.assertNotIn('seed',d)
+        with guard.verification(local,password_login=True):pass
+        for env in others:
+            with self.assertRaises(guard.Denied),guard.verification(env,password_login=True):pass
+        for old in (pending,kit[0],kit[1],''):
+            self.assertRaises(guard.Denied,guard.factor,self.code(old))
+        self.assertRaises(guard.Denied,guard.dispatch,local,q)
+        self.assertTrue(guard.factor(self.code(guard.issue_local())))
+        guard.enroll(self.current,seed,guard.totp(seed,self.now//guard.PERIOD))
+        self.assertTrue(self.status()['mandatory'])
+
     def test_windows_confirmation(self):
         self.assertTrue(self.status()['mandatory'])
         self.assertEqual(self.status()['method'],'Windows')
