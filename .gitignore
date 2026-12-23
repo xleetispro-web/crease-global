@@ -2,6 +2,10 @@
 *
 !/.gitignore
 !/README.md
+!/Operations/
+!/Operations/*.py
+!/Operations/Enable-Laptop.ps1
+!/Operations/README.md
 !/CreaseGlobal/
 !/CreaseGlobal/*.py
 !/CreaseGlobal/*.js

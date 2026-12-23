@@ -1,6 +1,6 @@
 # Crease Global
 
-Private application source for the Windows installation. The CreaseGlobal directory tracks the reviewed source and tests. The baseline and current release are separate commits. This repository contains no live deployment credentials.
+Windows application source and tests for Crease Global. See the [PC training guide](Operations/README.md) for the local manager, three-day relay, scheduled worker, validation and recovery. The [signed Windows update](https://github.com/xleetispro-web/crease-global/releases/tag/v20.29) is versioned separately from these operations tools.
 
 ## Source and validation
 
@@ -10,8 +10,8 @@ Private application source for the Windows installation. The CreaseGlobal direct
 
 ## Branches
 
-The main branch records the installed source. The staging branch starts at the same verified revision. Neither branch deploys directly to the server. Repository access alone does not confer application administration rights.
+The main branch records the reviewed source. A signed release identifies its own exact commit and supported installation manifests. A push does not deploy the server or grant application administration rights.
 
 ## Exclusions
 
-Keep all credentials, configuration with customer or provider data, databases, replay material, model artifacts, operational logs, reports, encrypted secrets and backups outside Git. The ignore rules permit only the source types already reviewed here. Check content before adding any new files.
+Keep all credentials, customer and provider configuration, databases, replay material, model artifacts, operational logs, confidential reports, encrypted secrets and backups out of this public source repository. Check content before adding new files.
