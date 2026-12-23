@@ -15,3 +15,9 @@ Use API Providers for connection limits and Budget & Usage for monthly policy, r
 Under Security, local pairing requires the owner password, a Windows code and a new authenticator response. Store the recovery list offline before enabling. The idle lock and second factor settings are independent. Local password-only sign-in never opens public admin access. Use the existing Windows recovery tools in the original profile if access is lost.
 
 AI & Learning shows historical execution and source-specific evidence. A voter running is distinct from a positive selected weight. Sixth Sense is evaluated as a historical challenger only with a verified local artifact. No production weights or study grants change.
+
+## Launcher revision 2
+
+Use CreaseGlobal-Repair-20.27-r2.exe if the verified in-app update route is unavailable and you already have access to the original service account. The initial helper could display an error behind its waiting window. Revision 2 shows the result and a Close button inside the same window. A wrong Windows identity stops before installation. Repeated launches are refused while another helper is open. There is no password input in this program.
+
+This is a launcher-only revision. Both application packages, receiver, target and trust anchor remain identical. The detached Ed25519 proof covers SHA256SUMS-Repair-20.27-r2.txt as exact bytes. This does not add Windows Authenticode. The FormChecks.cs harness tests the final executable's form with controlled success, account rejection and failure results, without starting an update or reading personal data.
