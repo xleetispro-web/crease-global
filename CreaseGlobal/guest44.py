@@ -196,7 +196,7 @@ def _select(cards,query,history,now):
         sections[phase]=dict(count=count,page=page,pages=pages,items=filtered[(page-1)*_PAGE:page*_PAGE])
     return dict(sections=sections,formats=formats)
 
-def _detail(c,key,status,scores,forecasts,active,now):
+def _detail(c,key,status,scores,forecasts,active,now,history=False):
     row=c.execute('select coalesce(detail,summary) from major_fixtures where id=?',(key,)).fetchone()
     if not row:return
     f=json.loads(row[0])
@@ -234,7 +234,7 @@ def _detail(c,key,status,scores,forecasts,active,now):
     elif not major_match.eligible(f,now):
         result['reason']='Waiting for a fresh, confirmed delivery.'
     else:
-        forecast=forecast34.publication(c,f,now)
+        forecast=forecast34.publication(c,f,now,history)
         if forecast:result['forecast']=forecast
         else:result['reason']='Waiting for a checked forecast for this exact score and delivery.'
     return result
@@ -268,7 +268,7 @@ def read(p,key,query,now):
             if not witness or witness[0] not in _PHASES or (witness[0]=='Completed' and not history):return
             active=bool(active and cfg['last_live']>=witness[1]-2)
             card=_shared((k,scope,forecasts,active,tuple(witness)),now,
-                         lambda:_detail(c,k,witness[0],scores,forecasts,active,now),2)
+                         lambda:_detail(c,k,witness[0],scores,forecasts,active,now,history),2)
             if not card:return
         else:return
         card=card.copy()

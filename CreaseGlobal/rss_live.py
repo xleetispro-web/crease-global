@@ -322,20 +322,36 @@ def _fetch(id,manual):
             worker.reserve(endpoint.hostname)
             attempts=1
             stage='read'
-            blob=worker.checked_get(endpoint,{'Accept':'application/rss+xml, application/xml, text/xml',
-                'User-Agent':'CreaseGlobal/0.5 (private noncommercial RSS reader)'},1000000,authorize=guard)
+            headers={'Accept':'application/rss+xml, application/xml, text/xml',
+                'User-Agent':'CreaseGlobal/0.5 (private noncommercial RSS reader)'}
+            retain=cfg['enabled'] and (id!='bbc' or cfg['ai'])
+            conditional=retain and not manual and bool(_fresh(data,id,old,cfg,now)) and old.get('state') in STATE
+            if conditional:
+                for k,n in [('ETag','If-None-Match'),('Last-Modified','If-Modified-Since')]:
+                    val=old.get('validators',{}).get(k)
+                    if type(val)==str and re.fullmatch('[ -~]{1,140}',val):headers[n]=val
+            blob=worker.checked_get(endpoint,headers,1000000,authorize=guard)
             received=time.time()
             guard()
             stage='parse'
-            retain=cfg['enabled'] and (id!='bbc' or cfg['ai'])
-            result=parse(id,blob,received,retain)
+            if getattr(blob,'unchanged',False) is True:
+                require(conditional and ('If-None-Match' in headers or 'If-Modified-Since' in headers))
+                current=_fresh(data,id,old,cfg,received)
+                # A 304 is a new HTTP check only. It never renews permission, a story clock or evidence TTL.
+                result=dict(old,items=current,fresh=len(current),cricket=len(current),validators=old.get('validators',{})|blob.validators)
+            else:
+                import collector34
+                start=time.perf_counter()
+                result=parse(id,bytes(blob) if isinstance(blob,worker.FeedBody) else blob,received,retain)
+                collector34.measured(id,parse=time.perf_counter()-start)
+                if retain and isinstance(blob,worker.FeedBody):result['validators']=blob.validators
             prev={(i['url'],_sig(i['title']),i['published']):i['received'] for i in _fresh(data,id,old,cfg,received)}
             for r in result['items']:
                 r['received']=prev.get((r['url'],_sig(r['title']),r['published']),received)
             matched=0
             if cfg['ai']:
                 matched=len(list(_eligible(id,result['items'],cfg['grant'],_games(received))))
-            v=dict(result,id=id,grant=cfg['grant'],last=now,success=received,matched=matched)
+            v=dict(result,id=id,grant=cfg['grant'],last=now,success=old['success'] if getattr(blob,'unchanged',False) is True else received,matched=matched)
         except Exception:
             if stage=='reserve':
                 v=dict(old,id=id,state='Limit reached')

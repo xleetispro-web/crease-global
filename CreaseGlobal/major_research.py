@@ -246,6 +246,11 @@ def _predict(fid, m, balls, trace=None, labels=None, links=None, frame=None):
                 trace['six29']=six29.forecast(research_match,shadow_balls,packet['state']['id'],True,baseline=out['wicket'])
                 if trace['six29'].get('version'):timing42.elapsed('Sixth Sense shadow bundle',t_six)
             except Exception as err:trace['six29']=dict(held=type(err).__name__)
+            if m['format'] in ('T20','ODI'):
+                try:
+                    import pulse_runtime38
+                    trace['pulse38']=pulse_runtime38.safe_build(m,mapped,packet,trace.get('six29'),frame,trace.pop('pulse_xi',()))
+                except Exception as err:trace['pulse38']=dict(held=type(err).__name__)
             if 'innings' in out['horizons']:
                 import residual30
                 t=residual30.estimate(m,mapped,out['horizons']['innings']['value'],packet['state']['id'])
@@ -397,6 +402,9 @@ def _summarize(c,fid,episode):
         hit = y['lost']-x['lost']
         errors42.wicket(v,hit)
         labels['selected'].append((p['wicket'],hit))
+        if v.get('execution',{}).get('pulse38'):
+            import pulse_runtime38
+            pulse_runtime38.paired(v,hit,labels,r[10])
         if v.get('execution',{}).get('six29'):
             import six29
             six29.paired(v,hit,labels,r[10])
@@ -595,6 +603,11 @@ def observe(c,fixture,now):
             frame=situation_state.capture(fixture)
             record['state_version']=frame['version']
             record['state_id']=frame['id']
+            if use_links and frame.get('xi') and m['format'] in ('T20','ODI'):
+                try:
+                    import pulse_runtime38
+                    record['execution']['pulse_xi']=pulse_runtime38.lineup(fixture,participants)
+                except Exception:pass
             # A reviewed venue alias is eligible for the shadow alone. Do not change the fixed champion labels.
             if ground29.get('status')=='matched':record['execution']['ground29']=ground29['venue']
             evidence29=quality_players.experimental_roles(fixture,received) if use_links else {}

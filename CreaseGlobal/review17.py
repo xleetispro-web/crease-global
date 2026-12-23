@@ -265,6 +265,10 @@ def deliver(saved,issued,now,fid,state_id,*,enqueue=False):
     except Exception:
         return dict(review_status='BLOCKED',limitations=['Receipt, state, or clock mismatch.'])
     doc.update(seal=seal,published=issued)
+    pulse=saved.get('execution',{}).get('pulse38')
+    if pulse:
+        import pulse_runtime38
+        if pulse_runtime38.valid(pulse,doc,issued):doc['pulse38']=pulse
     shadow=saved.get('execution',{}).get('six29') or {}
     if (shadow.get('state')==state_id and shadow.get('weight')==0 and shadow.get('built',math.inf)<=issued):
         doc['six29']=shadow
@@ -339,6 +343,9 @@ def _calculate(m,b,frame,prospective,source,provider=None):
         import six29
         doc['six29']=six29.forecast(m,b,doc['state']['id'],False,baseline=doc['proof']['selected']['wicket'])
     except Exception as error:doc['six29']=dict(held=type(error).__name__)
+    if m['format'] in ('T20','ODI'):
+        import pulse_runtime38
+        doc['pulse38']=pulse_runtime38.safe_build(m,b,doc,doc.get('six29'),get=pulse_runtime38.pf.fetch)
     import coord19
     doc['behaviour']=coord19.compare(m,b,doc['rows'],doc['proof']['selected']['wicket'],doc['state']['id'],doc['forecast_id'])
     # Context ablations hold the observed prefix and baseline constant. Never

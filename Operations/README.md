@@ -1,6 +1,8 @@
 # Crease Global PC training and server handoff
 
-The Operations directory contains the laptop companion to the signed v20.37 application. It runs outside the application manifest. The Windows server can serve the site, collect permitted observations and use its existing production champion while the laptop is offline.
+The Operations directory contains the laptop companion to the signed v20.38 application. It runs outside the application manifest. The Windows server can serve the site, collect permitted observations and use its existing production champion while the laptop is offline.
+
+MatchPulse continues an evaluated private study in the sibling MatchPulse/cache folder, outside Exchange. The hourly worker checks for new archive days. A changed earlier revision requires reconciliation. Later snapshots are checkpointed in groups of up to 40 games, and shadow review requires 75 later games plus time-separated per-format support. This never replaces the signed champion or grants new data rights.
 
 The scheduled worker accepts the reviewed v20.33 manifest. The archive reader also verifies v20.29, v20.30, v20.31 and v20.32 snapshots. Updating the laptop changes the snapshot identifier even if all learned weights are unchanged. Check the count and timestamp of completed memory fits separately from the last good worker check. Leave the worker idle during software updates so an open manager lock does not interrupt the protected backup.
 

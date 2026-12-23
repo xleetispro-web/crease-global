@@ -112,11 +112,15 @@ def parse_response(res,key):
     exact(not transfer or (length is None and transfer.lower()=='chunked'))
     exact(length is None or 0<(number(length) or 0)<=MAX)
     raw=res.read(MAX+1)
+    import collector34
+    collector34.measured('sportmonks',size=len(raw))
     exact(0<len(raw)<=MAX and (length is None or len(raw)==number(length)))
     if res.status!=200:return {}
     exact('json' in res.getheader('Content-Type','').lower())
     import membership
+    t=time.perf_counter()
     data=json.loads(raw,object_pairs_hook=membership.no_duplicates,parse_constant=lambda x:exact(False))
+    collector34.measured('sportmonks',parse=time.perf_counter()-t)
     exact(type(data)==dict)
     # Never retain pagination URLs (they can contain the token).
     items=data.get('data')
@@ -152,11 +156,21 @@ def fetch(route,include='',page=1,dates=None,*,expected,manual=False,source=None
                 row=c.execute('select pin,enabled,until from major_ctl where k=1').fetchone()
                 exact(row and row[0]==expected and row[1] and time.time()<row[2],'Trial paused')
     permitted()
-    stable=route.split('/')[0] in ('leagues','players','teams','venues','seasons')
+    # Relationships are a set for the cache only. Keep the authorized wire request unchanged.
+    canonical=path_for(route,','.join(sorted(set(include.split(',')))) if include else '',page,dates)
+    changing=set(include.split(',')) & {'fixtures','results','balls','balls.score','lineup','runs','batting','bowling','scoreboards'}
+    stable=route.split('/')[0] in ('leagues','players','teams','venues','seasons') and not changing
     ttl=900 if stable and not manual else 0
-    result=collector34.shared('sportmonks',[str(data),expected,path,manual],
+    # Only future fixture metadata can be reused between sweeps. Never cache a live score.
+    future=not manual and route=='fixtures' and dates and dates[0]>time.strftime('%Y-%m-%d',time.gmtime(time.time()+86400)) and include==BASIC
+    if future:ttl=90
+    def reusable(v):
+        if v[0] is None:return False
+        if not future:return True
+        return type(v[0])==list and all(isinstance(f,dict) and f.get('status')=='NS' and not any(f.get(k) for k in ('live','runs','balls','result_info')) for f in v[0])
+    result=collector34.shared('sportmonks',[str(data),expected,canonical,manual],
         lambda:_fetch(route,include,page,dates,expected=expected,manual=manual,source=source),ttl,
-        valid=lambda v:v[0] is not None)
+        valid=reusable)
     permitted()
     return tuple(result)
 
@@ -200,6 +214,8 @@ def _fetch(route,include='',page=1,dates=None,*,expected,manual=False,source=Non
                         if res.status==200:raise
                         packet={}
                     result['remaining'],result['reset'],result['retry']=rate(res,packet,time.time())
+                    import collector34
+                    collector34.measured('sportmonks',remaining=result['remaining'])
                     if res.status==200:
                         result['pages']=pagination(packet,page)
                         items=packet['data']

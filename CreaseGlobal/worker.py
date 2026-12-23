@@ -181,6 +181,11 @@ class DirectTLS(http.client.HTTPConnection):
             self._outcome(0)
             raise
         self._outcome(res.status,res.getheader('Retry-After'))
+        if self.channel:
+            import collector34
+            remaining=res.getheader('X-RateLimit-Remaining') or res.getheader('X-Quota-Remaining')
+            collector34.measured(self.channel[4:],responses=1,unchanged=int(res.status==304),
+                  remaining=int(remaining) if isinstance(remaining,str) and re.fullmatch('[0-9]{1,12}',remaining) else None)
         return res
 
     def __init__(self, host, ip):
@@ -202,6 +207,18 @@ def free_get(u, headers, maximum):
     reserve(u.hostname)
     return checked_get(u, headers, maximum)
 
+
+class FeedBody(bytes):
+    """Conditional RSS metadata. No response headers except short, validated validators escape."""
+    def __new__(cls,data,res=None):
+        b=super().__new__(cls,data)
+        b.unchanged=False;b.validators={}
+        if res is not None:
+            b.unchanged=res.status==304
+            for name,pattern in [('ETag',r'(?:W/)?"[!-~]{1,128}"'),('Last-Modified',r'[A-Za-z]{3}, [0-9]{2} [A-Za-z]{3} [0-9]{4} [0-9:]{8} GMT')]:
+                val=res.getheader(name)
+                if type(val)==str and re.fullmatch(pattern,val):b.validators[name]=val
+        return b
 
 def checked_get(u, headers, maximum, authorize=None):
     """Merge overlapping volatile reads. Each consumer must still pass its own permission check."""
@@ -229,6 +246,11 @@ def _checked_get(u, headers, maximum, authorize=None):
             authorize()
         conn.request("GET", path, headers=headers)
         with conn.getresponse() as res:
+            import channels44,collector34
+            provider=channels44.HOSTS.get(u.hostname)
+            rss=provider in ('cricinfo','akashvani','bbc','hindustan') and headers.get('Accept','').startswith('application/rss+xml')
+            if rss and res.status==304 and ('If-None-Match' in headers or 'If-Modified-Since' in headers):
+                return FeedBody(b'',res)
             if u.hostname in CHANNELS and res.status in (401,403,429,503):
                 wait=res.getheader("Retry-After","")
                 delay=int(wait) if wait.isascii() and wait.isdigit() and len(wait)<=8 else 300
@@ -242,7 +264,8 @@ def _checked_get(u, headers, maximum, authorize=None):
                 core.require(length.isdigit() and 0<int(length)<=maximum, "Size")
             raw = res.read(maximum+1)
             core.require(0<len(raw)<=maximum and (length is None or len(raw)==int(length)), "Size")
-            return raw
+            if provider:collector34.measured(provider,size=len(raw))
+            return FeedBody(raw,res) if rss else raw
 
 
 def provider_request(url, headers):

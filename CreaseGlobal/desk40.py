@@ -39,6 +39,9 @@ def summary(c,view):
     safe('manager',manager35.status)
     safe('backup',offsite38.report)
     safe('relay',relay38.report)
+    if view=='EngineHealth':
+        import pulse_runtime38
+        safe('pulse38',pulse_runtime38.admin)
     if view=='Training':
         import instance49
         x['separate49']=instance49.separate()

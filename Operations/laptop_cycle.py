@@ -43,6 +43,7 @@ def status(state):
            'Last evaluation  '+stamp(state.get('evaluation')),
            'Last archive     '+stamp(state.get('archived')),
            'Input check      '+stamp(state.get('last_training')),
+           'MatchPulse       '+state.get('pulse38','Await local study'),
            'Memory fits      '+str(state.get('fits','Not checked'))+' completed | last '+state.get('last_fit','Unverified'),
            'Training inputs  '+state.get('eligibility','Not checked'),
            'Next action      '+state.get('next','Check worker state'),
@@ -114,6 +115,10 @@ def cycle(state):
                 state['study_checked']=True
         if time.time()-state.get('last_training',0)>=3600:
             state['worker']='Checking eligible training inputs';status(state)
+            try:
+                import pulse_jobs38
+                state['pulse38']=pulse_jobs38.tick(HOME/'MatchPulse'/'cache')
+            except Exception as exc:state['pulse38']='Held '+type(exc).__name__
             info='Waiting for eligible changes'
             for _ in range(steps):
                 if auto37.disabled() or not channels44.training_ready() or (p/'pause').exists() or not (p/'auto').exists():break

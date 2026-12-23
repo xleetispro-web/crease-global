@@ -106,6 +106,52 @@
   const value=(number,label)=>'<div class="number"><b>'+decimal(number)+'</b> '+escape(label)+'</div>';
   const range=x=>(x.low!=null ? '<p>Model range <strong>'+escape(x.low)+'–'+escape(x.high)+' runs</strong></p>' : '')+
     (x.caution ? '<p>Higher uncertainty for this estimate.</p>' : '');
+  let screen38='pulse';
+  function compact38(f,a,reason) {
+    const x=a?.pulse, available=x && x.id===a.id, result=a?.win;
+    const forecast=result?.chaser ? escape(result.chaser)+' · Chase chance <strong>'+pct(result.reach)+'</strong>'
+      : result ? escape(result.team1)+' · Regulation win <strong>'+pct(result.win1)+'</strong>' : 'Result estimate pending';
+    const reasons=available?x.facts.slice(0,2).map(t=>'<span>'+escape(t)+'</span>').join(''):'';
+    const split=result && !result.chaser ? '<p>'+join(result.team1+' win '+decimal(100*result.win1)+'%',result.team2+' win '+decimal(100*result.win2)+'%','Regulation tie '+decimal(100*result.tie)+'%')+'</p>' :
+      result ? '<p>Target in regulation only. Separate defense and tie estimates unavailable.</p>':'';
+    const cards=(x?.profiles||[]).map((c,i)=>'<details data-keep="role'+i+'"><summary>'+escape(c.name)+' · '+escape(c.role)+' <small>'+escape(c.status)+'</small></summary>'+
+       '<p>'+escape(c.summary)+'</p><p>'+escape(c.trait)+' · '+(c.den ? escape(c.num)+' / '+escape(c.den)+' historical · '+escape(c.start)+' to '+escape(c.end):'No qualifying sample')+'</p>'+
+       (c.split||[]).map(line=>'<p>'+escape(line)+'</p>').join('')+
+       '<p>'+escape(c.matches)+' matches reviewed'+(c.games.length?' · Cricsheet IDs '+c.games.map(escape).join(', '):'')+'</p></details>').join('');
+    const comp=x?.comparables;
+    const past=comp?'<h3>Comparable innings · '+escape(comp.n)+'</h3><p>Before '+escape(x.before)+' · '+escape(comp.rule)+'</p>'+
+      comp.examples.map(e=>'<p>'+join(e.day,'vs '+e.opponent,e.r+'/'+e.w+' after '+e.over+' overs','finished '+e.runs+'/'+e.lost,'Cricsheet '+e.id)+'</p>').join(''):'';
+    const evidence=available?'<h3>Match Pattern</h3><p>'+escape(x.tags.join(' · ')||'Mixed evidence')+'</p>'+
+       '<p>'+escape(x.source)+' · '+escape(x.version)+' · Snapshot '+escape(x.snapshot)+'</p>'+
+       (x.required!=null?'<p>Required rate '+decimal(x.required)+' per over</p>':'')+
+       (x.quota!=null?'<p>Current bowler · '+escape(x.quota)+' legal balls left in standard quota</p>':'')+
+       (x.timeline.length?'<h3>What changed</h3><ol>'+x.timeline.map(e=>'<li>'+Math.floor(e.at/6)+'.'+e.at%6+' · '+e.score+'/'+e.lost+' · '+escape(e.reason)+' · '+e.windowRuns+' runs, '+e.windowWickets+' wickets in window</li>').join('')+'</ol>':'')+
+       (x.ref?'<p>First innings reference · '+escape(x.ref.group)+' · '+escape(x.ref.period)+' · '+x.ref.n+' games · median '+x.ref.par+'</p>':'')+
+       (cards?'<h3>Player &amp; team evidence</h3>'+cards+past:'<p>Profile history unavailable for this view.</p>')+
+       '<p>Past records are descriptive. Pitch and dew are unconfirmed. Pattern adjustments have zero live weight.</p>':'';
+    return '<section class="pulse38"><div class="pair"><h2>Crease MatchPulse</h2><span>Match ka rukh</span></div>'+
+       '<div class="pulsegrid"><div><small>ABHI</small><h3>'+ (available?join(x.side,x.label):a?'Data kam':'Update pending')+'</h3></div>'+
+       '<div><small>AAGE</small><h3>'+forecast+'</h3></div>'+
+       '<div><small>KYUN</small><div class="why38">'+(reasons||escape(a?'Evidence pending':reason))+'</div></div></div>'+
+       (a?'<details data-keep="pulse"><summary>Details · scenarios &amp; evidence</summary>'+split+
+       '<p>Assumes normal completion without a target change. Early chase, final-over chase, defence and tie splits are under evaluation.</p>'+evidence+'</details>':'')+'</section>';
+  }
+  function tabs38(f) {
+    const a=(!disconnected && !delayed(f) && f.forecast && now()<f.forecast.expires)?f.forecast:null;
+    const why=disconnected||delayed(f)?'Feed delayed · last known score':f.reason||'Waiting for the next checked forecast.';
+    const roles=a?.pulse?.roles;
+    const tab=(key,name)=>'<button type="button" data-screen="'+key+'" aria-pressed="'+(key===screen38)+'">'+name+'</button>';
+    return '<div class="tabs38" role="group" aria-label="Forecast views">'+tab('pulse','MatchPulse')+tab('live','Live Prediction')+'</div>'+
+      (a?'<p class="meta">'+(a.pulse?.mode==='historical replay'?'Historical replay · ':'Feed timing · ')+
+        'Forecast '+escape(a.id?.slice(0,12)||'pending')+' · '+a.legal+' legal balls · '+join(roles?.striker||'Striker pending',roles?.non_striker||'Partner pending',roles?.bowler||'Bowler pending')+'</p>':'')+
+      (screen38==='live'?predictions(f):compact38(f,a,why));
+  }
+  board.addEventListener('click',e=>{
+    const target=e.target.closest('button[data-screen]');
+    if(!target)return;
+    screen38=target.dataset.screen;paint();
+    board.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
+  });
   function predictions(f) {
     const forecast=f.forecast, cards=[];
     const expired=forecast && now()>=forecast.expires;
@@ -124,9 +170,20 @@
     add(f.format==='Hundred'?'Current set':'Current over','over',b ?
       value(b.runs,'runs remaining')+'<p>'+b.banked+' already scored · '+b.balls+' legal '+(b.balls===1?'ball':'balls')+' left</p>'+
       '<p>Predicted total <strong>'+decimal(b.total)+' runs</strong></p>'+range(b).replace('Model range','Remaining range') : held('over'));
+    if (['T20','ODI'].includes(f.format)) for (const key of ['next','2','3']) {
+      const z=a?.windows?.[key];
+      add(key==='next'?'Next full over':'Rolling '+key+' overs','window',z?value(z.runs,'expected added runs')+
+        '<p>'+z.balls+' legal balls or earlier finish'+(z.score!=null?' · Projected '+decimal(z.score):' · after this over')+'</p>'+range(z):held(key));
+    }
     add(shorter ? 'Final '+balls+' legal '+(balls===1?'ball':'balls') : f.format==='Hundred'?'Next 30 legal balls':'Next five overs','window',w ?
       value(w.runs,'more runs')+'<p>Up to '+w.balls+' legal '+(w.balls===1?'ball':'balls')+', including extras.'+
-      (shorter?' This covers the rest of the innings.':'')+'</p>'+range(w) : held('window'));
+      (shorter?' This covers the rest of the innings.':a.windows?.['5']?' Projected '+decimal(a.windows['5'].score)+' runs.':'')+'</p>'+range(w) : held('window'));
+    if (a?.windows) {
+      add('2+ wickets · 12 / 18 / 30 legal balls','window','<p>Research only. No validated cluster probability for this prefix.</p>');
+      add('Longer windows','window','<details data-keep="windows"><summary>Next 6 / 10 / 12 / 15 overs</summary>'+
+        ['6','10','12','15'].map(k=>{const z=a.windows[k];return '<p><b>'+k+' overs</b></p>'+(z?value(z.runs,'expected added runs')+range(z):
+          a.remaining<Number(k)*6?'<p>Fewer legal balls remain.</p>':held(k))}).join('')+'</details>');
+    }
     add('Final innings score','innings',inn ?
       value(inn.runs,'runs')+range(inn)+(f.equation?.target ? '<p>The innings ends when the target is reached.</p>':'') : held('innings'));
     add('Win probability','win',win ? win.chaser ?
@@ -173,7 +230,7 @@
       (f.stamp ? 'Delivery record updated '+when(f.stamp,true)+' · ':'')+'Snapshot received '+when(f.received,!delayed(f) && live)+'</div></section>'+
       (f.status==='Upcoming'?'<p class="empty">'+(f.scheduleOnly?'Schedule only. Live delivery coverage is unconfirmed.':
         'Forecasts can begin after the first confirmed delivery if coverage is available.')+'</p>':'')+
-      latest+(live ? predictions(f) : '')+players(f);
+      (live && ['T20','ODI'].includes(f.format)?tabs38(f)+latest:latest+(live ? predictions(f) : ''))+players(f);
   }
 
   function paint(){
@@ -202,10 +259,15 @@
     const to=focused.closest('section')?.querySelector('h2')?.id;
     const href=focused.getAttribute('href');
     const inside=board.contains(focused);
+    const opened=new Set([...board.querySelectorAll('details[open][data-keep]')].map(x=>x.dataset.keep));
+    const activeTab=focused.dataset?.screen, activeDetail=focused.closest('details')?.dataset.keep;
     board.innerHTML=last=html;
+    board.querySelectorAll('details[data-keep]').forEach(x=>{x.open=opened.has(x.dataset.keep)});
     if (inside) {
       const link=href && [...board.querySelectorAll('a')].find(a=>a.getAttribute('href')===href);
-      (link||el(to)||el('matches')).focus({preventScroll:true});
+      const same=[...board.querySelectorAll('button[data-screen]')].find(n=>n.dataset.screen===activeTab) ||
+        [...board.querySelectorAll('details[data-keep]')].find(n=>n.dataset.keep===activeDetail)?.querySelector('summary');
+      (same||link||el(to)||el('matches'))?.focus({preventScroll:true});
     }
   }
   function events(enabled) {

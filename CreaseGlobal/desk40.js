@@ -362,6 +362,10 @@ export async function open(view,ui){
     ['Last HTTP response',d.http||'No response recorded'],['Retry after',at(d.retry)],
     ['Minimum interval',(d.gap||0)+' seconds'],['Minute / hour / month caps',[w.minute,w.hour,w.month].map(amount).join(' / ')],
     ['Cache hits since restart',amount(d.cache_hits)],['Merged requests since restart',amount(d.merged)],
+    ['HTTP responses since restart',amount(d.observed?.responses)],['304 unchanged',amount(d.observed?.unchanged)],
+    ['Measured body bytes / parse ms',(d.observed?.body||'—')+' / '+(d.observed?.parse_ms||'—')],
+    ['Last reported provider balance',d.observed?.provider_remaining??'Not reported'],
+    ['Billable units','Check supplier statement · separate from HTTP count'],
     ...(d.until?[['Access expires',at(d.until)]]:[]),
     ...(i.name==='gemini'?[['Project',i.project==='prepaid'?'Existing credits':i.project?'Free only':'Not confirmed'],
      ['Connection check',i.gemini_status],['Token reports today',amount(t.reports)],
@@ -592,7 +596,21 @@ export async function open(view,ui){
     N(workers.filter(w=>w.training).map(w=>w.label+' · '+w.fields.join(', ')).join(' • ')))
   }).join('')
   const matrix=table(['Feature group','Data processed','Nonzero fit cells',...names.slice(0,6)],workers.map(w=>[w.label,fmt(w.processed),w.training||'—',...names.slice(0,6).map((_,i)=>!w.training?'—':x.effects[w.i]?.[i]==null?'Fit':num(x.effects[w.i][i]))]))
-  render('AI & Learning',headlines+N('Switches affect experimental selection only. Keep at least two engines available. The production champion is unchanged.')+cards+N(x.reason41)+P('Wicket risk · chronological replay',engines)+P('Worker contributions',N('Numbers are changes in test Brier when adding a feature group. Negative is better. Fit means the design contained active cells but no isolated effect was measured. A dash means no demonstrated fit in this study. Groups overlap and cannot be added. Autonomous Research is the joint final block with disagreement, contact, weather and pitch.  All candidate production weights are zero.')+matrix)+
+  const pulse=x.pulse38||{}, report=pulse.audit, snap=pulse.latest||{};
+  const pulsePanel=P('MatchPulse · Match ka rukh',N((pulse.version||'Waiting')+' · '+(pulse.status||'Unavailable'))+
+    metrics({'Last calculation':at(snap.built),'Inference ms':snap.ms,'State':snap.state?.slice(0,12),
+    'Status':snap.held||snap.reason||'Waiting for a supported live prefix','Training matches checked':report?.origins?.done,
+    'Replay origins':report?.n,'After earlier veto':report?.after,'Timing':'Feed clock · independent settlement required'})+
+    N((pulse.basis||'')+' '+(pulse.hold||''))+
+    more('24 definitions · observed trajectory',N('T20 · opening 36, late after 90, window 12 legal balls. ODI · opening 60, late after 240, window 30. Baselines use the 2010–2023 median and quartiles by format, gender and category. Labels overlap.')+
+      table(['ID','Family','Definition','Sample'],(pulse.registry||[]).map(r=>[r.id,r.label,r.definition,report?.patterns?.[r.id]??'—'])))+
+    more('As-of features · shadow only',N('Latest twelve player appearances and forty team games. Pair dismissals use shrinkage. Exact IDs only. Missing values contribute no residual.')+
+      table(['Input','Transformed value'],[...(pulse.features||[]),...(pulse.patterns||[])].map((v,i)=>[v,num([...(snap.features?.profile||[]),...(snap.features?.pattern||[])][i])]))+
+      N('Reference '+num(snap.features?.q)+' · Sixth Sense '+num(snap.features?.sense)+' · zero production weight.'))+
+    (report?more('Replay validation · existing selection overlaps this period',table(['Wicket model','Attempts','Brier','Log loss','ECE'],Object.entries(report.metrics).map(([k,r])=>[k,r.n,num(r.brier),num(r.logLoss),num(r.ece)]))+
+      table(['Horizon','N','MAE','Range coverage'],Object.entries(report.windows).map(([k,r])=>[k,r.n,num(r.mae),num(r.coverage)]))+
+      table(['Event','Origins','Brier','False alerts / match'],Object.entries(report.alerts).flatMap(([fmt,r])=>Object.entries(r.events).map(([k,v])=>[fmt+' '+k,v.n,num(v.brier),num(v.falsePerMatch)])))):''))
+  render('AI & Learning',headlines+pulsePanel+N('Switches affect experimental selection only. Keep at least two engines available. The production champion is unchanged.')+cards+N(x.reason41)+P('Wicket risk · chronological replay',engines)+P('Worker contributions',N('Numbers are changes in test Brier when adding a feature group. Negative is better. Fit means the design contained active cells but no isolated effect was measured. A dash means no demonstrated fit in this study. Groups overlap and cannot be added. Autonomous Research is the joint final block with disagreement, contact, weather and pitch.  All candidate production weights are zero.')+matrix)+
    P('Supervisor',overview+alerts+table(['Worker','Status','Last success','Next due','Queue','Missing','Retries','Error'],workers.map(w=>[w.label,w.status,at(w.last_ok),at(w.due),w.pending,w.missing,w.retries,w.error])))+
    P('Dynamic Context-Aware Engine Gating',metrics({'Shadow':gate.paused?'Paused':gate.authorized?'Collecting evidence':'Awaiting study permissions','Eligible comparisons':gate.n,'Champion Brier':num(gate.champion),'Challenger Brier':num(gate.probability)})+
     N('Selected · '+gate.selected.join(', '))+

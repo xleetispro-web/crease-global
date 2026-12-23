@@ -20,7 +20,7 @@ def estimate(rows,key,subtract=0):
     if row.get('warning'):out['caution']=True
     return out
 
-def targets(doc,attempts):
+def targets(doc,attempts,history=False):
     """Keep each model's own support. The result model and chase target have different labels."""
     s=doc['state']
     score,legal,left,unit,banked=s['score'],s['legal'],s['remaining'],s['unit'],s['current']
@@ -33,7 +33,7 @@ def targets(doc,attempts):
         if 'chase' in why or 'few runs' in why:
             reasons[key]='The chase can end before this estimate is reliable.'
         elif 'coverage' in why or 'support' in why or 'screen' in why:
-            reasons[key]='Too little reliable evidence for this forecast in similar innings.'
+            reasons[key]='Too few reliable comparisons in similar innings.'
         else:reasons[key]='No validated estimate for this stage of the match.'
 
     # Team-run bins and wicket risk are separate marginals. A wicket can coincide with runs.
@@ -73,9 +73,24 @@ def targets(doc,attempts):
         if m.get('status')=='Enabled' and probs and {m.get('team1'),m.get('team2')}==set(s['teams']):
             out['win']=dict(probs,team1=m['team1'],team2=m['team2'])
         else:held('win','match')
+    if s.get('format') in ('T20','ODI'):
+        out['id']=doc.get('forecast_id')
+        out['windows']={}
+        for key in ('next','2','3','5','6','10','12','15'):
+            valid=left>unit-legal%unit if key=='next' else left>=int(key)*unit
+            row=estimate(rows,key) if valid else None
+            if row:
+                out['windows'][key]=dict(row,balls=unit if key=='next' else int(key)*unit)
+                if key!='next':out['windows'][key]['score']=score+row['runs']
+            else:held(key,key)
+        pulse=doc.get('pulse38')
+        if pulse and pulse.get('seal'):
+            import pulse_runtime38
+            if pulse_runtime38.valid(pulse,doc,doc['published']):
+                out['pulse']=pulse_runtime38.visitor(pulse,history)
     return out
 
-def publication(c,f,now):
+def publication(c,f,now,history=False):
     """Use the same identity, freshness, and issue witnesses as the engine, excluding optional context."""
     try:
         if f.get('changed') or f.get('status')!='Live':return
@@ -90,7 +105,7 @@ def publication(c,f,now):
         if not frame['complete'] or frame['terminal'] or frame['rules']['revised'] or frame['super_over']:return
         doc=review17.deliver(saved,row[10],now,f['id'],frame['id'])
         if doc.get('review_status') not in ('WARNING','CHECKS PASSED') or doc.get('replay'):return
-        out=targets(doc,row[4])
+        out=targets(doc,row[4],history)
         out['expires']=min(out['expires'],until,row[7])
         return out
     except major_research.INPUT_ERRORS+(sqlite3.Error,):

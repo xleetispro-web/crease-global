@@ -26,6 +26,19 @@ MAX_ENTRIES=32
 MAX_BYTES=8*1024*1024
 COUNTS=collections.Counter()
 
+def measured(provider,*,responses=0,size=0,parse=0,unchanged=0,remaining=None):
+    """Bounded process counters only. Never infer invoice units from HTTP messages."""
+    with LOCK:
+        for kind,n in (('responses',responses),('bytes',size),('parse_us',round(1e6*parse)),('unchanged',unchanged)):
+            COUNTS[provider,kind]+=n
+        if type(remaining)==int and 0<=remaining<10**13:COUNTS[provider,'last_remaining']=remaining
+
+def stats(provider):
+    with LOCK:
+        return dict(responses=COUNTS[provider,'responses'],body=COUNTS[provider,'bytes'],
+                    parse_ms=round(COUNTS[provider,'parse_us']/1000,2),unchanged=COUNTS[provider,'unchanged'],
+                    provider_remaining=COUNTS.get((provider,'last_remaining')),billing=None)
+
 def name_for(provider):
     activation.check(type(provider) is str and provider in NAMES,'Choose a configured connection.')
     return 'api_'+provider
@@ -140,7 +153,7 @@ def snapshot(provider,now):
         elif http==403:reason='Access refused. Check this endpoint in your subscription.'
         elif http is not None and not (200<=http<300 or http==304):reason='Last request failed. Check the connection and provider access.'
         detail=dict(http=http,retry=retry if retry>now else None,windows=windows,gap=gap,
-                    cache_hits=COUNTS[provider,'hits'],merged=COUNTS[provider,'merged'])
+                    cache_hits=COUNTS[provider,'hits'],merged=COUNTS[provider,'merged'],observed=stats(provider))
         if provider=='gemini':
             t=db.execute('select reports,prompts,outputs,cached,tools from token34 where day=?',(day,)).fetchone()
             detail['tokens']=dict(zip(('reports','input','output','cached','tool_input'),t or [0]*5))

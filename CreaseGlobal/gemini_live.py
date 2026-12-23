@@ -231,7 +231,12 @@ def _read(response):
     # Every approved Gemini path, including batched research, uses this bounded reader.
     if response.status==200:
         import collector34
-        try:collector34.tokens(json.loads(raw).get('usageMetadata'))
+        try:
+            import time
+            t=time.perf_counter()
+            meta=json.loads(raw).get('usageMetadata')
+            collector34.measured('gemini',size=len(raw),parse=time.perf_counter()-t)
+            collector34.tokens(meta)
         except (ValueError,TypeError,AttributeError,RecursionError):pass
     return raw
 
