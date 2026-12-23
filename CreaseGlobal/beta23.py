@@ -292,6 +292,9 @@ def handle(server,env,respond,cookies):
                     import github44
                     if q.get('action')=='status':
                         result=github44.report()
+                    elif q.get('action')=='check':
+                        check(set(q)=={'op','action'})
+                        result=github44.command(q)
                     else:
                         accounts40.reauth(c,q.get('current'))
                         result=github44.command(q)

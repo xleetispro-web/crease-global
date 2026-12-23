@@ -50,10 +50,14 @@ def page(s,env,respond):
         if route in s.ADMIN_ROUTES or route=='/admin/assistant':
             status=s.page_access(env)
             if status==403:return respond('403 Forbidden',{})
-            if status!=200 and route not in ('','/admin','/admin/login'):return respond('401 Unauthorized',{})
+            reconnect=(route=='/admin/updates' and status==401 and env.get('HTTP_SEC_FETCH_DEST')=='document'
+                       and not env.get('HTTP_AUTHORIZATION') and not env.get('QUERY_STRING'))
+            if status!=200 and not reconnect and route not in ('','/admin','/admin/login'):return respond('401 Unauthorized',{})
             file='index.html' if status==200 and route else 'signin41.html'
             import runtime47
             page=s.static(file)[0].replace(b'/admin',prefix.encode()).replace(b'__RELEASE__',runtime47.VERSION.encode())
+            if reconnect:
+                page=page.replace(b'data-destination="'+prefix.encode()+b'"',b'data-destination="'+prefix.encode()+b'/updates"')
             if file=='signin41.html' and env.get('crease.tls') and env.get('crease.browser'):
                 page=page.replace(b'<main ',b'<main data-trusted="yes" ',1)
             if file=='signin41.html' and env.get('crease.tls'):

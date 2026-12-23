@@ -160,26 +160,32 @@ export async function open(view,ui){
   const runtime=(await request({op:'channels44'})).runtime
   const act=(token,label)=>confirmAction(label,current=>request({op:'deploy31',approval:token,current}),N('Processing pauses briefly while the supervisor creates a backup and verifies the package.'))
   const remote=async (action,fields={})=>request({op:'github44',action,...fields})
-  const g=await remote('status')
+  let g=await remote('status')
+  const retry=u.status==='Blocked before deployment'
+  const pending=['Requested','Switching','Verifying'].includes(u.status)
+  if(!pending&&!retry&&!g.busy&&!g.schedule&&!u.approval&&(!g.checked||Date.now()/1000-g.checked>900)&&!g.progress.startsWith('Stopped')){
+   g=await remote('check').catch(()=>g)
+  }
   const target={tag:g.latest,digest:g.digest}
-  const blocked=!g.configured||g.latest==='v'+g.version||g.busy||!g.compatible||!!g.schedule||!u.ok||!!u.approval
+  const blocked=pending||!g.configured||g.latest==='v'+g.version||g.busy||!g.compatible||!!g.schedule||!u.ok||!!u.approval
   const change=(action,label,fields={})=>confirmAction(label,current=>remote(action,{current,...fields}))
   const plan=g.schedule?N('Scheduled '+g.schedule.approved[0]+' · '+at(g.schedule.at))+B('cancelPlan','Cancel scheduled install'):
     inp('installAt','Optional installation time within 24 hours','','datetime-local')+B('schedule','Schedule this release',false,blocked)
   render('Software Updates',P('Installed release',metrics({'Crease Global':g.version,'Integrity':u.ok?'Verified':'Check files','Free space':fmt(u.free)+' MiB','Backup':u.backup||'Before update'})+more('Verify installation',table(['Check','Result'],Object.entries(runtime)))+N('Rollback · '+(u.rollback?'Available':'No verified rollback available')+' · '+(u.status==='Healthy'?'Healthy since '+at(u.at):u.status)))+
    P('GitHub releases',N('Latest · '+(g.latest||'Check required')+' · '+at(g.checked)+' · '+(g.latest==='v'+g.version?'Up to date':g.compatible?'Update available · signature checked before install':'No compatible release found'))+
     N('Public releases can be checked without a token. '+(g.reader?'Private reader configured.':'Private releases need a read-only reader.'))+
-    '<output id="releaseProgress" role="status">'+E(g.progress)+' · '+E(u.status)+'</output>'+
-    A(B('check44','Check for updates',false,!g.configured||g.busy)+B('get44','Install update',true,blocked))+
+    (retry?N('Original version retained. Verify the backup issue below. Retry downloads a freshly verified release and keeps the previous staging copy.'):'')+
+    '<output id="releaseProgress" role="status">'+E(g.progress==='Idle'?'':g.progress+' · ')+E(u.status==='No approved release'?'No install requested':u.status)+'</output>'+
+    A(B('check44','Check for updates',false,!g.configured||g.busy)+B('get44',retry?'Retry signed update':'Install update',true,blocked))+
     '<pre style="white-space:pre-wrap">'+E(g.notes||'')+'</pre>'+
     (g.configured?plan+A(B('auto44',g.auto?'Disable daily checks':'Enable daily checks')):'')+
     table(['Time','Update activity'],g.events.slice().reverse().map(x=>[at(x.at),x.message])))+
-   P('Available release',N(u.available||'No staged release')+N(u.notes||u.status)+N(u.compatible?'Compatible package verified':'No compatible change approved')+A(B('install','Install update',true,!u.approval)+B('rollback','Rollback',false,!u.rollback)+B('refresh','Refresh status'))+N('Only signed, compatible packages may be applied. Training stays separate. Recovery runs if startup checks fail.'))+
+   P('Local recovery',(u.approval?N(u.available)+N(u.notes)+B('install','Install approved local package',true):'')+A(B('rollback','Rollback',false,!u.rollback)+B('refresh','Refresh status'))+N('Only signed, compatible packages may be applied. Training stays separate. Recovery runs if startup checks fail.'))+
    more('Previous releases',table(['Version','Time','Status','Backup'],u.history.map(x=>[x.version,at(x.at),x.status,x.backup]))))
   on('install',()=>act(u.approval,'Install approved update'));on('rollback',()=>act(u.rollback,'Restore previous software'));on('refresh',()=>location.reload())
-  on('check44',()=>change('check','Check GitHub releases'))
+  on('check44',async()=>{await remote('check');location.reload()})
   on('auto44',()=>change('configure','Change daily checks',{auto:!g.auto}))
-  on('get44',()=>change('install','Back up and install '+g.latest,target))
+  on('get44',()=>confirmAction('Back up and install '+g.latest,current=>remote('install',{current,...target}),N('Includes one automatic retry within 10 minutes for the same verified package if preparation is interrupted. Reconnect using the private browser after restart.')))
   on('cancelPlan',()=>change('cancel','Cancel scheduled installation'))
   on('schedule',()=>{
    const time=Date.parse(root.querySelector('[name=installAt]').value)
@@ -188,11 +194,13 @@ export async function open(view,ui){
   })
   const output=root.querySelector('#releaseProgress')
   if(g.busy||['Requested','Switching','Verifying'].includes(u.status)){
+   let misses=0
    const poll=async()=>{
     if(!output.isConnected)return
     if(ui.ownerEditing?.()){setTimeout(poll,3000);return}
     try{
      const next=await remote('status')
+     misses=0
      if(!next.busy){
       const state=await request({op:'updates31'})
       if(!ui.ownerEditing?.()&&!['Requested','Switching','Verifying'].includes(state.status))return location.reload()
@@ -200,7 +208,16 @@ export async function open(view,ui){
      }else{
       output.textContent=next.progress
      }
-    }catch{output.textContent='Waiting for the local service to restart'}
+    }catch{
+     output.textContent='Waiting for the private service. Your update will continue if this tab is closed.'
+     if(++misses>=2){
+      try{
+       const health=await fetch('/health',{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(3500)})
+       if(health.ok&&(await health.json()).up&&!ui.ownerEditing?.())return location.reload()
+      }catch{}
+     }
+     if(misses>=120){output.textContent='Waiting longer than expected. Check the private Windows service and refresh.';return}
+    }
     setTimeout(poll,3000)
    }
    setTimeout(poll,3000)

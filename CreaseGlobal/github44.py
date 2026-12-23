@@ -13,6 +13,7 @@ from pathlib import Path
 import release31 as rel
 import releasepack40 as pack
 import vault
+import retry51
 
 from version44 import VERSION
 API = 'https://api.github.com/repos/xleetispro-web/crease-global'
@@ -109,7 +110,7 @@ def latest(token):
     return result
 
 
-def stage(root, archive, tag):
+def stage(root, archive, tag, *, automatic_retry=False):
     import io
     with tempfile.TemporaryDirectory(dir=root) as temp, zipfile.ZipFile(io.BytesIO(archive)) as z:
         folder = Path(temp)
@@ -126,13 +127,12 @@ def stage(root, archive, tag):
         verify_delta(root,folder,meta)
         snapshot_assets(root)
         # A previous completed install leaves its original staging folder in place.
-        old = root/'staging31'
-        state = rel.state(root)
-        if old.exists():
-            rel.require(state.get('status') in ('Healthy','Rolled back') and
-                        rel.current(old) in (state.get('previous'),state.get('version')))
-            old.rename(root/('installed44-'+state['id']))
-        return pack.receive(root,folder,meta['tree'],PIN)
+        # Fully check the new archive before moving an old, locally sealed attempt.
+        retry51.retire(root, rel.state(root))
+        target = pack.receive(root,folder,meta['tree'],PIN)
+        if automatic_retry:
+            retry51.arm(root,meta,PIN)
+        return target
 
 
 def verify_delta(root,folder,meta):
@@ -205,7 +205,7 @@ def run(approved):
             rel.require(len(raw)==size and hashlib.sha256(raw).hexdigest()==digest)
             with rel.LOCK:
                 rel.require(rel.state(ROOT).get('status') not in ('Requested','Switching','Verifying','Approved'))
-                stage(ROOT,raw,info['latest'])
+                stage(ROOT,raw,info['latest'],automatic_retry=True)
                 result = rel.report(ROOT)
                 rel.require(result.get('compatible') and result.get('approval'))
                 rel.request(ROOT,result['approval'])
@@ -241,7 +241,10 @@ def command(q):
         action = q['action']
         rel.require(not BUSY)
         if action=='check':
-            start()
+            now=time.time()
+            if now-data.get('lastCheckRequest',0)>=30:
+                save(dict(data,lastCheckRequest=now))
+                start()
         elif action=='configure':
             rel.require(type(q['auto']) is bool)
             save(dict(data,auto=q['auto']))
@@ -296,6 +299,16 @@ def installation_token(app):
                     for k,v in result['permissions'].items()))
     rel.require([r['full_name'] for r in result['repositories']]==['xleetispro-web/crease-global'])
     return result['token']
+
+
+def before_workers():
+    global PROGRESS
+    message = retry51.resume(ROOT,PIN)
+    if message:
+        PROGRESS = message
+        try:event(message)
+        except Exception:pass
+    return rel.pending(ROOT)
 
 
 def verify_startup():

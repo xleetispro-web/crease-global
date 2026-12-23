@@ -453,14 +453,16 @@ def kernel(env,start):
 if __name__=='__main__':
     import runtime47
     runtime47.verify()
+    import github44
+    update_pending = github44.before_workers()
     if gateway.beta_host:
         # Bind the owned SSE socket before the proxy can forward subscriber cookies.
         stream43.start(sys.modules[__name__])
     with gateway.service():
         core.init()
-        import github44
         github44.verify_startup()
-        threading.Thread(target=github44.monitor,daemon=True).start()
+        if not update_pending:
+            threading.Thread(target=github44.monitor,daemon=True).start()
         with core.db()as db43:stream43.init(db43)
         if not gateway.beta_host:
             stream43.start(sys.modules[__name__])
@@ -469,11 +471,12 @@ if __name__=='__main__':
                 threading.Thread(target=hosting44.monitor,args=(gateway,),daemon=True).start()
         from logging.handlers import RotatingFileHandler
         logging.basicConfig(handlers=[RotatingFileHandler(DATA/'server.log',maxBytes=2000000,backupCount=3)],level=logging.INFO,format='%(asctime)s %(levelname)s %(message)s')
-        import maintenance,live_validation
-        threading.Thread(target=live_validation.monitor,daemon=True).start()
-        threading.Thread(target=maintenance.monitor,args=(health,),daemon=True).start()
-        threading.Thread(target=worker.monitor,args=(health,),daemon=True).start()
-        threading.Thread(target=monitor,daemon=True).start()
+        if not update_pending:
+            import maintenance,live_validation
+            threading.Thread(target=live_validation.monitor,daemon=True).start()
+            threading.Thread(target=maintenance.monitor,args=(health,),daemon=True).start()
+            threading.Thread(target=worker.monitor,args=(health,),daemon=True).start()
+            threading.Thread(target=monitor,daemon=True).start()
         if '--silent' not in sys.argv:
             def open_private():
                 if gateway.ready(timeout=8):webbrowser.open(ORIGIN+'/')
