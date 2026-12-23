@@ -13,7 +13,7 @@ BATCH=512
 MAX=4*1024**2
 HEADROOM=512*1024**2
 LIMIT=512*1024**2
-SOURCES=('sm','sr','words','weather')
+SOURCES=('sm','sr','words','weather','eval')
 LOCK=threading.Lock()
 def valid(p):
     return not p.is_symlink() and not p.is_junction() and (not p.exists() or p.is_file() and p.stat().st_nlink==1)
@@ -64,6 +64,9 @@ def rights(now):
     words=field32.grants(core.DATA,now)
     if words:grants['words']={r['scope']:r['end'] for r in words.values()}
     if policy29.active():grants['weather']={'Open-Meteo-private-CC-BY-4':None}
+    import evaluation34
+    policy=evaluation34.approval(now)
+    if policy:grants['eval']={policy['scope']:policy['delete_by']}
     return grants,sm
 def allowed(rules,src,token,expires,now):
     return token in rules.get(src,{}) and rules[src][token]==expires and (expires is None or now<expires)
@@ -555,7 +558,8 @@ def run(c,cfg,now,enabled):
     for src in SOURCES:
         if enabled and server and src in rules:
             try:
-                producer={'sm':sport,'sr':radar,'weather':weather,'words':words}[src]
+                import evaluation34
+                producer={'sm':sport,'sr':radar,'weather':weather,'words':words,'eval':evaluation34.export}[src]
                 n=collect(c,src,rules,producer(sm if src=='sm' else rules[src],now),now)
                 if type(n)==int:result['added'][src]=n
                 else:result['held'][src]=n
@@ -572,6 +576,11 @@ def run(c,cfg,now,enabled):
     if enabled:
         try:storage(c,cfg,now)
         except Exception as e:result['held']['peer storage']=type(e).__name__
+    if enabled and not server and 'eval' in rules:
+        try:
+            import evaluation34
+            result['evaluation34']=evaluation34.refresh(c,time.time())
+        except Exception as exc:result['held']['evaluation34']=type(exc).__name__
     if result['held']:result['status']='Partial'
     with c:setmark(c,'last',result)
     return result
@@ -603,6 +612,10 @@ def report():
     try:
         with closing(connect(True))as c:
             out.update(get(c,'last',{}))
+            if 'evaluation34' in out:
+                import evaluation34
+                if not out['evaluation34'] or out['evaluation34'].get('scope')!=evaluation34.approval(time.time()).get('scope'):
+                    out.pop('evaluation34',None)
             out['bytes']=file.stat().st_size
             contact=get(c,'peer')
             out['peer']={k:v for k,v in contact.items() if k not in ('nonce','echo')} if contact else None

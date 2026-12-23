@@ -64,7 +64,7 @@ def decode(raw,request):
 def reserve(c,cfg):
     begin(c)
     now=time.time();month=live_costs.month(now)
-    require(nw._config()==cfg and cfg.get('enabled') and cfg['since']<=now<cfg['until'] and
+    require(nw._config()==cfg and cfg.get('enabled') and nw.current_consent(cfg,now) and
             cfg['model']==g.MODEL and not worker.offline())
     require(not meter(c)['reason'],'Gemini approval, quota, budget or cooldown changed.')
     require(cap(c)*1000-spent(c,month)>=credit.HOLD_MILLI,'Assistant allowance reached.')

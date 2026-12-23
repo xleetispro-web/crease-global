@@ -351,7 +351,13 @@ def handle(server,env,respond,cookies):
                     result=manage(c,q,server.gateway)
         # Slow provider IO never holds the auth mutex or the session lock.
         if op=='hosting44':
-            result=hosting44.manage(server.gateway,q)
+            try:result=hosting44.manage(server.gateway,q)
+            except (OSError,ValueError) as exc:
+                if q.get('action')!='publishGuest':raise
+                note=str(exc)
+                if not note.startswith(('Port 80 ','Port 443 ','Close the current','Select a local','Keep the current','Enable one verified','DNS does','Verify written','Forecasts require','Choose a future','Launch from the')):
+                    note='Check the dedicated IP, public DNS, local HTTPS profile and Caddy verification. No new listener was approved.'
+                return respond('400 Bad Request',dict(error=note))
             if result['action']!='status':
                 with core.db() as c:log(c,0,'Hosting '+result['action'])
         if op=='source44' and action=='check':

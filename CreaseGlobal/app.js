@@ -22,7 +22,7 @@ const adminPath=location.pathname.replace(/\/$/,'')
 const adminSite=adminPath==='/admin'||adminPath.startsWith('/admin/')
 const destinations={
  Analytics:['/analytics','SEO & Visitor Analytics'],Intelligence:['/intelligence','Cricket Intelligence'],
- Assistant:['/assistant','Gemini Admin Assistant'],Admin:['','Overview'],Users:['/users','Users & Subscriptions'],Security:['/account/security','Account & Security'],Pitch:['/pitch-library','Pitch library'],Budget:['/budget','API & Budget'],Activation:['/api-setup','API setup & coverage'],Major:['/feeds','Live feeds & traces'],
+ Assistant:['/assistant','Gemini Admin Assistant'],Admin:['','Overview'],Users:['/users','Users & Subscriptions'],Security:['/account/security','Settings'],Pitch:['/pitch-library','Pitch library'],Budget:['/budget','APIs'],Activation:['/api-setup','API setup & coverage'],Major:['/feeds','Matches'],
  NewsWeather:['/news-weather','News & weather'],Laboratory:['/validation','Validation & spend'],
  EngineHealth:['/engines','AI Engines & Workers'],Training:['/training','AI Training'],Players:['/players','Player intelligence'],Updates:['/updates','Software Updates'],Records:['/records','Records used'],
  Hosting:['/hosting','Domain & Hosting'],Matches:['/archive','Archive & evidence'],Accounts:['/accounts','Accounts'],Operations:['/operations','Workers & Backups']
@@ -35,9 +35,8 @@ function sidebar(){
  const y=$('#ownerNav')
  if(!y)return
  const menu=[
- ['Admin','Home','grid'],['Laboratory','Live Matches','wave'],['Budget','APIs & Budget','swap'],
- ['Training','Laptop & Learning','replay'],['Security','Settings','shield']]
- const section=({Major:'Laboratory',Matches:'Laboratory',EngineHealth:'Training',Intelligence:'Training',Pitch:'Training',Activation:'Budget',Assistant:'Budget',NewsWeather:'Budget',Accounts:'Security',Users:'Security',Updates:'Security',Hosting:'Security',Operations:'Security',Analytics:'Security'})[destination]||destination
+ ['Admin','Overview','grid'],['Major','Matches','wave'],['Budget','APIs','swap'],['Security','Settings','shield']]
+ const section=({Admin:'Admin',Major:'Major',Matches:'Major',Laboratory:'Major',Activation:'Budget',Budget:'Budget',NewsWeather:'Budget'})[destination]||'Security'
  y.innerHTML='<div class="adminBadge">CREASE / ADMIN</div>'+menu.map(([key,label,glyph,hash=''])=>'<a href="/admin'+destinations[key][0]+hash+'"'+(section===key?' aria-current="page"':'')+'>'+icon(glyph,16)+E40(label)+'</a>').join('')
  function E40(v){return esc(v)}
 }
@@ -51,7 +50,7 @@ if(adminSite){
  document.addEventListener('reset',e=>{delete e.target.dataset.draft})
  document.addEventListener('focusin',e=>{
   const f=e.target
-  if(f.type!=='password'||f.dataset.eye||f.autocomplete==='one-time-code'||!f.closest('label'))return
+  if(f.type!=='password'||f.dataset.eye||f.autocomplete==='one-time-code'||!f.closest('label')||f.closest('[data-provider34]'))return
   f.dataset.eye='1'
   const b=document.createElement('button')
   b.type='button';b.className='eye50';b.textContent='Show';b.setAttribute('aria-pressed','false')
@@ -74,7 +73,7 @@ function clearAdmin(){
  $('#ownerNav')?.remove()
 }
 const openPasswordSetup=location.search==='?setup=owner'
-sessionStorage.removeItem('cg');history.replaceState(null,'',location.pathname+(['#budget','#workers46'].includes(location.hash)?location.hash:''))
+sessionStorage.removeItem('cg');history.replaceState(null,'',location.pathname+(['#budget','#workers46','#backups','#connector50','#securitySlot50','#advanced34'].includes(location.hash)?location.hash:''))
 document.documentElement.dataset.mode=mode
 function toast(message){let n=$('#notice');n.hidden=false;n.textContent=message;clearTimeout(timer);timer=setTimeout(()=>n.hidden=true,4400)}
 function track40(page,remove=false){
@@ -611,7 +610,7 @@ async function go(name,initial=false){
      return
    }
    const desk=await import('/desk40.js')
-   await desk.open(name,tools40)
+   active40=await desk.open(name,tools40)
    if(name==='EngineHealth' && view===name && root.querySelector('.desk40')){
      const el=document.createElement('section')
      el.id='arena42'
@@ -648,6 +647,10 @@ async function go(name,initial=false){
         }
       }catch{target.innerHTML=note('Details unavailable. Refresh to retry.')}
     })
+   }
+   if(name==='Operations'&&location.hash==='#backups'&&target){
+     target.closest('details').open=true
+     target.closest('details').scrollIntoView({block:'start'})
    }
    return
  }
@@ -738,7 +741,7 @@ async function go(name,initial=false){
  if(name==='Major'){
   if(!state?.owner)throw Error('Owner access required')
   const mod=await import('/major-ui.js')
-  const screen=await mod.openMajor({esc,note,chip,panel,stat,title,table,guard,login,icon,empty,pct,num})
+  const screen=await mod.openMajor({esc,note,chip,panel,stat,title,table,guard,login,icon,empty,pct,num,simple:true})
   view=name;nav();screen(root);window.scrollTo(0,0);return
  }
  if(name==='NewsWeather'){
@@ -773,12 +776,12 @@ async function lookup(n=0){
  filter.ready=$('#ready').checked?'yes':'no';page=n;await go('Matches')
 }
 setInterval(async()=>{
- if(!state?.beta||ownerEditing())return
+ if(adminSite||!state?.beta||ownerEditing())return
  try{const x=await api({op:'home'});if(ownerEditing())return;if(x.live!==state?.live||x.premium!==state?.premium)location.reload();else Object.assign(state,x)}
  catch{if(state?.beta)login()}
 },30000)
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
-window.addEventListener('pagehide',()=>{if(adminSite||state?.beta){root.replaceChildren();clearAdmin();modal.replaceChildren()}})
+window.addEventListener('pagehide',()=>{if(adminSite||state?.beta){active40?.dispose?.();root.replaceChildren();clearAdmin();modal.replaceChildren()}})
 document.addEventListener('click',e=>guard(async()=>{
  let b=e.target.closest('button')
  if(b?.dataset.do==='retryOpen')return location.reload()
@@ -834,7 +837,7 @@ document.addEventListener('click',e=>guard(async()=>{
  }
 }))
 document.addEventListener('submit',e=>{
- if(e.target.closest('#activate,#labOwner,#nwOwner,[data-beta],.gateway35'))return
+ if(e.defaultPrevented||e.target.closest('#activate,#labOwner,#nwOwner,#majorOwner,#security41,[data-beta],.gateway35'))return
  e.preventDefault()
  if(e.target.id==='ownerPassword')return guard(()=>submitOwnerPassword(e.target))
  guard(async()=>{

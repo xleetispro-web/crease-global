@@ -33,12 +33,18 @@ def _path():return core.DATA/'news-weather.json'
 def _pin():
     p=activation.keypath(core.DATA,'gemini')
     return hashlib.sha256(p.read_bytes()).hexdigest() if p.is_file() else ''
+def current_consent(cfg,now):
+    # Old, dated grants expire at the originally approved instant.
+    end=cfg.get('until')
+    return cfg['since']<=now and ((end is None and cfg.get('standing_consent') is True)
+                              or type(end) in (int,float) and now<end)
+
 def _config():
     import gemini_live as g
     cfg=src.read(_path())
     if not cfg or cfg.get('model')!=g.MODEL or not cfg.get('pin') or cfg['pin']!=_pin():return {}
-    if not (0<cfg['until']-time.time()<=86400*7+1 and (cfg['free'] is True or credit.mode(cfg))
-            and type(cfg['limit'])==int and 1<=cfg['limit']<=50):return {}
+    if not (current_consent(cfg,time.time()) and (cfg['free'] is True or credit.mode(cfg))
+            and type(cfg['limit'])==int and 1<=cfg['limit']<=100000000):return {}
     return cfg
 
 def _quota(c,now):
@@ -364,7 +370,7 @@ def control(q,health):
               and type(a['free']) is bool and type(a.get('prepaid',False)) is bool and a['free']!=a.get('prepaid',False)
               and a['consent'] is True and
               type(a.get('major',False)) is bool and type(a.get('language17',False)) is bool and
-              type(a['limit'])==int and 1<=a['limit']<=50 and type(a['enabled']) is bool and type(a['secret']) is str)
+              type(a['limit'])==int and 1<=a['limit']<=100000000 and type(a['enabled']) is bool and type(a['secret']) is str)
         check(LOCK.acquire(False),"News analysis is busy. Retry later.")
         try:
             old=_config()
@@ -376,7 +382,7 @@ def control(q,health):
             check(pin and activation.key_state(core.DATA,'gemini')=='Saved',"Enter your key in the protected field.")
             now=time.time()
             cfg=dict(pin=pin,model=g.MODEL,limit=a['limit'],free=a['free'],enabled=a['enabled'],
-                     since=old.get("since",now),until=now+7*86400)
+                     since=old.get("since",now),until=None,standing_consent=True)
             if a.get('prepaid'):
                 cfg.update(prepaid=True,pricing=credit.VERSION)
                 if queue22.enabled(old):

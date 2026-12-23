@@ -3,7 +3,8 @@ import io,json,re,sqlite3,time,sys
 import core,accounts40,beta23,audience40,membership,shield41
 
 PUBLIC=frozenset('/customer41.js /customer41.css /publicmatch41.js /publicbase41.css /probability41.js /match40.css /Inter.ttf /stadium.jpg'.split())
-SHARED=frozenset('/Inter.ttf /publicbase41.css /signin41.js /signin41.css /browser48.js'.split())
+PUBLIC=PUBLIC|{'/view34.js','/view34.css'}
+SHARED=frozenset('/Inter.ttf /publicbase41.css /signin41.js /signin41.css /browser48.js /view34.js /view34.css'.split())
 PRIVATE=frozenset('/app.js /style.css /match40.css /stadium.jpg /beta23.js /major-ui.js /forecast17.js /assistant41.js /assistant41.css /shield41.js /arena42.js /arena42.css /providers43.css /providers43.js'.split())
 OPS=frozenset('policy35 mail35 signup login profile change delete rename reset unlock40 cancel40 checkout40'.split())
 KIND={'js':'text/javascript','css':'text/css','ttf':'font/ttf','jpg':'image/jpeg'}

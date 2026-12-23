@@ -16,13 +16,17 @@ export async function open(view,ui){
  const tick=(k,label,on)=>'<label class="approval"><input type="checkbox" name="'+k+'" '+(on?'checked':'')+'> '+E(label)+'</label>'
  const form=(id,body,btn)=>'<form class="vertical" method="post" id="'+id+'">'+body+'<button class="primary">'+E(btn)+'</button></form>'
  const on=(name,f,base=root)=>{const b=base.querySelector('[data-run="'+name+'"]');if(b)b.onclick=async ev=>{ev.stopPropagation();b.disabled=true;try{await f()}catch(e){ui.toast(e.message)}finally{b.disabled=false}}}
- const submit=(name,f,base=root)=>{const el=base.querySelector('#'+name);if(el)el.onsubmit=async ev=>{ev.preventDefault();ev.stopPropagation();const b=el.querySelector('button');b.disabled=true;try{await f(Object.fromEntries(new FormData(el)))}catch(e){ui.toast(e.message)}finally{b.disabled=false}}}
+ const submit=(name,f,base=root)=>{const el=base.querySelector('#'+name);if(el)el.onsubmit=async ev=>{ev.preventDefault();ev.stopPropagation();const b=el.querySelector('button:not([type=button])');if(b.disabled)return;b.disabled=true;try{await f(Object.fromEntries(new FormData(el)))}catch(e){ui.toast(e.message)}finally{b.disabled=false}}}
  function confirmAction(label,fn,extra='',done=()=>location.reload()){
   show(label,form('confirm40',extra+'<input type="hidden" name="username" autocomplete="username" value="Owner">'+inp('current','Current owner password','','password','required autocomplete="current-password" maxlength="128"')+tick('yes','I confirm this change or access.',false),'Confirm')+'<output role="alert"></output>')
   submit('confirm40',async q=>{
    if(q.yes!=='on'){modal.querySelector('output').textContent='Tick the confirmation box.';return}
-   try{const data=await fn(q.current,q);modal.close();modal.replaceChildren();await done(data)}
-   catch(e){modal.querySelector('output').textContent=e.message}
+   const out=modal.querySelector('output')
+   const password=modal.querySelector('[name=current]')
+   password.value=''
+   try{const data=await fn(q.current,q);if(out.isConnected){modal.close();modal.replaceChildren()}await done(data)}
+   catch(e){if(out.isConnected){out.textContent=e.message;password.focus()}else ui.toast(e.message)}
+   finally{q.current=''}
   },modal)
   modal.addEventListener('close',()=>{if(!modal.open)modal.replaceChildren()},{once:true})
  }
@@ -53,7 +57,10 @@ export async function open(view,ui){
     B('primary'+i,'Make primary',false,!x.enabled||h===p.primary)+B('test'+i,'Test HTTPS',false,!x.enabled)+B('remove'+i,'Remove')))).join('')
   const local=d.addresses.length===1?d.addresses[0]:''
   render('Domain & Hosting',metrics({'Public listener':d.status,'Launch approval':d.approved?'Current':'Required','Primary':p.primary||'None','Detected IPv4':d.addresses.join(', ')||'Unavailable'})+
-   P('Domains',N('Add each DNS name separately, including www. Save the dedicated address, publish the A and TXT records, then verify and enable each name. Keep TXT records in place. Caddy manages trusted certificates on TCP 443 after approval.')+
+   P('Free visitor website',N(p.online?'Use Test HTTPS below, then check from outside the server. Stop public access before changing the visitor scope.':'A temporary name needs this server’s direct public IPv4 and a free TCP 443. Open TCP 80 only for redirects. Private admin stays on loopback. No account, payments or research study required.')+
+    A(B('launch34','Launch visitor website',true,p.online))+(p.online&&p.primary?N('https://'+p.primary+'/'):'')+
+    N('Use only approved distribution categories. With no categories selected the site opens without supplier data.'))+
+   P('Domains',N('Custom domains need A and TXT checks. The generated sslip.io name uses a direct public interface, exact DNS and an ACME certificate instead. Keep the name pointed to this server for automatic renewal.')+
     A(B('addHost','Add domain',true)+B('refreshHost','Refresh')+B('closeHost','Stop public access',false,!p.online)+B('restartHost','Restart public hosting',false,!p.online)+B('backupHost','Back up settings')+B('rollbackHost','Restore previous settings',false,!d.backup))+rows)+
    P('Publication settings',N('Guest content requires current distribution permission for every selected category. Each public launch still requires the separate security, rights and capacity review. Payments remain off.')+
     form('policy44',inp('bind','Dedicated local IPv4',p.bind||local)+inp('public','Public DNS IPv4 · confirm NAT mapping',p.public||local)+
@@ -64,6 +71,16 @@ export async function open(view,ui){
   const change=(action,label,args={},extra='')=>confirmAction(label,(current,v)=>request({op:'hosting44',action,current,confirm:true,...args,
    ...(action==='add'?{host:v.hostname.trim().toLowerCase()}:action==='edit'?{new:v.hostname.trim().toLowerCase()}:{})}),extra)
   on('refreshHost',()=>location.reload())
+  on('launch34',()=>confirmAction('Launch the free viewer',(current,v)=>request({op:'hosting44',action:'publishGuest',current,confirm:true,
+   bind:v.bind.trim(),temporary:!!v.temporary,redirect:!!v.redirect,reference:v.reference.trim(),rights:!!v.rights,
+   fixtures:!!v.fixtures,scores:!!v.scores,forecasts:!!v.forecasts,history:!!v.history,secondary:!!v.secondary,until:Date.parse(v.until)/1000}),
+   inp('bind','Dedicated IPv4',p.bind||local,'text','required')+
+   tick('temporary','Use the generated crease-IP.sslip.io address',!p.primary)+tick('redirect','Redirect HTTP to HTTPS on unused TCP 80',false)+
+   inp('until','Review date or earlier rights expiry · UTC',new Date(Date.now()+30*86400000).toISOString().slice(0,10),'date','required')+
+   more('Authorized public data',tick('fixtures','List Sportmonks fixtures',false)+tick('secondary','Include licensed Sportradar and OpenCricket schedules',false)+tick('scores','Scores and player details',false)+
+   tick('forecasts','Forecasts',false)+tick('history','Completed match results',false)+
+   inp('reference','Written distribution permission reference · no secrets','','text','maxlength="180"')+
+   tick('rights','I verified public use of the selected feed categories for every included competition through this date.',false))))
   on('closeHost',()=>change('close','Stop public access and registration'))
   on('addHost',()=>change('add','Add domain',{},inp('hostname','DNS hostname','','text','required maxlength="253"')))
   for(const a of ['restart','backup','rollback'])on(a+'Host',()=>change(a,a==='rollback'?'Restore previous settings with public access off':a+' public hosting'))
@@ -110,15 +127,21 @@ export async function open(view,ui){
   return users()
  }
  if(view==='Security'){
-  const s=await request({op:'security40'})
-  const {policy:p}=await request({op:'hosting44'})
-  render('Settings',links(['Security','#securitySlot50'],['Domains','/hosting'],['Updates','/updates'],['Backups','/operations'])+'<div id="securitySlot50"></div>'+more('Website access and accounts',P('Access rules',metrics({'Owner sign-in':'Required','Owner password':s.password?'Configured':'Setup needed'})+N('Unattended browser access cannot verify the Windows identity. Use an owner credential. Windows service passwords are managed separately.')+
-   A(['guests','online','maintenance'].map((k,i)=>B('policy-'+k,['Customer login','Public website','Maintenance'][i]+' · '+((i===0?!p[k]:p[k])?'ON':'OFF'))).join(''))+links(['Domains & publishing','/hosting'],['Users & access','/users']))+metrics({'Other sessions':s.others,'Recovery':s.recovery})+pair(P('Owner password',passwordFields(s.password?'change':'reset')),P('Session protection',N('Only this browser stays signed in when you revoke the others.')+B('end','Revoke other sessions')+N('Use Owner password.cmd on this Windows account to generate an eight-digit code. It expires after ten minutes.')+B('recover','Recover with a Windows code')+link('Keys and viewer access','/accounts')))+P('Recent owner logins',loginLogs(s.logins))+more('Administrative audit',audit(s.events)))+more('Advanced diagnostics',links(['Request history','/analytics'],['Workers and backup','/operations'])))
-  for(const k of ['guests','online','maintenance'])on('policy-'+k,()=>{
-   const settings=Object.fromEntries(['bind','public','capacity','rpm','until','online','guests','registration','maintenance','canonical','fixtures','scores','forecasts','history','research'].map(n=>[n,p[n]]))
-   settings[k]=!p[k]
-   confirmAction((settings[k]?'Enable ':'Disable ')+({guests:'guest access',online:'public website',maintenance:'maintenance mode'})[k],current=>request({op:'hosting44',action:'save',settings,current,confirm:true}),N('Existing distribution and launch approvals are required.'))
-  })
+  const s=await request({op:'security40'}).catch(()=>null)
+  const account=s?more('Owner password and sessions',
+    P('Owner password',passwordFields(s.password?'change':'reset'))+
+    P('Recovery',N('Run Owner password.cmd on this Windows account for a reset code. Enter it within ten minutes, along with your usual sign-in verification.')+
+      B('recover','Recover with a Windows code'))+
+    P('Other sessions',N(s.others+' other sessions. Revoking them keeps this browser signed in.')+B('end','Revoke other sessions'))+
+    P('Recent owner logins',loginLogs(s.logins))+more('Administrative audit',audit(s.events))):
+    N('Could not read your session history. Sign in again before managing passwords or sessions.')
+  render('Settings','<div class="settings34">'+links(['Laptop & Learning','/training'],['Domains','/hosting'],
+    ['Security','#securitySlot50'],['Software Updates','/updates'],['Backups','/operations#backups'],
+    ['Technical diagnostics','/operations#workers46'])+'</div>'+
+    '<div id="securitySlot50"></div>'+account+
+    more('Advanced',links(['Users and subscriptions','/users'],['Viewer access','/accounts'],['Visitor analytics and search','/analytics'],
+     ['Engines and workers','/engines'],['Cricket intelligence','/intelligence'],['Research assistant','/assistant'],
+     ['Historical records','/archive'],['Independent validation','/validation'])))
   on('end',()=>confirmAction('Revoke other sessions',current=>request({op:'sessions',end:true,current})))
   on('recover',()=>show('Secure local recovery',passwordFields('reset')))
   return
@@ -224,6 +247,269 @@ export async function open(view,ui){
   }
   return
  }
+ if(view==='Admin'){
+  let timer,busy=false
+  render('Overview','<div id="overview34" aria-live="polite"></div>')
+  const box=root.querySelector('#overview34')
+  const refresh=async()=>{
+   if(!box.isConnected||busy)return
+   busy=true
+   clearTimeout(timer)
+   try{
+    if(document.hidden||modal.open)return
+    const {site,feed,link:peer,at:now}=await desk({op:'overview34'})
+    if(!box.isConnected)return
+    const cards=[],issues=[]
+    const add=(title,value,detail,path,label,problem=false)=>{
+     cards.push(P(title,'<strong class="reading34">'+E(value)+'</strong>'+N(detail)+link(label,path),'','',problem?'attention34':''))
+     if(problem)issues.push(title)
+    }
+    const ready=site?.ready&&site.guests
+    add('Public website',!site?'Status unavailable':site.maintenance?'Maintenance':!site.enabled?'Offline':!site.guests?'Guests restricted':ready?'Local HTTPS ready':'HTTPS unverified',
+      ready?site.host+' · Check this address from another network to confirm public access.':
+      !site?'Reopen Domains to check local hosting settings.':!site.host?'Add and verify your primary host in Domains.':
+      site.maintenance?'Turn off maintenance in Domains when ready.':!site.guests?'Review guest access in Domains.':
+      (site.state||'No successful HTTPS check')+'. Review DNS and certificate status in Domains.','/hosting','Domains',!ready)
+    const running=feed?.current
+    const state=feed?.state||'Status unavailable'
+    const reason=feed?.issue||({
+     'Not activated':'Save your cricket key and confirm permitted access in APIs.',
+     'Check worker heartbeat':'No recent worker check. Open Technical diagnostics in Settings.',
+     'Paused':'Resume collection in APIs when ready.',
+     'Stopped':'Review the collection pause in Settings.',
+     'Stale':'Feed delayed. Check the provider status and remaining requests.',
+     'Awaiting live sync':'Waiting for the first successful live check.',
+     'Trial stopped':'Review your subscription expiry before resuming.'
+    })[state]||'Review the provider status and permissions in APIs.'
+    add('Live feed',running?'Running':state,running?'Sportmonks · Last successful check '+at(feed.last):reason,'/budget','Manage APIs',!running)
+    add('Live matches',running?fmt(feed.live):'Unconfirmed',feed?(running?'':feed.live+' last marked live · ')+fmt(feed.upcoming)+' upcoming on the saved schedule.':'Open Matches to retry loading the schedule.','/feeds','View matches')
+    add('Predictions',!running?'Waiting for feed':!feed.live?'Waiting for play':feed.predictions?'Updating':'Waiting for valid data',
+      feed?.issued?feed.predictions+' with a current forecast · Last issued '+at(feed.issued):
+      running&&feed.live?'Open Matches to check coverage and the latest delivery.':'Forecasts need a supported live match and fresh deliveries.','/feeds','Check coverage')
+    const recent=t=>Number.isFinite(t)&&now-t>=-2&&now-t<=1800
+    const connected=peer?.paired&&recent(peer.peer)&&recent(peer.roundtrip)
+    add(peer?.role==='Laptop'?'Server connection':'Laptop connection',!peer?'Status unavailable':!peer.paired?'Unpaired':connected?'Connected':recent(peer.peer)?'One-way contact':'Disconnected',
+     !peer?'Open Laptop & Learning to retry.':!peer.paired?'Set up a connection for transfers and learning.':
+     (connected?'Last two-way check '+at(peer.roundtrip):'Check the paired machine and shared folder. Local forecasting can continue.')+
+     ' · '+peer.pending+' pending transfers.','/training#connector50','Laptop & Learning',!connected||peer?.overdue>0)
+    add('Needs attention',issues.length?issues.length+' to review':'No current alerts',issues.length?issues.join(' · '):'Hosting, live feed and connection checks are current.','/account/security','Settings')
+    box.innerHTML='<div class="status50">'+N('Checked '+at(now))+B('refresh34','Refresh')+'</div><div class="overview50">'+cards.join('')+'</div>'
+   }catch(e){box.innerHTML=N('Overview could not refresh. '+e.message+' Sign in again if the session expired.')+B('refresh34','Retry')}
+   finally{busy=false;if(box.isConnected){on('refresh34',refresh);timer=setTimeout(refresh,30000)}}
+  }
+  await refresh()
+  return {dispose(){clearTimeout(timer)}}
+ }
+ if(view==='Budget'){
+  const names={sportmonks:'Sportmonks',sportradar:'Sportradar',gemini:'Gemini',openmeteo:'Open-Meteo',
+   openai:'OpenAI',groq:'Groq',anthropic:'Anthropic',telegram:'Telegram',opencricket:'OpenCricket',gnews:'GNews',
+   bbc:'BBC',hindustan:'Hindustan Times',akashvani:'Akashvani',cricinfo:'Cricinfo'}
+  const main=['sportmonks','sportradar','gemini']
+  const ai=['openai','groq','anthropic']
+  const read=()=>desk({op:'provider34',action:'status'})
+  const research=async data=>{
+   const r=await fetch('/api/providers43',{method:'POST',cache:'no-store',redirect:'error',credentials:'same-origin',
+    headers:{'Content-Type':'application/json','X-Crease-Client':'web'},body:JSON.stringify(data)})
+   const body=await r.json()
+   if(!r.ok)throw Error(body.error||'Review owner access and current budget limits.')
+   return body
+  }
+  const [initial,extra]=await Promise.all([read(),research({op:'status'}).catch(()=>null)])
+  const profile=k=>extra?.providers.find(v=>v.provider===k)
+  const b=extra?.budget
+  const budget=b?form('budget50','<div class="inputs46">'+
+   inp('total','Monthly limit ₹',b.cap,'number','required min="0" max="100000000"')+
+   inp('ai','Gemini allowance ₹',b.gemini,'number','required min="0" max="100000000"')+
+   inp('alert','Alert %',b.alert,'number','required min="1" max="100"')+'</div>','Save budget'):
+   N('Could not read spending settings. Refresh to retry before changing limits.')
+  const rows=initial.providers.filter(i=>Object.hasOwn(names,i.name))
+  const featured=i=>main.includes(i.name)||i.key==='Saved'||i.key==='Locked'||i.limit!=null||i.last_attempt||profile(i.name)?.saved
+  const list=items=>'<div class="cards46">'+items.map(i=>'<article class="provider46" data-provider34="'+i.name+'"></article>').join('')+'</div>'
+  const ordered=main.map(k=>rows.find(i=>i.name===k)).filter(Boolean).concat(rows.filter(i=>!main.includes(i.name)&&featured(i)))
+  render('APIs','<div class="status50"><output id="receipt34" role="status"></output>'+B('refreshAPI','Refresh usage')+'</div>'+
+   list(ordered)+more('Other providers',list(rows.filter(i=>!featured(i))))+
+   '<details id="advanced34" class="fold40"><summary>Advanced · budget and permissions</summary>'+
+   (b?N('Estimated this month ₹'+b.estimated+' of ₹'+b.cap+' · '+b.level+'. Your provider invoice determines the actual charge.'):'')+
+   budget+links(['Schedule and cricket rights','/api-setup'],['News and weather permissions','/news-weather'],
+    ['Shared collection controls','/validation'],['Service costs','/validation#budget'])+
+    '<details class="fold40" id="models34"><summary>Research models and task permissions</summary><div></div></details></details>')
+  const receipt=root.querySelector('#receipt34')
+  let timer,version=0
+  const card=k=>root.querySelector('[data-provider34="'+k+'"]')
+  const amount=v=>v==null?'—':fmt(v)
+  function stats(i){
+   if(i.unavailable)return N('The local usage ledger is unavailable. Check storage in Settings and refresh.')
+   const name=i.name,d=i.detail||{},p=profile(name)
+   const reason=i.reason||(p&&ai.includes(name)?p.reason==='Off'?'No research tasks approved. Review Advanced.':p.reason:'')
+   const state=i.paused?'Paused':i.remaining===0?'Daily cap reached':i.key==='Locked'?'Key locked':
+    i.key==='Missing'&&name!=='openmeteo'?'No key':reason?'Check setup':i.last_ok?'Last request succeeded':'Awaiting a request'
+   const period=i.period_seconds
+   const estimate=period&&i.key==='Saved'&&!i.paused&&i.remaining!==0?
+    N('Live checks about every '+period+' seconds.'+(period>15&&i.recommended?
+     ' Allow about '+fmt(i.recommended)+' requests/day for 15-second checks. Lower limits may miss deliveries. Provider restrictions still apply.':'')):''
+   return '<header><h3>'+E(names[name])+'</h3>'+chip(state)+'</header>'+
+    (reason?'<p class="alert40">'+E(reason)+'</p>':'')+
+    (i.last_ok?N('Last success · '+at(i.last_ok)):i.last_attempt?N('Last attempt · '+at(i.last_attempt)):N('No successful request recorded.'))+
+    '<div class="status50"><b>'+E(amount(i.used))+' / '+E(i.limit==null?'no daily cap':fmt(i.limit))+' today</b>'+
+    '<span>'+E(i.remaining==null?'Provider policy applies':fmt(i.remaining)+' left')+'</span></div>'+
+    (i.limit?'<progress max="'+E(i.limit)+'" value="'+E(Math.min(i.used,i.limit))+'" aria-label="Requests used today"></progress>':'')+
+    N('Daily reset · '+at(i.reset)+' local time')+estimate
+  }
+  function technical(i){
+   const d=i.detail||{},t=d.tokens||{},w=d.windows||{}
+   return table(['Request detail','Value'],[
+    ['Last HTTP response',d.http||'No response recorded'],['Retry after',at(d.retry)],
+    ['Minimum interval',(d.gap||0)+' seconds'],['Minute / hour / month caps',[w.minute,w.hour,w.month].map(amount).join(' / ')],
+    ['Cache hits since restart',amount(d.cache_hits)],['Merged requests since restart',amount(d.merged)],
+    ...(d.until?[['Access expires',at(d.until)]]:[]),
+    ...(i.name==='gemini'?[['Project',i.project==='prepaid'?'Existing credits':i.project?'Free only':'Not confirmed'],
+     ['Connection check',i.gemini_status],['Token reports today',amount(t.reports)],
+     ['Reported input / output tokens',amount(t.input)+' / '+amount(t.output)],
+     ['Cached tokens',amount(t.cached)],['Tool input tokens',amount(t.tool_input)],['Tool charges',amount(d.tool_charges)]]:[])
+   ])
+  }
+  function applyStatus(i){
+   const area=card(i.name)
+   if(!area)return
+   area.querySelector('.readings34').innerHTML=stats(i)
+   area.querySelector('.detail34').innerHTML=technical(i)
+  }
+  async function refresh(){
+   if(!receipt.isConnected)return
+   const token=++version
+   clearTimeout(timer)
+   try{
+    if(document.hidden)return
+    const data=await read()
+    if(!receipt.isConnected||token!==version)return
+    data.providers.forEach(applyStatus)
+    receipt.textContent='Usage checked '+at(data.at)
+   }catch{receipt.textContent='Usage update failed. Showing the last reading. Check the private service and retry.'}
+   finally{if(receipt.isConnected&&token===version)timer=setTimeout(refresh,60000)}
+  }
+  function build(i){
+   const k=i.name,name=names[k],area=card(k),model=ai.includes(k),p=profile(k),saved=i.key==='Saved'||model&&p?.saved
+   const rss=['bbc','hindustan','akashvani','cricinfo'].includes(k)
+   const authorized=!!(model&&p?.tasks?.length)
+   const masked=i.key!=null||authorized
+   const key=masked?inp('secret','API key','','password','autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="512" placeholder="'+
+    (saved?'Saved · leave blank to keep':k==='openmeteo'?'Optional for free use':'Enter a key')+'"'):''
+   const cap=inp('daily','Daily limit',i.limit??'','number','inputmode="numeric" min="1" max="100000000" step="1" required')
+   const route=model?'#advanced34':rss||k==='gemini'||k==='openmeteo'?'/news-weather':'/api-setup'
+   area.innerHTML='<div class="readings34">'+stats(i)+'</div>'+
+    (model&&!authorized?N('Choose permitted tasks and model costs in Advanced before connecting this provider.'):'')+
+    form('connect-'+k,'<div class="apiFields34">'+key+cap+'</div>'+
+     '<div class="actions wrap">'+(masked&&saved?B('edit-'+k,'Edit'):'')+
+     (!model||authorized?B('test-'+k,'Test connection'):'')+'</div>','Save')+
+    '<output role="status"></output>'+more('Advanced',A(B('hold-'+k,i.paused?'Resume':'Pause')+
+      (saved||i.key==='Locked'?B('remove-'+k,'Remove key'):''))+
+     '<div class="detail34">'+technical(i)+'</div>'+link('Review permissions',route))
+   const formEl=area.querySelector('form'),keyEl=formEl.elements.secret,limit=formEl.elements.daily,feedback=area.querySelector('output')
+   const editButton=area.querySelector('[data-run="edit-'+k+'"]')
+   if(editButton)keyEl.readOnly=true
+   const edit=()=>{
+    if(editButton){
+     const opening=keyEl.readOnly
+     keyEl.readOnly=!opening
+     editButton.textContent=opening?'Cancel edit':'Edit'
+     keyEl.placeholder=opening?'Enter a replacement key':'Saved · leave blank to keep'
+     if(!opening){keyEl.value='';feedback.textContent='';return}
+    }
+    const field=keyEl||limit
+    field.focus();field.select()
+   }
+   on('edit-'+k,edit)
+   const action=(verb,current,args={})=>desk({op:'provider34',provider:k,action:verb,current,confirm:true,...args})
+   const done=msg=>async result=>{
+    if(!area.isConnected)return
+    ++version
+    build(result.provider)
+    area.querySelector('output').textContent=msg
+    clearTimeout(timer);timer=setTimeout(refresh,60000)
+   }
+   submit('connect-'+k,v=>{
+    const daily=Number(v.daily),newKey=!!v.secret?.trim()
+    if(masked&&!newKey&&!saved&&k!=='openmeteo'){feedback.textContent='Enter an API key to connect.';edit();return}
+    const gemini=k==='gemini'&&(newKey||!i.project)
+    const major=k==='sportmonks'&&!i.major
+    const permission=gemini?'<label>Existing Gemini project<select name="mode" required><option value="">Choose project mode</option>'+
+     '<option value="free">Free only</option><option value="prepaid">Authorized existing credits</option></select></label>'+
+     N('Authorize approved, de-identified news cues and synthetic tests until disabled. Existing credits may incur charges. Free requests may be used to improve Google services. Test the saved connection before processing.'):
+     major?N('Confirm private Sportmonks Major access through the trial ending 30 December 2026 IST. This authorizes private collection only.'):
+     authorized?N('Preserve the approved tasks for '+p.model+'. A replacement key requires another capability check.'):
+     N('Existing permissions and subscription restrictions still apply.')
+    confirmAction('Save '+name,async(current,q)=>{
+     const args={daily,secret:keyEl?.value.trim()||''}
+     if(gemini)args.mode=q.mode
+     if(major)args.mode='major'
+     if(authorized&&args.secret){
+      const data=await research({op:'save',provider:k,version:p.version,model:p.model,tasks:p.tasks,authorized:true,
+        monthly:p.monthly,daily:p.daily,per:p.per,secret:args.secret,current,confirm:true})
+      Object.assign(p,data.providers.find(z=>z.provider===k))
+      args.secret=''
+     }
+     return action('save',current,args)
+    },N(fmt(daily)+' requests per day. '+(newKey?'Save the entered credential.':saved?'Keep the saved credential.':'')+' No subscription changes.')+permission,
+    done(name+' settings saved.'))
+   })
+   const withCleanForm=fn=>()=>{
+    if(keyEl?.value||limit.value!==limit.defaultValue){feedback.textContent='Save your edits first or clear them to use the saved settings.';return}
+    fn()
+   }
+   on('hold-'+k,withCleanForm(()=>{
+    const verb=i.paused?'resume':'pause'
+    confirmAction((i.paused?'Resume ':'Pause ')+name,current=>action(verb,current),
+     N('This affects requests on this provider only. Your limits, subscription and records stay unchanged.'),done(i.paused?'Connection resumed.':'Connection paused.'))
+   }))
+   on('remove-'+k,withCleanForm(()=>confirmAction('Remove '+name+' key',async current=>{
+     if(!model)return action('remove',current)
+     const data=await research({op:'disable',provider:k,version:p.version,forget:true,current,confirm:true})
+     Object.assign(p,data.providers.find(z=>z.provider===k))
+     return {provider:(await read()).providers.find(z=>z.name===k)}
+   },N('Delete this local credential only. Historical records, usage and subscriptions stay unchanged.'),done('Credential removed.'))))
+   on('test-'+k,withCleanForm(()=>{
+    if(!saved&&masked&&k!=='openmeteo'){feedback.textContent='Save your key and daily limit before testing.';edit();return}
+    const weather=k==='openmeteo'
+    const details=weather?'<label>Authorized noncommercial weather test<select name="venue">'+initial.venues.map(v=>'<option>'+E(v)+'</option>').join('')+'</select></label>':
+      model?N('Run one approved capability test using synthetic examples on '+p.model+'.'):N('Check the saved connection within your approved allowance. A request counts against your limit.')
+    confirmAction('Test '+name,async(current,q)=>{
+     if(model)return research({op:'bench',provider:k,version:p.version,task:p.tasks[0],current,confirm:true})
+     if(k==='sportradar'||k==='opencricket')return action('test',current)
+     const test=weather?{action:'newsWeather',op:'weatherTest',args:{venue:q.venue,confirm:true,noncommercial:true}}:
+      k==='sportmonks'?{action:'majorCheck20',confirm:true,included:true}:
+      k==='gemini'?{action:'newsWeather',op:'geminiTest',args:{confirm:true}}:
+      rss?{action:'newsWeather',op:'rssTest',args:{confirm:true,id:k}}:{action:'check',kind:k,confirm:true}
+     return activation46({...test,ownerConfirmation:current})
+    },details,async result=>{
+     const diagnostic=result.diagnostic||result.radar?.probe
+     feedback.textContent=diagnostic?[(diagnostic.http?'HTTP '+diagnostic.http:'No HTTP response'),diagnostic.reason,
+       diagnostic.ms!=null?diagnostic.ms+' ms':''].filter(Boolean).join(' · '):result.message||'Check complete. See the latest usage and connection status.'
+     await refresh()
+    })
+   }))
+  }
+  rows.forEach(build)
+  receipt.textContent='Usage checked '+at(initial.at)
+  on('refreshAPI',refresh)
+  if(b)submit('budget50',q=>{
+   const v=[+q.total,+q.ai,+q.alert],prior=[b.cap,b.gemini,b.alert,b.ceiling],raise=v.some((n,i)=>n>prior[i])
+   if(v[1]>v[0]&&v[1]!==prior[1])throw Error('Gemini allowance cannot exceed the total.')
+   confirmAction(raise?'Approve higher budget':'Save budget',current=>research({op:'limits',cap:v[0],gemini:v[1],alert:v[2],prior,raiseApproved:raise,current,confirm:true}),
+    N('Total ₹'+v[0]+' · Gemini ₹'+v[1]+' · alert at '+v[2]+'%. Existing subscriptions stay unchanged.'),
+    data=>{Object.assign(b,data.budget);ui.toast('Budget saved. Refresh for updated estimates.')})
+  })
+  const advanced=root.querySelector('#advanced34'),models=root.querySelector('#models34')
+  for(const target of root.querySelectorAll('a[href="#advanced34"]'))target.onclick=()=>{advanced.open=true;models.open=true}
+  models.ontoggle=async()=>{
+   if(!models.open||models.dataset.loaded)return
+   models.dataset.loaded='1'
+   try{await (await import('/providers43.js')).mount(models.querySelector('div'),research)}
+   catch{models.querySelector('div').textContent='Could not load research settings. Refresh the page to retry.'}
+  }
+  if(location.hash==='#advanced34'){advanced.open=true;advanced.scrollIntoView()}
+  timer=setTimeout(refresh,60000)
+  return {dispose(){clearTimeout(timer);++version}}
+ }
  const x=await desk({op:'summary',view})
  const d=x.network||{},s=d.study||{},workers=d.workers||[],jobs=(s.jobs||[]).filter(j=>j.finished),metrics6=s.metrics||[],m=x.manager,backup=x.backup||{},fb=backup.firebase||{},last=jobs[0],cost=x.cost
  const names=['Gradient boosting','Bayesian','Sequential','State bootstrap','Context intelligence','Sixth Sense AI','Combined']
@@ -232,108 +518,6 @@ export async function open(view,ui){
  const controls=links(['Live provider setup','/api-setup'],['News & weather','/news-weather'],['Validation & spend','/validation'],['Feed monitoring','/feeds'])
  const alerts=(x.alerts||[]).map(t=>'<p class="alert40">'+E(t)+'</p>').join('')
  const overview=metrics({'Worker heartbeat':at(d.master?.at),'Jobs running':workers.filter(w=>w.status==='Running').length,'Workers checked':workers.filter(w=>w.last_ok).length+' / 18','Queue backlog':x.backlog,'Last archive sync':at(x.relay?.last_sync),'Storage free':x.free+' GiB'})
- if(view==='Admin'){
-  const [c,g,h]=await Promise.all([request({op:'channels44'}),request({op:'github44',action:'status'}).catch(()=>null),request({op:'hosting44'}).catch(()=>null)])
-  const r=x.relay||{}, peer=r.peer, live=c.channels.find(i=>i.name==='api_sportmonks')
-  const hold=i=>c.pauseCalls?'All calls paused':i?.disabled?'Off':i?.hold?'Paused':null
-  const feed=hold(live)||x.feed.status||'Waiting for a feed'
-  const sync=!m.paired?'Unpaired':!peer?'Waiting for peer':Date.now()/1000-peer.at>1800?'Peer offline or delayed':!r.roundtrip?'One-way contact':'Two-way contact'
-  const connections=c.channels.filter(i=>i.name.startsWith('api_')&&(['sportmonks','sportradar','gemini','openmeteo'].includes(i.name.slice(4))||i.meter.success)).map(i=>{
-   const k=i.name.slice(4),label=({sportmonks:'Sportmonks',sportradar:'Sportradar',openmeteo:'Open-Meteo',gemini:'Gemini'})[k]||k
-   return '<div class="status50"><strong>'+E(label)+'</strong>'+chip(hold(i)||(c.keys[k]&&c.keys[k]!=='Saved'?c.keys[k]+' key':i.events[0]?.state||'No test recorded'))+'</div>'
-  }).join('')
-  render('Home','<div class="overview50">'+
-   P('Website & live matches',N((h?.status||'Public status unavailable')+' · Private admin online')+N(feed+' · '+(x.feed.count??'—')+' live · '+at(x.feed.last))+link('Live matches','/validation'))+
-   P('API connections',connections+link('Manage APIs','/budget'))+
-   P('Connector · Laptop',N(sync)+N('Last authenticated sync · '+at(r.last_sync))+N((r.pending||0)+' waiting for receipt')+link(m.paired?'Check connector':'Add connector','/training#connector50'))+
-   P('Monthly budget',N('₹'+cost.estimated.toFixed(2)+' estimated of ₹'+cost.cap)+'<progress max="'+Math.max(1,cost.cap)+'" value="'+Math.min(cost.cap,cost.estimated)+'"></progress>'+N('Alert at ₹'+cost.alert_inr)+link('Budget settings','/budget'))+
-   P('Updates',N('Installed '+c.runtime.version+' · '+(g?.compatible?g.latest+' available':g?.latest==='v'+g.version?'Current at last check':'Check for updates'))+link('Software updates','/updates'))+'</div>','Private')
-  return
- }
- if(view==='Budget'){
-  const major=(await activation46({action:'major',page:1,filter:'Live',fixture:0}).catch(()=>null))?.major
-  const c=await request({op:'channels44'}),all=c.channels.filter(i=>i.name.startsWith('api_'))
-  const names={sportmonks:'Sportmonks',sportradar:'Sportradar',gemini:'Gemini',openmeteo:'Open-Meteo',openai:'OpenAI',groq:'Groq',anthropic:'Anthropic',telegram:'Telegram',opencricket:'OpenCricket',gnews:'GNews',bbc:'BBC',hindustan:'Hindustan Times',akashvani:'Akashvani',cricinfo:'Cricinfo'}
-  const fields=['minute','hour','day','month']
-  const billing=(await activation46({action:'laboratory'}).catch(()=>null))?.laboratory?.budget
-  const ai=(await activation46({action:'newsWeather',op:'status',args:{}}).catch(()=>null))?.setup?.ai
-  const budgetCall=async data=>{
-   const r=await fetch('/api/providers43',{method:'POST',cache:'no-store',redirect:'error',credentials:'same-origin',headers:{'Content-Type':'application/json','X-Crease-Client':'web'},body:JSON.stringify(data)})
-   if(!r.ok)throw Error('Check your owner password and spending limits.')
-   return r.json()
-  }
-  const b=(await budgetCall({op:'status'}).catch(()=>null))?.budget
-  const amounts=b?more('Edit monthly budget',form('budget50',
-   '<div class="inputs46">'+inp('total','Monthly limit ₹',b.cap,'number','required min="0" max="100000000"')+
-   inp('ai','Gemini allowance ₹',b.gemini,'number','required min="0" max="100000000"')+
-   inp('alert','Alert %',b.alert,'number','required min="1" max="100"')+'</div>','Save')):''
-  const preferred=['api_sportmonks','api_sportradar','api_gemini','api_openmeteo']
-  all.sort((a,b)=>(preferred.includes(a.name)?preferred.indexOf(a.name):10)-(preferred.includes(b.name)?preferred.indexOf(b.name):10))
-  const cards=all.map(i=>{
-   const k=i.name.slice(4),m=i.meter,a=i.allowance,s=c.keys[k],saved=s==='Saved',external=['openai','groq','anthropic'].includes(k)
-   const route=external?'/assistant':k==='gemini'||!s||k==='openmeteo'?'/news-weather':'/api-setup'
-   const log=i.events.find(v=>v.state==='HTTP failure'||v.state==='Error')
-   const state=i.disabled?'OFF':c.pauseCalls?'All requests paused':i.hold?'Paused':billing?.level==='Stop'?'Budget hold':s&&!saved?'Key '+s.toLowerCase():k==='gemini'&&ai&&!ai.verified?'Test required':fields.some(f=>a[f]!=null&&(f==='day'?m.runs||0:m[f]||0)>=a[f])?'Limit reached':i.events[0]?.state||'No recent test'
-   const priced=billing?.services?.find(v=>v.key===(k==='gemini'?'ai':k))
-   const test=['sportmonks','sportradar','gemini','telegram','gnews','openmeteo'].includes(k)
-   return '<article class="provider46" id="provider-'+k+'"><header><h3>'+E(names[k]||k)+'</h3>'+chip(state)+'</header>'+
-    N('Requested '+(i.disabled?'OFF':'ON')+' · '+(m.runs||0)+' attempts today · '+(m.success?'last HTTP success '+at(m.success):'no successful request recorded'))+
-    (k==='gemini'?N('Shared allowance ₹'+(b?.gemini??'—')+' · '+(ai?.status||'Setup unavailable')+' · news processing '+(ai?.enabled?'requested':'off')+' · '+(ai?.used??0)+' calls today'):'')+
-    N(s?(saved?'Key ••••••••':'Key · '+s):external?'Credential managed in AI routes':'Public feed · no API key')+
-    metrics({'Hour · UTC':m.hour||0,'Today · UTC':m.runs||0,'Last success':at(m.success),'Last HTTP error':at(log?.at),'Estimated cost':!priced?.known?'Unknown':'₹'+priced.estimated,'Provider remaining':k==='sportmonks'&&major?.remaining!=null&&major.reset>Date.now()/1000?major.remaining+' · last endpoint':'Unverified'})+
-    A((k==='gemini'?B('gem50',saved?'Edit Gemini':'Set key',false,!ai):s?B('key-'+k,saved?'Edit key':'Add API'):link(external?'Edit AI route':'Feed setup',route))+
-      (s&&s!=='Missing'?B('remove-'+k,'Remove key'):'')+B('toggle-'+k,i.disabled?'Turn ON':'Turn OFF')+B('hold-'+k,i.hold?'Resume':'Pause',false,i.disabled)+
-      (test?B('test-'+k,'Test connection'):link(external?'Route checks':'Review test eligibility',route))+B('log-'+k,'View logs'))+
-    more('Local usage and resets',table(['Window','Used','Left','Reset UTC'],fields.map(f=>{
-     const used=f==='day'?m.runs||0:m[f]||0,now=new Date(),seconds={minute:60,hour:3600,day:86400}[f]
-     const next=seconds?(Math.floor(now.getTime()/1000/seconds)+1)*seconds*1000:Date.UTC(now.getUTCFullYear(),now.getUTCMonth()+1,1)
-     return [f,used,a[f]==null?'Inherit':Math.max(0,a[f]-used),new Date(next).toISOString().slice(0,16).replace('T',' ')]
-    })))+
-    form('limits-'+k,'<div class="inputs46">'+fields.map(f=>inp(f,'Per '+f,a[f]??'','number','min="0" max="100000000" placeholder="Inherit"')).join('')+
-     inp('gap','Minimum gap (s)',i.limits[0],'number','min="0" max="86400" required')+'</div>','Save limits')+
-    (k==='gemini'?B('budgetGem50','Edit allowance'):link('Permissions & service settings',route))+(priced?link('Service costs','/validation#budget'):'')+'</article>'
-  }).join('')
-  render('APIs & Budget',(b?P('This month',metrics({'Planned and estimated':'₹'+b.estimated,'Monthly limit':'₹'+b.cap,'Alert':'₹'+b.threshold,'Gemini':'₹'+b.geminiUsed+' / ₹'+b.gemini})+N('Request counts are measured. Charges are estimates. Provider invoices are not connected.')+amounts):N('Budget unavailable. No settings changed.'))+N('Local request limits · blank inherits existing policy. Zero requests pauses that window. A zero gap adds no delay. UTC counters begin at upgrade except existing daily usage. Provider quotas and spending safeguards still apply.')+
-   more('Coverage, feed approvals & costs',controls+link('Monthly spending','/validation#budget'))+'<div class="cards46">'+cards+'</div>')
-  if(b){
-   on('budgetGem50',()=>{const el=root.querySelector('#budget50');el.closest('details').open=true;el.elements.ai.focus()})
-   submit('budget50',q=>{
-    const v=[+q.total,+q.ai,+q.alert],prior=[b.cap,b.gemini,b.alert,b.ceiling]
-    if(v[1]>v[0]&&v[1]!==prior[1])throw Error('Gemini allowance cannot exceed the total.')
-    const raise=v.some((a,i)=>a>prior[i])
-    confirmAction(raise?'Approve higher spending limit':'Save monthly limits',current=>budgetCall({op:'limits',cap:v[0],gemini:v[1],alert:v[2],prior,raiseApproved:raise,current,confirm:true}),N('Total ₹'+v[0]+' · Gemini ₹'+v[1]+' · alert at '+v[2]+'%. No subscription change.'))
-   })
-  }
-  if(ai)on('gem50',()=>confirmAction('Gemini settings',async(current,q)=>{
-    const secret=q.gemkey.trim()
-    if(!secret&&ai.key!=='Saved')throw Error('Enter a Gemini API key.')
-    const paid=q.funding==='credits'
-    return activation46({action:'newsWeather',op:'gemini',ownerConfirmation:current,args:{
-      secret,limit:Number(q.daily),prepaid:paid,free:!paid,consent:q.yes==='on',enabled:q.auto==='on',major:q.live==='on',language17:q.lang==='on'}})
-  },inp('gemkey','Gemini API key','','password','autocomplete="off" spellcheck="false" placeholder="Leave blank to keep saved key"')+
-   inp('daily','Daily manual fallback limit',ai.limit,'number','min="1" max="50" required')+
-   '<label>Existing project<select name="funding"><option value="free">Free only</option><option value="credits" '+(ai.prepaid?'selected':'')+'>Authorized credits</option></select></label>'+
-   tick('auto','Process permitted news automatically',ai.enabled)+tick('live','Include eligible live research',ai.major)+tick('lang','Include language analysis',ai.language17)+
-   N('Confirm only permitted source use within the selected project. This renews the seven-day local consent. A successful test and spending limits still apply. No billing change.')))
-
-
-  const saved47=sessionStorage.getItem('saved47');if(saved47){sessionStorage.removeItem('saved47');ui.toast(saved47)}
-  for(const i of all){
-   const k=i.name.slice(4),name=names[k]||k
-   const manage=(action,args={})=>confirmAction(name+' · '+(action==='allowance'?'save limits':action),current=>request({op:'manage44',channel:i.name,action,current,confirm:true,...args}),'',()=>{sessionStorage.setItem('saved47',name+' settings saved');location.reload()})
-   on('toggle-'+k,()=>manage(i.disabled?'enable':'disable'))
-   on('hold-'+k,()=>manage(i.hold?'resume':'pause'))
-   submit('limits-'+k,v=>manage('allowance',{allowance:Object.fromEntries(fields.map(f=>[f,v[f]===''?null:+v[f]])),gap:+v.gap}))
-   on('log-'+k,()=>show(name+' · recent attempts',i.events.length?table(['Time','Result'],i.events.map(e=>[at(e.at),e.state])):N('No recorded requests.')))
-   const action=(label,q,fields='')=>confirmAction(label+' · '+name,async(current,v)=>{
-    return activation46({...(typeof q==='function'?q(v):q),ownerConfirmation:current})
-   },fields,r=>{if(label==='Test connection')show(name,N(r.message||r.notice||(r.diagnostic?'HTTP '+r.diagnostic.http+' · '+r.diagnostic.ms+' ms':r.probe?.status||'Check finished. Review the provider report.')));else location.reload()})
-   on('key-'+k,()=>action('Save key',v=>({action:'saveKey',kind:k,secret:v.secret.trim()}),inp('secret','New API credential','','password','required autocomplete="off"')))
-   on('remove-'+k,()=>action('Remove local key',k==='gemini'?{action:'newsWeather',op:'geminiRemove',args:{confirm:true}}:{action:'removeKey',kind:k,confirm:true},N('Remove only this local credential. Historical matches and forecasts are kept. Subscriptions are unchanged.')))
-   on('test-'+k,()=>action('Test connection',k==='sportradar'?{action:'radar19',op:'probe',confirm:true}:k==='openmeteo'?v=>({action:'newsWeather',op:'weatherTest',args:{venue:v.venue.trim(),confirm:true,noncommercial:true}}):k==='sportmonks'?{action:'majorCheck20',confirm:true,included:true}:k==='gemini'?{action:'newsWeather',op:'geminiTest',args:{confirm:true}}:{action:'check',kind:k,confirm:true},k==='openmeteo'?'<label>Authorized noncommercial weather test<select name="venue">'+c.venues.map(v=>'<option>'+E(v)+'</option>').join('')+'</select></label>'+N('Confirm eligible noncommercial use only.'):N('Confirm existing permission and included capacity before sending a request.')))
-  }
-  return
- }
  if(view==='Intelligence'){
   render('News, Weather & Pitch',links(['News & weather','/news-weather'],['Assistant','/assistant'])+P('Explore evidence',links(['Player histories','/players'],['Ground and pitch library','/pitch-library'],['Historical archive','/archive'],['Match evidence','/records'],['Competition and season profiles','/training'],['Live observations','/feeds']))+
    P('Evidence availability',table(['Worker','Observed','Processed','Unit','Updated'],workers.map(w=>[w.label,w.received,w.processed,w.units,at(w.last_ok)]))))

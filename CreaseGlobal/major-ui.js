@@ -23,7 +23,7 @@ const stylesheet='<style>'+
  '@media(max-width:560px){#majorOwner .stat{display:grid}#majorOwner .stat b{text-align:left}#majorOwner .metrics .stat{display:flex;flex-direction:column}#majorOwner .majorNav{gap:13px}}'+
  '</style>'
 
-export async function openMajor({esc,note,chip,panel,stat,title,table,guard,login,icon,empty,pct,num,home=false}){
+export async function openMajor({esc,note,chip,panel,stat,title,table,guard,login,icon,empty,pct,num,home=false,simple=false}){
  let forms,forecast,reason=''
  if(typeof document.createElement==='function'){
   if(!home)forms=await import('/evidence-form.js')
@@ -89,8 +89,8 @@ export async function openMajor({esc,note,chip,panel,stat,title,table,guard,logi
    (r.result?'<small>'+esc(r.result)+'</small>':'')+
    (person?'<span>'+esc(person)+'</span>':'')+(need?'<small>'+esc(need)+'</small>':'')+
    (eligible&&r.outlook.matchup?'<small>'+esc(r.outlook.matchup+' prior pair attempts')+'</small>':'')+
-   (r.status==='Live'?'<small>'+esc(eligible?'Research · wicket '+pct(r.outlook.wicket,2):(w.reason||w.state||'Forecast pending'))+'</small>':'')+
-   (eligible&&r.outlook.review?'<small>'+esc('AI review · '+r.outlook.review)+'</small>':'')+
+   (r.status==='Live'?'<small class="estimate34">'+esc(eligible?'Research · wicket '+pct(r.outlook.wicket,2):(w.reason||w.state||'Forecast pending'))+'</small>':'')+
+   (eligible&&r.outlook.review?'<small class="estimate34">'+esc('AI review · '+r.outlook.review)+'</small>':'')+
    '<div class="row"><span>View fixture</span>'+icon('arrow')+'</div></button>'
  }
  function catalogue(d){
@@ -114,19 +114,24 @@ export async function openMajor({esc,note,chip,panel,stat,title,table,guard,logi
   const quiet=noLive?'<article class="quiet17"><div>'+icon('ball',26)+'</div><div><h3>'+esc(quietOK?'No live matches returned':'Live status unavailable')+'</h3>'+
     note(quietOK?'No live fixtures in the latest Sportmonks response for this plan. The worker keeps checking.':'The feed cannot confirm which matches are in progress.')+'</div></article>'+
     (list(d.soon).length?'<div class="row up17"><h2>Up next</h2>'+button('All upcoming','major-filter','Upcoming')+'</div><div class="grid">'+d.soon.map(fixtureCard).join('')+'</div>':''):''
-  return (home?mast(d):controls(d))+
+  const summary=simple?title('Matches',button('Refresh','major','refresh'))+
+   note((d.status==='Connected'&&!d.feed?.stale?'Last live check · '+clock(d.last_ok):
+    'Feed delayed · '+(d.last_error||d.status||'No successful live check yet')+'. Review the connection in APIs. Displaying the last known schedule.')+
+    ' · All times in India Standard Time.'):''
+  return (simple?summary:home?mast(d):controls(d))+
    '<div class="tabs sectiontabs majorNav" aria-label="Filter by fixture status">'+
    (home?filters.slice(1):filters).map(k=>button((k==='Completed'?'Results':k)+(counts[k]!=null?' ('+counts[k]+')':''),'major-filter',k,query.filter===k?'active':'')).join('')+'</div>'+
-   (home?fold('search','Search and filters · IST',filter):filter)+(!home||counts.Live?count:'')+
-   (noLive?quiet:pager+'<div class="grid">'+list(d.rows).map(fixtureCard).join('')+'</div>')+
+   (home||simple?fold('search','Search and filters · IST',filter):filter)+(!simple&&(!home||counts.Live)?count:'')+
+   (noLive?quiet:(simple&&!total?'':pager)+'<div class="grid">'+list(d.rows).map(fixtureCard).join('')+'</div>')+
    (!noLive&&!list(d.rows).length?empty('No '+(query.filter==='All'?'':query.filter.toLowerCase()+' ')+'fixtures in the local cache for this view.'):'')+
-   (pages>1?pager:'')+
+   (pages>1?pager:'')+(simple?'<details data-fold="technical"><summary>Advanced · feed, coverage and validation</summary>'+count+controls(d):'')+
    (home?note('Times in IST · Access limited to the licensed feed. API round trip is not stadium delay. Historical matches are under Replays.') :
    '<div class="majorSource">'+panel('Competition coverage',
     note('The cache records competitions returned during discovery. An absent fixture does not establish a plan restriction.')+
     fold('coverage','Competitions returned ('+coverage.length+')',coverage.length?
      '<div class="majorScroll">'+table(['Competition','Fixtures'],coverage.map(r=>[r.name??r,show(r.count)]))+'</div>':note('No coverage records yet.'))+
-    fold('missing','Priority competitions yet to be seen ('+missing.length+')',note(missing.join(' · ')||'No outstanding names reported.')),'grid')+'</div>')
+    fold('missing','Priority competitions yet to be seen ('+missing.length+')',note(missing.join(' · ')||'No outstanding names reported.')),'grid')+'</div>')+
+   (simple?'</details>':'')
  }
  function timings(f,r){
   return stat('Received locally',clock(f.received))+stat('Fixture updated',clock(f.updated))+
@@ -302,8 +307,9 @@ export async function openMajor({esc,note,chip,panel,stat,title,table,guard,logi
    note([league(f),f.venue,clock(f.start)].filter(Boolean).join(' · '))+
    (f.score?'<div class="majorScore">'+esc(f.score)+'</div>':'')+
    (f.score&&f.status==='Live'&&(fix.since||stale(f.received)||stale(f.stamp))?note('Unconfirmed provider report received '+clock(f.received)):'')+
-   monitor+(forecast?forecast.matchReview(ui,d,f,r):'')+
+   (forecast?forecast.matchReview(ui,d,f,r):'')+
    (forecast?.timeline35?forecast.timeline35(ui,f):'')+
+   (simple?'<details data-fold="analysis"><summary>Advanced · evidence and model diagnostics</summary>':'')+monitor+
    (forecast?.auditPanel?forecast.auditPanel(ui,d,f):'')+
    (forecast?.pitchPanel?forecast.pitchPanel(ui,f.pitch,
      f.status==='Live'&&d.enabled&&d.status==='Connected'&&!stale(f.received)?intelligence.find(([name,v])=>name==='Weather'&&typeof v==='string'&&v.includes('Open-Meteo'))?.[1]:''):'')+
@@ -311,7 +317,8 @@ export async function openMajor({esc,note,chip,panel,stat,title,table,guard,logi
    panel('Source evidence',evidence,'clock')+'</div><div>'+(home?'':outlook(f,r))+
    situationView(f,r)+(home?'':diagnostics(metrics))+'</div></div>'+
    (forms?forms.evidenceForm(f):'')+
-   (intelligence.length?panel('Match intelligence','<div class="majorText">'+table(['Module','Evidence'],intelligence)+'</div><a href="https://open-meteo.com/" rel="noopener noreferrer" target="_blank">Weather data by Open-Meteo</a>','pin'):'')
+   (intelligence.length?panel('Match intelligence','<div class="majorText">'+table(['Module','Evidence'],intelligence)+'</div><a href="https://open-meteo.com/" rel="noopener noreferrer" target="_blank">Weather data by Open-Meteo</a>','pin'):'')+
+   (simple?'</details>':'')
  }
  async function request(body){
   const requestStarted=performance.now()
@@ -329,6 +336,11 @@ export async function openMajor({esc,note,chip,panel,stat,title,table,guard,logi
  }
  function draw(){
   clearTimeout(expiry)
+  if(simple&&!query.fixture&&box.querySelector('[data-fixture-search]:focus-within,[data-fixture-search][data-draft]')){
+   // Never overwrite a search in progress. Remove short-lived estimates until refreshed.
+   for(const hint of box.querySelectorAll('.match .estimate34'))hint.remove()
+   return
+  }
   const opened=[...box.querySelectorAll('details[open]')].map(t=>t.dataset.fold)
   const focus=box.contains(document.activeElement)?document.activeElement:null
   const key=focus&&Object.keys(focus.dataset)[0],value=key&&focus.dataset[key]
@@ -345,7 +357,8 @@ export async function openMajor({esc,note,chip,panel,stat,title,table,guard,logi
   const wait=!data?.enabled?60000:!query.fixture?20000:data.detail?.status==='Live'?10000:60000
   tick=setTimeout(()=>{
    if(!box.isConnected)return
-   if(document.hidden||document.querySelector('dialog[open]')||document.activeElement?.closest?.('[data-fixture-search],[data-whatif]')){schedule();return}
+   if(document.hidden||document.querySelector('dialog[open]')||document.activeElement?.closest?.('[data-fixture-search],[data-whatif]')||
+      (simple&&box.querySelector('form[data-draft]'))){schedule();return}
    update(query,null,true)
   },wait)
  }
@@ -374,12 +387,15 @@ export async function openMajor({esc,note,chip,panel,stat,title,table,guard,logi
   box.addEventListener('submit',e=>{
    if(!e.target.matches('form[data-fixture-search]'))return
    e.preventDefault()
+   delete e.target.dataset.draft
+   document.activeElement?.blur?.()
    guard(()=>update({page:1,fixture:0,filter:query.filter,criteria:Object.fromEntries(new FormData(e.target))}))
   })
   box.addEventListener('click',e=>{
    const b=e.target.closest('button')
    if(!b||b.dataset.page)return
    guard(async()=>{
+    if(simple){const form=box.querySelector('[data-fixture-search]');if(form)delete form.dataset.draft}
     const d=b.dataset
     if(d.majorFilter&&filters.includes(d.majorFilter))return update({...query,page:1,filter:d.majorFilter,fixture:0})
     if(d.major==='clear')return update({page:1,filter:query.filter,fixture:0})

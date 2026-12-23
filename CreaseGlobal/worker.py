@@ -42,7 +42,14 @@ def offline():
 
 import policy29
 def setting(c):
-    return c.execute("select value from settings where key='daily_requests'").fetchone()[0]
+    limit=c.execute("select value from settings where key='daily_requests'").fetchone()[0]
+    if limit:return limit
+    # A never-configured shared budget used to be zero. A recorded owner stop stays zero.
+    import channels44
+    if not (core.DATA/'channels44.dpapi').exists():return 0
+    if c.execute("select 1 from beta_events where event in ('configure limit','newsWeather limits') limit 1").fetchone():return 0
+    return sum((v.get('day') or 0) for k,v in channels44.settings().get('allowances',{}).items()
+               if k.startswith('api_') and k!='api_sportmonks')
 
 
 _manual=threading.local()
@@ -89,6 +96,8 @@ def reserve(host, micros=0):
     import channels44
     if isinstance(host,str) and host in channels44.HOSTS:
         core.require(not channels44.paused('api_'+channels44.HOSTS[host]),'Connection paused by owner')
+    if isinstance(host,str) and host in channels44.HOSTS:
+        core.require(channels44.due('api_'+channels44.HOSTS[host],preview=True),'Connection held or allowance reached')
     core.require(type(micros) is int and 0 <= micros <= 100_000_000)
     core.require(isinstance(host,str) and HOST.fullmatch(host))
     with core.db() as c:
@@ -149,6 +158,12 @@ class DirectTLS(http.client.HTTPConnection):
     """Use only a previously checked address. Authenticate TLS against the exact DNS name."""
     default_port = 443
 
+    def _outcome(self,status,retry=None):
+        if self.channel:
+            import collector34,channels44
+            collector34.transport(self.channel,status,retry)
+            channels44.observed(self.channel,'HTTP success' if 200<=status<300 or status==304 else 'HTTP failure')
+
     def request(self,*args,**kwargs):
         import channels44
         self.channel='api_'+channels44.HOSTS[self.host] if self.host in channels44.HOSTS else None
@@ -156,16 +171,16 @@ class DirectTLS(http.client.HTTPConnection):
             core.require(channels44.due(self.channel),'Connection paused or owner limit reached')
         try:return super().request(*args,**kwargs)
         except Exception:
-            if self.channel:channels44.observed(self.channel,'HTTP failure')
+            self._outcome(0)
             raise
 
     def getresponse(self,*args,**kwargs):
         import channels44
         try:res=super().getresponse(*args,**kwargs)
         except Exception:
-            if self.channel:channels44.observed(self.channel,'HTTP failure')
+            self._outcome(0)
             raise
-        if self.channel:channels44.observed(self.channel,'HTTP success' if 200<=res.status<300 else 'HTTP failure')
+        self._outcome(res.status,res.getheader('Retry-After'))
         return res
 
     def __init__(self, host, ip):
@@ -189,6 +204,19 @@ def free_get(u, headers, maximum):
 
 
 def checked_get(u, headers, maximum, authorize=None):
+    """Merge overlapping volatile reads. Each consumer must still pass its own permission check."""
+    import collector34,channels44
+    if u.hostname in CHANNELS or u.hostname=='api.telegram.org':
+        return _checked_get(u,headers,maximum,authorize)
+    core.require(not offline(),'Offline')
+    if authorize is not None:authorize()
+    provider=channels44.HOSTS.get(u.hostname,'licensed_news')
+    raw=collector34.shared(provider,[u.geturl(),headers,maximum],
+            lambda:_checked_get(u,headers,maximum,authorize))
+    if authorize is not None:authorize()
+    return raw
+
+def _checked_get(u, headers, maximum, authorize=None):
     """HTTPS after a caller reserves a daily slot. Use one checked DNS result for this connection."""
     core.require(not offline(), "Offline")
     ip = addresses(u.hostname)[0]
@@ -218,6 +246,17 @@ def checked_get(u, headers, maximum, authorize=None):
 
 
 def provider_request(url, headers):
+    import collector34,channels44
+    u=endpoint(url)
+    core.require(u.hostname in CHANNELS and not offline())
+    # A standalone caller without a policy can never consume an approved result.
+    if providers.AUTHORITY.get() is None:return _provider_request(url,headers)
+    providers.check_request(url,headers)
+    result=collector34.shared(channels44.HOSTS[u.hostname],[url,headers],lambda:_provider_request(url,headers))
+    providers.check_request(url,headers)
+    return result
+
+def _provider_request(url, headers):
     """Restrict polling to five JSON routes. Never forward cookies, redirects or arbitrary URLs."""
     try:
         u = endpoint(url)

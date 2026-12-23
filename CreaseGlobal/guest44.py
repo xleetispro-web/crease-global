@@ -1,7 +1,8 @@
 """Read-only public projection. No user identity, unlock writes, raw provider records or internal evidence."""
 from html import escape
-import re,time
-import core,beta23,public20
+import collections,hashlib,json,re,sqlite3,threading,time
+from urllib.parse import parse_qs
+import beta23,core,discovery,forecast34,major_http,major_live,major_match,public20,situation_state
 
 def text(v):return escape(str(v if v is not None else '')[:180])
 
@@ -23,6 +24,10 @@ def local_view(gateway,env,respond):
         return respond('403 Forbidden',{})
     p=hosting44.read()['policy']
     hosting44.validate(p)
+    import viewer_edge34
+    if viewer_edge34.mode(p) and not viewer_edge34.ticket(gateway,p):
+        return respond('503 Service Unavailable',{})
+    if viewer_edge34.mode(p):p=dict(p,sources34=viewer_edge34.sources(p))
     if (p['online'] and p['guests'] and not p['maintenance'] and time.time()<p['until']
         and hosting44.verified(p) and hosting44.key(p)==hosting44.RUNNING
         and p['primary']==gateway.beta_host):
@@ -45,7 +50,7 @@ def directory(host,respond,local=False):
         content+=''.join('<article><a href="'+url+'">'+text(title)+'</a></article>' for url,title in items[:20]) or '<p>No fixtures shared.</p>'
     return render(content,respond,local)
 
-def page(env,respond):
+def legacy(env,respond):
     p=env['crease.site']
     if not p['online'] or p['maintenance'] or not p['guests'] or time.time()>=p['until']:
         return respond('503 Service Unavailable',{})
@@ -84,10 +89,233 @@ def page(env,respond):
     else:return respond('404 Not Found',{})
     return render(content,respond,env.get('crease.private') is True)
 
-def render(content,respond,local):
-    links='<a href="/">Refresh</a>' if local else '<a href="/privacy">Privacy</a><a href="/account">Account</a>'
-    html='''<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Crease Global · Match centre</title><link rel="stylesheet" href="/publicbase41.css">
-<style>body{background:#071822;color:#f1f8f6;font:17px/1.6 system-ui;margin:0}main{max-width:880px;margin:auto;padding:5vw}nav{display:flex;gap:22px}a{color:#77edd3}article{padding:18px 22px;background:#102e3a;border-radius:12px;margin:12px 0}h1{font-size:clamp(34px,6vw,54px)}p{color:#c1d9e2}</style>
-<main><nav><a href="/">Crease Global</a>'''+links+'</nav><h1>Match centre</h1>'+content+'</main></html>'
+# Site scopes are checked before and after loading. The cache holds only guest fields.
+# A new score, cursor or publication changes the detail key even within the short cache lifetime.
+_CACHE=collections.OrderedDict()
+_LOCK=threading.RLock()
+_ID=r'(?:[1-9][0-9]{0,15}|s[a-f0-9]{20})'
+_PAGE=12
+_PHASES=('Live','Upcoming','Completed')
+_PAUSES={'innings break','innings interval','tea','tea break','lunch','lunch break','rain','rain delay','interrupted',
+         'stumps','drinks','dinner','break','suspended','delayed','bad light','rain interruption'}
+def permitted(p,now):
+    return (all(p.get(k) is True for k in ('online','guests')) and p.get('maintenance') is False
+            and type(p.get('until')) in (int,float) and now<p['until'])
+
+def _shared(key,now,load,ttl):
+    with _LOCK:
+        item=_CACHE.get(key)
+        if item and item[0]<=now<item[1]:return item[2]
+        data=load()
+        if data is not None:
+            _CACHE[key]=(now,now+ttl,data)
+            _CACHE.move_to_end(key)
+            if len(_CACHE)>128:_CACHE.popitem(last=False)
+        return data
+
+def _source(c,now):
+    cfg=major_live._ctl(c)
+    # A stopped or re-keyed account cannot confer a new right to show an earlier cache.
+    if (not cfg or not cfg.get('pin') or cfg['pin']!=major_http.pin(core.DATA)
+        or now>=min(cfg['until'],major_http.STOP)):return None
+    return cfg
+
+def _card(f,scores):
+    card=public20.fields(f,'title format league gender venue start status received')
+    card.update(id=str(f['id']),teams=public20.lines(f.get('teams'))[:2])
+    phase=(f.get('provider_status') or '').lower()
+    if phase in _PAUSES or re.fullmatch(r'(stumps?|lunch|tea|rain) day [1-6]',phase):
+        card['pause']=phase.capitalize()
+    if scores:
+        card.update(public20.fields(f,'toss'))
+        if f['status']!='Upcoming':
+            card.update(public20.fields(f,'innings batting_team stamp'))
+            card['periods']=public20.rows(f.get('periods'),'innings team runs wickets overs')[:4]
+            if f['status']=='Completed':card.update(public20.fields(f,'result'))
+    return card
+
+def _signature(f):
+    # Cross-source deduplication needs two unambiguous teams, start, ground, format and division.
+    # Merely matching names or dates is insufficient, particularly for double-headers.
+    names=sorted(v.casefold().strip() for v in f['teams'])
+    values=[*names,f.get('venue'),f.get('format'),f.get('gender')]
+    if (len(names)==2 and f.get('start') and all(v and v.casefold() not in
+            ('unknown','tbd','unconfirmed','to be announced') for v in values)):
+        return (f['start'],*(v.casefold().strip() for v in values))
+
+def _fixtures(c,cfg,scores,history,sources):
+    cards={}
+    seen=set()
+    if cfg:
+        for key,status,raw in c.execute("select id,status,summary from major_fixtures where status in ('Live','Upcoming','Completed')"):
+            if status=='Completed' and not history:continue
+            try:
+                f=json.loads(raw)
+                if f['id']!=key or f['status']!=status:continue
+                item=_card(f,scores)
+                signature=_signature(item)
+                if signature:seen.add(signature)
+                cards[str(key)]=item
+            except (ValueError,KeyError,TypeError,AttributeError):continue
+    # discovery.read revalidates the source-specific configuration, key binding and cache age.
+    # Only the attested site fixture scope publishes schedule facts. No score rights are inferred.
+    allowed={discovery.DISPLAY[k] for k in sources if k in discovery.DISPLAY}
+    for row in discovery.read(core.DATA):
+        if row['source'] not in allowed:continue
+        if row['source']=='Sportmonks' and row['provider_id'] in cards:continue
+        key='s'+hashlib.sha256((row['source']+'|'+row['provider_id']).encode()).hexdigest()[:20]
+        item=dict(id=key,title=row['name'],teams=row['name'].split(' vs ',1),format=row['format'],
+                  gender=row['gender'],venue=row['venue'],league=row['competition'],start=row['start'],
+                  received=row['synced_at'],status='Upcoming',scheduleOnly=True)
+        signature=_signature(item)
+        if signature and signature in seen:continue
+        if signature:seen.add(signature)
+        cards[key]=item
+    return cards
+
+def _select(cards,query,history,now):
+    if len(query)>512:raise ValueError()
+    q=parse_qs(query,max_num_fields=5,strict_parsing=True)
+    if set(q)-{'team','format','Live','Upcoming','Completed'} or any(len(v)!=1 or len(v[0])>100 for v in q.values()):
+        raise ValueError()
+    team=q.get('team',[''])[0].strip().casefold()
+    fmt=q.get('format',[''])[0]
+    items=[r for r in cards.values() if not r.get('scheduleOnly') or r['start']>now]
+    formats=sorted(set(r['format'] for r in items if r.get('format')))
+    sections={}
+    for phase in _PHASES:
+        if phase=='Completed' and not history:continue
+        page=q.get(phase,['1'])[0]
+        if not re.fullmatch('[1-9][0-9]{0,5}',page):raise ValueError()
+        filtered=[r for r in items if r['status']==phase and (not fmt or r.get('format')==fmt)
+                  and (not team or any(team in name.casefold() for name in r['teams']))]
+        filtered.sort(key=lambda r:((r.get('start') or 0)*(-1 if phase=='Completed' else 1),r['id']))
+        count=len(filtered)
+        pages=max(1,(count+_PAGE-1)//_PAGE)
+        page=min(int(page),pages)
+        sections[phase]=dict(count=count,page=page,pages=pages,items=filtered[(page-1)*_PAGE:page*_PAGE])
+    return dict(sections=sections,formats=formats)
+
+def _detail(c,key,status,scores,forecasts,active,now):
+    row=c.execute('select coalesce(detail,summary) from major_fixtures where id=?',(key,)).fetchone()
+    if not row:return
+    f=json.loads(row[0])
+    if f.get('status')!=status or f.get('id')!=key:return
+    result=_card(f,scores)
+    if scores and f.get('xi_confirmed') is True:
+        result['lineup']=public20.rows([x for x in f.get('lineup',[]) if x.get('substitute') is False],'team player')[:22]
+    if status=='Upcoming':return result
+    if scores:
+        result['deliveries']=public20.delivery_lines(f)
+        result['batting']=public20.rows(f.get('batting'),'innings team player runs balls fours sixes')[:48]
+        result['bowling']=public20.rows(f.get('bowling'),'innings team player overs runs wickets')[:48]
+        # A scoreboard can be more recent than an incomplete or corrected delivery prefix.
+        state=situation_state.capture(dict(f,events=[],lineup=[]))
+        result['equation']=public20.fields(state,'remaining required target lead')
+        result['revised']=state['rules']['revised']
+        if state['rules']['revised'] and not f.get('rpc_overs'):result['equation']['remaining']=None
+    if status!='Live':return result
+    if not forecasts:
+        result['reason']='Live forecasts are unavailable for this fixture.'
+    elif not active:
+        result['reason']='Feed delayed. Waiting for a new score update.'
+    elif result.get('pause'):
+        result['reason']='Play is paused. Forecasts will resume after the next confirmed delivery.'
+    elif f.get('revised') or f.get('rpc_target') or f.get('rpc_overs') or f.get('super_over'):
+        result['reason']='The model does not cover revised playing conditions or a super over.'
+    elif f.get('format') not in ('T20','ODI','List A','Hundred'):
+        result['reason']='No validated live forecasts for this format.'
+    elif not f.get('events'):
+        result['reason']='Ball-by-ball coverage is unavailable for this match right now.'
+    elif f.get('changed') or f.get('gaps') or not f.get('consistent'):
+        result['reason']='Waiting for the delivery record and scoreboard to agree.'
+    elif 'Innings complete' in f.get('diagnostics',[]):
+        result['reason']='This innings has ended. Waiting for the match status to update.'
+    elif not major_match.eligible(f,now):
+        result['reason']='Waiting for a fresh, confirmed delivery.'
+    else:
+        forecast=forecast34.publication(c,f,now)
+        if forecast:result['forecast']=forecast
+        else:result['reason']='Waiting for a checked forecast for this exact score and delivery.'
+    return result
+
+def read(p,key,query,now):
+    """Bounded public projection. Never invoke the intake queue, inference, or owner intelligence."""
+    scores=p.get('scores') is True
+    forecasts=scores and p.get('forecasts') is True
+    history=p.get('history') is True
+    if p.get('fixtures') is not True:return dict(unavailable=True)
+    with core.db() as c:
+        c.execute('pragma query_only=on')
+        c.execute('pragma busy_timeout=600')
+        c.execute('begin')
+        sources=tuple(sorted(p['sources34']))
+        cfg=_source(c,now) if 'sportmonks' in sources else None
+        # A separate schedule or enrichment failure cannot cancel a recent, successful score sweep.
+        active=bool(cfg and cfg['enabled'] and cfg['last_live'] and -2<=now-cfg['last_live']<90)
+        scope=(str(core.DATA),scores,history,sources,(cfg or {}).get('pin'),p['until'])
+        if not key or key.startswith('s'):
+            generation=(cfg or {}).get('last_live')
+            cards=_shared(('list',scope,generation),now,lambda:_fixtures(c,cfg,scores,history,sources),3)
+            if not key:return _select(cards,query,history,now)
+            card=cards.get(key)
+            if not card or card['start']<=now:return
+        elif cfg and int(key)<2**53:
+            k=int(key)
+            witness=c.execute("""select f.status,f.received,x.seq,x.eligible,p.issued
+                 from major_fixtures f left join sm_cursor x on x.fixture=f.id
+                 left join sm_publication p on p.seq=x.seq where f.id=?""",(k,)).fetchone()
+            if not witness or witness[0] not in _PHASES or (witness[0]=='Completed' and not history):return
+            active=bool(active and cfg['last_live']>=witness[1]-2)
+            card=_shared((k,scope,forecasts,active,tuple(witness)),now,
+                         lambda:_detail(c,k,witness[0],scores,forecasts,active,now),2)
+            if not card:return
+        else:return
+        card=card.copy()
+        if card.get('status')=='Live' and scores:
+            card['freshUntil']=min(cfg['last_live']+90,card['received']+90) if active else 0
+            if card.get('forecast'):
+                card['forecast']=dict(card['forecast'],expires=min(card['forecast']['expires'],card['freshUntil'],p['until']))
+        if card.get('forecast') and card['forecast']['expires']<=time.time():
+            card.pop('forecast')
+            card['reason']='Feed delayed. Waiting for a new delivery.'
+        return dict(match=card)
+
+def page(env,respond):
+    p=env['crease.site']
+    now=time.time()
+    if not permitted(p,now):return respond('503 Service Unavailable',{})
+    if 'sources34' not in p:return legacy(env,respond)
+    path=env['PATH_INFO']
+    if path=='/' or re.fullmatch(r'/guest/(?:live|match)/'+_ID,path):
+        return render('',respond,env.get('crease.private') is True,True)
+    route=re.fullmatch(r'/guest/feed(?:/('+_ID+'))?',path)
+    if not route:return respond('404 Not Found',{})
+    try:out=read(p,route[1],env.get('QUERY_STRING',''),now)
+    except (TypeError,ValueError,KeyError,AttributeError):return respond('400 Bad Request',{})
+    except (sqlite3.Error,OSError):return respond('503 Service Unavailable',{})
+    if out is None:return respond('404 Not Found',{})
+    at=time.time()
+    if not permitted(p,at):return respond('503 Service Unavailable',{})
+    return respond('200 OK',dict(out,now=at,until=p['until'],stream=p.get('stream') is True))
+
+def render(content,respond,local,interactive=False):
+    link='' if local else '<span>No account required</span>'
+    script='<script src="/view34.js" defer></script>' if interactive else ''
+    body=content or '<p role="status">Loading live matches, upcoming fixtures and recent results…</p><noscript>Enable JavaScript to see scores and forecasts.</noscript>'
+    html='''<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cricket match centre · Crease Global</title>
+<meta name="description" content="Follow live cricket scores, upcoming fixtures, recent results and delivery forecasts for supported matches.">
+<meta name="theme-color" content="#073e34">
+<link rel="stylesheet" href="/publicbase41.css"><link rel="stylesheet" href="/view34.css">'''+script+'''</head>
+<body><a class="skip" href="#matches">Skip to matches</a>
+<header><div class="wrap top"><a class="brand" href="/">
+<svg width="32" height="32" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="17" fill="#d5fb82"/>
+<path d="M7 5Q25 14 27 33M10 3Q28 12 30 30" stroke="#073e34" stroke-width="2" fill="none" stroke-dasharray="3 1"/></svg>
+<strong>Crease</strong><span>Global</span></a><a class="home" href="/">Match centre</a></div></header>
+<main id="matches" class="wrap" tabindex="-1">
+<div id="notice" role="status" hidden></div><div id="filters" hidden></div>
+<div id="board">'''+body+'''</div></main>
+<footer class="wrap"><span>Crease Global · Cricket forecasts are estimates, never guarantees.</span>'''+link+'''</footer></body></html>'''
     return respond('200 OK',html.encode(),'text/html')

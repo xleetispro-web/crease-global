@@ -48,9 +48,9 @@ def _clock(n):return type(n) in (int,float) and math.isfinite(n) and 0<n<4102444
 def _consent(cfg,now):
     if not cfg or cfg.get('language17') is not True or not (cfg.get('free') is True or credit.mode(cfg)):return ''
     t,end=cfg.get('language17_since'),cfg.get('until')
-    if not (_clock(t) and _clock(end) and t<=now<end<=t+7*86400+1
+    if not (_clock(t) and t<=now and (_clock(end) and now<end or end is None and cfg.get('standing_consent') is True)
             and cfg.get('model')==g.MODEL and cfg.get('pin') and type(cfg.get('limit')) is int
-            and 1<=cfg['limit']<=50):return ''
+            and 1<=cfg['limit']<=100000000):return ''
     return conditions.digest([cfg['pin'],g.MODEL,t,end]+([credit.VERSION] if credit.mode(cfg) else []))
 def _allowed(grant):
     if worker.offline():raise ValueError()

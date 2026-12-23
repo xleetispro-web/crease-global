@@ -257,6 +257,10 @@ def due(c,cfg,now):
     other,delay=c.execute('select other,delay from major_pacing where id=1').fetchone()
     if delay>now or cache.schedule.cooldown(c,now):return '',None
     if cfg['next_live']<=now:return 'live',None
+    import collector34
+    state=collector34.snapshot('sportmonks',now)
+    pages=c.execute('select pages from pacing34 where id=1').fetchone()[0]
+    if state['remaining'] is not None and state['remaining']<=pages:return '',None
     if other>now:return '',None
     if cfg['next_schedule']<=now and not c.execute(
             "select 1 from major_pages where kind='schedule'").fetchone():return 'schedule',(-14,28)
@@ -266,7 +270,11 @@ def due(c,cfg,now):
             union all
             select q.id,q.requested from major_queue q left join major_watch w using(id)
             where q.requested>q.attempted and q.attempted<? and coalesce(w.failures,0)=0
-        ) order by due,id limit 1""",(now,now-180)).fetchone()
+        ) j left join major_fixtures f using(id)
+        order by case when f.status='Live' then 0
+                      when f.status='Upcoming' and f.start between ? and ? then 1
+                      when f.status='Completed' then 2 else 3 end,due,id limit 1""",
+        (now,now-180,now-1800,now+3600)).fetchone()
     if task:return 'detail',task[0]
     if cfg['next_schedule']<=now:return 'schedule',(-14,28)
     if cfg['next_leagues']<=now:return 'leagues',None
@@ -374,8 +382,16 @@ def task_run(c,cfg,action,params):
                     cache.schedule.defer(c,k,now,'Absent from live sweep. Awaiting reconciliation.')
             active=bool(rows or _active(c,now) or page>1)
             interval=period if active else max(period,QUIET_SECONDS)
+            if not more:
+                c.execute('update pacing34 set pages=? where id=1',(page,))
+                if rows and page==1 and all(isinstance(v,dict) and
+                        re.search(r'rain|interrupted|innings break|lunch|tea break|stumps',str(v.get('status','')),re.I)
+                        for v in rows):interval=max(interval,45)
             # The last response receipt is not the calculation clock, nor the stadium clock.
             deadline=now+1 if more else max(time.time()+1,start+interval)
+            # A depleted UTC allowance cannot push the next sweep past the reset.
+            if not more and interval>QUIET_SECONDS:
+                deadline=min(deadline,max(now+1,(int(now//86400)+1)*86400))
             c.execute("update major_ctl set next_live=?,last_live=?",(deadline,now))
             c.execute("update major_pacing set period=?",(interval,))
             if page==1:c.execute("update major_poll set total=0")
@@ -401,7 +417,9 @@ def task_run(c,cfg,action,params):
     if action!='live':
         # Unused live capacity may prepare near-start cards without competing for
         # every active 15 second slot. Hard allowance checks remain in net.reserve.
-        if not _active(c,now) and period==LIVE_SECONDS:spacing=min(spacing,20)
+        if not _active(c,now) and period==LIVE_SECONDS:
+            import collector34
+            if collector34.snapshot('sportmonks',now)['limit'] is None:spacing=min(spacing,20)
         c.execute('update major_pacing set other=?',(now+spacing,))
     c.execute("update major_pacing set delay=0,reason=''")
     note=('Rejected '+str(errors)+' incomplete records.') if errors else ''
@@ -413,7 +431,7 @@ def task_run(c,cfg,action,params):
         c.execute('update major_poll set aux_error=?,aux_at=?',(note,now))
         c.execute("update major_ctl set last_ok=? where k=1",(now,))
         if _active(c,now):
-            c.execute("update major_ctl set next_live=min(next_live,?)",(now+LIVE_SECONDS,))
+            c.execute("update major_ctl set next_live=min(next_live,?)",(now+period,))
     c.commit()
 
 def _failed(c,action,params,exc,now,prior):
@@ -461,6 +479,8 @@ def tick(startup=False):
                         "select 1 from major_pages where kind='live'").fetchone()):
                 latest=c.execute("select max(started) from major_calls where kind='sync' and resource='livescores'").fetchone()[0]
                 if not latest or now-latest>=LIVE_SECONDS:cfg['next_live']=now
+            import channels44
+            if not channels44.due('api_sportmonks',preview=True):return
             action,params=due(c,cfg,now)
             if not action:
                 cache.schedule.prepare_one(c,now)

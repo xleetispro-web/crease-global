@@ -60,7 +60,7 @@ def check(ok):
 def gate(c,cfg,now):
     import news_weather as nw
     check(mode(cfg) and cfg.get('model')==g.MODEL=='gemini-3.1-flash-lite' and not worker.offline())
-    check(cfg==nw._config() and cfg['since']<=now<cfg['until'])
+    check(cfg==nw._config() and nw.current_consent(cfg,now))
     check(worker.setting(c)>0 and (worker.policy29.active() or queue22.enabled(cfg) or worker.general_calls(c)<worker.setting(c)) and (worker.policy29.rpd(cfg) or nw._quota(c,now)<cfg['limit']))
     check(now>=cooldown(c))
     b=live_costs.budget(c,core.DATA,now)

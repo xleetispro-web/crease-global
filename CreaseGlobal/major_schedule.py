@@ -10,6 +10,9 @@ SLIM=SIGNATURE+('id','title','league','updated','received','stamp','date','seaso
                 'diagnostics','legal','super_over','follow_on','revised','corrections','gaps')
 def init(c):
     recovery21.init(c)
+    c.execute("create table if not exists pacing34(id integer primary key,pages int)")
+    c.execute("insert or ignore into pacing34 values(1,1)")
+    c.execute("create table if not exists removed34(pin text primary key, binding text not null)")
     c.execute("""create table if not exists major_watch(
         id integer primary key,due real, failures integer default 0,reason text default '',
         lineup_at real,experiment text default '',prepare real,brief text)""")
@@ -185,7 +188,10 @@ def cooldown(c,now):
 
 def pacing(c,now,pages=1):
     """Use a shared live poll and spaced auxiliary fetches. Provider cooldowns take precedence."""
-    if worker.policy29.active():return max(15,math.ceil(3600*pages/2000)),15
+    import collector34
+    state=collector34.snapshot('sportmonks',now)
+    period,spacing=collector34.pace(state,now,pages)
+    if worker.policy29.active():return max(period,math.ceil(3600*pages/2000)),spacing
     today=c.execute("select count(*) from usage where day=? and host=?",(worker.day(),net.HOST)).fetchone()[0]
     hour=c.execute("select count(*) from major_calls where started>?",(now-3600,)).fetchone()[0]
     daily=(86400-now%86400)/max(1,net.WINDOW-today)
@@ -196,7 +202,7 @@ def pacing(c,now,pages=1):
     seconds=86400-now%86400
     available=net.WINDOW-today-math.ceil(pages*seconds/target)
     auxiliary=max(5,math.ceil(seconds/max(1,available)))
-    return target,auxiliary
+    return max(target,period),max(auxiliary,spacing)
 
 def health(c,fixture_id,now):
     row=c.execute("""select f.status,f.received,f.summary,w.due,w.reason,w.lineup_at,w.experiment,

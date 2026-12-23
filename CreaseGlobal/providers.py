@@ -401,13 +401,19 @@ def sportmonks(game, payload):
     return snapshot(game, "sportmonks", balls, stamp)
 
 
+def valid_at(right,now):
+    """A documented continuing grant needs an explicit declaration. Missing dates never imply it."""
+    if right.get("no_expiry") is True:return right.get("expires",False) is None
+    return now<instant(right["expires"])
+
 def entitlement(right, now, purpose):
     """Use existing owner-provided agreements only. Nothing can start or renew billing."""
     base = {"free","overages","auto_renew","total_inr","expires","max_calls","permission_ref"}
     uses = {"private_storage_display_and_model_use","schedule_storage_display"}
     paid = {"owner_approved","prepaid","approval_ref","hourly_calls"}
     require(purpose in uses and type(right) is dict and base <= set(right)
-            and set(right) <= base | uses | (paid if right["free"] is False else set()), "rights fields")
+            and set(right) <= base | uses | {"no_expiry"} | (paid if right["free"] is False else set()), "rights fields")
+    require(type(right.get("no_expiry",False)) is bool,"expiry declaration")
     require(right["overages"] is False and right["auto_renew"] is False
             and right.get(purpose) is True and label(right["permission_ref"]), "rights")
     if right["free"] is True:
@@ -419,7 +425,7 @@ def entitlement(right, now, purpose):
         integer(right["total_inr"],1)
         integer(right["hourly_calls"],1,2000)
         integer(right["max_calls"],1)
-    require(now < instant(right["expires"]) <= now+31*86400, "expiry")
+    require(valid_at(right,now), "expiry")
 
 
 def configuration(path):
@@ -720,7 +726,7 @@ def poll(data, request):
                         url,headers=routes[vendor]
                         parse=parsers[vendor]
                         require(cfg==configuration(path),"permission changed")
-                        require(time.time()<instant(cfg["rights"][vendor]["expires"]), "expiry")
+                        require(valid_at(cfg["rights"][vendor],time.time()), "expiry")
                         # Do not log uncensored error strings, URLs, headers or response bodies.
                         begin=time.monotonic();state='unavailable';age=None
                         try:
@@ -748,7 +754,7 @@ def poll(data, request):
                             source_health.record(db,time.time(),vendor,state,time.monotonic()-begin,age)
                     require(cfg==configuration(path),"permission changed")
                     require(tokens==approved_credentials(data,cfg),"key approval changed")
-                    require(all(time.time()<instant(cfg["rights"][v]["expires"]) for v in SOURCES), "expiry")
+                    require(all(valid_at(cfg["rights"][v],time.time()) for v in SOURCES), "expiry")
                     import observation26
                     paired=observation26.align(game,radar_payload,monks_payload,pair,time.time())
                     publish(folder,pair)

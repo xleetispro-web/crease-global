@@ -1,0 +1,148 @@
+"""Narrow, read-only public origin. A guest grant cannot authorize a customer origin."""
+import hashlib, ipaddress, json, os, re, socket, time
+import core, tls_settings as tls, beta_edge
+from version44 import VERSION
+
+ROUTES=re.compile(r'/(?:|view34\.(?:js|css)|favicon\.ico|Inter\.ttf|publicbase41\.css|guest/(?:(?:match|live)/(?:[1-9]\d{0,15}|s[a-f0-9]{20})|feed(?:/(?:[1-9]\d{0,15}|s[a-f0-9]{20}))?))',re.ASCII)
+def sources(p):
+    return ['sportmonks','sportradar','opencricket'] if p['domains'][p['primary']]['viewer34'].get('secondary') is True else ['sportmonks']
+def allowed(env):
+    return env.get('REQUEST_METHOD')=='GET' and ROUTES.fullmatch(env.get('PATH_INFO','')) is not None
+
+def temporary(ip):
+    if not ipaddress.IPv4Address(beta_edge.address(ip)).is_global:raise ValueError('Public IPv4 required')
+    return 'crease-'+ip.replace('.','-')+'.sslip.io'
+
+def wildcard(p,h):
+    return bool(p.get('public') and p['bind']==p['public'] and h==temporary(p['public']))
+
+def ports(ip,redirect):
+    for number in ([443,80] if redirect else [443]):
+        with socket.socket(socket.AF_INET,socket.SOCK_STREAM) as sock:
+            if hasattr(socket,'SO_EXCLUSIVEADDRUSE'):sock.setsockopt(socket.SOL_SOCKET,socket.SO_EXCLUSIVEADDRUSE,1)
+            try:sock.bind((beta_edge.address(ip),number))
+            except OSError:raise ValueError(f'Port {number} already reserved. Keep the current service and select a dedicated IP.') from None
+
+def mode(p):
+    return bool(p.get('primary') and p['domains'].get(p['primary'],{}).get('viewer34'))
+
+def scope(p):
+    from hosting44 import names
+    fields='primary bind public capacity rpm until fixtures scores forecasts history research canonical guests registration'.split()
+    grant=p['domains'][p['primary']]['viewer34']
+    v=[[k,p[k]]for k in fields]+[names(p),sources(p),grant['redirect'],grant['rights'],grant['at']]
+    return hashlib.sha256(json.dumps(v,separators=(',',':'),sort_keys=True).encode()).hexdigest()
+
+def ticket(g,p):
+    import hosting44 as host
+    if not (mode(p) and g.secure and getattr(g,'managed44',False) and g.beta_host==p['primary']
+            and g._profile['beta']['bind']==p['bind'] and host.verified(p) and p['guests']
+            and not p['registration'] and not p['research'] and p['online'] and time.time()<p['until']
+            and host.names(p)==[p['primary']] and (core.DATA/'server35.flag').is_file()
+            and not (core.DATA/tls.REVIEW).exists()):return
+    a=p['domains'][p['primary']]['viewer34']
+    if a['digest']!=scope(p) or time.time()<a['at'] or p['capacity']>32:return
+    if (p['fixtures'] or p['scores'] or p['forecasts'] or p['history']) and not a['rights']:return
+    if a['tls']!=tls.sha(core.DATA/tls.CONFIG):return
+    return dict(mode='viewer',host=g.beta_host,limit=p['capacity'],until=p['until'],contact='',version=VERSION)
+
+def launch(g,p,q):
+    import hosting44 as host
+    if not g.secure or not (core.DATA/'server35.flag').is_file():raise ValueError('Launch from the protected server installation.')
+    if p['online']:raise ValueError('Close the current public listener before changing the launch scope.')
+    ip=beta_edge.address(q['bind'])
+    if ip not in host.interfaces():raise ValueError('Select a local address on this server.')
+    if q.get('temporary') is True:
+        h=temporary(ip)
+        if any(x['enabled'] and k!=h for k,x in p['domains'].items()):raise ValueError('Keep the current enabled domain or disable it first.')
+        p.update(bind=ip,public=ip,primary=h)
+        p['domains'].setdefault(h,dict(proof=os.urandom(20).hex(),enabled=False,verified=0))
+        p['domains'][h].update(enabled=True)
+    else:
+        h=p['primary']
+        if not h or ip!=p['bind'] or host.names(p)!=[h]:raise ValueError('Enable one verified primary domain first.')
+    if not host.ownership(p,h):raise ValueError('DNS does not resolve exclusively to this verified server.')
+    x=p['domains'][h]
+    x.update(verified=int(time.time()),expiry=0,checked=0,http=None)
+    redirect=q.get('redirect') is True
+    ports(ip,redirect)
+    reference=q.get('reference','').strip()
+    categories=('fixtures','scores','forecasts','history')
+    grants={k:q.get(k) is True for k in categories}
+    if any(grants.values()):
+        if not (grants['fixtures'] and q.get('rights') is True and 3<=len(reference)<=180 and reference.isprintable()):
+            raise ValueError('Verify written public display scope and enter its reference for the selected categories.')
+        if grants['forecasts'] and not grants['scores']:raise ValueError('Forecasts require permission to show scores.')
+    until=q.get('until')
+    if type(until)is not int or not time.time()<until<=time.time()+366*86400:raise ValueError('Choose a future review date within one year and within actual permissions.')
+    p.update(grants,online=True,guests=True,registration=False,maintenance=False,research=False,
+             canonical=False,until=until,capacity=min(32,p['capacity']))
+    x['viewer34']=a=dict(redirect=redirect,secondary=q.get('secondary') is True,rights=hashlib.sha256(reference.encode()).hexdigest() if any(grants.values()) else '',
+                         at=int(time.time()),tls=tls.sha(core.DATA/tls.CONFIG))
+    a['digest']=scope(p)
+    host.validate(p)
+    host.preflight(g,p)
+
+def config(p,proof,port,host):
+    if not re.fullmatch('[A-Za-z0-9_-]{40,128}',proof):raise ValueError()
+    h=beta_edge.host(host)
+    ip=beta_edge.address(p['bind'])
+    def upstream(n):
+        return f"""reverse_proxy 127.0.0.1:{n} {{
+   flush_interval -1
+   header_up -Forwarded
+   header_up -X-Forwarded-*
+   header_up -X-Real-IP
+   header_up -X-Crease-Client
+   header_up -X-Crease-Factor
+   header_up -X-Original-URL
+   header_up -X-Rewrite-URL
+   header_up -Cookie
+   header_up -Authorization
+   header_up Host {h}
+   header_up X-Crease-Peer {{remote_host}}
+   header_up X-Crease-Gateway {proof}
+   header_down -Set-Cookie
+  }}"""
+    body=f"""{{
+ admin off
+ persist_config off
+ auto_https disable_redirects
+ skip_install_trust
+ servers {{
+  protocols h1 h2
+ }}
+}}
+https://{h} {{
+ bind {ip}
+ tls {{
+  issuer acme {{
+   disable_http_challenge
+  }}
+ }}
+ @changes {{
+  method GET
+  path /guest/events
+ }}
+ handle @changes {{
+  {upstream(port+1)}
+ }}
+ @pages {{
+  method GET
+  path / /guest/* /view34.js /view34.css /favicon.ico /Inter.ttf /publicbase41.css
+ }}
+ handle @pages {{
+  {upstream(port)}
+ }}
+ handle {{
+  respond 403
+ }}
+}}
+"""
+    if p['domains'][h]['viewer34']['redirect']:
+        body+=f"""http://{h} {{
+ bind {ip}
+ redir https://{h}{{uri}} 308
+}}
+"""
+    return body.encode('ascii')

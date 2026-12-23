@@ -484,3 +484,64 @@ nav{min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}nav::-web
 .ownerSite .desk40 details>summary{padding-block:10px;cursor:pointer}
 .ownerSite .desk40 output[role=alert],.ownerSite dialog output{display:block;color:#b63e20;padding-block:6px}
 @media(max-width:720px){.ownerSite .cards46,.ownerSite .inputs46,.ownerSite .overview50{grid-template-columns:minmax(0,1fr)}.ownerSite .desk40 h1{font-size:1.5rem}.ownerSite .provider46{padding:15px}.ownerSite #ownerNav{max-width:100vw;overflow:auto}}
+
+/* Private dashboard. Status refreshes update readings only. */
+.ownerSite #ownerNav a{font-size:14px;padding:14px}
+.ownerSite .desk40{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.ownerSite .desk40>.heading{margin:4px 0}
+.ownerSite .desk40>.status50,.ownerSite #overview34>.status50{color:var(--sub);font-size:13px;gap:10px}
+.ownerSite #overview34>.status50{margin-bottom:16px}
+.ownerSite .overview50 article{border-top:3px solid var(--green);gap:6px}
+.ownerSite .overview50 article.attention34{border-top-color:#df9c30}
+.ownerSite .overview50 article h3{font-size:14px;color:var(--sub);letter-spacing:0}
+.ownerSite .reading34{font-size:clamp(20px,2vw,26px);line-height:1.3;letter-spacing:-.045em}
+.ownerSite .settings34{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(255px,100%),1fr));gap:12px}
+.ownerSite .settings34 a{padding:18px;margin:0!important;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.ownerSite .settings34 a:hover{border-color:var(--green)}
+.ownerSite .provider46{display:flex;flex-direction:column;gap:10px;align-self:start}
+.ownerSite .readings34 .note{margin:8px 0}
+.ownerSite .readings34 h3{font-size:20px}
+.ownerSite .readings34 .chip{font-size:12px;white-space:normal}
+.ownerSite .readings34 progress{width:100%;height:10px;accent-color:var(--green)}
+.ownerSite .readings34 .status50{margin:14px 0 4px}
+.ownerSite .readings34 .status50 span{font-size:13px;color:var(--sub)}
+.ownerSite .provider46 .fold40,.ownerSite .provider46 .actions,.ownerSite .provider46 form{margin:0}
+.ownerSite .provider46 .fold40{padding:1px 0 0;border:0;border-top:1px solid var(--line);border-radius:0}
+.ownerSite .provider46 .fold40 summary{color:var(--sub);font-size:13px}
+.ownerSite .provider46 .fold40 .actions{margin:10px 0}
+.ownerSite .provider46 output{font-weight:600;color:var(--green)}
+.ownerSite .provider46 output:empty{display:none}
+.ownerSite .provider46 form{display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px;max-width:none}
+.ownerSite .apiFields34{display:grid;grid-template-columns:minmax(0,1fr) minmax(120px,32%);grid-column:1/-1;gap:12px}
+.ownerSite :is(.apiFields34,.inputs46,#security41 form,#modal .vertical) label:not(:has(input[type=checkbox])){display:grid;gap:6px;font-size:13px;font-weight:620;text-align:left}
+.ownerSite .apiFields34 input,.ownerSite .inputs46 input,.ownerSite #security41 input:not([type=checkbox]),.ownerSite #modal input:not([type=checkbox]){margin:0;width:100%;padding:11px;font-size:14px}
+.ownerSite :is(.provider46,#security41,#modal) button{white-space:normal}
+.ownerSite #security41 .panel>section,.ownerSite #security41 .panel>details{border-top:1px solid var(--line);padding-top:16px;margin-top:18px}
+.ownerSite #security41 p{color:var(--sub);max-width:78ch}
+.ownerSite #security41 form{display:grid;gap:14px}
+.ownerSite #security41 pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.ownerSite #security41 form button{justify-self:start}
+.ownerSite #security41 label:has(input[type=checkbox]),.ownerSite #modal .approval{display:flex;align-items:center;gap:8px}
+.ownerSite :is(#security41,#modal) input[type=checkbox]{width:18px;height:18px;accent-color:var(--green);flex-shrink:0}
+.ownerSite #majorOwner details>summary{cursor:pointer;padding:12px 0;font-weight:640}
+.ownerSite #majorOwner .tabs{overflow-x:auto}
+.ownerSite #majorOwner [data-fixture-search] label{display:grid;gap:5px}
+.ownerSite #majorOwner [data-fixture-search]{align-items:end}
+.ownerSite #majorOwner .match{white-space:normal;overflow-wrap:anywhere}
+.ownerSite #modal label,.ownerSite #modal select{min-width:0}
+.ownerSite #modal .vertical{grid-template-columns:minmax(0,1fr)}
+@media(max-width:700px){
+ .ownerSite #ownerNav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;padding:6px}
+ .ownerSite #ownerNav a{font-size:12px;flex-direction:column;align-items:center;gap:5px;padding:10px 2px}
+ .ownerSite #ownerNav a[aria-current]{box-shadow:inset 0 -2px #65e4bd}
+ .ownerSite #ownerNav .adminBadge{display:none}
+ .ownerSite .bar.shell{padding:10px 0;justify-content:space-between}
+ .ownerSite .bar.shell nav{display:none}
+ .ownerSite main.shell{padding-top:16px}
+ .ownerSite .overview50,.ownerSite .settings34{gap:10px}
+ .ownerSite .overview50 article{padding:16px}
+ .ownerSite #majorOwner .grid{grid-template-columns:1fr}
+ .ownerSite .desk40 .inputs46,.ownerSite .apiFields34{grid-template-columns:minmax(0,1fr)}
+ .ownerSite .provider46 button{padding:10px 12px}
+}
+@media(max-width:365px){.ownerSite .provider46 form{grid-template-columns:minmax(0,1fr)}}

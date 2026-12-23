@@ -79,6 +79,10 @@ def profile(gateway):
     if not gateway or not gateway.beta_host:return
     data=core.DATA;path=data/FILE
     try:
+        if getattr(gateway,'managed44',False):
+            import hosting44,viewer_edge34
+            policy=hosting44.read()['policy']
+            if viewer_edge34.mode(policy):return viewer_edge34.ticket(gateway,policy)
         if not path.is_file() or (data/tls.REVIEW).exists() or not (data/'server35.flag').is_file():return
         now=time.time();key=(str(path),gateway.beta_host)
         stamp=path.stat().st_mtime_ns
@@ -116,6 +120,11 @@ def run(gateway,env,start,serve_request):
     import hosting44
     settings=hosting44.access(gateway,env)
     if not settings:return unavailable(start)
+    if ticket['mode']=='viewer' or settings.get('stream'):
+        import viewer_edge34
+        if ticket['mode']!='viewer' or not settings.get('stream') or not viewer_edge34.allowed(env):
+            return unavailable(start,'403 Forbidden')
+        env.pop('HTTP_COOKIE',None)
     env['crease.site']=settings
     host=gateway.beta_host
     with LOCK:

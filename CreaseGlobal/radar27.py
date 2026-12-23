@@ -46,7 +46,7 @@ def configure(q):
           3<=q['remaining']<=q['limit']<=1000000 and q['period'] in (1,30))
     now=time.time()
     expiry=r.providers.instant(q['expires'])
-    check(now<expiry<=now+31*86400,'Verify trial expiry.')
+    check(now<expiry,'Verify trial expiry.')
     check(r.auth.key_state(r.core.DATA,r.VENDOR)=='Saved','Save the trial key first.')
     r._pilot_check(r._pin())
     with r.worker.CHANNELS[r.HOST]:

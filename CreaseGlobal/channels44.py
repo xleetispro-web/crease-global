@@ -28,6 +28,7 @@ HOSTS={'api.telegram.org':'telegram','api.sportradar.com':'sportradar','cricket.
        'opencricketapi.com':'opencricket','generativelanguage.googleapis.com':'gemini',
        'api.openai.com':'openai','api.anthropic.com':'anthropic','api.groq.com':'groq',
        'api.open-meteo.com':'openmeteo','customer-api.open-meteo.com':'openmeteo',
+       'single-runs-api.open-meteo.com':'openmeteo','cricsheet.org':'cricsheet',
        'gnews.io':'gnews','www.cricinfo.com':'cricinfo','newsonair.gov.in':'akashvani',
        'www.hindustantimes.com':'hindustan','feeds.bbci.co.uk':'bbc'}
 ENGINES={'engine'+str(i):name for i,name in enumerate(NAMES)}
@@ -77,6 +78,8 @@ def ledger():
     db.execute('create table if not exists meter(name text primary key, day int, runs int, stamp real, success real, errors int)')
     db.execute('create table if not exists events(id integer primary key,name text,at real,state text)')
     db.execute('create table if not exists usage46(name text,period text,bucket int,n int,primary key(name,period))')
+    import collector34
+    collector34.tables(db)
     return db
 
 def windows(now):
@@ -129,6 +132,10 @@ def due(name,*,preview=False):
                 count=row[1] if row and row[0]==day else 0
                 if (cap and count>=cap) or (row and gap and now-row[2]<gap):return False
                 if name.startswith('api_'):
+                    import collector34
+                    if not collector34.local_dispatch():return False
+                    gate=db.execute('select retry,hold from transport34 where name=?',(name,)).fetchone()
+                    if gate and (gate[0]>now or gate[1]):return False
                     cfg=data.get('allowances',{}).get(name,{})
                     usage={k:(bucket,n) for k,bucket,n in db.execute('select period,bucket,n from usage46 where name=?',(name,))}
                     pending=[]

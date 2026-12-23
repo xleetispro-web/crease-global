@@ -75,7 +75,7 @@ def config():
     if not p.exists():return {}
     return json.loads(vault.read(p))
 def channel(kind):
-    return kind in ('closed','research','pinned','memory','disk38-Server','disk38-Laptop') or bool(re.fullmatch(r'(?:move|ack)38-(?:sm|sr|weather|words)',kind))
+    return kind in ('closed','research','pinned','memory','disk38-Server','disk38-Laptop') or bool(re.fullmatch(r'(?:move|ack)38-(?:sm|sr|weather|words|eval)',kind))
 def exchange_path(cfg,kind):
     root=Path(cfg['folder'])
     check(channel(kind) and root.is_absolute() and root.is_dir() and '..' not in root.parts)

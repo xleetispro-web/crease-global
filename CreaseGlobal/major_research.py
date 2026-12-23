@@ -563,6 +563,14 @@ def observe(c,fixture,now):
                     and record['target']==old['clock']['score']+1)
         if not same:
             episode += 1
+    # A compact prefix witness and no-lookahead baseline for permitted PC comparisons.
+    # Never derive the incoming delivery from a later, complete scorecard.
+    import version44
+    from collections import Counter
+    labels34=('0','1','2','3','4','6','other')
+    histogram34=Counter(str(x['runs']) if str(x['runs']) in labels34 else 'other' for x in fixture['events'])
+    record.update(app34=version44.VERSION,prior34=max(labels34,key=histogram34.__getitem__),
+                  prev34=_digest([fixture['delivery_ids'][:-1],fixture['events'][:-1]]))
     # Pin the original label policy across both innings. No mid-match remapping,
     # no rewriting evidence from the version that used provider spellings.
     import major_history

@@ -90,7 +90,7 @@ def _validated(cfg,now):
           'Use the exact Sportradar match route and confirmed response IDs.')
     check(cfg['plan'] in ('trial','prepaid') and cfg['approved'] is True and cfg['included'] is True,
           'Confirm private diagnostic rights and zero additional charge.')
-    check(type(cfg['expires'])is str and now<providers.instant(cfg['expires'])<=now+(30 if cfg['plan']=='trial' else 31)*86400,'Expiry must be within 30 days for trials or 31 for prepaid access.')
+    check(type(cfg['expires'])is str and now<providers.instant(cfg['expires']),'Use the future expiry shown by the account.')
     check(type(cfg['limit']) is int and 1<=cfg['limit']<=(1000 if cfg['plan']=='trial' else 10000000)
           and type(cfg['hour']) is int and 1<=cfg['hour']<=2000,'Set a positive limit within the account allowance.')
     src.text(cfg['rights_ref'],120)

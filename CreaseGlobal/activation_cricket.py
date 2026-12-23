@@ -76,6 +76,7 @@ def _key(data,vendor):
 
 
 def _expiry(right):
+    if right.get("no_expiry") is True and right["expires"] is None:return None
     return datetime.fromtimestamp(p.instant(right["expires"]),timezone.utc).isoformat()
 
 

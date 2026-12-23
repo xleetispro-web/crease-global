@@ -62,9 +62,10 @@ def validate(p):
     if p['online']:check(p['primary'] and p['domains'][p['primary']]['enabled'] and p['bind'] and p['public'])
 
 def ownership(p,h):
+    import viewer_edge34
     check(p['bind'] in interfaces() and p['public'])
     return (dns(h,'A')=={p['public']} and not dns(h,'AAAA') and
-            'crease='+p['domains'][h]['proof'] in dns('_crease.'+h,'TXT'))
+            (viewer_edge34.wildcard(p,h) or 'crease='+p['domains'][h]['proof'] in dns('_crease.'+h,'TXT')))
 
 def names(p):
     return sorted(h for h,x in p['domains'].items() if x['enabled'])
@@ -84,8 +85,11 @@ def certificate(p,h):
             return expiry,status
 
 def public_config(p,proof):
+    import viewer_edge34
     validate(p)
     check(re.fullmatch('[A-Za-z0-9_-]{40,128}',proof) and p['primary'] in names(p))
+    if viewer_edge34.mode(p):
+        return viewer_edge34.config(p,proof,tls.INTERNAL,p['primary'])
     ip=beta_edge.address(p['bind'])
     body='{\n admin off\n persist_config off\n auto_https disable_redirects\n skip_install_trust\n servers {\n protocols h1 h2\n }\n}\n'
     for h in names(p):
@@ -128,7 +132,8 @@ def preflight(g,p):
             timeout=15,creationflags=subprocess.CREATE_NO_WINDOW).returncode==0)
 
 def key(p):
-    return hashlib.sha256(json.dumps([p['primary'],names(p),p['bind'],p['public'],p['canonical']]).encode()).hexdigest()
+    guest=p['domains'].get(p['primary'],{}).get('viewer34',{}).get('digest','')
+    return hashlib.sha256(json.dumps([p['primary'],names(p),p['bind'],p['public'],p['canonical'],guest]).encode()).hexdigest()
 
 def record(event):
     global STATE
@@ -179,6 +184,9 @@ def manage(g,q):
                     except Exception:
                         rows[h].update(expiry=0,http=None)
                         action='HTTPS unavailable'
+            elif action=='publishGuest':
+                import viewer_edge34
+                viewer_edge34.launch(g,p,q)
             elif action=='save':
                 cfg=q['settings']
                 check(set(cfg)==set(defaults())-{'domains','primary'})
@@ -207,7 +215,7 @@ def manage(g,q):
                 d['restart']=time.time()
             else:raise ValueError()
             validate(p)
-            if action in ('add','edit','remove','enable','disable','primary','save','rollback'):d['previous']=old
+            if action in ('add','edit','remove','enable','disable','primary','save','rollback','publishGuest'):d['previous']=old
             d['events']=(d['events']+[dict(at=time.time(),event=action)])[-60:]
             write(d)
             WAKE.set()
@@ -226,7 +234,11 @@ def access(g,env):
             RATES['minute']=minute
         if len(RATES)>20000 or RATES.get(addr,0)>=p['rpm']:return
         RATES[addr]=RATES.get(addr,0)+1
-    return dict(p,payments=False)
+    import viewer_edge34
+    if viewer_edge34.mode(p):
+        if not viewer_edge34.ticket(g,p):return
+        return dict(p,payments=False,stream=True,sources34=viewer_edge34.sources(p))
+    return dict(p,payments=False,stream=viewer_edge34.mode(p))
 
 def inspect_domains(p,live):
     for h in names(p):

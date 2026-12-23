@@ -50,12 +50,12 @@ export async function openWeather({esc,note,chip,panel,stat,title,table,guard,to
    safe(a.language17?'Hinglish glossary · '+(a.language_report||'Awaiting eligible review'):'Hinglish explanations use local templates.')+
    (a.until?safe('Current approval expires '+time(a.until)):'')+
    form('gemini','<label>Gemini API key<input type="password" data-gemini autocomplete="new-password" autocapitalize="off" maxlength="512" spellcheck="false" '+(saved?'placeholder="Saved · leave blank to keep"':'required placeholder="Enter key here only"')+'></label>'+
-   num('limit',a.provider_mode?'Fallback if no project entitlement':'Daily Gemini limit · local safeguard',a.limit,1,50)+
+   num('limit',a.provider_mode?'Fallback if no project entitlement':'Daily Gemini limit · local safeguard',a.limit,1,100000000)+
    '<label>Project mode<select name="project"><option value="prepaid" '+(paid?'selected':'')+'>Existing credits</option><option value="free" '+(!paid?'selected':'')+'>Unbilled project</option></select></label>'+
    check('consent','I confirm the selected project mode. I authorize synthetic tests and eligible de-identified cues under these limits. Existing credits may incur charges. Unpaid requests may be used by Google to improve its services.',true)+
-   check('enabled','Analyze eligible licensed headlines automatically for seven days.',false,a.enabled)+
+   check('enabled','Analyze eligible licensed headlines automatically until disabled.',false,a.enabled)+
    check('major','Include active Sportmonks fixtures individually approved for study. Only licensed headlines under this same quota.',false,a.major)+
-   check('language17','Allow one shared Gemini wording request after this save for up to seven days. Only preset Hinglish phrases leave this server. No match data. Requires a passed test and available request allowance.',false,a.language17)+
+   check('language17','Allow one shared Gemini wording request after this save, unless disabled. Only preset Hinglish phrases leave this server. No match data. Requires a passed test and available request allowance.',false,a.language17)+
    buttons(send('Save securely')+send('Save & test once',false).replace('type="submit"','type="submit" data-test-free')))+
    (saved?buttons(action('geminiTest','Test once')+(a.enabled||a.language17?action('pause','Pause Gemini'):'')+action('geminiRemove','Remove key')):'')+
    linked('Windows account protection · '+link('https://aistudio.google.com/api-keys','Google AI Studio')+' · '+link('https://ai.google.dev/gemini-api/terms','Terms'))+

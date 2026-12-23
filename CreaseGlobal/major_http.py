@@ -95,11 +95,8 @@ def check(c,now,p,manual,resource=None):
     if shared and not mode and (manual or not scoped(c)):exact(worker.general_calls(c)<shared,'Shared daily allowance exhausted')
     b=live_costs.budget(c,core.DATA,now)
     exact(b['level'] not in ('Stop','Review') and not any(s['per_thousand'] for s in b['services'] if s['key']=='sportmonks'),'Review monthly limits')
-    # Do not concurrently poll the old separately approved paired integration.
-    if not manual:
-        import activation_sources
-        paired=activation_sources.read(core.DATA/'providers.json')
-        exact(not (paired.get('enabled') and paired.get('rights',{}).get('sportmonks')),'Separate paired approval is active')
+    # A second verification channel cannot revoke this independently pinned Major grant.
+    # Both routes still acquire the same Sportmonks TLS reservation.
 def reserve(resource,kind,p,manual):
     with core.db() as c:
         c.execute('begin immediate')
@@ -144,6 +141,26 @@ def pagination(obj,page):
         return page+1
     return page
 def fetch(route,include='',page=1,dates=None,*,expected,manual=False,source=None):
+    import collector34,channels44
+    path=path_for(route,include,page,dates)
+    data=source if manual and source is not None else core.DATA
+    def permitted():
+        exact(expected and pin(data)==expected and time.time()<STOP and not worker.offline(),'Access changed')
+        exact(not channels44.paused('api_sportmonks') and not channels44.settings().get('pauseCalls'),'Connection paused')
+        if not manual:
+            with core.db() as c:
+                row=c.execute('select pin,enabled,until from major_ctl where k=1').fetchone()
+                exact(row and row[0]==expected and row[1] and time.time()<row[2],'Trial paused')
+    permitted()
+    stable=route.split('/')[0] in ('leagues','players','teams','venues','seasons')
+    ttl=900 if stable and not manual else 0
+    result=collector34.shared('sportmonks',[str(data),expected,path,manual],
+        lambda:_fetch(route,include,page,dates,expected=expected,manual=manual,source=source),ttl,
+        valid=lambda v:v[0] is not None)
+    permitted()
+    return tuple(result)
+
+def _fetch(route,include='',page=1,dates=None,*,expected,manual=False,source=None):
     # The manual option is restricted to local activation tools, never customer inputs.
     resource=route.split('/')[0]
     path=path_for(route,include,page,dates)

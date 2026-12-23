@@ -53,7 +53,10 @@ def credential(data,name,value=None):
     # A different account must never inherit a cricket authorization.
     if name in ("sportradar","sportmonks","opencricket"):
         cfg=src.read(data/"providers.json")
-        check(not cfg.get("enabled"),"Pause cricket first, then replace the key and approve the account again.")
+        # Current grants are keyed by provider. Rotation invalidates that pin only.
+        # Legacy profiles have no per-provider binding and must be paused before replacement.
+        check(value is None or not cfg.get("enabled") or isinstance(cfg.get("_approved_keys"),dict),
+              "Pause the legacy cricket profile before replacing a key.")
     if name=="telegram":
         import activation_telegram
         activation_telegram.save(data,{"enabled":False})

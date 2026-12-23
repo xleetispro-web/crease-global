@@ -96,7 +96,7 @@ class CricketActivation(TestCase):
                 with self.assertRaises(ValueError):activation.save(self.home,cfg)
         for changes in [dict(schedule_storage_display=False),dict(permission_ref=""),
                         dict(auto_renew=True),dict(overages=True),dict(schedule_storage_display=1),
-                        dict(expires=iso(self.now+32*86400)),dict(max_calls=1001)]:
+                        dict(expires=iso(self.now-1)),dict(max_calls=1001)]:
             with self.subTest(field=list(changes)),patch.dict(cfg["rights"]["sportmonks"],changes):
                 with self.assertRaises(ValueError):activation.save(self.home,cfg)
         self.assertFalse(self.path.exists())

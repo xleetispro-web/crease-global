@@ -20,7 +20,9 @@ def valid(x):
 def headers(raw,host):
     valid(0<len(raw)<=8192 and raw.endswith(b'\r\n\r\n'))
     lines=raw[:-4].decode('latin1').split('\r\n')
-    match=re.fullmatch(r'GET /api/stream/([1-9][0-9]{0,15}) HTTP/1\.1',lines[0])
+    guest=lines[0]=='GET /guest/events HTTP/1.1'
+    match=re.fullmatch(r'GET /api/stream/([1-9][0-9]{0,15}) HTTP/1\.1',
+                       'GET /api/stream/1 HTTP/1.1' if guest else lines[0])
     valid(match and int(match[1])<2**53 and len(lines)<66)
     env={'REMOTE_ADDR':'127.0.0.1'}
     for line in lines[1:]:
@@ -32,12 +34,13 @@ def headers(raw,host):
     valid(not {'HTTP_TRANSFER_ENCODING','HTTP_AUTHORIZATION','HTTP_UPGRADE','HTTP_EXPECT','HTTP_TRAILER'}&env.keys())
     valid(env.get('HTTP_CONTENT_LENGTH','0')=='0')
     valid(env.get('HTTP_HOST')==host and 'text/event-stream'in env.get('HTTP_ACCEPT','').split(','))
-    return int(match[1]),env
+    return (None if guest else int(match[1])),env
 def authenticate(server,raw):
     g=server.gateway
     host=g.beta_host if g.secure else '127.0.0.1:'+str(PORT)
     valid(host)
     fixture,env=headers(raw,host)
+    valid(fixture is not None)
     origin='https://'+host if g.secure else g.origin
     valid(env.get('HTTP_ORIGIN')==origin and env.get('HTTP_SEC_FETCH_SITE','same-origin') in
           (('same-origin',) if g.secure else ('same-origin','same-site')))
@@ -176,6 +179,7 @@ class Hub:
         self.stats=collections.Counter();self.durations=collections.deque(maxlen=512)
         self.limit=0 if server.gateway.secure else MAX
         self.checked=0;self.listener=None;self.pending=0
+        self.visitors={};self.last_change=None;self.last_probe=0.;self.last_ping=0.
     def limit_now(self):
         if not self.server.gateway.secure:return MAX
         import launch43
@@ -196,6 +200,7 @@ class Hub:
         self.closed=True
         if self.listener:self.listener.close()
         self.timer.cancel()
+        for writer in self.visitors:writer.close()
         for p in tuple(self.peers):self.drop(p)
         loop=asyncio.get_running_loop()
         for v in (self.auth,self.live):await loop.run_in_executor(self.pool,v.close)
@@ -210,10 +215,12 @@ class Hub:
     async def accept(self,r,w):
         peer=None
         try:
-            if self.pending>=768 or len(self.peers)>=self.limit:raise OverflowError()
+            if self.pending>=768 or len(self.peers)+len(self.visitors)>=self.limit:raise OverflowError()
             self.pending+=1
             try:raw=await asyncio.wait_for(r.readuntil(b'\r\n\r\n'),4)
             finally:self.pending-=1
+            if raw.startswith(b'GET /guest/events HTTP/1.1\r\n'):
+                return await self.visitor(raw,r,w)
             sid,i,g,ip,f,origin=cred=authenticate(self.server,raw)
             if len(self.peers)>=self.limit or self.sids[sid]>=3 or (f not in self.gate and len(self.gate)>=KEYS):
                 raise OverflowError()
@@ -233,6 +240,52 @@ class Hub:
         finally:
             if peer:self.drop(peer)
             w.close()
+    def guest_access(self,env=None):
+        import hosting44,viewer_edge34
+        g=self.server.gateway
+        if env is not None:
+            p=hosting44.access(g,env)
+        else:
+            p=hosting44.read()['policy']
+        valid(p and viewer_edge34.ticket(g,p) and hosting44.key(p)==hosting44.RUNNING
+              and not p['maintenance'] and p['fixtures'])
+        if env is None:
+            with closing(read_db()) as c:
+                row=c.execute("select max(received),count(*) from major_fixtures where status='Live'").fetchone()
+                mark=c.execute("select max(seq) from sm_publication").fetchone()[0]
+            return (hosting44.key(p),*row,mark)
+    async def visitor(self,raw,r,w):
+        # A change hint only. Every read must pass the current guest policy again.
+        g=self.server.gateway
+        valid(g.secure and g.beta_host)
+        match,env=headers(raw,g.beta_host)
+        valid(match is None and g.accepts(env) and
+              (env.get('HTTP_ORIGIN')=='https://'+g.beta_host or env.get('HTTP_SEC_FETCH_SITE')=='same-origin'))
+        addr=str(ipaddress.ip_address(env.get('HTTP_X_CREASE_PEER','')))
+        await asyncio.get_running_loop().run_in_executor(self.pool,self.guest_access,env)
+        if len(self.visitors)+len(self.peers)>=self.limit or list(self.visitors.values()).count(addr)>=5:raise OverflowError()
+        self.visitors[w]=addr
+        try:
+            w.write(b'HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\nretry: 8000\n\n')
+            await asyncio.wait_for(w.drain(),3)
+            await r.read(1)
+        finally:
+            self.visitors.pop(w,None)
+    async def pulse_guest(self,start):
+        if not self.visitors or start-self.last_probe<2:return
+        self.last_probe=start
+        try:
+            valid(len(self.visitors)<=self.limit)
+            stamp=await asyncio.get_running_loop().run_in_executor(self.pool,self.guest_access)
+        except Exception:
+            for w in self.visitors:w.close()
+            return
+        changed=stamp!=self.last_change
+        if not changed and start-self.last_ping<15:return
+        self.last_ping=start;self.last_change=stamp
+        for w in tuple(self.visitors):
+            if w.is_closing() or w.transport.get_write_buffer_size()>8192:w.close()
+            else:w.write(b'data: refresh\n\n' if changed else b': ping\n\n')
     def prepare(self,fixtures):
         result=self.auth.read()
         live=self.live.read(fixtures,result[3])
@@ -247,6 +300,7 @@ class Hub:
             try:
                 if start-self.checked>=3:
                     self.limit=await loop.run_in_executor(self.pool,self.limit_now);self.checked=start
+                await self.pulse_guest(start)
                 if self.peers:
                     people=list(self.peers)
                     (accounts,unlock,blocks,policy,free),live=await loop.run_in_executor(self.pool,self.prepare,set(self.gate))

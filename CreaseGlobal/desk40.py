@@ -104,8 +104,125 @@ def manager(c,action,env):
 class PairField(ValueError):
     pass
 
+def overview34(c):
+    """Read the current score cache and its publication receipts, never poll from a browser."""
+    import hosting44,major_live,major_schedule,pipeline47,relay38,collector34
+    now=time.time()
+    result={'at':now}
+    try:
+        policy=hosting44.read()['policy']
+        host=policy.get('primary')
+        domain=policy.get('domains',{}).get(host,{})
+        ready=bool(policy['online'] and not policy['maintenance'] and host and hosting44.verified(policy)
+                   and (domain.get('expiry') or 0)>now and domain.get('http')==200)
+        result['site']=dict(ready=ready,host=host,enabled=policy['online'],maintenance=policy['maintenance'],
+                            guests=policy['guests'],state=hosting44.STATE,checked=domain.get('checked'))
+    except (KeyError,TypeError,ValueError,OSError):
+        result['site']=None
+    try:
+        relay=relay38.report()
+        result['link']=dict(paired=relay['paired'],peer=(relay.get('peer') or {}).get('at'),
+                            roundtrip=relay.get('roundtrip'),last_sync=relay.get('last_sync'),
+                            pending=relay.get('pending'),overdue=relay.get('overdue'),role=relay.get('role'))
+    except (KeyError,TypeError,ValueError,OSError,sqlite3.Error):
+        result['link']=None
+    try:
+        pipeline=pipeline47.status(c,now)
+        state,enabled=major_live._view(c,now)
+        feed=major_live._feed(c,major_live._ctl(c),now,state,enabled)
+        dispatch=collector34.snapshot('sportmonks',now)
+        issue=dispatch.get('reason') or feed.get('error')
+        current=bool(enabled and state=='Connected' and not feed['stale'] and not issue
+                     and pipeline['state'] in ('Connected','Waiting for eligible match'))
+        counts=dict(c.execute("select status,count(*) from major_fixtures group by status"))
+        issued=[]
+        if current and counts.get('Live'):
+            for (key,) in c.execute("select id from major_fixtures where status='Live' order by received desc limit 64"):
+                health=major_schedule.health(c,key,now)
+                if health.get('eligible') and health.get('forecast_at'):issued.append(health['forecast_at'])
+        label='Requests paused' if dispatch['paused'] or dispatch['remaining']==0 else pipeline['state']
+        if not current and label in ('Connected','Waiting for eligible match'):label='Feed delayed'
+        result['feed']=dict(state=label,current=current,last=feed.get('last_success'),
+                            issue=issue,live=counts.get('Live',0),upcoming=counts.get('Upcoming',0),
+                            issued=max(issued,default=None),predictions=len(issued),period=feed.get('period_seconds'))
+    except (KeyError,TypeError,ValueError,OSError,sqlite3.Error):
+        result['feed']=None
+    return result
+
+def provider34(c,q):
+    """Restricted owner adapter. Return only display fields, never the saved key or its binding."""
+    import activation,channels44,collector34,meteo_live,news_weather
+    names=sorted(set(channels44.HOSTS.values()))
+    keyed=(*activation.NAMES,'gemini')
+    def snapshot(name):
+        row={'name':name,'key':activation.key_state(core.DATA,name) if name in keyed else None}
+        try:
+            data=collector34.summary(name)
+            row.update({k:data.get(k) for k in ('used','limit','remaining','reset','last_ok','last_attempt',
+                         'paused','reason','period_seconds','recommended')})
+            # Diagnostics are numeric counters. Never serialize unrecognized provider text or headers.
+            detail=data.get('detail') or {}
+            row['detail']={k:detail[k] for k in ('http','retry','gap','cache_hits','merged','until',
+                           'active','discovery','trial','tool_charges') if type(detail.get(k)) in (int,float,bool)}
+            for section,keys in (('windows',('minute','hour','day','month')),
+                                 ('tokens',('reports','input','output','cached','tool_input'))):
+                values=detail.get(section) or {}
+                row['detail'][section]={k:values[k] for k in keys if type(values.get(k)) is int}
+            if name=='gemini':
+                cfg=news_weather._config()
+                ai=news_weather._report(c,time.time(),cfg)
+                row.update(project=('prepaid' if ai['prepaid'] else 'free') if cfg else None,
+                           verified=bool(ai['verified']),enabled=bool(ai['enabled']),gemini_status=ai['status'])
+            if name=='sportmonks':
+                row['major']=bool(c.execute('select 1 from major_ctl where k=1').fetchone())
+        except (KeyError,ValueError,OSError,TypeError,sqlite3.Error):
+            row['unavailable']=True
+        return row
+    if q=={'op':'provider34','action':'status'}:
+        return dict(providers=[snapshot(k) for k in names],venues=list(meteo_live.CATALOG),at=time.time())
+    name=q.get('provider')
+    action=q.get('action')
+    fields={'op','action','provider','current','confirm'}
+    check(name in names and q.get('confirm') is True)
+    check(action in ('save','remove','pause','resume','test'))
+    if action=='test':check(name in ('sportradar','opencricket'))
+    if action=='save':
+        fields.update(('secret','daily'))
+        check(type(q.get('daily')) is int and 1<=q['daily']<=100000000)
+        check(type(q.get('secret')) is str and len(q['secret'])<=512)
+        if 'mode' in q:
+            fields.add('mode')
+            check((name=='gemini' and q['mode'] in ('free','prepaid')) or
+                  (name=='sportmonks' and q['mode']=='major'))
+        if name not in keyed:check(not q['secret'])
+    if action=='remove':check(name in keyed)
+    check(set(q)==fields)
+    try:acct.reauth(c,q['current'])
+    except ValueError:raise PairField('Owner verification failed. Check your current password. After repeated attempts wait a minute.') from None
+    try:
+        # Collector serializes key updates with legacy activation and reserves each call separately.
+        if action=='test':
+            report=collector34.test_schedule(name)
+            a.edit(c,'Provider '+name+' · test')
+            return dict(diagnostic=dict(http=report['http'],reason=str(report['count'])+' fixtures on this page'))
+        if action=='save':
+            if name in keyed and (name!='openmeteo' or q['secret']):
+                collector34.save(name,q['secret'],q['daily'],q.get('mode'))
+            else:collector34.set_daily(name,q['daily'])
+        elif action=='remove':collector34.remove(name)
+        else:collector34.action(name,action)
+        a.edit(c,'Provider '+name+' · '+action)
+        c.commit()
+    except activation.Problem as exc:
+        raise PairField(str(exc)[:200]) from None
+    except (OSError,sqlite3.Error):
+        raise PairField('Protected storage is unavailable. Check disk space and Windows permissions, then refresh before retrying.') from None
+    return dict(provider=snapshot(name))
+
 def dispatch(c,q,env,gateway):
     op=q['op']
+    if op=='provider34':return provider34(c,q)
+    if q=={'op':'overview34'}:return overview34(c)
     if op=='summary':
         check(q['view']in ('Admin','Operations','Intelligence','Budget','Training','EngineHealth'))
         return summary(c,q['view'])
