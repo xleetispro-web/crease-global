@@ -10,9 +10,16 @@ SLIM=SIGNATURE+('id','title','league','updated','received','stamp','date','seaso
                 'diagnostics','legal','super_over','follow_on','revised','corrections','gaps')
 def init(c):
     recovery21.init(c)
-    c.execute("create table if not exists pacing34(id integer primary key,pages int)")
-    c.execute("insert or ignore into pacing34 values(1,1)")
-    c.execute("create table if not exists removed34(pin text primary key, binding text not null)")
+    # Match release40.json exactly. Old receivers install this schema before starting any worker.
+    c.execute("create table if not exists cg_ext_collection35 (id text primary key,v_pages INTEGER)")
+    c.execute("create table if not exists cg_ext_removed35 (id text primary key,v_binding TEXT)")
+    if not c.execute("select 1 from cg_ext_collection35 where id='1'").fetchone():
+        prior={row[0] for row in c.execute("select name from sqlite_master where type='table' and name in ('pacing34','removed34')")}
+        if 'pacing34' in prior:
+            c.execute("insert or ignore into cg_ext_collection35 select '1',pages from pacing34 where id=1 and typeof(pages)='integer' and pages>0")
+        if 'removed34' in prior:
+            c.execute("insert or ignore into cg_ext_removed35 select pin,binding from removed34 where pin is not null and binding is not null")
+        c.execute("insert or ignore into cg_ext_collection35 values('1',1)")
     c.execute("""create table if not exists major_watch(
         id integer primary key,due real, failures integer default 0,reason text default '',
         lineup_at real,experiment text default '',prepare real,brief text)""")

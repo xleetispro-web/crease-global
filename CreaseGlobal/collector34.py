@@ -187,7 +187,7 @@ def summary(provider):
                     out['paused']=True
                     reason='Collection paused. Resume to restart this feed.'
                 elif row.get('last_error'):reason='The last live sweep failed. Review provider access and retry time.'
-            pages=c.execute('select pages from pacing34 where id=1').fetchone()[0]
+            pages=c.execute("select v_pages from cg_ext_collection35 where id='1'").fetchone()[0]
             period=pace(out,now,pages)[0]
             out.update(period_seconds=period,recommended=math.ceil(DAY*pages/15/.92))
             if period>15:detail['recommendation']='Allow about '+str(out['recommended'])+' requests/day for 15-second bulk updates. Shorter limits can miss deliveries.'
@@ -267,7 +267,7 @@ def save(provider,secret,daily,mode=None):
                 row=major_live._ctl(c)
                 if changed and row:
                     binding=providers.bindings({provider:secret})[provider]
-                    restoring=not saved and c.execute('select 1 from removed34 where pin=? and binding=?',
+                    restoring=not saved and c.execute('select 1 from cg_ext_removed35 where id=? and v_binding=?',
                                         (row['pin'],binding)).fetchone() is not None
                     activation.check(restoring,'This Major account has saved records. Use the original key to preserve its access scope.')
             if mode=='major' and not row:
@@ -295,7 +295,7 @@ def save(provider,secret,daily,mode=None):
                 new=major_http.pin(core.DATA)
                 activation.check(new and c.execute('update major_ctl set pin=? where pin=?',
                     (new,row['pin'])).rowcount==1,'The account changed during restore. Check access.')
-                c.execute('delete from removed34 where pin=?',(row['pin'],))
+                c.execute('delete from cg_ext_removed35 where id=?',(row['pin'],))
         if mode=='major' and not row:
             with core.db() as c:major_live.authorize(c,True)
 
@@ -311,7 +311,7 @@ def remove(provider):
                 pin=major_http.pin(core.DATA)
                 binding=providers.bindings(providers.credentials(core.DATA,(provider,)))[provider]
                 with core.db() as c:
-                    c.execute('insert or replace into removed34 select pin,? from major_ctl where pin=?',(binding,pin))
+                    c.execute('insert or replace into cg_ext_removed35 select pin,? from major_ctl where pin=?',(binding,pin))
             activation.credential(core.DATA,provider)
         with ch.LOCK,closing(ch.ledger()) as db,db:
             db.execute('update meter set success=null where name=?',(name_for(provider),))

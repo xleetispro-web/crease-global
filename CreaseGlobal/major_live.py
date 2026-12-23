@@ -259,7 +259,7 @@ def due(c,cfg,now):
     if cfg['next_live']<=now:return 'live',None
     import collector34
     state=collector34.snapshot('sportmonks',now)
-    pages=c.execute('select pages from pacing34 where id=1').fetchone()[0]
+    pages=c.execute("select v_pages from cg_ext_collection35 where id='1'").fetchone()[0]
     if state['remaining'] is not None and state['remaining']<=pages:return '',None
     if other>now:return '',None
     if cfg['next_schedule']<=now and not c.execute(
@@ -383,7 +383,7 @@ def task_run(c,cfg,action,params):
             active=bool(rows or _active(c,now) or page>1)
             interval=period if active else max(period,QUIET_SECONDS)
             if not more:
-                c.execute('update pacing34 set pages=? where id=1',(page,))
+                c.execute("update cg_ext_collection35 set v_pages=? where id='1'",(page,))
                 if rows and page==1 and all(isinstance(v,dict) and
                         re.search(r'rain|interrupted|innings break|lunch|tea break|stumps',str(v.get('status','')),re.I)
                         for v in rows):interval=max(interval,45)
