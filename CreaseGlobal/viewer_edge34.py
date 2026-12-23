@@ -84,11 +84,12 @@ def launch(g,p,q):
     host.preflight(g,p)
 
 def config(p,proof,port,host):
+    import issuer37
     if not re.fullmatch('[A-Za-z0-9_-]{40,128}',proof):raise ValueError()
     h=beta_edge.host(host)
     ip=beta_edge.address(p['bind'])
     # ACME validation may use HTTP only when the owner has enabled this exact port-80 host.
-    challenge='disable_tlsalpn_challenge' if p['domains'][h]['viewer34']['redirect'] else 'disable_http_challenge'
+    challenge='' if p['domains'][h]['viewer34']['redirect'] else '\n   disable_http_challenge'
     def upstream(n):
         return f"""reverse_proxy 127.0.0.1:{n} {{
    flush_interval -1
@@ -123,7 +124,8 @@ https://{h} {{
  bind {ip}
  tls {{
   issuer acme {{
-   {challenge}
+   dir https://acme-v02.api.letsencrypt.org/directory
+   trusted_roots "{issuer37.root_file()}"{challenge}
   }}
  }}
  @changes {{

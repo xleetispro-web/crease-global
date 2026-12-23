@@ -76,8 +76,10 @@ def verified(p):
 def certificate(p,h):
     # Never connect to a caller-supplied remote IP, even after DNS verification.
     check(h in names(p) and p['bind'] in interfaces())
+    import viewer_edge34,issuer37
+    ctx=issuer37.viewer_context() if viewer_edge34.mode(p) else ssl.create_default_context()
     with socket.create_connection((p['bind'],443),timeout=4) as raw:
-        with ssl.create_default_context().wrap_socket(raw,server_hostname=name(h)) as sock:
+        with ctx.wrap_socket(raw,server_hostname=name(h)) as sock:
             expiry=ssl.cert_time_to_seconds(sock.getpeercert()['notAfter'])
             sock.sendall(('GET / HTTP/1.1\r\nHost: '+h+'\r\nConnection: close\r\n\r\n').encode('ascii'))
             status=int(sock.recv(512).split()[1])

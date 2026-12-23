@@ -10,9 +10,14 @@ class CertificateChecks(unittest.TestCase):
         h=viewer_edge34.temporary(ip)
         for redirect in (True,False):
             p={'bind':ip,'domains':{h:{'viewer34':{'redirect':redirect}}}}
-            config=viewer_edge34.config(p,'a'*45,9765,h)
+            folder=tempfile.TemporaryDirectory(prefix='guest challenge ')
+            self.addCleanup(folder.cleanup)
+            with patch.object(core,'DATA',Path(folder.name)):
+                config=viewer_edge34.config(p,'a'*45,9765,h)
+            self.assertIn(b'trusted_roots "',config)
+            self.assertIn(b'dir https://acme-v02.api.letsencrypt.org/directory',config)
             self.assertEqual(b'disable_http_challenge' in config,not redirect)
-            self.assertEqual(b'disable_tlsalpn_challenge' in config,redirect)
+            self.assertNotIn(b'disable_tlsalpn_challenge',config)
             self.assertEqual(b'http://' in config,redirect)
             self.assertNotIn(b'tls internal',config)
             self.assertIn(b'format json',config)
@@ -20,6 +25,24 @@ class CertificateChecks(unittest.TestCase):
                 result=subprocess.run([os.environ['CG_CADDY'],'validate','--config','-','--adapter','caddyfile'],
                                       input=config,capture_output=True,timeout=12)
                 self.assertEqual(result.returncode,0)
+
+    def test_issuer_scope(self):
+        import issuer37,ssl
+        ctx=issuer37.viewer_context()
+        self.assertTrue(ctx.check_hostname)
+        self.assertEqual(ctx.verify_mode,ssl.CERT_REQUIRED)
+        self.assertEqual(ctx.cert_store_stats()['x509_ca'],1)
+        with tempfile.TemporaryDirectory() as tmp,patch.object(core,'DATA',Path(tmp)):
+            f=Path(issuer37.root_file())
+            self.assertEqual(f.read_bytes(),issuer37.PEM.encode('ascii'))
+            self.assertEqual(issuer37.root_file(),f.as_posix())
+            f.write_bytes(b'invalid')
+            self.assertRaises(ValueError,issuer37.root_file)
+        with patch.object(issuer37,'SHA256','0'*64):
+            self.assertRaises(ValueError,issuer37.viewer_context)
+        if os.name=='nt':
+            with patch.object(ssl,'enum_certificates',return_value=[(ssl.PEM_cert_to_DER_cert(issuer37.PEM),'x509_asn',True)]):
+                self.assertRaises(ValueError,issuer37.viewer_context)
 
     def test_known_ca_errors_only(self):
         for text,code in [('HTTP 429 urn:ietf:params:acme:error:rateLimited','quota'),
