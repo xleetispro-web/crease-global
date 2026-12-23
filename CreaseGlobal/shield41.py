@@ -268,7 +268,7 @@ def dispatch(env,q):
                 first=counter(seed,q['digits'],-1)
                 kit=q['kit']
                 check(type(kit) is list and len(kit)==10 and all(type(v) is str and re.fullmatch('[A-Z2-7]{20}',v) for v in kit) and len(set(kit))==10)
-                d.update(mode='totp',last=first,idle_off=False,local_password=False,seed=seed.hex(),
+                d.update(mode='totp',enrolled50=int(time.time()),last=first,idle_off=False,local_password=False,seed=seed.hex(),
                          recovery=[proof(d,'recovery',v) for v in kit])
                 c.execute('delete from windows')
                 save(c,d)
@@ -290,7 +290,13 @@ def dispatch(env,q):
             elif action=='unlink':
                 check(env.get('crease.private') is True and p.is_loopback and env.get('REMOTE_ADDR')=='127.0.0.1')
                 check(d['mode']=='totp')
-                reserve(c,d,q['factor'],mask(p))
+                # Existing owner session, password and throttling have already been checked.
+                import instance49,browser48
+                code=q['factor']
+                if not (type(code) is str and re.fullmatch('[0-9]{8}',code) and browser48.local(env)
+                        and instance49.windows_code(c,d,code,unlink=True)):
+                    reserve(c,d,code,mask(p))
+                d.pop('enrolled50',None)
                 d.pop('seed',None)
                 d.update(mode='windows',last=-1,recovery=[],local_password=False,idle_off=False)
                 c.execute('delete from windows')

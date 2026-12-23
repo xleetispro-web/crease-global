@@ -1,5 +1,19 @@
 const form=document.querySelector('form'),f=form.elements,notice=document.querySelector('output')
 let mode='login'
+const reveal=document.querySelector('#reveal50')
+function visibility(show){
+ const a=f.password.selectionStart,b=f.password.selectionEnd
+ f.password.type=show?'text':'password'
+ reveal.textContent=show?'Hide password':'Show password'
+ reveal.setAttribute('aria-pressed',String(show))
+ f.password.setSelectionRange(a,b)
+}
+reveal.onmousedown=e=>e.preventDefault()
+reveal.onclick=()=>{visibility(f.password.type==='password');f.password.focus({preventScroll:true})}
+form.addEventListener('reset',()=>visibility(false))
+document.addEventListener('visibilitychange',()=>{if(document.hidden)visibility(false)})
+if(location.port==='9443')form.querySelector('p').textContent='Use your authenticator, recovery code or the Windows code from the private server setup when required.'
+
 const setup=document.querySelector('main').dataset.fresh==='yes'
 if(document.querySelector('main').dataset.trusted==='yes' && location.protocol==='https:' && !location.search){
  import('/browser48.js').then(m=>m.show(document.querySelector('#trustedBrowser'),notice,

@@ -344,9 +344,13 @@ def train(mode):
 def execute(op,q):
     if op=='pair':
         check(q['transfer'] is True)
+        if sync.config():return 'A connector is saved. Use Connector to add another server without replacing the key.'
         sync.configure(q['folder'],q['role'],q['key'],True)
         return 'Pair settings encrypted under this Windows account. Restart server after role changes.'
-    if op=='sync':return synchronize()
+    if op=='sync':
+        import relay38
+        result=relay38.tick(manual=True)
+        return 'Relay '+result['status']+'. '+synchronize()
     if op=='deploy':return sync.deploy(sync.config())
     if op=='stage':
         cfg=sync.config()
@@ -377,7 +381,86 @@ def execute(op,q):
     if op=='restore':return restore()
     if op=='rollback':return rollback()
     raise ValueError()
+def performance50():
+    p=core.DATA/'manager35'/'pace50'
+    mode=p.read_bytes() if p.is_file() else b'High'
+    return 'Balanced' if mode==b'Balanced' else 'High'
+
+def resources50():
+    # Laptop process only. Thread ceilings are upper bounds for supported CPU backends.
+    check(not (core.DATA/'server35.flag').exists())
+    fast=performance50()=='High'
+    cores=os.cpu_count() or 1
+    threads=max(1,cores-2 if fast else cores//2)
+    for var in ('OMP_NUM_THREADS','OPENBLAS_NUM_THREADS','MKL_NUM_THREADS'):
+        os.environ[var]=str(threads)
+    return (3 if fast else 1),threads
+
+def connector50(q):
+    """One explicit active peer, separate Exchange path for each saved laptop profile."""
+    import relay38
+    check(not (core.DATA/'server35.flag').exists())
+    command=q['action']
+    if command=='check':return relay38.probe50()
+    active=sync.config()
+    check(not active or active.get('role')=='Laptop')
+    home=core.ROOT.parent
+    def location(label):
+        check(type(label)==str and re.fullmatch('[a-z0-9][a-z0-9_-]{0,23}',label))
+        return home/('Exchange' if label=='primary' else 'Exchange-'+label)
+    def profile(label):
+        location(label)
+        return local()/('connector-'+label+'.dpapi')
+    if command=='list':
+        names=sorted(p.stem[10:] for p in local().glob('connector-*.dpapi') if relay38.valid(p))
+        name=active.get('connector','primary' if active else '')
+        if name and name not in names:names.append(name)
+        return dict(active=name,names=names,mode=performance50(),role='Laptop',contact=relay38.report().get('roundtrip'))
+    if command=='pace':
+        check(q['mode'] in ('High','Balanced'))
+        save(local()/'pace50',q['mode'].encode())
+        return 'Saved. Takes effect on the next laptop check.'
+    label=q['label']
+    p=profile(label)
+    check(q.get('transfer') is True and relay38.valid(p))
+    with guard(),relay38.exclusive():
+        active=sync.config()
+        check(not active or active.get('role')=='Laptop')
+        if active:
+            old=active.get('connector','primary')
+            if old==label:return 'Already active. Existing key unchanged.'
+            previous=profile(old)
+            check(relay38.valid(previous))
+            if previous.exists():check(json.loads(vault.read(previous))==active)
+            else:vault.write(previous,enc(active).decode())
+        if command=='add':
+            if p.exists():return 'Name already in use. Choose a different name or select the saved connector.'
+            path=location(label)
+            path.mkdir(exist_ok=True)
+            check(path.is_dir() and not path.is_symlink() and not path.is_junction() and not any(path.iterdir()))
+            secret=q['key']
+            check(re.fullmatch('[a-fA-F0-9]{64}',secret) and len(set(bytes.fromhex(secret)))>12)
+            cfg=dict(folder=str(path),role='Laptop',key=secret.lower(),transfer=True,connector=label)
+            for previous in local().glob('connector-*.dpapi'):
+                check(relay38.valid(previous))
+                prev=json.loads(vault.read(previous))
+                if prev['key']==cfg['key'] or Path(prev['folder']).resolve()==path.resolve():
+                    return 'Use a separate folder and key for a different server.'
+            vault.write(p,enc(cfg).decode())
+        else:
+            check(command=='use' and p.is_file())
+            cfg=json.loads(vault.read(p))
+            check(cfg['role']=='Laptop' and cfg['transfer'] is True and cfg.get('connector','primary')==label)
+            sync.exchange_path(cfg,'disk38-Laptop')
+        vault.write(local()/'pair.dpapi',enc(cfg).decode())
+        with closing(relay38.connect()) as c,c:
+            for key,val in [('peer',{}),('roundtrip',0),('disk_at',0),('last_sync',None),('last_archive',None)]:
+                relay38.setmark(c,key,val)
+            for src in relay38.SOURCES:relay38.setmark(c,'accepted:'+src,None)
+        return 'Laptop saved. Link only '+Path(cfg['folder']).name+' to the server Exchange. Run Check connection on both.'
+
 def main(op,q):
+    if op=='connector50':return connector50(q)
     if op=='status':return status()
     if op=='history':return history()
     if op=='pause':
@@ -392,7 +475,8 @@ def main(op,q):
         return 'Preference saved. The installed laptop service continues with the window closed.'
     with guard():
         if op=='cycle' and not (local()/'auto').exists():return 'Automatic mode disabled.'
-        (local()/'pause').unlink(missing_ok=True)
+        if op=='sync' and (local()/'pause').exists():return 'Paused. Enable automatic transfer to resume.'
+        if op in ('resume','train'):(local()/'pause').unlink(missing_ok=True)
         progress('Working on '+op)
         try:
             if op=='cycle':

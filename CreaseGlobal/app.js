@@ -35,13 +35,37 @@ function sidebar(){
  const y=$('#ownerNav')
  if(!y)return
  const menu=[
- ['Admin','Home','grid'],['Laboratory','Live Matches & Results','wave'],['Budget','API Providers','swap'],
- ['Laboratory','Budget & Usage','bars','#budget'],['Updates','Software Updates','arrow'],
- ['Security','Security','shield'],['Hosting','Domains & Website','grid'],
- ['EngineHealth','AI & Learning','replay'],['Operations','Advanced Diagnostics','down']]
- const section=({Training:'EngineHealth',Major:'Laboratory',Intelligence:'EngineHealth',NewsWeather:'EngineHealth',Pitch:'EngineHealth',Activation:'Budget',Assistant:'EngineHealth',Accounts:'Security',Users:'Security',Analytics:'Operations'})[destination]||destination
- y.innerHTML='<div class="adminBadge">CREASE / ADMIN</div>'+menu.map(([key,label,glyph,hash=''])=>'<a href="/admin'+destinations[key][0]+hash+'"'+(section===key&&(key!=='Laboratory'||hash===(location.hash==='#budget'?'#budget':''))?' aria-current="page"':'')+'>'+icon(glyph,16)+E40(label)+'</a>').join('')
+ ['Admin','Home','grid'],['Laboratory','Live Matches','wave'],['Budget','APIs & Budget','swap'],
+ ['Training','Laptop & Learning','replay'],['Security','Settings','shield']]
+ const section=({Major:'Laboratory',Matches:'Laboratory',EngineHealth:'Training',Intelligence:'Training',Pitch:'Training',Activation:'Budget',Assistant:'Budget',NewsWeather:'Budget',Accounts:'Security',Users:'Security',Updates:'Security',Hosting:'Security',Operations:'Security',Analytics:'Security'})[destination]||destination
+ y.innerHTML='<div class="adminBadge">CREASE / ADMIN</div>'+menu.map(([key,label,glyph,hash=''])=>'<a href="/admin'+destinations[key][0]+hash+'"'+(section===key?' aria-current="page"':'')+'>'+icon(glyph,16)+E40(label)+'</a>').join('')
  function E40(v){return esc(v)}
+}
+// Do not replace an edited form on a background refresh or a failed request.
+function ownerEditing(){
+ return adminSite && (modal?.open || document.querySelector('form:focus-within,form[data-draft]') ||
+  [...document.querySelectorAll('input[type=password]')].some(f=>f.value))
+}
+if(adminSite){
+ document.addEventListener('input',e=>{if(e.target.form)e.target.form.dataset.draft='1'})
+ document.addEventListener('reset',e=>{delete e.target.dataset.draft})
+ document.addEventListener('focusin',e=>{
+  const f=e.target
+  if(f.type!=='password'||f.dataset.eye||f.autocomplete==='one-time-code'||!f.closest('label'))return
+  f.dataset.eye='1'
+  const b=document.createElement('button')
+  b.type='button';b.className='eye50';b.textContent='Show';b.setAttribute('aria-pressed','false')
+  b.onmousedown=ev=>ev.preventDefault()
+  const mask=()=>{f.type='password';b.textContent='Show';b.setAttribute('aria-pressed','false')}
+  b.onclick=ev=>{
+   ev.preventDefault()
+   const a=f.selectionStart,z=f.selectionEnd
+   if(f.type==='password'){f.type='text';b.textContent='Hide';b.setAttribute('aria-pressed','true')}else mask()
+   f.focus({preventScroll:true});f.setSelectionRange(a,z)
+  }
+  f.addEventListener('blur',e=>{if(e.relatedTarget!==b)mask()})
+  f.insertAdjacentElement('afterend',b)
+ })
 }
 const signoutChannel=typeof BroadcastChannel==='function'?new BroadcastChannel('crease-sign-out'):null
 if(signoutChannel)signoutChannel.onmessage=e=>{if(e.data==='end')location.reload()}
@@ -75,7 +99,7 @@ function passwordFields(mode){
   ${input(editing?'New password':'Owner password','password',editing?'new-password':'current-password')}
   ${editing?'<small>Use 15 to 128 characters. A phrase with spaces works.</small>'+input('Confirm new password','confirm','new-password'):''}
   <div role="alert" hidden></div>
-  <label>Second factor<input required type="password" name="factor" maxlength="32" autocomplete="one-time-code"></label><small>Use your authenticator or open Owner security.cmd for a Windows code.</small>
+  <label>Second factor<input required type="password" name="factor" maxlength="32" autocomplete="one-time-code"></label><small>Use a verified authenticator or the local Windows code from the server setup utility.</small>
   <button class="primary" type="submit">${reset?'Save password and sign in':change?'Change password':'Sign in'}</button>
  </form>`+(editing?note('Saving signs out other owner sessions. Access keys and provider settings stay unchanged.'):'')
 }
@@ -566,7 +590,7 @@ async function go(name,initial=false){
  }
  active40?.dispose?.();active40=null
  if(modal.open)modal.close()
- const tools40={root,esc,note,chip,panel,stat,title,table,guard,login,icon,empty,pct,num,when,fmt,passwordFields,show,modal,toast}
+ const tools40={root,esc,note,chip,panel,stat,title,table,guard,login,icon,empty,pct,num,when,fmt,passwordFields,show,modal,toast,ownerEditing}
  if(adminSite&&primary40.includes(name)){
    view=name;nav()
    const send41=path=>async q=>{
@@ -598,7 +622,7 @@ async function go(name,initial=false){
    }
    if(name==='Security'){
      const box=document.createElement('article');box.id='security41'
-     root.querySelector('.desk40').firstElementChild.after(box)
+     (root.querySelector('#securitySlot50')||root.querySelector('.desk40')).prepend(box)
      await (await import('/shield41.js')).mount(box,send41('shield41'))
    }
    const target=$('#legacy40')
@@ -745,8 +769,8 @@ async function lookup(n=0){
  filter.ready=$('#ready').checked?'yes':'no';page=n;await go('Matches')
 }
 setInterval(async()=>{
- if(!state?.beta)return
- try{const x=await api({op:'home'});if(x.live!==state?.live||x.premium!==state?.premium)location.reload();else Object.assign(state,x)}
+ if(!state?.beta||ownerEditing())return
+ try{const x=await api({op:'home'});if(ownerEditing())return;if(x.live!==state?.live||x.premium!==state?.premium)location.reload();else Object.assign(state,x)}
  catch{if(state?.beta)login()}
 },30000)
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
@@ -784,7 +808,25 @@ document.addEventListener('click',e=>guard(async()=>{
  case 'logout':await api({op:k});signoutChannel?.postMessage('end');modal.close();view='Match centre';tab='Forecasts';return login()
  case 'export':{
     let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({mode:'Virtual research',balance:state.lab[0],entries:state.lab[1],note:'Retrospective outcomes. Probabilities are uncertain.'},null,2)],{type:'application/json'}));a.download='crease-scenarios.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);return}
- case 'next':case 'backup':case 'verify':await act({op:k,pos:state.pos});render();if(k!=='next')toast(k==='backup'?'Backup saved':'Ledger verified');return
+ case 'next':await act({op:k,pos:state.pos});render();return
+ case 'backup':case 'verify':{
+   if(!adminSite||!state.owner)return
+   // Operations embeds these controls. It has no legacy page renderer.
+   const result=await api({op:k,id:state.id||'ipl24',pos:state.pos,panel:'Admin'})
+   const digest=s=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s)
+   const validChain=c=>Number.isSafeInteger(c?.n)&&c.n>=0&&digest(c.head)
+   const missing='No valid receipt returned. Check the local backup folder or audit log before retrying.'
+   if(!result?.owner)throw Error(missing)
+   if(k==='backup'){
+     const p=result.backupProof
+     if(!/^\d+\.db$/.test(p?.name)||!digest(p.sha256))throw Error(missing)
+     return show('Local database backup','<p>Saved under private/backups. This copy covers the application database only.</p><code id="proof">'+esc(p.name)+' · SHA-256 '+esc(p.sha256)+'</code>')
+   }
+   const c=result.chain
+   if(!validChain(c)||(c.conditions!=null&&!validChain(c.conditions)))throw Error(missing)
+   const line=(label,r)=>'<p>'+label+' · '+r.n+' records</p><code>'+esc(r.head)+'</code>'
+   return show('Ledger verified',line('Prediction journal',c)+(c.conditions?line('Condition journal',c.conditions):''))
+ }
  }
 }))
 document.addEventListener('submit',e=>{
@@ -833,7 +875,7 @@ document.addEventListener('change',e=>{
   $('#news [name=side]').value=['Injury','Team','Form','Availability','XI','Strategy','Batting order'].includes(name)?'batting':'ground'
  }
 })
-setInterval(()=>{if(!modal.open&&state&&['Live','Conflict'].includes(state.status)&&view==='Match centre'&&!document.hidden&&!$('#conditionEntry[open]')&&(!$('#news')||!$('#news').dataset.editing))guard(async()=>{await act();render()})},5000)
+setInterval(()=>{if(!modal.open&&!ownerEditing()&&state&&['Live','Conflict'].includes(state.status)&&view==='Match centre'&&!document.hidden&&!$('#conditionEntry[open]')&&(!$('#news')||!$('#news').dataset.editing))guard(async()=>{await act();render()})},5000)
 modal.addEventListener('close',()=>{if(!modal.open&&modal.querySelector('#ownerPassword'))modal.replaceChildren()})
 guard(async()=>{if(!accountKey&&openPasswordSetup)return login('reset');try{await landing()}catch(e){if(e.message!=='Please sign in again'){root.innerHTML=empty(e.message)+btn('Reload','data-do="retryOpen"');throw e}}})
 function researchPanel(s){

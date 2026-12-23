@@ -6,8 +6,8 @@
 <form method="post" autocomplete="on">
 <button id="trustedBrowser" type="button" hidden>Continue with this private browser</button>
 <label hidden>Windows reset code<input type="password" autocomplete="one-time-code" name="code" maxlength="8" inputmode="numeric" disabled></label>
-<label><b>Password</b><input type="password" name="password" required maxlength="128" autocomplete="current-password" autofocus></label>
-<label hidden>Confirm new password<input type="password" name="confirm" disabled maxlength="128" autocomplete="new-password"></label>
+<input type="hidden" name="username" value="Owner" autocomplete="username"><label><b>Password</b><input type="password" name="password" required maxlength="128" autocomplete="current-password" autofocus></label>
+<button type="button" id="reveal50" aria-pressed="false">Show password</button><label hidden>Confirm new password<input type="password" name="confirm" disabled maxlength="128" autocomplete="new-password"></label>
 <label>Second factor · leave blank only when local password sign-in is enabled<input type="password" name="factor" autocomplete="one-time-code" autocapitalize="characters" minlength="6" maxlength="32"></label>
 <p>Use your authenticator or recovery code. For a one-time Windows code, open <strong>Owner security.cmd</strong> on this PC.</p>
 <p hidden id="resetNote">Open <strong>Owner password.cmd</strong> for a separate reset code. Use a new password of 15–128 characters.</p>

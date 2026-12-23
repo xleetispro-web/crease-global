@@ -97,15 +97,16 @@ def initial():
     with core.db() as db:
         return json.loads(vault.read(path))==dict(owner=pw.owner(db,core.DATA),fresh=True)
 
-def windows_code(c,d,code):
+def windows_code(c,d,code,*,unlink=False):
     # An elevated setup operator can issue Windows factors for this new service only.
     # The one-use mark lives in the protected shield, never in a web response.
     import shield41 as g
-    if not separate() or d['mode']!='windows':return False
+    if not separate() or d['mode']!=('totp' if unlink else 'windows'):return False
     path=CONTROL/'factor.sha256'
     if not path.is_file() or path.is_symlink() or path.stat().st_size>160:return False
     raw=path.read_text('ascii').strip().split('|')
     if len(raw)!=3 or not 0<=time.time()-int(raw[0])<180 or d.get('factor49')==raw[1]:return False
+    if unlink and int(raw[0])<=d.get('enrolled50',0):return False
     if not hmac.compare_digest(hashlib.sha256((raw[1]+'|'+code).encode()).hexdigest(),raw[2]):return False
     d['factor49']=raw[1]
     g.save(c,d)

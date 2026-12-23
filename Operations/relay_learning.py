@@ -71,10 +71,21 @@ def checked_examples(data,games,cfg,words,clocks,grants,now):
         past.update(batch)
     return groups
 
+def relay_mapping(data,now):
+    # Same authorization as incremental31.paired. That reader needs a local
+    # provider DB. Here the only clock source is the checked relay inbox.
+    try:
+        cfg=inc.p.configuration(data/'providers.json')
+        inc.obs.grant(cfg,now)
+        inc.p.approved_credentials(data,cfg)
+        return cfg
+    except Exception:
+        return {}
+
 def run(data,last,model_version='',receive=True):
     now=time.time()
     sm=inc.rights(data,now)
-    cfg=inc.paired(data,now)
+    cfg=relay_mapping(data,now)
     grants=field32.grants(data,now)
     scopes=licensed_window.limits(sm,cfg,grants,inc,now)
     if not scopes or not receive:
@@ -82,9 +93,11 @@ def run(data,last,model_version='',receive=True):
         return dict(state='Waiting for aligned training and clock permissions')
     packets=((src,r) for src,kind in (('words','commentary'),('sr','obs')) for r in relay38.as_of(src,now,kind))
     words,clocks=licensed_window.window(data,scopes,now,packets)
-    if not words or not clocks:return dict(state='Awaiting eligible commentary and event clocks')
+    receipts=dict(received=len(words),clocks=len(clocks),
+                  last_receipt=max((r['available'] for r in words+clocks),default=None))
+    if not words or not clocks:return dict(state='Awaiting eligible commentary and event clocks',**receipts)
     games=inc.authorized(inc.buffer(data,{},sm,now),sm,now)
-    if not games:return dict(state='Awaiting settled matches')
+    if not games:return dict(state='Awaiting settled matches',**receipts)
     # A replacement, revocation or expiry changes the digest. Only counts are retained.
     key=hashlib.sha256(json.dumps([model_version,inc.signature(games,sm,now),sorted(r['proof'] for r in words+clocks)]).encode()).hexdigest()
     if last.get('input')==key and now<last.get('until',0):return last
@@ -94,7 +107,11 @@ def run(data,last,model_version='',receive=True):
     for (g,v),rows in groups.items():
         if time.time()>=until:return dict(state='Expired')
         metrics=inc.compare(rows,True)
-        result.append(dict(group=g,**{k:metrics[k]for k in ('eligible','used','test','games','decision','engines')}))
+        result.append(dict(group=g,trained=metrics.get('trained',0),blend=metrics.get('blend',0),
+                           **{k:metrics[k]for k in ('eligible','used','test','games','decision','engines')}))
     if time.time()>=until:return dict(state='Expired')
-    return dict(state='Retrospective only' if result else 'No eligible historical alignment',
-                input=key,until=until,groups=result,received=len(words))
+    evaluated=any(row['trained'] and row['test'] and row['engines'] for row in result)
+    return dict(state='Retrospective only' if evaluated else
+                ('Collecting aligned examples' if any(row['eligible'] for row in result) else 'No eligible historical alignment'),
+                evaluated_at=time.time() if evaluated else None,
+                input=key,until=until,groups=result,**receipts)

@@ -1,8 +1,8 @@
 # Crease Global PC training and server handoff
 
-The Operations directory contains the laptop companion to the signed v20.30 application. It runs outside the application manifest. The Windows server can serve the site, collect permitted observations and use its existing production champion while the laptop is offline.
+The Operations directory contains the laptop companion to the signed v20.31 application. It runs outside the application manifest. The Windows server can serve the site, collect permitted observations and use its existing production champion while the laptop is offline.
 
-The scheduled worker accepts the reviewed v20.30 manifest. The archive reader also verifies v20.29 snapshots. Updating the laptop changes the snapshot identifier even if all learned weights are unchanged. Check the count and timestamp of completed memory fits separately from the last good worker check. Leave the worker idle during software updates so an open manager lock does not interrupt the protected backup.
+The scheduled worker accepts the reviewed v20.31 manifest. The archive reader also verifies v20.29 and v20.30 snapshots. Updating the laptop changes the snapshot identifier even if all learned weights are unchanged. Check the count and timestamp of completed memory fits separately from the last good worker check. Leave the worker idle during software updates so an open manager lock does not interrupt the protected backup.
 
 ## Operator guide
 
@@ -34,3 +34,14 @@ The laptop task passed a scheduled execution and restart check. Local tests incl
 Run **check_laptop.py** using the bundled runtime from the training working directory. Run **model_archive.py verify** with the model history directory to verify the current inventory. **export_research.py** accepts the training folder, a specific snapshot directory and an empty private destination. It verifies the exact model payloads against the snapshot. Review permissions before exporting. Keep model artifacts and SQLite databases out of this public source repository. Snapshot tools never push to GitHub automatically.
 
 Keep the last working server backup. Code rollback follows the existing Software Updates procedure. A portable numerical archive does not replace a protected database backup.
+
+
+## Private connector
+
+Use the desktop Connector on a laptop running the identical signed application. One private server can be active at once. For a new server choose a new name and private Exchange folder. Keep the key outside these folders. Type the same key into Home → Add connector on the private server and save both sides. Existing keys are never displayed by the API. Switching saved profiles preserves the original encrypted configuration. Review transfer permissions separately for each machine. Do not link a production server to an untrusted laptop.
+
+Link only Exchange folders with a private transport, or manually move the encrypted disk38 heartbeat in both directions, then authorized move38 frames and ack38 receipts. Recheck after swapping. Never put a key in a transport file or repository. Heartbeat acknowledgement is separate from an archive receipt. Neither is a training decision. No public administration or inbound synchronization port is needed.
+
+The licensed laptop archive and redundant copy share a volume and Windows identity. They cover a lost archive file, not a disk failure. With the worker paused, the offline restore50 function validates current grants and the backup before recovering a missing primary. The worker expires grants independently of training. Protect the entire laptop and keep source-specific deletion deadlines in mind when it is offline. Do not include the temporary licensed store in unrelated long-term backups.
+
+High allows up to three sequential work checkpoints per due cycle, Balanced one. Thread ceilings apply only to supported libraries. A single-threaded estimator remains single-threaded. The High-mode WPL diagnostic caches by scorebook revision. It fits empirical attempt probabilities on 2023–24, estimates residual radii in 2025 and scores 2026 by match. Next five overs ends after 30 legal balls or innings close. An illegal ball contributes runs and wickets without consuming the horizon. The ground proxy, player roles and direct matchup are successive exploratory adjustments with fixed prior strength 80. Intervals are historical marginal diagnostics. No forecast is promoted. Missing ranking, surface, weather and technique stay unknown.

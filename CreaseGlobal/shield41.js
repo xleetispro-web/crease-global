@@ -39,25 +39,12 @@ export async function mount(root,request){
   const summary=el('p',(d.mandatory?d.method+' second factor required':'Password-only login enabled on this PC')+' · '+d.alerts+' unread notices · '+d.failed+' failed sign-ins in the last 15 minutes')
   if(d.alerts)summary.setAttribute('role','alert')
   shell.append(title,summary)
-  const methods=section('Verification and recovery',windows?
-   'Open Owner security.cmd on this Windows profile for a single-use sign-in code. You can link a separate authenticator device for stronger protection.':
-   'Use the current six-digit code from the linked authenticator. '+d.remaining+' unused emergency codes remain. Each emergency code works once.')
-  const help=el('details')
-  help.append(el('summary','Windows setup and emergency access'))
-  help.append(el('p','From the installed application directory, use the commands below while signed in to the same Windows account. Enter the current owner password only in the local console.'))
-  for(const [verb,info] of [
-   ['setup','Link or replace your authenticator. Save the one-time recovery list offline. Replacing it requires the previous factor.'],
-   ['recover','If your authenticator is unavailable, issue a temporary Windows code. Your authenticator remains linked.'],
-   ['unlock','Clear trusted networks and reset owner delays if your address has changed. Password and second factor are still required.']
-  ]){
-   const p=el('p',info)
-   p.append(el('br'),el('code','& ".\\Owner security.cmd" '+verb))
-   help.append(p)
-  }
-  methods.append(el('p','Authenticator · '+(windows?'Not enrolled':'Enrolled')+' · On the server, run Owner security.cmd setup to enroll or replace. Use Owner security.cmd recover for a temporary code after losing your authenticator.'))
-  methods.append(help)
+  const methods=section('Authenticator · '+(windows?'OFF':'ON'),windows?
+   'Link an app and verify its first code to enable. A trusted browser can still sign in privately.':
+   'A linked authenticator is active. Turning it off removes its recovery codes. Windows verification remains available.')
+  methods.append(el('p',location.port==='9443'?'For recovery use a fresh Windows code from button 3 in the private server setup on this RDP. Confirm with the owner password.':'Use Owner security.cmd on this Windows profile to obtain a Windows code.'))
   if(windows){
-   const open=el('button','Enable authenticator')
+   const open=el('button','Turn ON')
    open.type='button'
    open.onclick=()=>{
     const code=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'[b&31]).join('')
@@ -84,7 +71,12 @@ export async function mount(root,request){
    }
    methods.append(open)
   }
-  if(!windows)controls(methods,'unlink','Remove authenticator and require Windows codes')
+  if(!windows){
+   const remove=el('details')
+   remove.append(el('summary','Turn OFF'))
+   controls(remove,'unlink','Remove authenticator')
+   methods.append(remove)
+  }
   shell.append(methods)
   const log=section('Security notices','This private log includes masked addresses and unusual activity. Notices stay on this device for up to '+d.retention+' days. No email or Telegram alerts are sent.')
   const refresh=el('button','Refresh')
@@ -138,7 +130,7 @@ export async function mount(root,request){
     if(action==='localFactor'){data.mandatory=!d.mandatory;data.factor=factor.value;factor.value=''}
     if(action==='idle'){data.locked=!d.idleLock;data.factor=factor.value;factor.value=''}
     if(action==='unlink'){
-     if(!window.confirm('Delete the linked authenticator and all emergency codes? A new Windows code will be required.'))return
+     // The explicit form confirmation covers the removal.
      data.factor=factor.value;factor.value=''
     }
     if(textarea)data.networks=textarea.value
@@ -155,7 +147,12 @@ export async function mount(root,request){
     catch{message.textContent='Unable to confirm this change. Check your password, code and permissions. Local sign-in changes require a private connection on the server.'}
     finally{data.current='';data.factor='';button.disabled=false}
    })
-   panel.append(form)
+   if(action==='unlink')panel.append(form)
+   else{
+    const block=el('details')
+    block.append(el('summary',label),form)
+    panel.append(block)
+   }
   }
   if(d.alerts)controls(log,'ack','Mark notices reviewed')
   methods.append(el('p','This setting applies only to password sign-in on the server itself. Access keys, resets and remote connections still require a second factor. Your enrolled authenticator stays linked.'))
@@ -163,7 +160,8 @@ export async function mount(root,request){
   change.append(el('summary',d.mandatory?'Allow password-only sign-in on this PC':'Restore two-factor sign-in on this PC'))
   change.append(el('p','Confirm with your current second factor and owner password. This does not change your Windows account.'))
   controls(change,'localFactor',d.mandatory?'Allow local password sign-in':'Require local two-factor authentication')
-  change.open=true
+  change.open=false
+  if(!windows)change.hidden=true
   methods.append(change)
   if(location.protocol==='https:' && location.hostname==='127.0.0.1' && !d.mandatory){
    const browser=section('Passwordless private browser',d.browserUntil?
@@ -175,7 +173,7 @@ export async function mount(root,request){
    if(location.port==='9443')browser.append(el('p','Use Windows code in the new setup utility. A new enrollment replaces the previous browser. Authenticator setup is optional.'))
    methods.append(browser)
   }
-  const idle=section('Local admin lock · '+(d.idleLock?'ON':'OFF'),'ON locks an idle session after 30 minutes. OFF keeps this authenticated server browser open for up to four hours. The setting also applies after your next local password sign-in. Restart or sign-out always ends access. Remote sessions stay locked on idle.')
+  const idle=section('Admin lock · '+(d.idleLock?'ON':'OFF'),'ON locks this private browser after 30 idle minutes, while OFF permits up to four hours.')
   controls(idle,'idle',d.idleLock?'Turn off local idle lock':'Turn on local idle lock')
   shell.append(idle)
   const trusted=section('Trusted owner networks',d.networks.length?'Restricted to the following addresses. Keep your current address included.':'No additional network restriction. Remote access still requires a second factor.')

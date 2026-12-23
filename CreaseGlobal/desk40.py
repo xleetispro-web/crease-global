@@ -101,22 +101,40 @@ def manager(c,action,env):
             msg='Job submitted. Check Training Manager for the result.'
         threading.Thread(target=p.wait,daemon=True).start()
         return dict(message=msg)
+class PairField(ValueError):
+    pass
+
 def dispatch(c,q,env,gateway):
     op=q['op']
     if op=='summary':
         check(q['view']in ('Admin','Operations','Intelligence','Budget','Training','EngineHealth'))
         return summary(c,q['view'])
+    if op=='probe50':
+        import browser48,relay38
+        check(browser48.local(env) and set(q)=={'op'})
+        with LOCK:check(membership.limit(CALLS,time.monotonic(),8))
+        try:return dict(message=relay38.probe50())
+        except (OSError,ValueError):raise PairField('Check the Exchange folder, matching signed versions, clock and pairing key.') from None
     if op!='analytics':
         check(q['confirm']is True)
+        if op=='pair49':
+            if q.get('transfer') is not True:
+                raise PairField('Confirm transfers within existing data grants.')
+            if type(q.get('key')) is not str or not re.fullmatch(r'[A-Fa-f0-9]{64}',q['key']) or len(set(bytes.fromhex(q['key'])))<=12:
+                raise PairField('Enter the complete 64-character key from Training Manager.')
+            if set(q)!={'op','key','current','transfer','confirm'}:
+                raise PairField('Check the pairing form fields and current owner password.')
         acct.reauth(c,q['current'])
         if op=='manager':return manager(c,q['action'],env)
         if op=='pair49':
               import browser48,instance49,manager35,sync35
               check(browser48.local(env) and instance49.separate() and q.get('transfer') is True)
-              check(manager35.status()['role']=='Server' and not sync35.config())
+              if manager35.status()['role']!='Server' or sync35.config():
+                  raise PairField('A new pairing needs an unpaired server. Check Laptop connection.')
               target=core.ROOT/'Exchange'
               target.mkdir(exist_ok=True)
-              check(not target.is_junction() and not target.is_symlink() and not any(target.iterdir()))
+              if target.is_junction() or target.is_symlink() or any(target.iterdir()):
+                  raise PairField('The server Exchange folder must be empty and local before first pairing. Check pending files without deleting them.')
               with manager35.guard():
                   check(not sync35.config())
                   sync35.configure(str(target),'Server',q['key'],True)
@@ -142,6 +160,7 @@ def handle(env,respond,gateway):
         q=json.loads(raw,object_pairs_hook=membership.no_duplicates);check(type(q)is dict)
         with core.db()as c:data=dispatch(c,q,env,gateway)
         return respond('200 OK',data)
+    except PairField as exc:return respond('400 Bad Request',dict(error=str(exc)))
     except (KeyError,IndexError,TypeError,ValueError,AttributeError,RecursionError,OverflowError):
         return respond('400 Bad Request',dict(error='Check the settings, owner password and required permissions.'))
     except Exception:

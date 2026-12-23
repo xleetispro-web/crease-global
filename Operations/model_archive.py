@@ -2,9 +2,9 @@
 import gzip,hashlib,json,os,re,sqlite3,sys,tempfile,zlib
 from pathlib import Path
 from contextlib import closing
-PIN='a085660e02b7dc4dc6629d740ce5b1f84e23ae911fa6b3d4b4f5a1445c503de9'
+PIN='ad95db4dd85c36ebd8c5c8dab3ec1e2f9116f71eb4c4ddcca002839b18c72752'
 # Only allow a previous manifest for offline, read-only snapshot verification.
-ARCHIVE_RELEASES=(PIN,'f13105fe373d55c433c1a1b6bc34940af8a3f6b6cdf95ec70ed9e7f42f7f9942')
+ARCHIVE_RELEASES=(PIN,'a085660e02b7dc4dc6629d740ce5b1f84e23ae911fa6b3d4b4f5a1445c503de9','f13105fe373d55c433c1a1b6bc34940af8a3f6b6cdf95ec70ed9e7f42f7f9942')
 SOURCES=(
  ('six29','models','data','cohort,fold,version,trained,cal,test'),
  ('training35','fitted','model','g,signature,through,version,n'),

@@ -2,7 +2,7 @@
 No API calls. The existing profile pairing key authenticates both data and acknowledgments.
 Both receiving and sending machines independently check their grants on every tick.
 """
-import json,time,sqlite3,threading,shutil,zlib,datetime as dt,msvcrt,hmac
+import json,secrets,time,sqlite3,threading,shutil,zlib,datetime as dt,msvcrt,hmac
 from pathlib import Path
 from contextlib import closing,contextmanager
 import core,incremental31 as inc,intake31 as intake,observation26 as obs,field32,policy29
@@ -29,6 +29,7 @@ def connect(ro=False):
     pragma synchronous=full;
     pragma auto_vacuum=incremental;
     create table if not exists queue(id primary key,side,src,scope,kind,at,expires,payload,verified);
+    create table if not exists receipts50(batch text primary key,source text,items int,digest text,confirmed real,removed int);
     create index if not exists ready38 on queue(side,src,verified,at);
     create index if not exists expire38 on queue(expires);
     create table if not exists mark(k primary key,v);
@@ -252,11 +253,18 @@ def dispatch(c,cfg,src,now):
         else:
             try:reply=wire.receive(ack,cfg)
             except (OSError,ValueError):reply=None
-            if reply and reply[1]==dict(batch=tx['batch'],ids=tx['ids']):
-                forget(cfg,move)
+            if (reply and reply[1]==dict(batch=tx['batch'],ids=tx['ids'],archive=archive_digest(src,tx['batch'],tx['ids']))
+                and tx.get('pairing')==pairing and tx.get('build')==sha((core.ROOT/'FILES.sha256').read_bytes())):
                 with c:
-                    c.executemany("update queue set verified=? where side='out' and id=?",[(now,k) for k in tx['ids']])
+                    removed=c.execute("delete from queue where side='out' and src=? and verified is null and id in (select value from json_each(?))",
+                                      (src,json.dumps(tx['ids']))).rowcount
+                    check(removed==rows)
+                    c.execute('insert or replace into receipts50 values(?,?,?,?,?,?)',
+                              (tx['batch'],src,rows,reply[1]['archive'],now,removed))
+                    setmark(c,'last_backup_ack',dict(at=now,batch=tx['batch'],rows=removed))
+                    setmark(c,move,None)
                     setmark(c,'last_sync',now);setmark(c,'acknowledged',get(c,'acknowledged',0)+rows)
+                forget(cfg,move)
                 tx=None
             elif p.exists() and tx['until']>now+60 and tx.get('pairing')==pairing and tx.get('build')==sha((core.ROOT/'FILES.sha256').read_bytes()):
                 if p.stat().st_size<=MAX*2 and sha(p.read_bytes())==tx['wire']:return 'Awaiting receipt'
@@ -323,6 +331,97 @@ def apply(src,item,sm,now):
                       values(?,'atmosphere38',?,?,?,?,'model grid, no direct dew measurement',?,?)""",
                    (proof,mem.ground(venue),day,now,data['source'],permit,json.dumps(dict(block,server_received=at,grid=data['grid']))))
 
+def archive_digest(src,batch,ids):
+    return sha(enc(['archive-and-backup-v1',src,batch,ids]))
+
+def copies50():
+    # Keep licence-bound payloads out of long-lived software rollback snapshots.
+    folder=core.DATA.parent/'LicensedArchive50'
+    check(not folder.is_symlink() and not folder.is_junction())
+    folder.mkdir(exist_ok=True)
+    return (folder/'history50.sqlite',folder/'history50-backup.sqlite')
+
+def history_db(p,ro=False):
+    check(valid(p))
+    db=sqlite3.connect(p.as_uri()+('?mode=ro' if ro else '?mode=rwc'),uri=True,timeout=4)
+    db.execute('pragma trusted_schema=off')
+    if not ro:
+        db.executescript("""
+        pragma synchronous=full;
+        pragma secure_delete=on;
+        create table if not exists records(id text primary key,src,scope,kind,at,expires,payload blob,verified);
+        create index if not exists source50 on records(src,kind,at);
+        create index if not exists expiry50 on records(src,scope,expires);
+        create table if not exists manifest(batch text primary key,src,scope,expires,ids text,digest,stamp);
+        """)
+    return db
+
+def expire50(rules,now):
+    for p in copies50():
+        if not p.exists():continue
+        with closing(history_db(p)) as db,db:
+            for src,token,end in db.execute('select distinct src,scope,expires from records').fetchall():
+                if allowed(rules,src,token,end,now):continue
+                args=(src,token,end)
+                db.execute('delete from manifest where batch in (select m.batch from manifest m,json_each(m.ids) j join records r on j.value=r.id where r.src=? and r.scope=? and r.expires is ?)',args)
+                for table in ('manifest','records'):
+                    db.execute('delete from '+table+' where src=? and scope=? and expires is ?',args)
+
+def verify50(db,src,batch,ids,digest):
+    check(db.execute('select ids,digest from manifest where batch=? and src=?',(batch,src)).fetchone()==(json.dumps(ids),digest))
+    check(digest==archive_digest(src,batch,ids))
+    for k in ids:
+        r=db.execute('select scope,kind,at,expires,payload,verified from records where id=? and src=?',(k,src)).fetchone()
+        check(r is not None and r[5]>0)
+        item=unpack(k,r[4])
+        check((item['scope'],item['kind'],item['received'])==r[:3])
+        check(r[3] is None or r[5]<r[3])
+
+def archive50(c,src,batch,ids,rules,now):
+    # Independent SQLite commits and full readback of every new encrypted payload.
+    # These are local redundant copies on one physical volume.
+    check(not (core.DATA/'server35.flag').exists())
+    check(shutil.disk_usage(ledger().parent).free>HEADROOM+4*MAX,'Storage hold')
+    digest=archive_digest(src,batch,ids)
+    payload=[]
+    for k in ids:
+        row=c.execute("select id,src,scope,kind,at,expires,payload,verified from queue where side='in' and src=? and id=?",(src,k)).fetchone()
+        check(row and allowed(rules,src,row[2],row[5],time.time()))
+        unpack(k,row[6])
+        payload.append((*row[:7],row[7] or now))
+    for p in copies50():
+        with closing(history_db(p)) as db,db:
+            db.executemany('insert or ignore into records values(?,?,?,?,?,?,?,?)',payload)
+            # A batch can carry observations under multiple grants. Retire its
+            # manifest at the first withdrawal of any of its component records.
+            db.execute('insert or ignore into manifest values(?,?,?,?,?,?,?)',
+                       (batch,src,payload[0][2],payload[0][5],json.dumps(ids),digest,now))
+        with closing(history_db(p,True)) as db:
+            verify50(db,src,batch,ids,digest)
+    return digest
+
+def restore50():
+    """Offline recovery of a missing laptop history into an empty path only."""
+    check(not (core.DATA/'server35.flag').exists())
+    dst,src=copies50()
+    check(not dst.exists() and valid(dst) and src.is_file())
+    rules,_=rights(time.time())
+    with closing(history_db(src,True)) as b:
+        check(b.execute('pragma integrity_check').fetchone()==('ok',))
+        for origin,token,end in b.execute('select distinct src,scope,expires from records'):
+            check(allowed(rules,origin,token,end,time.time()))
+        for k,body in b.execute('select id,payload from records'):unpack(k,body)
+        for origin,batch,keys,digest in b.execute('select src,batch,ids,digest from manifest'):
+            verify50(b,origin,batch,json.loads(keys),digest)
+        import tempfile
+        with tempfile.TemporaryDirectory(dir=dst.parent) as tmp:
+            candidate=Path(tmp)/'history.sqlite'
+            with closing(sqlite3.connect(candidate)) as a:
+                b.backup(a)
+                check(a.execute('pragma integrity_check').fetchone()==('ok',))
+            check(not dst.exists())
+            candidate.rename(dst)
+
 def receive(c,cfg,src,rules,sm,now):
     move='move38-'+src;ack='ack38-'+src
     p=path(cfg,move);reply=path(cfg,ack)
@@ -353,14 +452,18 @@ def receive(c,cfg,src,rules,sm,now):
         if verified is None:
             apply(src,item,sm,now)
             fresh+=1
+    verified=time.time()
+    digest=archive50(c,src,batch,ids,rules,verified)
     if fresh:
-        verified=time.time()
         check(verified<head['expires'])
         with c:
-            c.executemany("update queue set verified=? where side='in' and id=?",[(verified,k)for k in ids])
+            c.executemany("update queue set verified=? where side='in' and verified is null and id=?",[(verified,k)for k in ids])
             setmark(c,'received',get(c,'received',0)+fresh);setmark(c,'last_sync',verified)
-    with c:setmark(c,'accepted:'+src,[head['stamp'],batch])
-    content=dict(batch=batch,ids=ids)
+    check(time.time()<head['expires'])
+    with c:
+        setmark(c,'accepted:'+src,[head['stamp'],batch])
+        if fresh:setmark(c,'last_archive',dict(at=verified,batch=batch,rows=len(ids)))
+    content=dict(batch=batch,ids=ids,archive=digest)
     if not fresh and reply.exists():
         try:
             if wire.receive(ack,cfg)[1]==content:return 'Already verified'
@@ -375,36 +478,76 @@ def as_of(src,cut,kind=None):
     """
     now=time.time()
     check(src in SOURCES and 0<cut<=now)
-    if not (core.DATA/'manager35'/'relay38.db').is_file():return
+    if (core.DATA/'server35.flag').exists():return
     rules,_=rights(now)
     if src not in rules:return
-    with closing(connect(True))as c:
-        for k,token,end,body,verified in c.execute("""select id,scope,expires,payload,verified from queue
-          where side='in' and src=? and at<=? and verified<=? and (? is null or kind=?) order by at,rowid""",
+    primary,backup=copies50()
+    if not primary.exists() or not backup.exists():return
+    with closing(history_db(primary,True))as c,closing(history_db(backup,True)) as mirror:
+        for k,token,end,body,verified in c.execute("""select id,scope,expires,payload,verified from records
+          where src=? and at<=? and verified<=? and (? is null or kind=?) order by at,rowid""",
           (src,cut,cut,kind,kind)):
             if allowed(rules,src,token,end,time.time()):
+                matched=mirror.execute('select payload from records where id=? and src=? and scope=? and expires is ?',(k,src,token,end)).fetchone()
+                check(matched and (matched[0]==body or unpack(k,matched[0])==unpack(k,body)))
                 item=unpack(k,body)
                 if src=='words' and not item['data']['training']:continue
                 yield dict(item,available=verified,expires=end,proof=k)
 
-def storage(c,cfg,now):
+def storage(c,cfg,now,reply=False):
     role=cfg['role'];other='Laptop' if role=='Server' else 'Server'
     local='disk38-'+role;remote='disk38-'+other
-    if not path(cfg,local).exists() or get(c,'disk_at',0)<=now-300:
+    # An echoed random challenge confirms both directions. A valid one-way
+    # heartbeat is evidence of contact, never an archive acknowledgement.
+    barrier=sha(bytes.fromhex(cfg['key'])+(core.ROOT/'FILES.sha256').read_bytes())
+    if get(c,'connector')!=barrier:
+        with c:
+            for k,value in [('connector',barrier),('peer',{}),('disk_at',0),('nonce',secrets.randbits(120)+1),('roundtrip',0)]:
+                setmark(c,k,value)
+    peer=get(c,'peer',{})
+    if not path(cfg,local).exists() or get(c,'disk_at',0)<=now-300 or peer.get('nonce',0)!=get(c,'echo',0):
         pending=c.execute('select count(*) from queue where verified is null').fetchone()[0]
         meter=dict(free=shutil.disk_usage(ledger().parent).free,bytes=ledger().stat().st_size,pending=pending)
+        meter.update(nonce=get(c,'nonce'),echo=peer.get('nonce',0),archived=int((get(c,'last_archive') or {}).get('at',0)))
+        if role=='Laptop':
+            file=wire.local()/'worker50.json'
+            if file.is_file() and valid(file) and file.stat().st_size<1024:
+                sample=json.loads(file.read_bytes())
+                for k in ('check','fit','evaluation','fits'):
+                    if type(sample.get(k))==int and sample[k]>=0:meter[k]=sample[k]
         wire.release(local,meter,cfg,now+AGE)
-        with c:setmark(c,'disk_at',now)
-    if path(cfg,remote).exists():
+        with c:
+            setmark(c,'disk_at',now)
+            setmark(c,'echo',meter['echo'])
+    if not reply and path(cfg,remote).exists():
         record=wire.receive(remote,cfg)
         if not record:return
         meta,d=record
-        check(set(d)=={'free','bytes','pending'} and all(type(v)==int and v>=0 for v in d.values()))
+        check({'free','bytes','pending','nonce','echo','archived'}<=set(d)<={'free','bytes','pending','nonce','echo','archived','check','fit','evaluation','fits'} and all(type(v)==int and 0<=v<2**121 for v in d.values()))
         if meta['stamp']>get(c,'peer',{}).get('at',0):
-            with c:setmark(c,'peer',dict(d,role=other,at=meta['stamp']))
+            with c:
+                if d['echo']==get(c,'nonce'):setmark(c,'roundtrip',meta['stamp'])
+                setmark(c,'peer',dict(d,role=other,at=meta['stamp']))
+            if d['nonce']!=get(c,'echo',0):
+                # Answer a new challenge during the same exchange, including a manual check.
+                with c:setmark(c,'disk_at',0)
+                storage(c,cfg,now,reply=True)
+
+def probe50():
+    """Owner-requested contact only. Does not collect, unpause or grant a source."""
+    cfg=wire.config()
+    check(cfg.get('role')==('Server' if (core.DATA/'server35.flag').exists() else 'Laptop'))
+    check(cfg.get('transfer') is True)
+    with LOCK,exclusive(),closing(connect()) as c:
+        with c:setmark(c,'disk_at',0)
+        storage(c,cfg,time.time())
+        if get(c,'roundtrip',0)>time.time()-1800:return 'Two-way exchange verified in the last 30 minutes.'
+        if get(c,'peer',{}).get('at',0)>time.time()-1800:return 'Peer message verified. Waiting for the return check.'
+        return 'Check sent to Exchange. Waiting for a signed response from the other computer.'
 
 def run(c,cfg,now,enabled):
     rules,sm=rights(now)
+    if cfg['role']=='Laptop':expire50(rules,now)
     prune(c,rules,now)
     result={'status':'Checked','at':now,'added':{},'channels':{},'held':{}}
     server=cfg['role']=='Server'
@@ -461,9 +604,12 @@ def report():
         with closing(connect(True))as c:
             out.update(get(c,'last',{}))
             out['bytes']=file.stat().st_size
-            out['peer']=get(c,'peer')
+            contact=get(c,'peer')
+            out['peer']={k:v for k,v in contact.items() if k not in ('nonce','echo')} if contact else None
+            out['roundtrip']=get(c,'roundtrip',0)
             for k in ('last_sync','acknowledged','received','rights_purged','unacknowledged_purged','repaired'):out[k]=get(c,k,out.get(k,0))
             out['last_purge']=get(c,'last_purge')
+            for name in ('last_archive','last_backup_ack'):out[name]=get(c,name)
             out['damaged']=[src for src in SOURCES if get(c,'damaged:'+src)]
             out['pending'],out['overdue'],out['oldest_pending'],out['earliest_expiry']=c.execute("""select count(*),coalesce(sum(at<=?),0),min(at),min(expires)
                  from queue where verified is null""",(time.time()-AGE,)).fetchone()

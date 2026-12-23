@@ -45,7 +45,7 @@ def _quota(c,now):
     return c.execute("select count(*) from usage where day=? and host=?",(worker.day(),'generativelanguage.googleapis.com')).fetchone()[0]
 def _report(c,now,cfg):
     import gemini_live as g
-    info=dict(key=activation.key_state(core.DATA,'gemini'),model=g.MODEL,limit=cfg.get('limit',5),
+    info=dict(key=activation.key_state(core.DATA,'gemini'),prepaid=cfg.get('prepaid') is True,model=g.MODEL,limit=cfg.get('limit',5),
               used=_quota(c,now),until=cfg.get('until'),enabled=bool(cfg.get('enabled')),verified=False,
               status='Untested',last=None,code='',inputs=0,outputs=0,major=cfg.get('major') is True,
               language17=cfg.get('language17') is True)
