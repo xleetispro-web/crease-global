@@ -141,9 +141,8 @@ def fetch(key):
     fmt,gender,day,exclude,kind,identifier=key
     with world.database() as db:
         if kind in ('person','pair'):
-            with make_data.database() as raw:
-                ids=[r[0] for r in (raw.execute('select id from splits where pid=? intersect select id from splits where pid=?',identifier)
-                        if kind=='pair' else raw.execute('select id from splits where pid=?',(identifier,)))]
+            ids=[r[0] for r in (db.execute('select id from stats where pid=? intersect select id from stats where pid=?',identifier)
+                        if kind=='pair' else db.execute('select id from stats where pid=?',(identifier,)))]
             if not ids:return []
             clause='id in ('+','.join('?'*len(ids))+')';limit=64 if kind=='pair' else 32
         else:

@@ -187,7 +187,10 @@ def _matches(m,item):
         if len(teams)!=2 or news_labels.norm(teams[0])==news_labels.norm(teams[1]):return False
         if not all(news_labels.contains(title,t) for t in [*teams,m['venue']]):return False
         if news_labels.OFF_TOPIC.search(title):return False
-        if datetime.fromtimestamp(item['published'],UTC).date().isoformat()!=m['date']:return False
+        published=datetime.fromtimestamp(item['published'],UTC).date().isoformat()
+        if published!=m['date']:
+            if (not m.get('contextWindow39') or m['date'] not in item['title']
+                or not 0<=m['start']-item['published']<=172800):return False
         if re.search(r'\b(?:yesterday|tomorrow|last night|next week|previous|earlier this year)\b',title):return False
         if any(v!=m['date'] for v in re.findall(r'\b\d{4}-\d\d-\d\d\b',item['title'])):return False
         if re.search(r'\b(?:women|girls|female)\b',title) and m['gender']!='female':return False
@@ -211,6 +214,12 @@ def _games(now):
         with suppress(Exception):
             import quality_context
             records.extend(quality_context.games(c,now))
+        # Dossiers are not a request for paired scoring or future training rights.
+        with suppress(ValueError,KeyError,TypeError,AttributeError,RuntimeError):
+            import context39
+            ids={int(k.split('-')[2]) for k,m in records if k.startswith('live-major-')}
+            if c.execute("select 1 from sqlite_master where name='major_ctl'").fetchone():
+                records.extend((k,m) for k,m in context39.research_games(c,now) if m['match_id'] not in ids)
     return records
 
 def _eligible(id,items,grant,games):

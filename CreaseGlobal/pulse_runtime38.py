@@ -92,6 +92,13 @@ def build(m,b,doc,six,frame=None,get=pf.warm,xi=()):
         scenario=model.joint(dict(row,game=str(m.get('match_id','')),day=m['date'],group=group,fmt=m['format'],
                  scope=ref['group'].split('/')[-1],i=m['number'],n=s['n'],r=s['score'],w=s['w'],target=s['target'],ref=ref),asset['bank'])
         if scenario:stage['scenario']=scenario
+    if not frame and core.DATA==core.ROOT/'private' and not (core.DATA/'server35.flag').exists():
+        folder=core.ROOT.parent/'MatchPulse'
+        if (folder/'Studies-20.39').is_dir() and (folder/'cache'/'pulse38.sqlite').is_file():
+            try:
+                import context_study39
+                stage['calendar39']=context_study39.evaluate_prefix(folder/'cache',folder/'Studies-20.39',m,s,q)
+            except Exception as exc:stage['calendarHold']=type(exc).__name__
     stage['built']=time.time()
     stage['ms']=round(1000*(time.perf_counter()-start),3)
     stage['seal']=digest(stage)
@@ -153,7 +160,8 @@ def visitor(v,history):
             name=v['roles'].get({'partner':'non_striker','batter':'striker','bowler':'bowler'}.get(c['role'])) or (c['id'] if c['role'] in ('chase','defense') else None)
             if not name:continue
             out['profiles'].append(dict(role=c['role'],name=name,summary=c['summary'],trait=c['trait'],matches=c['matches'],status=c['status'].replace('Insufficient evidence','Insufficient'),
-               windows=evo.get('roles',{}).get(c['role'],{}).get('series',[]),
+               year39=evo.get('roles',{}).get(c['role'],{}).get('window39',{}).get('year'),
+                 windows=evo.get('roles',{}).get(c['role'],{}).get('series',[]),
                split=situational(c,s['phase']),num=c['estimate']['num'],den=c['estimate']['den'],start=c.get('from'),end=c.get('through'),
                games=[i['game'] for i in c['examples']] if 'examples' in c else [x[0] for x in c['sources'][:3]]))
     return out

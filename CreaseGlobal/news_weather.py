@@ -106,8 +106,11 @@ def _valid(s):
     if not rss_live.valid(s['proof']):return False
     now=time.time()
     if not (now-86400<=s['published']<=s['received']<=now and
-        datetime.fromtimestamp(s['published'],timezone.utc).date().isoformat()==s['meta']['date']):return False
+        (s['key'].startswith('ctx39-') or datetime.fromtimestamp(s['published'],timezone.utc).date().isoformat()==s['meta']['date'])):return False
     with core.db() as c:
+        if s['key'].startswith('ctx39-'):
+            import context39
+            return context39.allowed_item(c,s,now)
         if qc.is_major(s['key']):
             return bool(qc.scope(c,s['key'],now,s['received']) and
                         qc.matches(c,s['key'],s['meta'],now,s['title'],s['published']))
@@ -117,6 +120,9 @@ def _valid(s):
 def _fingerprint(s):
     import news_labels as labels
     normalized=' '.join(re.findall(r'\w+|[?!]',labels.norm(s['title'])))
+    if s['key'].startswith('ctx39-'):
+        import gemini_live
+        return conditions.digest(['ctx39-v1',gemini_live.MODEL,conditions.identity(s['key'],s['meta']),normalized])
     return conditions.digest([conditions.identity(s['key'],s['meta']),normalized])
 
 def _duplicate(s):
@@ -166,6 +172,9 @@ def _call(cfg,s=None):
                 if requested!=qc.scope(c,s['key'],now,s['received']):return 'withheld'
                 if not qc.matches(c,s['key'],s['meta'],now,s['title'],s['published']):return 'withheld'
                 v['major_scope']=requested
+            elif s['key'].startswith('ctx39-'):
+                import context39
+                if not context39.allowed_item(c,s,now):return 'withheld'
             else:conditions.current(c,s['key'],s['meta'],now)
             c.execute('insert or ignore into nw_extract values(?,?,?,?,?,?,?)',
                  (_fingerprint(s),s['key'],s['title'],s['received'],now,conditions.dump(v),conditions.digest(v)))
@@ -219,6 +228,7 @@ def _queue(c,now):
     for d,packet,seal in c.execute("select digest,packet,seal from nw_extract where processed>=? order by processed desc limit 40",(now-86400,)):
         v=json.loads(packet)
         if seal!=conditions.digest(v) or not rss_live.valid(v['proof']) or not credit.permitted(v['title']):continue
+        if v['key'].startswith('ctx39-'):continue # private dossier only, no training approval
         major=qc.is_major(v['key'])
         if major:
             try:

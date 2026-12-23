@@ -39,9 +39,13 @@ def matchup(rows,a,b,day):
     return dict(out,floor=floor,vector=vec)
 
 def snapshot(m,s,get):
+    import history39
     a,z,b=s['pair'];day=m['date'];roles={}
     for pid,k in [(a,'batter'),(b,'bowler'),(z,'partner')]:
-        if pid:roles[k]=form(prior(m,get(subject(m,pid,'person'))),pid,k=='bowler')
+        if pid:
+            data=prior(m,get(subject(m,pid,'person')))
+            roles[k]=form(data,pid,k=='bowler')
+            if data:roles[k]['window39']=history39.window(data,pid,k,day,m.get('vid'))
     pair=matchup(prior(m,get(subject(m,(a,b),'pair'))),a,b,day) if a and b else None
     v=dict(cutoff=day,roles=roles,pair=pair,weight=0,scope='Same format and division. Limited archive search. Missing appearances are unclassified.')
     v['revision']=digest(v)

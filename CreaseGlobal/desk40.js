@@ -613,13 +613,19 @@ export async function open(view,ui){
   const auto=x.auto38||{},run=auto.run||{},catalog=auto.catalog||{},group=auto.queue||[],rewards=x.badges38||{}
   const ist=t=>t?new Date(t*1000).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',hour12:false}):'—'
   const policyChange=cost.cap>9000||cost.alert_inr>7200
+  const cv=auto.coverage39||{},ss=auto.settled39||[]
+  const profiles39=rows=>table(['Prior player','Bat · last 5 runs','Year runs','Bowl · last 5 wickets','Year wickets','Last appearance'],Object.values(rows||{}).map(p=>[p.label,p.bat.recent.games?p.bat.recent.runs:'—',p.bat.year.games?p.bat.year.runs:'—',p.bowl.recent.games?p.bowl.recent.wickets:'—',p.bowl.year.games?p.bowl.year.wickets:'—',[p.bat.lastFive[0]?.day,p.bowl.lastFive[0]?.day].filter(Boolean).sort().pop()||'—']))
   const dossier=group.map(v=>{
    const f=v.fixture,w=v.weather||{},a=v.archive||{},hour=(w.hours||[]).find(t=>t.valid>=v.effective)||w.hours?.[0]
    const grid=hour?Object.entries(hour).filter(([k,z])=>k!=='valid'&&typeof z==='number').map(([k,z])=>k+' '+z+' '+(w.units?.[k]||'')).join(' · '):w.hold
    return more((f.teams||[]).join(' vs ')+' · '+ist(f.start)+' IST · '+f.status+(v.stale?' · stale':''),
     N([f.league,f.season,f.format,f.gender,f.venue,f.city,v.stadiumTime].filter(Boolean).join(' · '))+
     N(v.source+' '+v.reference+' · received '+ist(v.received)+' · first seen '+ist(v.first)+' · next check '+ist(v.due)+' IST')+
-    N('Revision '+v.serial+' · '+v.revision.slice(0,16)+' · '+v.allowed+' · zero production adjustment')+
+    N('Toss · '+(f.toss||'awaiting confirmation')+' · XI '+(v.marks?.xi?'confirmed '+ist(v.marks.xi):'awaiting 22 players')+' · '+(v.lastCause||[]).join(', '))+
+      (Object.keys(a.form39||{}).length?more('Resolved players · date-exclusive',profiles39(a.form39)):'')+
+      Object.entries(a.prior39||{}).map(([division,p])=>more('Previous '+division+' sides · historical only',N(p.status+' '+(p.ground||''))+N(p.games.map(r=>r.team+' '+r.date).join(' · '))+profiles39(p.players))).join('')+
+      (v.claims?.length?more('Authorized claim references',table(['Field','Claim','Status','Publisher','Available IST','Source'],v.claims.map(c=>[c.field,c.value,c.quality,c.publisher,ist(c.available),c.url]))):N('No matched authorized extraction.'))+
+      N('Revision '+v.serial+' · '+v.revision.slice(0,16)+' · '+v.allowed+' · zero production adjustment')+
     N([a.ground||'Ground history unavailable',a.players+' prior player profiles',Object.entries(a.teamForm||{}).map(([k,z])=>k+' '+z.join('')).join(' · ')].join(' · '))+
     N(hour?'Open-Meteo · grid model received '+ist(w.received)+' · valid '+ist(hour.valid)+' IST · issue time unknown · '+grid+' · Surface and actual dew unknown':grid||'No match hours')+
     N(Object.values(v.news||{}).join(' · '))+N('Missing · '+v.missing.join(', '))+
@@ -633,9 +639,12 @@ export async function open(view,ui){
   }).join('')
   const autoLabel=auto.enabled?'Pause match dossiers':'Enable match dossiers'
   const autoPanel=P('Automatic Match Intelligence',metrics({'Dossiers':auto.enabled?'Enabled':'Paused','T−48h and live':group.length,'Last check IST':ist(run.at),'Due IST':ist(run.due),'Revised':run.changed,'Unchanged':run.unchanged,'Errors':run.errors,'Queue ms':run.ms})+
+   (auto.coverage39?metrics({'Dossiers / eligible':cv.initialized+' / '+cv.accessible,'Post-toss / seen':cv.postToss+' / '+cv.tossSeen,'Toss due':cv.tossDue,'Awaiting toss':cv.waitingToss,'Missing XI':cv.missingXI,'Current weather':cv.grid,'Overdue':cv.overdue,'Partial evidence':cv.missingEvidence,'Settled with context':ss[0],'Provisional scored':ss[1],'No event time':ss[2],'Late':ss[3]})+
+     N('Coverage uses cached live and next 48h fixtures plus starts delayed up to 24h. Settlement counts use current episodes. '+
+     (cv.held?.length?'Research only, unsupported format · '+cv.held.join(', '):'')+(cv.pending?.length?' Pending fixture IDs · '+cv.pending.join(', '):'')):'')+
    N(run.hold||'Private match research · existing feed, weather and AI permissions apply. Score verification runs separately.')+
    N('Anonymous feed responses since startup · '+(x.polls38?.ok||0)+' · latest '+ist(x.polls38?.last)+' IST')+
-   (snap.dossier?N('Local context trace · '+snap.dossier.ref.slice(0,16)+' · '+Object.keys(snap.dossier.inputs).join(', ')+' · no numerical adjustment'):N('No matching context on last forecast.'))+
+   (snap.dossier?N('Local context trace · '+snap.dossier.ref.slice(0,16)+' · '+Object.keys(snap.dossier.inputs).join(', ')+' · '+Object.values(snap.dossier.status39||{}).join(' ')+' · no new production adjustment'):N('No matching context on last forecast.'))+
    B('toggleAuto38',autoLabel,false,auto.enabled==null)+
    (dossier||N('Waiting for an eligible cached fixture.'))+
    more('Agent roles and measured progress',registry+N('Badges use the referee ledger. No change to spending, rights or forecast weights.'))+

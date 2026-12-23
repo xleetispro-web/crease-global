@@ -517,8 +517,15 @@ def monitor(health, stop=None):
         t=threading.Thread(target=periodic,daemon=True,name=name,args=(health,stop,interval,actions,initial_delay))
         t.start()
         workers.append(t)
+    last_grid=[0.]
     def major_context_worker():
         import major_context,intel38
+        # Check the local event outbox cheaply. Empty ticks must not create upstream work.
+        if time.monotonic()<last_grid[0]:
+            with core.db() as c:
+                if not intel38.enabled(c) or not c.execute("select 1 from cg_ext_intel38 where id like 'due:%' and v_end>? limit 1",(time.time(),)).fetchone():
+                    return {'status':'Idle'}
+        last_grid[0]=time.monotonic()+180
         try:return major_context.refresh()
         finally:intel38.tick()
     try:
@@ -544,7 +551,8 @@ def monitor(health, stop=None):
             start_channel("CreaseCommentary",300,(("commentary",commentary32.run),))
         import research24,radar27
         start_channel("CreaseTrialFieldChecks",300,(("trial_fields",radar27.tick),("trial_history",sources35.trial_tick)))
-        start_channel("CreaseMajorContext",180,(("major_context",major_context_worker),("local_topics",research24.run)))
+        start_channel("CreaseMajorContext",20,(("major_context",major_context_worker),))
+        start_channel("CreaseLocalTopics",180,(("local_topics",research24.run),))
         def pitch_worker():
             import pitch18
             return pitch18.tick()

@@ -1,11 +1,11 @@
 """Single-flight Sportmonks scheduler state. All times are UTC epochs. No egress."""
-import json, math, os, time, recovery21
+import json, math, os, time, recovery21, sqlite3
 from contextlib import contextmanager
 import core, major_http as net, major_match as mm, major_research as research, worker
 
 SIGNATURE=('status','start','venue_id','league_id','gender','format','teams','venue','team_ids',
            'country_id','city','season_id','provider_status','score','result','rpc_overs','rpc_target')
-SLIM=SIGNATURE+('id','title','league','updated','received','stamp','date','season','periods','innings',
+SLIM=SIGNATURE+('source','id','title','league','updated','received','stamp','date','season','periods','innings',
                 'batting_team','target','scorer_batter','scorer_bowler','toss','xi_confirmed',
                 'diagnostics','legal','super_over','follow_on','revised','corrections','gaps')
 def init(c):
@@ -172,7 +172,7 @@ def prepare_one(c,now):
                     at=now,start=f['start'],xi_confirmed=bool(f.get('xi_confirmed')),
                     note='Prior archive appearances only. No implied lineup, batting order or current players.')
         if not result['ground'].get('n'):
-            import intel38,sqlite3
+            import intel38
             try:result['ground']=intel38.descriptive(f) or result['ground']
             except (ValueError,KeyError,TypeError,OSError,sqlite3.Error):pass
         if f['gender'] in ('male','female') and all(f['teams']):
@@ -181,8 +181,18 @@ def prepare_one(c,now):
                     label=major_history.archive_team(f,t)
                     games=world.previous(db,f,"(team1=? or team2=?) and reason=''",(label,label),10)
                     teams[t]=['W' if g['result']==label else 'L' if g['result'] in (g['team1'],g['team2']) else '-' for g in games]
-                for name,pid,side in quality_players.roster(f).values():
+                resolved=quality_players.roster(f)
+                if resolved:
+                    import history39
+                    result['form39']=history39.compact(db,f,resolved,result['ground'].get('vid'))
+                for name,pid,side in resolved.values():
                     players[name]={role:world.form(db,dict(f,vid=None),pid,role)[:1] for role in ('bat','bowl')}
+        if not players and not f.get('xi_confirmed'):
+            try:
+                import history39
+                result['prior39']=history39.prior_sides(f)
+            except (ValueError,KeyError,OSError,TypeError,IndexError,AttributeError,sqlite3.Error):
+                result['prior39']={}
         body=json.dumps(result,allow_nan=False,separators=(',',':'))
         c.execute('update major_watch set brief=?,prepare=null where id=?',(body,key))
     except Exception as exc:

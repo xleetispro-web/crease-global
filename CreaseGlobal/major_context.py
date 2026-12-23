@@ -136,7 +136,9 @@ def _reserve(f,station,pin):
         net.exact(worker.policy29.active() or count<DAY_MAX)
         # Coordinate with the existing weather worker; segregate the cache by permission.
         import intel38
-        if not conditions.due(c,'weather:'+met._loc(station,worker.WEATHER),intel38.interval(f,now),now):
+        import context39
+        wait=context39.grid_interval(c,f,now,intel38.interval(f,now))
+        if not conditions.due(c,'weather:'+met._loc(station,worker.WEATHER),wait,now):
             return None
         live_costs.reserve(c,core.DATA,worker.WEATHER,now)
         net.track(c,worker.WEATHER,now)

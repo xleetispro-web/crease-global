@@ -1,1 +1,1 @@
-{"notes":"Automatic Match Intelligence, MatchPulse and chronological evaluation. Add the private dossier queue. No champion, credential or publication changes.","tables":{"cg_ext_collection35":{"v_pages":"INTEGER"},"cg_ext_removed35":{"v_binding":"TEXT"},"cg_ext_intel38":{"v_body":"TEXT","v_end":"REAL"}}}
+{"notes":"Event-driven context and chronological role profiles. Preserve previous grants, model and ledger.","tables":{"cg_ext_collection35":{"v_pages":"INTEGER"},"cg_ext_removed35":{"v_binding":"TEXT"},"cg_ext_intel38":{"v_body":"TEXT","v_end":"REAL"}}}

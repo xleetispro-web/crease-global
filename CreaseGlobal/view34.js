@@ -117,11 +117,12 @@
     const cards=(x?.profiles||[]).map((c,i)=>'<details data-keep="role'+i+'"><summary>'+escape(c.name)+' · '+escape(c.role)+' <small>'+escape(c.status)+'</small></summary>'+
        '<p>'+escape(c.summary)+'</p><p>'+escape(c.trait)+' · '+(c.den ? escape(c.num)+' / '+escape(c.den)+' historical · '+escape(c.start)+' to '+escape(c.end):'No qualifying sample')+'</p>'+
        (c.split||[]).map(line=>'<p>'+escape(line)+'</p>').join('')+
+       (c.year39?'<p>This year · '+escape(c.year39.games)+' appearances · '+escape(c.year39.runs)+(c.role==='bowler'?' runs conceded':' runs scored')+' · '+escape(c.year39.wickets)+(c.role==='bowler'?' wickets':' outs')+' · available history only</p>':'')+
        (c.windows||[]).filter(r=>r.count).map(r=>'<p>Last '+escape(r.count)+' of '+escape(r.window)+' '+(c.role==='bowler'?'spells':'innings')+' · '+escape(r.runs)+' runs '+(c.role==='bowler'?'conceded':'scored')+' · '+escape(r.wickets)+(c.role==='bowler'?' wickets':' outs')+' · '+escape(r.fromDate)+' to '+escape(r.to)+'</p>').join('')+
        '<p>'+escape(c.matches)+' matches reviewed'+(c.games.length?' · Cricsheet IDs '+c.games.map(escape).join(', '):'')+'</p></details>').join('');
     const comp=x?.comparables;
     const pair=x?.matchup;
-    const meetings=pair?'<h3>Last 24 months · available meetings</h3><p>'+escape(pair.attempts)+' attempts · '+escape(pair.runs)+' bat runs · '+escape(pair.dismissals)+' bowler wickets'+(pair.legal!=null?' · '+escape(pair.legal)+' legal balls · '+escape(pair.dots)+' dots · '+escape(pair.boundaries)+' boundaries':'')+'</p><p>'+pair.dates.map(escape).join(' · ')+(pair.support==='small'?' · Small sample':'')+'</p>':'';
+    const meetings=pair?'<h3>Last 24 months · available meetings</h3><p>'+escape(pair.attempts)+' attempts · '+escape(pair.runs)+' bat runs · '+escape(pair.dismissals)+' bowler wickets'+(pair.legal!=null?' · '+escape(pair.legal)+' legal balls · '+escape(pair.dots)+' dots · '+escape(pair.boundaries)+' boundaries':'')+'</p><p>'+pair.dates.map(escape).join(' · ')+' · Limited live history may omit older meetings'+(pair.support==='small'?' · Small sample':'')+'</p>':'';
     const past=comp?'<h3>Comparable innings · '+escape(comp.n)+'</h3><p>Before '+escape(x.before)+' · '+escape(comp.rule)+'</p>'+
       comp.examples.map(e=>'<p>'+join(e.day,'vs '+e.opponent,e.r+'/'+e.w+' after '+e.over+' overs','finished '+e.runs+'/'+e.lost,'Cricsheet '+e.id)+'</p>').join(''):'';
     const evidence=available?'<h3>Match Pattern</h3><p>'+escape(x.tags.join(' · ')||'Mixed evidence')+'</p>'+

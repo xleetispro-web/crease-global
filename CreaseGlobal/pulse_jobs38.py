@@ -79,6 +79,8 @@ def tick(folder):
         if first:
             progress=json.loads(db.execute("select info from checkpoints where step='extension'").fetchone()[0])
             if progress['done']!=progress['total']:return 'Resuming later archive checkpoints'
+        import history39
+        history39.update(db)
         result=batch(db,ver,folder)
         ar.log(db,'checked',dict(at=time.time(),files=change,status=result))
         return result

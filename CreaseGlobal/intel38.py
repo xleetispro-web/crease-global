@@ -1,5 +1,5 @@
 """One private horizon queue on the existing Major channel. No browser-triggered requests."""
-import json,time,sqlite3,threading,math
+import json,time,sqlite3,threading,math,context39 as flow
 from datetime import datetime,timezone
 import core,major_http as net,major_context as ctx,major_schedule as schedule,meteo_live as met,worker
 from pulse_archive38 import digest
@@ -38,7 +38,7 @@ def interval(f,now):
 def next_time(f,now):
     if f['status']=='Live':return now+180
     if f['status']!='Upcoming':return None
-    dates=[f['start']-h*3600 for h in (48,24,12,6,3,1,0)]
+    dates=[f['start']-3600,f['start']] # cheap watch and weather only
     return min([t for t in dates if t>now]+[now+interval(f,now)])
 def access(c,now):
     cfg=c.execute('select enabled,pin,until from major_ctl where k=1').fetchone()
@@ -95,10 +95,11 @@ def descriptive(f):
     summary=f"{loc['venue']} · {stat['n']} earlier matches through {stat['latest']} · first innings median {stat['first_total']['median']}"
     return dict(n=stat['n'],summary=summary,vid=vid,status='descriptive only')
 
-def compile_packet(f,old,now,until,weather,news,brief,scope):
+def compile_packet(f,old,now,until,weather,news,brief,scope,claims=None):
+    src,reference=flow.canonical(f)
     key=f['id'];start=f['start'];seen=f['received']
     if (type(key)!=int or key<=0 or type(seen) not in (int,float) or not 0<seen<=now<until
-        or not math.isfinite(start) or start<=0 or f.get('source','Sportmonks')!='Sportmonks'):raise ValueError()
+        or not math.isfinite(start) or start<=0):raise ValueError()
     fields=('id','start','league','league_id','season','season_id','format','gender','teams','team_ids','venue','venue_id',
             'country_id','city','status','provider_status','toss','xi_confirmed','target','revised','innings','legal','score','gaps','corrections')
     snap={k:f.get(k) for k in fields}
@@ -106,7 +107,10 @@ def compile_packet(f,old,now,until,weather,news,brief,scope):
     if brief.get('start')!=start or brief.get('at',now)>now:brief={}
     if old.get('scope')!=scope:old={}
     # Receipt time does not change a content identity. Keep previous observation and actual revision times distinct.
-    identity=digest([snap,{k:v for k,v in weather.items() if k not in ('received','expires')},news,brief])
+    stable={k:v for k,v in snap.items() if k not in ('score','legal','provider_status','gaps','corrections','players')}
+    stable['players']=sorted(snap['players'],key=str)
+    identity=digest([src,reference,stable,flow.anchors(f),{k:v for k,v in weather.items() if k not in ('received','expires')},
+                     news,claims or [],{k:v for k,v in brief.items() if k!='at'}])
     revised=identity!=old.get('revision')
     versions=old.get('versions',[])
     if revised:
@@ -120,21 +124,25 @@ def compile_packet(f,old,now,until,weather,news,brief,scope):
     ttl=90 if snap['status']=='Live' else 86400
     archived=dict(ground=brief.get('ground',{}).get('summary'),groundN=brief.get('ground',{}).get('n'),
                   teamForm=brief.get('teams'),players=len(brief.get('players',{})),at=brief.get('at'))
-    return dict(schema=1,revision=identity,serial=old.get('serial',0)+int(revised),versions=versions,
+    v=dict(schema=1,revision=identity,serial=old.get('serial',0)+int(revised),versions=versions,
         first=old.get('first',now),changed=now if revised else old['changed'],received=seen,
         available=now if revised else old['available'],checked=now,due=next_time(f,now),stale=now-seen>=ttl,
         published=f.get('stamp'),effective=start,stadiumTime=venue_time(f,start),missing=missing,
         scope=scope,allowed='Private context only',expires=min(until,now+48*3600),
-        numerical=False,independent=False,source='Sportmonks',reference='fixtures/'+str(key),
+        numerical=False,independent=False,source=src,reference=reference,
         identity='provider fixture ID; cross-source equivalence unconfirmed',fixture=snap,weather=weather,
         archive=archived,news=news,grade='provisional',contradiction='review' if snap.get('gaps') else 'unknown')
+    archived['form39']=brief.get('form39',{})
+    archived['note']=brief.get('note')
+    archived['prior39']=brief.get('prior39',{})
+    return flow.revise(v,old,f,now,claims or [])
 def refresh(c,now,pin,until):
     scope=digest(['private38',pin,until])
     count=changed=errors=idle=0
     c.execute("delete from cg_ext_intel38 where v_end<=?",(now,))
     # Read slim rows. Reuse detail only for current XI and venue. An earlier cancellation closes its job.
     rows=c.execute("""select id,status,summary,received from major_fixtures where status='Live' or
-           (status='Upcoming' and start between ? and ?) order by start""",(now-3600,now+172800)).fetchall()
+           (status='Upcoming' and start between ? and ?) order by start""",(now-86400,now+172800)).fetchall()
     active={str(row[0]) for row in rows}
     for k, in c.execute("select id from cg_ext_intel38 where id glob '[0-9]*'").fetchall():
         if k not in active:c.execute('delete from cg_ext_intel38 where id=?',(k,))
@@ -144,27 +152,35 @@ def refresh(c,now,pin,until):
             if f['id']!=fid or f['status']!=status or receipt!=f['received']:raise ValueError()
             old=get(c,fid,now)
             if old.get('scope')!=scope:old={}
-            if f.get('xi_confirmed') or status=='Live' or not f.get('city'):
+            if f.get('xi_confirmed') or f.get('toss') or status=='Live' or not f.get('city'):
                 detail=c.execute('select detail from major_fixtures where id=?',(fid,)).fetchone()[0]
                 if detail:
                     more=json.loads(detail)
                     if all(f.get(k)==more.get(k) for k in ('id','start','venue_id','teams','status','received')):f=more
-            if status=='Upcoming' and (not old or old.get('fixture',{}).get('start')!=f['start']):
+            if status=='Upcoming' and (old.get('schema')!=2 or old.get('fixture',{}).get('start')!=f['start']):
                 c.execute('update major_watch set prepare=?,brief=null where id=?',(now,fid))
             brief=schedule.brief(c,fid)
             try:w=weather(c,f,now,pin)
             except ctx.ERRORS:w={'hold':'Grid check failed'}
             try:news=ctx._news(c,f,now)
             except ctx.ERRORS:news={'News':'Headline review unavailable'}
-            v=compile_packet(f,old,now,until,w,news,brief,scope)
+            try:claims=flow.extracted(c,f,now)
+            except ctx.ERRORS:claims=[];news['Extraction']='Awaiting checked evidence'
+            v=compile_packet(f,old,now,until,w,news,brief,scope,claims)
+            c.execute('delete from cg_ext_intel38 where id=?',('due:'+str(fid),))
             if v['revision']==old.get('revision'):
                 idle+=1
-                if now<old.get('due',0):
+                if old.get('due') and now<old['due']:
                     v['due']=old['due']
-                    if (old['received']==receipt and old['stale']==v['stale'] and old['weather']==w):
+                    if (old['received']==receipt and old['stale']==v['stale'] and old['weather']==w and old.get('stateRevision')==v['stateRevision']):
                         count+=1
                         continue
             else:changed+=1
+            if v['revision']!=old.get('revision'):
+                # Append a compact immutable revision receipt. Never replicate a headline or private grid.
+                log='rev:'+str(fid)+':'+str(v['serial'])+':'+v['revision']
+                if not get(c,log):
+                    put(c,log,{k:v[k] for k in ('serial','revision','received','available','lastCause','source','reference','scope')},v['expires'])
             put(c,fid,v,v['expires']);count+=1
         except ctx.ERRORS:
             errors+=1
@@ -181,7 +197,7 @@ def tick():
                 c.execute('delete from cg_ext_intel38 where v_end<=?',(now,))
                 put(c,'run',dict(at=now,due=now+180,hold='Primary fixture collection paused or expired'));return
             last=get(c,'run')
-            if 0<=now-last.get('at',0)<60:return
+            if 0<=now-last.get('at',0)<60 and not c.execute("select 1 from cg_ext_intel38 where id like 'due:%' and v_end>? limit 1",(now,)).fetchone():return
             result=refresh(c,now,*allowed)
             result['ms']=round((time.time()-now)*1000,2)
             put(c,'run',result)
@@ -214,7 +230,15 @@ def evidence(doc,evolution=None):
     roles=dict(asOf=v['available'],revision=v['revision'],snapshot=evolution) if evolution and evolution['cutoff']==s['date'] else None
     bundle={k:tools38.resolve(k,args,v,cut,roles) for k in tools38.NAMES}
     weather=bundle['get_venue_forecast']
+    if v.get('claims'):
+        import news_weather
+        consent=news_weather._config()
+        if not (consent.get('major') and consent.get('enabled')):v['claims']=[]
+        import rss_live
+        v['claims']=[x for x in v['claims'] if rss_live.valid(x['proof'],cut)]
+    fields,states=flow.features(v,cut,weather,roles)
     return dict(ref=v['revision'],available=v['available'],received=v['received'],weather=digest(weather['hours']) if weather else None,
+                vectorDigest=digest(fields),status39=states,watermark=cut,
                 inputs={k:digest(x) for k,x in bundle.items() if x},use='local explanation audit only',weight=0)
 def rewards(now):
     import meta42,reward42
@@ -235,6 +259,17 @@ def report(c,now):
         for row, in c.execute("select v_body from cg_ext_intel38 where id glob '[0-9]*' and v_end>?",(now,)):
             v=json.loads(row)
             if v['scope']!=digest(['private38',*auth]):continue
+            # Never display expired claim details between scheduled polls.
+            if v.get('claims'):
+                try:v['claims']=flow.extracted(c,dict(v['fixture'],date=datetime.fromtimestamp(v['effective'],timezone.utc).date().isoformat()),now)
+                except ctx.ERRORS:v['claims']=[]
+            if v.get('weather',{}).get('expires',1e12)<=now:v['weather']={'hold':'Grid expired'}
             status['queue'].append(v)
         status['queue'].sort(key=lambda v:v['effective'])
+        status['coverage39']=flow.coverage(c,status['queue'],now)
+        if c.execute("select 1 from sqlite_master where name='sm_cursor'").fetchone():
+            a=c.execute("""select sum(coalesce(json_extract(metrics,'$.context39.count'),0)),sum(coalesce(json_extract(metrics,'$.scored'),0)),
+                sum(coalesce(json_extract(metrics,'$.unclocked'),0)),sum(coalesce(json_extract(metrics,'$.late'),0))
+                from sm_cursor where json_valid(metrics)""").fetchone()
+            status['settled39']=[v or 0 for v in a]
     return status

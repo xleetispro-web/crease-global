@@ -50,6 +50,11 @@ def store(c,raw,now,detailed=False,ms=None):
         schedule.plan(c,row,old_summary,detailed,now)
         c.execute('insert or replace into major_fixtures values(?,?,?,?,?,?,?)',
           (key,row['start'],row['status'],row['league'],now,dump(slim),dump(row) if detailed else None))
+        try:
+            import context39
+            context39.notify(c,row,old_summary,now)
+        except (KeyError,ValueError,TypeError,sqlite3.Error):
+            pass  # The regular context sweep reconciles even when the optional wake-up failed.
         if detailed and row['status'] in ('Live','Completed'):
             start=time.monotonic()
             with timing42.capture('live'):

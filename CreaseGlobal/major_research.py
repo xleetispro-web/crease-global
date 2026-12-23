@@ -359,6 +359,8 @@ def _summarize(c,fid,episode):
     scores = defaultdict(list)
     categorical = defaultdict(list)
     ages = []
+    from context39 import aligned
+    linked39=[]
     errors42=timing42.ErrorBook()
     checkpoints = {}
     final = None
@@ -401,6 +403,10 @@ def _summarize(c,fid,episode):
         p = v['forecast']
         hit = y['lost']-x['lost']
         errors42.wicket(v,hit)
+        try:
+            receipt=aligned(v,hit,r[10],event)
+            if receipt:linked39.append(receipt)
+        except (TypeError,ValueError,KeyError,AttributeError):pass
         labels['selected'].append((p['wicket'],hit))
         if v.get('execution',{}).get('pulse38'):
             import pulse_runtime38
@@ -489,6 +495,7 @@ def _summarize(c,fid,episode):
         ball_engines={k:_multiclass(s) for k,s in categorical.items() if k.startswith('ball/')},
         chase_engines={k:_binary(s) for k,s in labels.items() if k.startswith('chase/')},
         latency_seconds=sum(ages)/len(ages) if ages else None)
+    if linked39:out['context39']=dict(count=len(linked39),latest=linked39[0],independent=False)
     return out
 
 
