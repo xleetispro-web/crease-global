@@ -83,7 +83,7 @@ def issue(c,key,pos,revision,token,marker,received,seq,game):
     if any(x['received']>cut or any(x.get(k) is not None and x[k]>cut for k in ('observed','issued'))
            for x in item['snapshot']['records']):return
     if abs((dt.datetime.fromtimestamp(event,dt.timezone.utc).date()-dt.date.fromisoformat(game.date)).days)>1:return
-    return p,item,cut,available,event
+    return p,item,cut,available,event,built
 
 def dataset(c,now,policy,counters,training=False):
     if not policy:return
@@ -122,9 +122,15 @@ def dataset(c,now,policy,counters,training=False):
                 try:
                     marker=journal._read(blob)
                     if not marker.get('event'):counters['no_clock']+=1;continue
+                    import pipeline47
+                    if not pipeline47.pair(policy,marker):
+                        counters['no_independent_pair']+=1;continue
                     loaded=issue(c,key,i,revision,policy['token'],marker,received,seq,g) if revision else None
                     if not loaded:counters['late_or_unconfirmed']+=1;continue
-                    p,payload,cut,issued,event=loaded
+                    p,payload,cut,issued,event,generated=loaded
+                    at=marker.get('settled_at')
+                    if marker.get('received')!=received or (at is not None and not received<=at<=now):
+                        counters['bad_settlement']+=1;continue
                     b=g.chain[i][2]
                     y=dict(runs=b['runs'],wicket=int(b['wicket']),boundary=int(b['bat'] in (4,6) and not b.get('non_boundary')),extras=int(bool(b['extras'])))
                     r=dict(game=game,day=m['date'],format=m['format'],gender=m['gender'],competition=m['competition'],
@@ -136,7 +142,7 @@ def dataset(c,now,policy,counters,training=False):
                     if 'current' in y:y['current_total']=y['current']+p.get('over',{}).get('scored',0)
                     if g.final and g.target:y['chase']=int(g.final[0]>=g.target)
                     if not g.target and match_result:y['match']=match_result
-                    yield dict(r,key=key,pos=i,issued=issued,event=event,received=received,revision=revision,p=p,
+                    yield dict(r,key=key,pos=i,generated=generated,settled_at=at,issued=issued,event=event,received=received,revision=revision,p=p,
                                ledger=g,final=bool(g.final),base=payload['base'],shadow=payload.get('shadow',{}),
                                field_pairs=payload.get('field_pairs',{}),variant=payload.get('variant'),
                                features=payload.get('features',{}),gate=payload.get('gating44'),
@@ -147,6 +153,7 @@ class Summary:
     def __init__(self):
         self.acc=defaultdict(lambda:[0,0.,0.,0.,0,0])
         self.bins=defaultdict(lambda:[0,0.,0.])
+        self.bin_games=defaultdict(set)
         self.days=defaultdict(lambda:[0,0.,0.,0.])
         self.counts=Counter()
         self.groups=defaultdict(set)
@@ -181,6 +188,13 @@ class Summary:
             elif k in y:runs(label,val,y[k],*(interval or [None,None]))
         q=p['probs']['wicket']
         binary('Wicket · selected',q,y['wicket'])
+        binary('Format · '+row['format']+' · wicket',q,y['wicket'])
+        # A pre-event empirical reference, using the innings prefix only.
+        previous=row['ledger'].chain
+        prior=[int(z[2]['wicket']) for pos,z in previous.items() if pos<row['pos']]
+        if prior:
+            binary('Prefix rate · reference',(sum(prior)+0.5)/(len(prior)+1),y['wicket'])
+            binary('Prefix rate · selected on same sample',q,y['wicket'])
         challenger=p.get('six29') or {}
         if (challenger and challenger.get('state')==p.get('prefix') and challenger.get('state') and
             challenger.get('scope')=='Prospective shadow' and challenger.get('weight')==0 and
@@ -215,6 +229,7 @@ class Summary:
         for task in ('extras','boundary'):binary(task,p['probs'].get(task),y[task])
         group=' · '.join((row['competition'],row['format'],row['gender']))
         binary('Competition · '+group,q,y['wicket'])
+        self.bin_games[min(9,int(q*10))].add(game)
         a=self.bins[min(9,int(q*10))];a[0]+=1;a[1]+=q;a[2]+=y['wicket']
         d=self.days[row['day']];d[0]+=1;d[1]+=(q-y['wicket'])**2;d[2]+=q;d[3]+=y['wicket']
         scored('ball','ball · simulation',p['probs'])
@@ -224,6 +239,7 @@ class Summary:
                 if x.get('status')!='Enabled':continue
                 if k=='current_total' and 'current' in y:y[k]=y['current']+x['scored']
                 scored(k,k+' · ensemble',x.get('value'),[x.get('low'),x.get('high')])
+                scored(k,row['format']+' · '+k,x.get('value'),[x.get('low'),x.get('high')])
                 intervals=extra.get('candidate_intervals',{}).get(k) or []
                 for j,(name,val) in enumerate(zip(block.get('names') or [],x['candidates'])):
                     scored(k,k+' · '+name,val,intervals[j] if j<len(intervals) else None)
@@ -266,7 +282,7 @@ class Summary:
             if k not in y or k=='match':continue
             if k in ('wicket','boundary','extras','chase'):binary('Conditions · '+k,v,y[k])
             else:runs('Conditions · '+k,v,y[k])
-        self.recent.append([row['key'],row['pos']+1,row['revision'],row['issued'],row['event'],row['received'],q,y['runs'],y['wicket']])
+        self.recent.append([row['key'],row['pos']+1,row['revision'],row['issued'],row['event'],row['received'],q,y['runs'],y['wicket'],row.get('generated'),row.get('settled_at')])
         if len(self.recent)>60:self.recent=sorted(self.recent,key=lambda x:x[4],reverse=True)[:30]
     def report(self):
         result=[]
@@ -280,7 +296,7 @@ class Summary:
             gap=stats.fmean(v[10:])-stats.fmean(v[:10])
             error=math.sqrt((stats.variance(v[10:])+stats.variance(v[:10]))/10)
             drift=dict(state='Review deterioration' if gap>max(.001,2*error) else 'No alert on recent dates',change=gap)
-        return dict(metrics=result,calibration=[[k,n,a/n,b/n] for k,(n,a,b) in sorted(self.bins.items())],
+        return dict(metrics=result,calibration=[[k,n,a/n,b/n] for k,(n,a,b) in sorted(self.bins.items()) if n>=30 and len(self.bin_games[k])>=5],
                     groups=[[*k,len(v)] for k,v in sorted(self.groups.items())],completed=len(self.completed),
                     recent=sorted(self.recent,key=lambda x:x[4],reverse=True)[:30],
                     eligible=len(self.latency),games=len(set().union(*self.groups.values())),drift=drift,
@@ -321,12 +337,17 @@ def monitor():
     while True:
         try:
             import channels44
+            import pipeline47
+            pipeline47.pulse('validation','Checking eligible matches')
             if not channels44.due('live_validation'):
+                pipeline47.pulse('validation','Paused, stopped or outside schedule')
                 time.sleep(15)
                 continue
             cfg=journal._policy(core.DATA,time.time())
             if cfg and _guard.acquire(False):refresh(core.DATA)
             if not cfg:_cache.clear()
+            pipeline47.pulse('validation',('Waiting for authorized pair' if not cfg else
+                'Assessment completed' if (core.DATA,cfg.get('token')) in _cache else 'Awaiting assessment'))
             channels44.observed('live_validation','Checked' if cfg else 'Off')
         except Exception as exc:
             channels44.observed('live_validation','Error')
@@ -382,6 +403,7 @@ def control(q,health):
     return {'laboratory':dashboard(health)}
 def weekly(c,data,now):
     cfg=journal._policy(data,now)
+    if (data/'server35.flag').exists():return {'state':'PC training only'}
     if not cfg or c.execute('select paused from live_controls').fetchone()[0]:return {'state':'Off'}
     limited=[]
     for r in dataset(c,now,cfg,Counter(),training=True):

@@ -56,6 +56,34 @@ export async function mount(root,request){
   }
   methods.append(el('p','Authenticator · '+(windows?'Not enrolled':'Enrolled')+' · On the server, run Owner security.cmd setup to enroll or replace. Use Owner security.cmd recover for a temporary code after losing your authenticator.'))
   methods.append(help)
+  if(windows){
+   const open=el('button','Enable authenticator')
+   open.type='button'
+   open.onclick=()=>{
+    const code=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'[b&31]).join('')
+    const seed=code(32),kit=Array.from({length:10},()=>code(20))
+    const f=el('form'),message=el('output'),enable=el('button','Confirm and enable'),cancel=el('button','Cancel')
+    f.autocomplete='off'
+    f.append(el('p','Private setup on this computer. Add the key in your authenticator as time-based, 6 digits, SHA-1, 30 seconds. Never share it.'),el('code',seed),el('p','Save these ten one-use recovery codes offline before confirming.'),el('pre',kit.join('\n')))
+    const read={}
+    for(const [name,label] of [['current','Owner password'],['factor','Windows sign-in code'],['digits','New six-digit authenticator code'],['confirm','I saved my recovery codes. Require a code on this computer.']]){
+     const [row,item]=field(label,name==='confirm'?'checkbox':'password',name)
+     item.required=true;item.autocomplete=name==='current'?'current-password':'off'
+     read[name]=item;f.append(row)
+    }
+    cancel.type='button';cancel.onclick=()=>draw(d)
+    f.onsubmit=async e=>{
+     e.preventDefault()
+     if(enable.disabled||!read.confirm.checked)return
+     enable.disabled=true;cancel.disabled=true
+     try{draw(await call('pair',{seed,kit,current:read.current.value,factor:read.factor.value,digits:read.digits.value,confirm:true}))}
+     catch{message.textContent='Check the owner password, Windows code and new authenticator code on this server. Refresh if already enrolled.'}
+     finally{for(const k of ['current','factor','digits'])read[k].value='';enable.disabled=false;cancel.disabled=false}
+    }
+    f.append(enable,cancel,message);open.replaceWith(f)
+   }
+   methods.append(open)
+  }
   if(!windows)controls(methods,'unlink','Remove authenticator and require Windows codes')
   shell.append(methods)
   const log=section('Security notices','This private log includes masked addresses and unusual activity. Notices stay on this device for up to '+d.retention+' days. No email or Telegram alerts are sent.')
@@ -84,7 +112,7 @@ export async function mount(root,request){
    const [confirm,yes]=field('I confirm this action','checkbox','confirm')
    const [factorLabel,factor]=field('Current authenticator, Windows or recovery code','password','factor')
    factor.autocomplete='one-time-code'
-   if(action==='localFactor'||action==='unlink'){factor.required=true;factor.maxLength=32;form.append(factorLabel)}
+   if(['localFactor','unlink','idle'].includes(action)){factor.required=true;factor.maxLength=32;form.append(factorLabel)}
    const button=el('button',label)
    button.type='submit'
    const message=el('output')
@@ -100,8 +128,9 @@ export async function mount(root,request){
     if(!yes.checked||!secret.value||button.disabled)return
     const data={current:secret.value,confirm:true}
     if(action==='localFactor'){data.mandatory=!d.mandatory;data.factor=factor.value;factor.value=''}
+    if(action==='idle'){data.locked=!d.idleLock;data.factor=factor.value;factor.value=''}
     if(action==='unlink'){
-     if(!confirm('Delete the linked authenticator and all emergency codes? A new Windows code will be required.'))return
+     if(!window.confirm('Delete the linked authenticator and all emergency codes? A new Windows code will be required.'))return
      data.factor=factor.value;factor.value=''
     }
     if(textarea)data.networks=textarea.value
@@ -122,6 +151,9 @@ export async function mount(root,request){
   controls(change,'localFactor',d.mandatory?'Allow local password sign-in':'Require local two-factor authentication')
   change.open=true
   methods.append(change)
+  const idle=section('Local admin lock · '+(d.idleLock?'ON':'OFF'),'ON locks an idle session after 30 minutes. OFF keeps this authenticated server browser open for up to four hours. The setting also applies after your next local password sign-in. Restart or sign-out always ends access. Remote sessions stay locked on idle.')
+  controls(idle,'idle',d.idleLock?'Turn off local idle lock':'Turn on local idle lock')
+  shell.append(idle)
   const trusted=section('Trusted owner networks',d.networks.length?'Restricted to the following addresses. Keep your current address included.':'No additional network restriction. Remote access still requires a second factor.')
   const allowed=el('textarea')
   allowed.name='networks'

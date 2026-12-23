@@ -111,6 +111,18 @@ def forecast_rows(p,supp,trace):
                           warning=r.get('reason'),method=r.get('method'),group='match'))
     return items
 
+def sixth_replay(m,balls):
+    import six29
+    start=time.perf_counter()
+    try:
+        if not (core.DATA/'six29.db').exists():return dict(status='Unavailable',reason='No local trained artifact',weight=0)
+        model=six29.forecast(m,balls,'replay-'+str(KEY),False)
+        if not model or model.get('held'):
+            return dict(status='Unavailable',reason=model.get('held') or 'No eligible verified artifact for this replay date',weight=0)
+        return dict(status='Historical shadow',value=model['probabilities'][5],version=model['version'],
+                    through=model['through'],weight=0,us=round((time.perf_counter()-start)*1e6,1))
+    except Exception as exc:return dict(status='Unavailable',reason='Artifact or replay check failed ('+type(exc).__name__+')',weight=0)
+
 def replay():
     trace={};audit=Modules()
     out=dict(kind='Historical replay',id=KEY,at=time.time(),independent=False,trace=trace,modules=audit.rows)
@@ -120,6 +132,7 @@ def replay():
         balls=m.pop('balls')[:POS]
         if len(balls)!=POS or m['date']!='2026-05-31' or m['format']!='T20':raise ValueError('Archive mismatch')
         out['input']=describe(m,balls)
+        out['sixth']=sixth_replay(m,balls)
         import review17
         result,probe=review17.run(m,balls,False,trace)
         if not result:raise ValueError('Forecast withheld')

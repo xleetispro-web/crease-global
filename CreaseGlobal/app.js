@@ -35,12 +35,11 @@ function sidebar(){
  const y=$('#ownerNav')
  if(!y)return
  const menu=[
- ['Admin','Overview','grid'],['Budget','API Management','swap'],['Laboratory','Live Matches & Accuracy','wave'],
- ['EngineHealth','AI Engines & Training','replay'],['Intelligence','News, Weather & Pitch','sun'],
- ['Hosting','Domains & Hosting','grid'],['Users','Users & Access','user'],['Security','Security','shield'],
- ['Updates','Software Updates','arrow'],['Operations','Backup & Recovery','down'],['Laboratory','Usage & Budget','bars','#budget'],
- ['Analytics','Advanced Settings','grid']]
- const section=({Training:'EngineHealth',Major:'Laboratory',NewsWeather:'Intelligence',Pitch:'Intelligence',Activation:'Budget',Assistant:'Analytics',Accounts:'Users'})[destination]||destination
+ ['Admin','Home','grid'],['Laboratory','Live Matches & Results','wave'],['Budget','API Providers','swap'],
+ ['Laboratory','Budget & Usage','bars','#budget'],['Updates','Software Updates','arrow'],
+ ['Security','Security','shield'],['Hosting','Domains & Website','grid'],
+ ['EngineHealth','AI & Learning','replay'],['Operations','Advanced Diagnostics','down']]
+ const section=({Training:'EngineHealth',Major:'Laboratory',Intelligence:'EngineHealth',NewsWeather:'EngineHealth',Pitch:'EngineHealth',Activation:'Budget',Assistant:'EngineHealth',Accounts:'Security',Users:'Security',Analytics:'Operations'})[destination]||destination
  y.innerHTML='<div class="adminBadge">CREASE / ADMIN</div>'+menu.map(([key,label,glyph,hash=''])=>'<a href="/admin'+destinations[key][0]+hash+'"'+(section===key&&(key!=='Laboratory'||hash===(location.hash==='#budget'?'#budget':''))?' aria-current="page"':'')+'>'+icon(glyph,16)+E40(label)+'</a>').join('')
  function E40(v){return esc(v)}
 }

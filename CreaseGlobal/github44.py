@@ -38,9 +38,9 @@ def save(data):
 def report():
     with LOCK:
         data = config()
-        if data.get('latest')=='v'+VERSION:
+        if data.get('latest') and tuple(map(int,data['latest'][1:].split('.')))<=tuple(map(int,VERSION.split('.'))):
             data=dict(data,compatible=False)
-        return dict(version=VERSION, configured=bool(data.get('app')), busy=BUSY,
+        return dict(version=VERSION, configured=True, reader=bool(data.get('app')), busy=BUSY,
                     progress=PROGRESS, digest=(data.get("asset") or [None])[-1], **{k:data.get(k) for k in
                     ('auto','schedule','events','latest','notes','checked','compatible')})
 
@@ -62,7 +62,7 @@ def fetch(token, path, limit, binary=False):
     global PROGRESS
     opener = urllib.request.build_opener(NoRedirect)
     request = urllib.request.Request(API + path, headers={
-        'Authorization':'Bearer ' + token,
+        **({'Authorization':'Bearer ' + token} if token else {}),
         'Accept':'application/octet-stream' if binary else 'application/vnd.github+json',
         'User-Agent':'CreaseGlobal-Updater'})
     try:
@@ -91,7 +91,13 @@ def latest(token):
     tag = release['tag_name']
     rel.require(not release['draft'] and not release['prerelease'])
     rel.require(re.fullmatch(r'v\d{1,5}\.\d{1,5}',tag))
-    assets = [a for a in release['assets'] if a['name']==ASSET]
+    # Selection metadata can only narrow the candidates. stage() authenticates
+    # the publisher, exact installed base, target manifest and file contents.
+    notes=release.get('body') or ''
+    rows=re.findall(r'^CreaseBase ([a-f0-9]{64}) ([A-Za-z0-9_.-]+\.zip)\s*$',notes,re.M)
+    match=[asset for sha,asset in rows if sha==rel.current(ROOT)]
+    label=ASSET if not rows else match[0] if len(match)==1 else None
+    assets = [a for a in release['assets'] if label and a['name']==label]
     candidate = tuple(map(int,tag[1:].split('.'))) > tuple(map(int,VERSION.split('.')))
     result = dict(latest=tag, notes=(release.get('body') or '')[:4000],
                   compatible=False, checked=time.time(), asset=None)
@@ -155,7 +161,7 @@ def snapshot_assets(root):
     files=bootstrap.verify_app(root)
     files.update(bootstrap.data_manifest(root))
     for name in ('FILES.sha256','pitch-profiles.sqlite','github44.dpapi'):
-        files[name]=rel.digest(rel.loc(root,name))
+        if name!='github44.dpapi' or (root/name).exists():files[name]=rel.digest(rel.loc(root,name))
     for name,digest in files.items():
         target=rel.loc(objects,digest)
         if not target.exists():
@@ -175,8 +181,14 @@ def run(approved):
     import urllib.error
     try:
         data = config()
-        token = installation_token(data['app'])
-        info = latest(token)
+        token = None
+        try:
+            info=latest(None)
+        except urllib.error.HTTPError as exc:
+            exc.close()
+            if not data.get('app') or exc.code not in (401,403,404,429):raise
+            token=installation_token(data['app'])
+            info=latest(token)
         with LOCK:
             save(dict(config(),**info))
         if approved:
@@ -186,7 +198,7 @@ def run(approved):
                 raw = fetch(token,f'/releases/assets/{ident}',size,True)
             except urllib.error.HTTPError as error:
                 error.close()
-                if error.code!=401:
+                if error.code!=401 or 'app' not in data:
                     raise
                 raw = fetch(installation_token(data['app']),f'/releases/assets/{ident}',size,True)
             PROGRESS = 'Verifying package and schema'
@@ -205,6 +217,10 @@ def run(approved):
     except Exception as exc:
         reason = 'HTTP '+str(exc.code) if isinstance(exc,urllib.error.HTTPError) else type(exc).__name__
         PROGRESS = 'Stopped during '+PROGRESS+' ('+reason+')'
+        if isinstance(exc,urllib.error.HTTPError):
+            PROGRESS+=' · '+{401:'Renew reader access',403:'Check GitHub rate limits or repository permissions',404:'Release unavailable or private. Check reader access.',429:'GitHub request limit reached. Try later.'}.get(exc.code,'Retry after checking GitHub availability')
+        elif isinstance(exc,ValueError):PROGRESS+=' · Check base, package signature, backup space and pending updates'
+        else:PROGRESS+=' · Check connectivity and available disk space'
         event(PROGRESS)
     finally:
         with LOCK:
@@ -213,7 +229,7 @@ def run(approved):
 
 def start(approved=None):
     global BUSY, PROGRESS
-    rel.require(not BUSY and config().get('app'))
+    rel.require(not BUSY)
     BUSY = True
     PROGRESS = 'Checking GitHub'
     threading.Thread(target=run,args=(approved,),daemon=True).start()
@@ -228,7 +244,6 @@ def command(q):
             start()
         elif action=='configure':
             rel.require(type(q['auto']) is bool)
-            rel.require(data.get('app'))
             save(dict(data,auto=q['auto']))
         elif action=='cancel':
             save(dict(data,schedule=None))

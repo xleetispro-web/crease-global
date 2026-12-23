@@ -30,11 +30,22 @@ class OwnerAccess(unittest.TestCase):
 
 class ReleaseReader(unittest.TestCase):
     def test_version_gate(self):
-        for tag, expected in [('v20.23',False),('v20.24',False),('v20.25',False),('v20.26',False),('v20.27',True)]:
+        for tag, expected in [('v20.23',False),('v20.24',False),('v20.25',False),('v20.26',False),('v20.27',False),('v20.28',True)]:
             release=dict(tag_name=tag,draft=False,prerelease=False,assets=[
                 dict(name=updater.ASSET,id=1,size=10,digest='sha256:'+'1'*64)])
             with patch.object(updater,'fetch',return_value=json.dumps(release)):
                 self.assertEqual(updater.latest('dummy')['compatible'],expected)
+
+    def test_target_selection(self):
+        sha='d'*64
+        name='CreaseGlobal-update-from-v20.27.zip'
+        release=dict(tag_name='v20.28',draft=False,prerelease=False,
+                     body='CreaseBase '+sha+' '+name,
+                     assets=[dict(name=name,id=10,size=20,digest='sha256:'+'2'*64)])
+        with patch.object(updater,'fetch',return_value=json.dumps(release)),patch.object(updater.rel,'current',return_value=sha):
+            self.assertTrue(updater.latest(None)['compatible'])
+        with patch.object(updater,'fetch',return_value=json.dumps(release)),patch.object(updater.rel,'current',return_value='f'*64):
+            self.assertFalse(updater.latest(None)['compatible'])
 
     def test_bad_packages(self):
         for name in ('../escape.py','version44.py'):
@@ -67,7 +78,7 @@ class ReleaseReader(unittest.TestCase):
                 patch.object(updater,'stage',side_effect=ValueError) as stage, \
                 patch.object(updater.rel,'request') as request:
             updater.run(['v20.25',asset])
-            self.assertEqual([x.args[0] for x in fetch.call_args_list],['first','second'])
+            self.assertEqual([x.args[0] for x in fetch.call_args_list],[None,'first'])
             stage.assert_called_once()
             request.assert_not_called()
 

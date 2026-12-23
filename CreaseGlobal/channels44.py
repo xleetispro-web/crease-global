@@ -106,13 +106,17 @@ def resources():
     return out
 
 
-def due(name):
+def due(name,*,preview=False):
     """Reserve before dispatch. Counters survive resets and cannot grant provider rights."""
     if name not in CHANNELS:return True
     try:
         with LOCK:
             data=settings()
             if blocked(data,name):return False
+            if name in ('major','providers','discovery','live_validation'):
+                import pipeline47
+                if not pipeline47.running(data,time.time()):return False
+            if name.startswith('api_') and data.get('pauseCalls'):return False
             if name in ('meta42','deep36','evolution35','form34','incremental','local_topics','licensed35'):
                 import meta42
                 if (meta42.available_memory() or 0)<data.get('training',DEFAULT_TRAINING)['ram']*2**20:return False
@@ -134,7 +138,9 @@ def due(name):
                         if k=='day':n=max(count,n)
                         if cfg.get(k) is not None and n>=cfg[k]:return False
                         pending.append((name,k,bucket,n+1))
+                    if preview:return True
                     db.executemany('insert or replace into usage46 values(?,?,?,?)',pending)
+                if preview:return True
                 db.execute('insert into meter values(?,?,?,?,null,0) on conflict(name) do update set day=excluded.day,runs=excluded.runs,stamp=excluded.stamp',
                            (name,day,count+1,now))
                 return True
@@ -180,7 +186,21 @@ def control(q):
                 action='pause' if q['hold'] else 'resume'
             else:
                 action=q['action']
-            if action in ('startStudy','pauseValidation','stopValidation') and name=='live_validation' and q.get('confirm') is True:
+            if name=='major' and action in ('collect','pauseCapture','stopCapture','scheduleCapture','pauseCalls','resumeCalls','alertStop','alertWarn') and q.get('confirm') is True:
+                import pipeline47 as pipe
+                if action=='scheduleCapture':
+                    if not all(type(q[k])==int and 0<=q[k]<=23 for k in ('start','end')):raise ValueError('Invalid UTC schedule')
+                    data['hours']=[q['start'],q['end']]
+                elif action in ('pauseCalls','resumeCalls'):data['pauseCalls']=action=='pauseCalls'
+                elif action in ('alertStop','alertWarn'):data['alertStop']=action=='alertStop'
+                elif action=='collect':
+                    active.difference_update(pipe.WORK)
+                    disabled.difference_update(pipe.WORK)
+                elif action=='pauseCapture':active.update(pipe.WORK)
+                else:
+                    active.difference_update(pipe.WORK)
+                    disabled.update(pipe.WORK)
+            elif action in ('startStudy','pauseValidation','stopValidation') and name=='live_validation' and q.get('confirm') is True:
                 if action=='startStudy':
                     disabled.discard(name)
                     active.discard(name)
@@ -220,7 +240,7 @@ def control(q):
             if len(set(ENGINES)-active-disabled)<2:raise ValueError('Keep two shadow engines available')
             data['disabled']=sorted(disabled)
             data['paused'] = sorted(active)
-            data['history'] = (data['history']+[dict(at=time.time(),name=name,action=action,limits=limits.get(name))])[-120:]
+            data['history'] = (data['history']+[dict(at=time.time(),name=name,action=action,limits=limits.get(name),allowance=data.get('allowances',{}).get(name),hours=data.get('hours'))])[-120:]
             release31.write(core.DATA/'channels44.dpapi',vault.transform(json.dumps(data).encode(),True))
         with closing(ledger()) as db:
             meters={k:dict(runs=n if day==int(time.time()//86400) else 0,stamp=t,success=s,errors=e)
@@ -231,7 +251,7 @@ def control(q):
                 if periods.get(k)==b:meters.setdefault(name,{})[k]=n
             for name,t,state in db.execute('select name,at,state from events order by id desc'):
                 events.setdefault(name,[]).append(dict(at=t,state=state))
-        return dict(history=data['history'],training=data.get('training',DEFAULT_TRAINING),channels=[
+        return dict(history=data['history'],pauseCalls=bool(data.get('pauseCalls')),training=data.get('training',DEFAULT_TRAINING),channels=[
             dict(name=name,label=label,hold=name in data['paused'],disabled=name in disabled,
                  limits=None if name in ENGINES or name=='gating44' else limits.get(name,[0,0]),
                  allowance=data.get('allowances',{}).get(name,dict(day=limits.get(name,[0,0])[1] or None)),

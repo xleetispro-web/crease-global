@@ -58,9 +58,12 @@ export async function openHealth({esc,note,chip,panel,stat,title,table,guard,log
  function entries(names,rows,engine=false){
   return names.map(name=>{
    const z=(rows||[]).find(x=>x.name===name)||{status:'NOT TESTED',error:'No execution recorded for this source'}
+   const use=engine?(z.status!=='PASS'?'No verified execution here':z.weight>0?'Selected for this forecast':'Calculated with zero selected weight'):
+    z.status!=='PASS'?'Insufficient evidence for this record':
+    ({Match:'Score, wickets and legal balls feed state features',Phase:'Phase is used in state and prior features',Batting:'Identity can select the Bayesian prior. Form summary is separate.',Bowling:'Identity can select the Bayesian prior. Form summary is separate.',Matchup:'Pair IDs can select the Bayesian prior. Check voter support.',Ground:'Venue key feeds Context. Check effective weight.',Teams:'Team key feeds Context. Workload here is descriptive.',Tournament:'Competition key feeds Context. Check effective weight.',History:'Archive context only on this panel',News:'Eligible evidence for shadow evaluation only',Experts:'Eligible evidence for shadow evaluation only',Weather:'Grid estimate for research only',Pitch:'Research only',Toss:'Context display only'}[name]||'Diagnostic check only')
    const value=engine?pct(z.value):z.output||'—'
    return '<details><summary>'+badge(z.status)+esc(name)+'<span class="hMeta">'+esc((engine&&z.value!=null?value+' · ':'')+(Number.isFinite(z.us)?z.us.toFixed(1)+' µs':'—'))+'</span></summary>'+
-      stat('Last attempt',fmt(z.at))+stat('Last successful execution',fmt(z.last))+
+      note(use)+stat('Last attempt',fmt(z.at))+stat('Last successful execution',fmt(z.last))+
       (engine?stat('Selected weight',pct(z.weight))+stat('Stored blend weight',pct(z.blend)):'')+
       '<h4>Inputs</h4>'+plain(raw(z.inputs))+'<h4>Output</h4>'+plain(value)+
       (z.context?note('Separate match context · '+z.context):'')+note('Error or limitation · '+(z.error||'None recorded'))+'</details>'
@@ -99,7 +102,7 @@ export async function openHealth({esc,note,chip,panel,stat,title,table,guard,log
    stat('Calibrated blend',pct(a.calibrated))+stat('Selected before rules',pct(a.selected))+
    note('The blend is used only when the reviewed method is ensemble. A 0% weight means that estimate did not affect this decision.')+'</details>'
   const e=panel('Wicket engines',note('Open a row for inputs, output, errors and timestamps. Timings cover each computation in microseconds. Stored weights can differ from the selected method.')+
-    entries(data.names,captured,true),'wave')
+    entries(data.names,captured,true)+note('Sixth Sense AI · '+(live?'No separate live execution attested here':z.sixth?.value!=null?'Historical shadow '+pct(z.sixth.value)+' · '+z.sixth.us+' µs · model '+z.sixth.version.slice(0,12)+' through '+z.sixth.through:'Unavailable · '+(z.sixth?.reason||'No verified replay'))+' · production weight 0'),'wave')
   const modules=panel('Intelligence modules',note('PASS means that the function returned evidence for this input. A summary does not automatically change a probability. Context supplied by another component is listed separately.')+entries(data.module_names,z.modules),'shield')
   let more=''
   if(!live&&z.horizons?.length)more=panel('Forecast checks',table(['Horizon','Execution','Output','Model','Review'],z.horizons.map(h=>[

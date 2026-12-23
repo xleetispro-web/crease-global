@@ -34,7 +34,10 @@ def gateway(g,env):
 def page(s,env,respond):
     p=env['PATH_INFO']
     if p=='/favicon.ico':return respond('204 No Content',b'')
-    if p=='/health' and not env['crease.external']:return respond('200 OK',{'up':True})
+    if p=='/health' and not env['crease.external']:
+        import runtime47
+        if not runtime47.VERIFIED:runtime47.verify()
+        return respond('200 OK',runtime47.health())
     private=env['crease.private']
     if private:
         prefix=slug()
@@ -45,7 +48,8 @@ def page(s,env,respond):
             if status==403:return respond('403 Forbidden',{})
             if status!=200 and route not in ('','/admin','/admin/login'):return respond('401 Unauthorized',{})
             file='index.html' if status==200 and route else 'signin41.html'
-            return respond('200 OK',s.static(file)[0].replace(b'/admin',prefix.encode()),'text/html')
+            import runtime47
+            return respond('200 OK',s.static(file)[0].replace(b'/admin',prefix.encode()).replace(b'__RELEASE__',runtime47.VERSION.encode()),'text/html')
         if p not in SHARED:
             if p not in PRIVATE and p not in s.ADMIN_ASSETS:return respond('404 Not Found',{})
             role=s.page_access(env)
@@ -118,11 +122,19 @@ def control(env,respond):
             if assistant:result=assistant41.action(c,q,hooks(c,env))
             else:
                 if q.get('action')!='status':accounts40.reauth(c,q.get('current'))
-                if q.get('action') in ('localFactor','unlink'):
+                if q.get('action') in ('localFactor','unlink','idle','pair'):
                     ticket=shield41.begin(env,'owner')
                     ok=False
                     try:
                         result=shield41.dispatch(env,q)
+                        if q['action'] in ('idle','unlink','pair'):
+                            s=sys.modules['__main__']
+                            if hasattr(s,'trusted_local'):
+                                with s.lock:
+                                    s.trusted_local.clear()
+                                    if not result['idleLock']:
+                                        sid=core.digest(membership.session_key(env,s.gateway.secure))
+                                        if sid in s.sessions:s.trusted_local.add(sid)
                         ok=True
                     finally:shield41.finish(ticket,ok)
                 else:result=shield41.dispatch(env,q)

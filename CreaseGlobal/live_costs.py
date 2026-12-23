@@ -48,6 +48,7 @@ def budget(c,data,now,period=None):
     if date==current:
         for k,rate in c.execute('select service,per_thousand from cost_records where seq in (select max(seq) from cost_records where month<=? group by service)',(date,)):
             cost[k]['per_thousand']=rate
+            cost[k]['price_known']=True
     for k,fixed,paid,rate,mark in c.execute("""select service,committed,actual,per_thousand,milli
          from cost_records left join invoice_checkpoint20 using(seq)
          where seq in (select max(seq) from cost_records where month=? group by service)""",(date,)):
@@ -86,6 +87,7 @@ def budget(c,data,now,period=None):
         invoice=(r['actual'] or 0)*1000+max(0,r['milli']-r.get('at_invoice',0))
         counted=max(minimum*1000+r['milli'],invoice)
         r['estimated']=counted/1000
+        r['known']=bool(counted or r.get('price_known') or r['actual'] is not None)
         fixed+=minimum
         variable+=r['milli']
         total+=counted
@@ -96,7 +98,16 @@ def budget(c,data,now,period=None):
     allowance=dict(cap=gemini,estimated=ai['estimated'],remaining=min(remaining,ai_left)/1000,
                    reserved=held/1000,hold_count=holds,metered=ai['metered'],tools=0,tools_enabled=False)
     level='Review' if invalid else 'Stop' if total>=cap*1000 else 'Alert' if total*100>=alert*cap*1000 else 'Within limit'
-    return dict(month=date,cap=cap,ceiling=ceiling,alert=alert,target=target,paused=bool(paused),level=level,
+    import channels44
+    try:
+        cfg=channels44.settings() if data==core.DATA else {}
+        stop=cfg.get('alertStop',False)
+        manual=cfg.get('pauseCalls',False)
+    except (ValueError,OSError):
+        manual=True
+        stop=True
+    if date==current and (manual or stop and level=='Alert'):level='Stop'
+    return dict(stopAtAlert=stop,manual=manual,month=date,cap=cap,ceiling=ceiling,alert=alert,target=target,paused=bool(paused),level=level,
                 services=list(cost.values()),estimated=total/1000,remaining=remaining/1000,
                 alert_inr=alert*cap/100,fixed=fixed,metered=max(0,variable-held)/1000,reserved=held/1000,
                 uncommitted=max(0,remaining-ai_left)/1000,gemini=allowance,fx_tax_buffer=25,

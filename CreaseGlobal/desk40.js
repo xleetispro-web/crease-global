@@ -34,7 +34,8 @@ export async function open(view,ui){
  }
  const pair=(a,b)=>'<div class="pair">'+a+b+'</div>'
  const render=(name,s,tag='')=>{
-  if(view==='EngineHealth')s=links(['Training & resource limits','/training'],['Engine & worker switches','/operations#workers46'])+s
+  if(view==='Operations')s=links(['Analytics & search','/analytics'],['API history','/budget'],['Worker settings','/operations#workers46'])+s
+  if(view==='EngineHealth')s=links(['News, weather & pitch','/intelligence'],['Research assistant','/assistant'],['Training & resource limits','/training'],['Engine & worker switches','/operations#workers46'])+s
   if(view==='Analytics')s=links(['AI assistant & routes','/assistant'],['Advanced operations','/operations#workers46'],['Source permissions','/api-setup'])+s
   root.innerHTML='<div class="desk40">'+title(name,tag?chip(tag):'')+s+'</div>'}
  const audit=rows=>table(['Time','Account','Action'],rows.map(a=>[at(a.at),a.account||'Owner',a.event]))
@@ -111,8 +112,8 @@ export async function open(view,ui){
  if(view==='Security'){
   const s=await request({op:'security40'})
   const {policy:p}=await request({op:'hosting44'})
-  render('Security',P('Access rules',metrics({'Admin lock':'Always on','Owner password':s.password?'Configured':'Setup needed'})+N('Unattended browser access cannot verify the Windows identity. Use an owner credential. Windows service passwords are managed separately.')+
-   A(['guests','online','maintenance'].map((k,i)=>B('policy-'+k,['Customer login','Public website','Maintenance'][i]+' · '+((i===0?!p[k]:p[k])?'ON':'OFF'))).join(''))+link('Domain approvals & publishing','/hosting'))+metrics({'Other sessions':s.others,'Recovery':s.recovery})+pair(P('Owner password',passwordFields(s.password?'change':'reset')),P('Session protection',N('Only this browser stays signed in when you revoke the others.')+B('end','Revoke other sessions')+N('Use Owner password.cmd on this Windows account to generate an eight-digit code. It expires after ten minutes.')+B('recover','Recover with a Windows code')+link('Keys and viewer access','/accounts')))+P('Recent owner logins',loginLogs(s.logins))+more('Administrative audit',audit(s.events)))
+  render('Security',P('Access rules',metrics({'Owner sign-in':'Required','Owner password':s.password?'Configured':'Setup needed'})+N('Unattended browser access cannot verify the Windows identity. Use an owner credential. Windows service passwords are managed separately.')+
+   A(['guests','online','maintenance'].map((k,i)=>B('policy-'+k,['Customer login','Public website','Maintenance'][i]+' · '+((i===0?!p[k]:p[k])?'ON':'OFF'))).join(''))+links(['Domains & publishing','/hosting'],['Users & access','/users']))+metrics({'Other sessions':s.others,'Recovery':s.recovery})+pair(P('Owner password',passwordFields(s.password?'change':'reset')),P('Session protection',N('Only this browser stays signed in when you revoke the others.')+B('end','Revoke other sessions')+N('Use Owner password.cmd on this Windows account to generate an eight-digit code. It expires after ten minutes.')+B('recover','Recover with a Windows code')+link('Keys and viewer access','/accounts')))+P('Recent owner logins',loginLogs(s.logins))+more('Administrative audit',audit(s.events)))
   for(const k of ['guests','online','maintenance'])on('policy-'+k,()=>{
    const settings=Object.fromEntries(['bind','public','capacity','rpm','until','online','guests','registration','maintenance','canonical','fixtures','scores','forecasts','history','research'].map(n=>[n,p[n]]))
    settings[k]=!p[k]
@@ -156,6 +157,7 @@ export async function open(view,ui){
  }
  if(view==='Updates'){
   const u=await request({op:'updates31'})
+  const runtime=(await request({op:'channels44'})).runtime
   const act=(token,label)=>confirmAction(label,current=>request({op:'deploy31',approval:token,current}),N('Processing pauses briefly while the supervisor creates a backup and verifies the package.'))
   const remote=async (action,fields={})=>request({op:'github44',action,...fields})
   const g=await remote('status')
@@ -164,8 +166,9 @@ export async function open(view,ui){
   const change=(action,label,fields={})=>confirmAction(label,current=>remote(action,{current,...fields}))
   const plan=g.schedule?N('Scheduled '+g.schedule.approved[0]+' · '+at(g.schedule.at))+B('cancelPlan','Cancel scheduled install'):
     inp('installAt','Optional installation time within 24 hours','','datetime-local')+B('schedule','Schedule this release',false,blocked)
-  render('Software Updates',P('Installed release',metrics({'Crease Global':g.version,'Integrity':u.ok?'Verified':'Check files','Free space':fmt(u.free)+' MiB','Backup':u.backup||'Before update'})+N('Installed package · '+u.installed))+
-   P('Private GitHub releases',N(g.configured?'Latest · '+(g.latest||'Check required')+' · '+at(g.checked):'Provision the read-only GitHub App under the service account.')+
+  render('Software Updates',P('Installed release',metrics({'Crease Global':g.version,'Integrity':u.ok?'Verified':'Check files','Free space':fmt(u.free)+' MiB','Backup':u.backup||'Before update'})+more('Verify installation',table(['Check','Result'],Object.entries(runtime)))+N('Rollback · '+(u.rollback?'Available':'No verified rollback available')+' · '+(u.status==='Healthy'?'Healthy since '+at(u.at):u.status)))+
+   P('GitHub releases',N('Latest · '+(g.latest||'Check required')+' · '+at(g.checked)+' · '+(g.latest==='v'+g.version?'Up to date':g.compatible?'Update available · signature checked before install':'No compatible release found'))+
+    N('Public releases can be checked without a token. '+(g.reader?'Private reader configured.':'Private releases need a read-only reader.'))+
     '<output id="releaseProgress" role="status">'+E(g.progress)+' · '+E(u.status)+'</output>'+
     A(B('check44','Check for updates',false,!g.configured||g.busy)+B('get44','Download and Install',true,blocked))+
     '<pre style="white-space:pre-wrap">'+E(g.notes||'')+'</pre>'+
@@ -174,7 +177,7 @@ export async function open(view,ui){
    P('Available release',N(u.available||'No staged release')+N(u.notes||u.status)+N(u.compatible?'Compatible package verified':'No compatible change approved')+A(B('install','Install update',true,!u.approval)+B('rollback','Rollback',false,!u.rollback)+B('refresh','Refresh status'))+N('Only signed, compatible packages may be applied. Training stays separate. Recovery runs if startup checks fail.'))+
    more('Previous releases',table(['Version','Time','Status','Backup'],u.history.map(x=>[x.version,at(x.at),x.status,x.backup]))))
   on('install',()=>act(u.approval,'Install approved update'));on('rollback',()=>act(u.rollback,'Restore previous software'));on('refresh',()=>location.reload())
-  on('check44',()=>change('check','Check private releases'))
+  on('check44',()=>change('check','Check GitHub releases'))
   on('auto44',()=>change('configure','Change daily checks',{auto:!g.auto}))
   on('get44',()=>change('install','Back up and install '+g.latest,target))
   on('cancelPlan',()=>change('cancel','Cancel scheduled installation'))
@@ -221,8 +224,13 @@ export async function open(view,ui){
    pair(P('AI & training',N(x.engine+' · '+(m.active?'Training active':'Idle')+' · Automatic '+(m.automatic?'on':'off'))+link('Training schedule','/training')),
     P('Software',N(g?'Installed '+g.version+' · '+(g.compatible?'Update available':g.latest?'Latest checked '+g.latest:g.configured?'Check pending':'GitHub App required'):'Update status unavailable')+link('Software Updates','/updates')))
 
-  render('Overview',metrics({'Live matches':x.feed.count,'Live feed':x.feed.status,'API estimate':'₹'+cost.estimated.toFixed(2),'Latest backup':at(x.local?.at)})+summary+alerts+
-   pair(P('Cricket & AI',N('Feed updated · '+at(x.feed.last))+links(['Providers','/api-setup'],['Engines','/engines'],['Training','/training']),'wave'),
+  const allowance=apis.find(i=>i.name==='api_sportmonks'),cap=allowance?.allowance.day
+  const remaining=cap==null?'Inherit provider policy':String(Math.max(0,cap-(allowance.meter.runs||0)))
+  render('Home',metrics({'Live matches':x.feed.count,'Collection':c.pauseCalls?'Calls paused':c.pipeline.state,'Budget counted':'₹'+cost.estimated.toFixed(2)+' / '+cost.cap,'Latest backup':at(x.local?.at)})+
+   P('Today',N('Crease '+c.runtime.version+' · '+(g?.compatible?'Software update available':c.runtime.up?'Running':'Check installation')+' · Sportmonks local calls left · '+remaining)+
+    links(['Live controls','/validation'],['Provider settings','/budget'],['Change budget','/validation#budget'],['Updates','/updates']))+
+   alerts+summary+
+   pair(P('Recent provider activity',N('Feed updated · '+at(x.feed.last))+table(['Service','Last success','Status'],apis.filter(i=>i.events.length||c.keys[i.name.slice(4)]==='Saved').map(i=>[i.name.slice(4),at(i.meter.success),i.disabled?'Disabled':i.hold?'Paused':i.events[0]?.state||'No response yet'])),'wave'),
         P('Manage site',links(['Private sign-in','/account/security'],['Domains','/hosting'],['Updates','/updates'],['Backups','/operations']),'shield'))+
    more('Audience & system health',counts(x.counts)+metrics({'Online · opt-in':x.online,'Website':'Responding'})+overview)+
    more('Learning activity',N('Historical next-delivery wicket study. Lower Brier is better.')+headlines+N(x.reason41)+N('Latest study evaluated '+Math.min(6,metrics6.length)+' engines. Current inference count requires an active forecast.'))+
@@ -241,24 +249,30 @@ export async function open(view,ui){
    const k=i.name.slice(4),m=i.meter,a=i.allowance,s=c.keys[k],saved=s==='Saved',external=['openai','groq','anthropic'].includes(k)
    const route=external?'/assistant':k==='gemini'||!s||k==='openmeteo'?'/news-weather':'/api-setup'
    const log=i.events.find(v=>v.state==='HTTP failure'||v.state==='Error')
-   const state=i.disabled?'Disabled':i.hold?'Paused':fields.some(f=>a[f]!=null&&(f==='day'?m.runs||0:m[f]||0)>=a[f])?'Limit reached':i.events[0]?.state||'No recent test'
-   const priced=billing?.services?.find(v=>v.key===k)
+   const state=c.pauseCalls?'Calls paused':billing?.level==='Stop'?'Budget hold':i.disabled?'Disabled':i.hold?'Paused':fields.some(f=>a[f]!=null&&(f==='day'?m.runs||0:m[f]||0)>=a[f])?'Limit reached':i.events[0]?.state||'No recent test'
+   const priced=billing?.services?.find(v=>v.key===(k==='gemini'?'ai':k))
    const test=['sportmonks','sportradar','gemini','telegram','gnews','openmeteo'].includes(k)
    return '<article class="provider46" id="provider-'+k+'"><header><h3>'+E(names[k]||k)+'</h3>'+chip(state)+'</header>'+
     N(s?(saved?'Key ••••••••':'Key · '+s):external?'Credential managed in AI routes':'Public feed · no API key')+
-    metrics({'Hour · UTC':m.hour||0,'Today · UTC':m.runs||0,'Last success':at(m.success),'Last HTTP error':at(log?.at),'Estimated cost':priced?.estimated==null?'Unreported':'₹'+priced.estimated,'Provider remaining':k==='sportmonks'&&major?.remaining!=null&&major.reset>Date.now()/1000?major.remaining+' · last endpoint':'Unverified'})+
+    metrics({'Hour · UTC':m.hour||0,'Today · UTC':m.runs||0,'Last success':at(m.success),'Last HTTP error':at(log?.at),'Estimated cost':!priced?.known?'Unknown':'₹'+priced.estimated,'Provider remaining':k==='sportmonks'&&major?.remaining!=null&&major.reset>Date.now()/1000?major.remaining+' · last endpoint':'Unverified'})+
     A((s&&k!=='gemini'?B('key-'+k,saved?'Edit key':'Add API'):link(external?'Edit AI route':k==='gemini'?'Add / edit Gemini':'Feed setup',route))+
       (s&&s!=='Missing'?B('remove-'+k,'Remove key'):'')+B('toggle-'+k,i.disabled?'Enable':'Disable')+B('hold-'+k,i.hold?'Resume':'Pause',false,i.disabled)+
       (test?B('test-'+k,'Test connection'):link(external?'Route checks':'Review test eligibility',route))+B('log-'+k,'View logs'))+
+    more('Local usage and resets',table(['Window','Used','Left','Reset UTC'],fields.map(f=>{
+     const used=f==='day'?m.runs||0:m[f]||0,now=new Date(),seconds={minute:60,hour:3600,day:86400}[f]
+     const next=seconds?(Math.floor(now.getTime()/1000/seconds)+1)*seconds*1000:Date.UTC(now.getUTCFullYear(),now.getUTCMonth()+1,1)
+     return [f,used,a[f]==null?'Inherit':Math.max(0,a[f]-used),new Date(next).toISOString().slice(0,16).replace('T',' ')]
+    })))+
     form('limits-'+k,'<div class="inputs46">'+fields.map(f=>inp(f,'Per '+f,a[f]??'','number','min="0" max="100000000" placeholder="Inherit"')).join('')+
      inp('gap','Minimum gap (s)',i.limits[0],'number','min="0" max="86400" required')+'</div>','Save limits')+
     link('Permissions & service settings',route)+(priced?link('Service costs','/validation#budget'):'')+'</article>'
   }).join('')
-  render('API Management',N('Local request limits · blank inherits existing policy. Zero requests pauses that window. A zero gap adds no delay. UTC counters begin at upgrade except existing daily usage. Provider quotas and spending safeguards still apply.')+
+  render('API Providers',N('Local request limits · blank inherits existing policy. Zero requests pauses that window. A zero gap adds no delay. UTC counters begin at upgrade except existing daily usage. Provider quotas and spending safeguards still apply.')+
    more('Coverage, feed approvals & costs',controls+link('Monthly spending','/validation#budget'))+'<div class="cards46">'+cards+'</div>')
+  const saved47=sessionStorage.getItem('saved47');if(saved47){sessionStorage.removeItem('saved47');ui.toast(saved47)}
   for(const i of all){
    const k=i.name.slice(4),name=names[k]||k
-   const manage=(action,args={})=>confirmAction(name+' · '+action,current=>request({op:'manage44',channel:i.name,action,current,confirm:true,...args}))
+   const manage=(action,args={})=>confirmAction(name+' · '+(action==='allowance'?'save limits':action),current=>request({op:'manage44',channel:i.name,action,current,confirm:true,...args}),'',()=>{sessionStorage.setItem('saved47',name+' settings saved');location.reload()})
    on('toggle-'+k,()=>manage(i.disabled?'enable':'disable'))
    on('hold-'+k,()=>manage(i.hold?'resume':'pause'))
    submit('limits-'+k,v=>manage('allowance',{allowance:Object.fromEntries(fields.map(f=>[f,v[f]===''?null:+v[f]])),gap:+v.gap}))
@@ -267,7 +281,7 @@ export async function open(view,ui){
     return activation46({...(typeof q==='function'?q(v):q),ownerConfirmation:current})
    },fields,r=>{if(label==='Test connection')show(name,N(r.message||r.notice||(r.diagnostic?'HTTP '+r.diagnostic.http+' · '+r.diagnostic.ms+' ms':r.probe?.status||'Check finished. Review the provider report.')));else location.reload()})
    on('key-'+k,()=>action('Save key',v=>({action:'saveKey',kind:k,secret:v.secret.trim()}),inp('secret','New API credential','','password','required autocomplete="off"')))
-   on('remove-'+k,()=>action('Remove local key',k==='gemini'?{action:'newsWeather',op:'geminiRemove',args:{confirm:true}}:{action:'removeKey',kind:k,confirm:true},N('This removes the local credential. Provider subscriptions are unchanged.')))
+   on('remove-'+k,()=>action('Remove local key',k==='gemini'?{action:'newsWeather',op:'geminiRemove',args:{confirm:true}}:{action:'removeKey',kind:k,confirm:true},N('Remove only this local credential. Historical matches and forecasts are kept. Subscriptions are unchanged.')))
    on('test-'+k,()=>action('Test connection',k==='sportradar'?{action:'radar19',op:'probe',confirm:true}:k==='openmeteo'?v=>({action:'newsWeather',op:'weatherTest',args:{venue:v.venue.trim(),confirm:true,noncommercial:true}}):k==='sportmonks'?{action:'majorCheck20',confirm:true,included:true}:k==='gemini'?{action:'newsWeather',op:'geminiTest',args:{confirm:true}}:{action:'check',kind:k,confirm:true},k==='openmeteo'?'<label>Authorized noncommercial weather test<select name="venue">'+c.venues.map(v=>'<option>'+E(v)+'</option>').join('')+'</select></label>'+N('Confirm eligible noncommercial use only.'):N('Confirm existing permission and included capacity before sending a request.')))
   }
   return
@@ -301,7 +315,7 @@ export async function open(view,ui){
       item.ids.map(k=>make('unmap','Remove '+k,k)).join(''):
       (item.held?make('resume','Resume'):'')+make('remove','Remove source')))
   }).join('')
-  render('Storage & backups',overview+P('Recovery copies',metrics({'Local encrypted copy':at(x.local?.at),'Encrypted size':x.local?.size?fmt(x.local.size)+' bytes':'—','Sync':x.relay?.status,'Pending':x.relay?.pending,'Feed window':'72 h','Remote verified':backup.remote_confirmed?'Yes':'No'})+N(backup.state)+N('Last encrypted local copy · '+(x.local?.name||'None found')))+
+  render('Advanced Diagnostics',overview+P('Recovery copies',metrics({'Local encrypted copy':at(x.local?.at),'Encrypted size':x.local?.size?fmt(x.local.size)+' bytes':'—','Sync':x.relay?.status,'Pending':x.relay?.pending,'Feed window':'72 h','Remote verified':backup.remote_confirmed?'Yes':'No'})+N(backup.state)+N('Last encrypted local copy · '+(x.local?.name||'None found')))+
    P('Firebase Storage',N(fb.state||'Not configured')+metrics({'Destination':fb.destination||'—','Last readback':at(fb.verified_at),'Size · bytes':fb.bytes,'Next check':at(fb.next),'Retention · days':fb.retention_days,'Monthly estimate':fb.storage_inr_month==null?'Unconfirmed':'₹'+fb.storage_inr_month})+N('Use Offsite Backup.cmd on the hosting PC to configure, verify or pause. Keep the separate recovery key offline.'))+alerts+more('Server settings & local backups','<div id="legacy40"></div>'))
   const html='<div class="scroll"><table><thead><tr><th>Control</th><th>Gate or last result</th><th>Today / cap · gap</th><th>Last dispatch</th><th>Actions</th></tr></thead><tbody>'+rows+'</tbody></table></div>'
   root.querySelector('.desk40').insertAdjacentHTML('beforeend','<div id="workers46"></div>'+P('Engine & worker switches',
@@ -334,7 +348,7 @@ export async function open(view,ui){
   const cards='<div class="cards46">'+names.slice(0,6).map((name,n)=>{
    const i=ctl.find(c=>c.name==='engine'+n),r=metrics6[n]
    return P(name,metrics({'Shadow':i?i.disabled?'Disabled':i.hold?'Paused':'Enabled':'No independent switch','Last lab run':at(last?.finished),'Replay Brier':num(r?.[1]),'Latest shadow weight':num(i?gate.latest?.weights?.[gate.latest?.names?.indexOf(i.label.replace('Shadow · ',''))]:null)})+
-    (i?A(B('toggle-'+i.name,i.disabled?'Enable':'Disable')+B('pause-'+i.name,i.hold?'Resume':'Pause',false,i.disabled)):N('Sixth Sense is evaluated separately from the five selectable shadow engines.')))
+    (i?A(B('toggle-'+i.name,i.disabled?'Enable':'Disable')+B('pause-'+i.name,i.hold?'Resume':'Pause',false,i.disabled)):N('Sixth Sense · no production weight. See AI Engine Health for the local replay artifact check.')))
   }).join('')+'</div>'
   const state=m.active?'Manager busy':d.master?.stale?'Check worker heartbeat':last?'Waiting for new evidence':'Waiting for first fit'
   const engines=names.map((name,i)=>{
@@ -345,7 +359,7 @@ export async function open(view,ui){
     N(workers.filter(w=>w.training).map(w=>w.label+' · '+w.fields.join(', ')).join(' • ')))
   }).join('')
   const matrix=table(['Feature group','Data processed','Nonzero fit cells',...names.slice(0,6)],workers.map(w=>[w.label,fmt(w.processed),w.training||'—',...names.slice(0,6).map((_,i)=>!w.training?'—':x.effects[w.i]?.[i]==null?'Fit':num(x.effects[w.i][i]))]))
-  render('AI Engines & Training',headlines+N('Switches affect experimental selection only. Keep at least two engines available. The production champion is unchanged.')+cards+N(x.reason41)+P('Wicket risk · chronological replay',engines)+P('Worker contributions',N('Numbers are changes in test Brier when adding a feature group. Negative is better. Fit means the design contained active cells but no isolated effect was measured. A dash means no demonstrated fit in this study. Groups overlap and cannot be added. Autonomous Research is the joint final block with disagreement, contact, weather and pitch.  All candidate production weights are zero.')+matrix)+
+  render('AI & Learning',headlines+N('Switches affect experimental selection only. Keep at least two engines available. The production champion is unchanged.')+cards+N(x.reason41)+P('Wicket risk · chronological replay',engines)+P('Worker contributions',N('Numbers are changes in test Brier when adding a feature group. Negative is better. Fit means the design contained active cells but no isolated effect was measured. A dash means no demonstrated fit in this study. Groups overlap and cannot be added. Autonomous Research is the joint final block with disagreement, contact, weather and pitch.  All candidate production weights are zero.')+matrix)+
    P('Supervisor',overview+alerts+table(['Worker','Status','Last success','Next due','Queue','Missing','Retries','Error'],workers.map(w=>[w.label,w.status,at(w.last_ok),at(w.due),w.pending,w.missing,w.retries,w.error])))+
    P('Dynamic Context-Aware Engine Gating',metrics({'Shadow':gate.paused?'Paused':gate.authorized?'Collecting evidence':'Awaiting study permissions','Eligible comparisons':gate.n,'Champion Brier':num(gate.champion),'Challenger Brier':num(gate.probability)})+
     N('Selected · '+gate.selected.join(', '))+

@@ -66,6 +66,11 @@ def store(c,raw,now,detailed=False,ms=None):
     except BaseException:
         c.rollback()
         raise
+    if detailed:
+        import pipeline47
+        try:pipeline47.record(c,row,now)
+        except Exception as exc:
+            pipeline47.pulse('checkpoint','Checkpoint failed: '+type(exc).__name__)
     if detailed and row['status']=='Live':
         publication_ns=time.perf_counter_ns()
         issued=research.publish(c,key)

@@ -156,6 +156,10 @@ def fetch(route,include='',page=1,dates=None,*,expected,manual=False,source=None
         exact(pin(data)==expected,'Provider key changed')
         key=vault.read(activation.keypath(data,'sportmonks'))
         exact(activation.acceptable('sportmonks',key),'Invalid credential')
+        # Reject a paused or exhausted local window before committing a supplier reservation.
+        # The shared TLS request path still acquires the atomic slot on every attempt.
+        import channels44
+        exact(channels44.due('api_sportmonks',preview=True),'Connection paused or owner limit reached')
         uid=reserve(resource,'probe' if manual else 'sync',expected,manual)
         result=dict(http=None,ms=None,remaining=None,reset=None,retry=None,reason='Connection failed',count=0,pages=page)
         start=time.monotonic()

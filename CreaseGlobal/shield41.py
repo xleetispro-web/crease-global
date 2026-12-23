@@ -1,5 +1,5 @@
 """Private owner second factor, persistent authentication brakes and local threat notices.
-Windows enrollment is intentionally absent from the HTTP dispatcher. No password, recovery
+Windows recovery code issuance stays off HTTP. Pairing requires a private local session. No password, recovery
 material, raw email, cookie, login body, or full client address is written to the audit feed.
 """
 import base64,ctypes,getpass,hashlib,hmac,ipaddress,json,math,os,re,secrets,sqlite3,struct,sys,time
@@ -206,6 +206,7 @@ def verification(env,password_login=False):
     with store()as (c,d):
         check(matches(d,p))
         local=password_login and env.get('crease.private') is True and p.is_loopback and env.get('REMOTE_ADDR')=='127.0.0.1'
+        if local:env['crease.trusted_idle']=d.get('idle_off') is True
         if not (local and d.get('local_password') is True):
             reserve(c,d,env.get('HTTP_X_CREASE_FACTOR'),mask(p))
         yield
@@ -216,7 +217,7 @@ def status(c,d):
     rows=[dict(at=at,network=ip,scope=scope,event=kind,warning=bool(level),seen=bool(seen))
           for at,ip,scope,kind,level,seen in c.execute(
           'select at,network,service,kind,severity,seen from notices order by id desc limit 60')]
-    return dict(mandatory=d.get('local_password') is not True,method='Authenticator' if d['mode']=='totp' else 'Windows',
+    return dict(idleLock=not d.get('idle_off'),mandatory=d.get('local_password') is not True,method='Authenticator' if d['mode']=='totp' else 'Windows',
       remaining=len(d['recovery']),networks=d['networks'],retention=c.execute('select days from state').fetchone()[0],
       alerts=c.execute('select count(*) from notices where severity>=1 and seen=0').fetchone()[0],events=rows,
       failed=c.execute('select count(*) from trials where success=0 and at>?',(time.time()-900,)).fetchone()[0])
@@ -238,22 +239,44 @@ def dispatch(env,q):
             check(set(q)=={'op','action'})
         else:
             fields={'op','action','confirm','current'}
-            extra={'allowlist':{'networks'},'localFactor':{'mandatory','factor'},'unlink':{'factor'}}
-            check(action in ('ack','allowlist','localFactor','unlink')and set(q)==fields|extra.get(action,set()))
+            extra={'pair':{'factor','seed','digits','kit'},'allowlist':{'networks'},'localFactor':{'mandatory','factor'},'unlink':{'factor'},'idle':{'factor','locked'}}
+            check(action in ('ack','allowlist','localFactor','unlink','idle','pair')and set(q)==fields|extra.get(action,set()))
             check(q['confirm']is True and type(q['current'])is str and bool(q['current']))
-            if action=='localFactor':
+            if action=='pair':
+                check(env.get('crease.private') is True and p.is_loopback and env.get('REMOTE_ADDR')=='127.0.0.1')
+                check(d['mode']=='windows')
+                reserve(c,d,q['factor'],mask(p))
+                check(type(q['seed']) is str and re.fullmatch('[A-Z2-7]{32}',q['seed']))
+                check(type(q['digits']) is str and re.fullmatch('[0-9]{6}',q['digits']))
+                seed=base64.b32decode(q['seed'])
+                first=counter(seed,q['digits'],-1)
+                kit=q['kit']
+                check(type(kit) is list and len(kit)==10 and all(type(v) is str and re.fullmatch('[A-Z2-7]{20}',v) for v in kit) and len(set(kit))==10)
+                d.update(mode='totp',last=first,idle_off=False,local_password=False,seed=seed.hex(),
+                         recovery=[proof(d,'recovery',v) for v in kit])
+                c.execute('delete from windows')
+                save(c,d)
+                note(c,mask(p),'owner','Local authenticator enabled',1)
+            elif action=='localFactor':
                 check(env.get('crease.private') is True and p.is_loopback and env.get('REMOTE_ADDR')=='127.0.0.1')
                 check(type(q['mandatory']) is bool and q['mandatory']==(d.get('local_password') is True))
                 reserve(c,d,q['factor'],mask(p))
                 d['local_password']=not q['mandatory']
                 save(c,d)
                 note(c,mask(p),'owner','Local password login '+('enabled' if d['local_password'] else 'disabled'),1)
+            elif action=='idle':
+                check(env.get('crease.private') is True and p.is_loopback and env.get('REMOTE_ADDR')=='127.0.0.1')
+                check(type(q['locked']) is bool and q['locked']==bool(d.get('idle_off')))
+                reserve(c,d,q['factor'],mask(p))
+                d['idle_off']=not q['locked']
+                save(c,d)
+                note(c,mask(p),'owner','Local admin idle lock '+('on' if q['locked'] else 'off'),1)
             elif action=='unlink':
                 check(env.get('crease.private') is True and p.is_loopback and env.get('REMOTE_ADDR')=='127.0.0.1')
                 check(d['mode']=='totp')
                 reserve(c,d,q['factor'],mask(p))
                 d.pop('seed',None)
-                d.update(mode='windows',last=-1,recovery=[],local_password=False)
+                d.update(mode='windows',last=-1,recovery=[],local_password=False,idle_off=False)
                 c.execute('delete from windows')
                 save(c,d)
                 note(c,mask(p),'owner','Authenticator removed. Windows factor required.',1)
@@ -304,7 +327,7 @@ def enroll(current,seed,digits,previous=''):
         if d['mode']=='totp':reserve(c,d,previous,'Windows')
         # Replacing the TOTP invalidates *all* prior fallback proofs, including unexpired desktop codes.
         kit=[base64.b32encode(secrets.token_bytes(13)).decode('ascii')[:20]for _ in range(10)]
-        d.update(seed=seed.hex(),mode='totp',last=first,local_password=False,recovery=[proof(d,'recovery',v)for v in kit])
+        d.update(seed=seed.hex(),mode='totp',last=first,idle_off=False,local_password=False,recovery=[proof(d,'recovery',v)for v in kit])
         c.execute('delete from windows')
         save(c,d)
         note(c,'Windows','owner','Authenticator linked and recovery kit changed',1)

@@ -168,7 +168,7 @@ def handle(server,env,respond,cookies):
             now=time.monotonic()
             with server.lock:
                 pair=server.sessions.get(sid)
-                ident=pair[0] if pair and pair[1]>now and server.active_until.get(sid,0)>now else ''
+                ident=pair[0] if pair and pair[1]>now and (server.active_until.get(sid,0)>now or (hasattr(server,'local_idle') and server.local_idle(sid,env))) else ''
                 if not membership.limit(server.requests,now,1600):return respond('429 Too Many Requests',{})
                 if ident:
                     if not membership.limit(server.per_session.setdefault(sid,deque()),now,300):
@@ -256,6 +256,17 @@ def handle(server,env,respond,cookies):
                         message=activation_sources.manage44(core.DATA,kind,name,action,q.get('key',''))
                     log(c,0,action+' '+kind+' '+name)
                     result=dict(message=message)
+                elif op=='budget47':
+                    import live_costs,providers43
+                    accounts40.reauth(c,q.get('current'))
+                    check(q.get('confirm') is True)
+                    c.execute('begin immediate')
+                    check(q['month']==live_costs.month(time.time()))
+                    providers43.init(c)
+                    providers43.ceiling(c,q)
+                    c.execute('update live_controls set target=?',(live_costs.check(q['target'],50,10000),))
+                    log(c,0,'Monthly cap '+str(q['cap'])+' INR, alert '+str(q['alert'])+'%')
+                    result={'ok':True}
                 elif op in ('channels44','hold44','manage44'):
                     import channels44
                     if op!='channels44':
@@ -263,6 +274,9 @@ def handle(server,env,respond,cookies):
                     result=channels44.control(q)
                     if op=='channels44':
                         import activation_sources,rss_live
+                        import runtime47,pipeline47
+                        result['pipeline']=pipeline47.status(c,time.time())
+                        result['runtime']=runtime47.report()
                         result['resources']=channels44.resources()
                         import activation,meteo_live
                         result['venues']=list(meteo_live.CATALOG)

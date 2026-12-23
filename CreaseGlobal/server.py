@@ -17,6 +17,14 @@ ORIGIN=gateway.origin
 mistakes=deque()
 per_session={}
 active_until={}
+# Only an already authenticated owner session may skip the 30 minute idle lock.
+# The ordinary cookie expiration, revocations and 4 h absolute deadline always apply.
+trusted_local=set()
+def local_idle(sid,env):
+    return (sid in trusted_local and env.get('crease.private') is True and not env.get('crease.external')
+            and env.get('REMOTE_ADDR')=='127.0.0.1' and shield41.peer(env).is_loopback)
+def idle_expired(sid,env,now):
+    return now>=active_until.get(sid,0) and not local_idle(sid,env)
 lock=threading.Lock()
 requests=deque()
 last_sweep=0
@@ -38,7 +46,7 @@ def page_access(env):
     now=time.monotonic()
     with lock:
         pair=sessions.get(sid)
-        if not pair or now>=pair[1] or now>=active_until.get(sid,0):return 401
+        if not pair or now>=pair[1] or idle_expired(sid,env,now):return 401
     with core.db() as c:
         if not c.execute("select 1 from users where token=? and role='owner'",(pair[0],)).fetchone():return 403
     return 200
@@ -67,7 +75,7 @@ def password_request(env,respond,cookies):
             sid=core.digest(membership.session_key(env,gateway.secure))
             with lock:
                 pair=sessions.get(sid)
-                active=pair[0] if pair and pair[1]>now and active_until.get(sid,0)>now else None
+                active=pair[0] if pair and pair[1]>now and not idle_expired(sid,env,now) else None
             if q['op']=='change' and not active:
                 raise owner_password.Denied('Sign in as the owner first.')
             with shield41.verification(env,password_login=q['op']=='login'),core.db() as c:
@@ -79,6 +87,9 @@ def password_request(env,respond,cookies):
                         if pair[0]==identity:
                             sessions.pop(k,None);per_session.pop(k,None);active_until.pop(k,None)
                 session=new_session(identity,time.monotonic())
+                if env.get('crease.trusted_idle'):
+                    trusted_local.intersection_update(sessions)
+                    trusted_local.add(core.digest(session))
             cookies.append(('Set-Cookie',membership.cookie(gateway.secure,session,14400,True)))
             ok=True
             accounts40.owner_event(env,q['op'],True)
@@ -217,10 +228,10 @@ def kernel(env,start):
         if now-last_sweep>=15:
             last_sweep=now
             for k in list(sessions):
-                if sessions[k][1]<=now or active_until.get(k,now+1)<=now:
+                if sessions[k][1]<=now or (k not in trusted_local and active_until.get(k,now+1)<=now):
                     del sessions[k];per_session.pop(k,None);active_until.pop(k,None)
         sid=core.digest(token)
-        if sid in sessions and (sessions[sid][1]<=now or active_until.get(sid,0)<=now):
+        if sid in sessions and (sessions[sid][1]<=now or idle_expired(sid,env,now)):
             sessions.pop(sid,None);per_session.pop(sid,None);active_until.pop(sid,None)
         if sid in sessions:
             if not membership.limit(per_session.setdefault(sid,deque()),now,300):
@@ -426,6 +437,8 @@ def kernel(env,start):
         return respond('500 Server Error',{'error':'Service error. Check local log.'})
 
 if __name__=='__main__':
+    import runtime47
+    runtime47.verify()
     if gateway.beta_host:
         # Bind the owned SSE socket before the proxy can forward subscriber cookies.
         stream43.start(sys.modules[__name__])

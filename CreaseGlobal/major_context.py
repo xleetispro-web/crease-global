@@ -26,6 +26,9 @@ WINDSOR = dict(venue='Windsor Park, Roseau, Dominica',lat=15.301889,lon=-61.3841
 # Exact Sportmonks Cricket v2 /venues records checked 16 Dec 2026. The two spaces
 # in Jolimont are intentional. A changed record requires fresh confirmation.
 ALIASES = {
+    # MR47: exact venue tuple observed in the licensed fixture summary. Wikidata Q3045283.
+    (98,'Newlands','Cape Town',146): (dict(venue='Newlands, Cape Town',lat=-33.973700,lon=18.468933,
+        source='https://www.wikidata.org/wiki/Q3045283'),('South Africa',)),
     (105,'Boland Park','Paarl',146): (dict(venue='Boland Park, Paarl',lat=-33.741281,lon=18.998247,
         source='https://www.wikidata.org/wiki/Q4938914'),('South Africa',)),
     (12,'Manuka Oval','Manuka,  Canberra, Australian Capital Territory',98): (dict(venue='Manuka Oval, Canberra',lat=-35.318111,lon=149.134694,

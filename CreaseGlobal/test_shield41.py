@@ -28,6 +28,25 @@ class Shield(unittest.TestCase):
         pw.save(self.root,doc)
     def status(self):return guard.dispatch(self.local,self.q)
     def code(self,text):return self.local|dict(HTTP_X_CREASE_FACTOR=text)
+    def test_private_pairing(self):
+        local=self.local|{'crease.private':True,'REMOTE_ADDR':'127.0.0.1'}
+        seed=secrets.token_bytes(20)
+        kit=[guard.base64.b32encode(secrets.token_bytes(13)).decode()[:20] for _ in range(10)]
+        q=dict(self.q,action='pair',factor=guard.issue_local(),seed=guard.base64.b32encode(seed).decode(),
+               kit=kit,digits=guard.totp(seed,self.now//guard.PERIOD),current=self.current,confirm=True)
+        for e in (local|{'crease.external':True},local|{'REMOTE_ADDR':'192.0.2.1'},self.local):
+            self.assertRaises(guard.Denied,guard.dispatch,e,q)
+        self.assertRaises(guard.Denied,guard.dispatch,local,dict(q,digits='-'))
+        self.assertRaises(guard.Denied,guard.dispatch,local,dict(q,factor=''))
+        r=guard.dispatch(local,q)
+        self.assertEqual(r['method'],'Authenticator')
+        self.assertTrue(r['mandatory'] and r['idleLock'])
+        self.assertNotIn('seed',r)
+        self.assertNotIn('kit',r)
+        self.assertRaises(guard.Denied,guard.dispatch,local,q)
+        self.assertRaises(guard.Denied,guard.factor,self.code(q['digits']))
+        self.assertTrue(guard.factor(self.code(kit[0])))
+        self.assertRaises(guard.Denied,guard.factor,self.code(kit[0]))
     def test_unlink_local_only(self):
         self.password()
         seed=secrets.token_bytes(20)

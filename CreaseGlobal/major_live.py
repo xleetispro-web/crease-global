@@ -224,7 +224,8 @@ def status(c,page=1,filter='All',fixture=0,observe=None,criteria=None):
     cost=dict(estimate=b['estimated'],cap=b['cap'],alert=b['alert'],level=b['level'],weather=met,
               shared=worker.general_calls(c),limit=worker.setting(c))
     cost.update({k:b[k] for k in ('fixed','metered','reserved','uncommitted','alert_inr','gemini')})
-    return dict(build='private-20.0',status=state,enabled=on,cost=cost,trial_end='2026-12-30',renewal='by default unless cancelled · account setting not checked',
+    from version44 import VERSION
+    return dict(build=VERSION,status=state,enabled=on,cost=cost,trial_end='2026-12-30',renewal='by default unless cancelled · account setting not checked',
       feed=feed,last_ok=feed['last_success'],last_error=feed['error'],requests_today=calls,
       remaining=last[1] if last else None,reset=last[2] if last else None,http_ms=feed['http_ms'],latency_ms=None,
       poll_seconds=feed['period_seconds'],counts=counts,
@@ -424,7 +425,7 @@ def _failed(c,action,params,exc,now,prior):
         note=str(exc)
     if last and last[0]==401:c.execute("update major_ctl set enabled=0")
     retry=cache.schedule.cooldown(c,now)
-    if retry or note in ('Trial allowance exhausted','Shared daily allowance exhausted','Hourly allowance exhausted','Review monthly limits'):
+    if retry or note in ('Trial allowance exhausted','Shared daily allowance exhausted','Hourly allowance exhausted','Review monthly limits','Connection paused or owner limit reached'):
         c.execute('update major_pacing set reason=?,delay=?',(note,retry or now+60))
     if action=='live' or retry or last and last[0]==401:
         c.execute('update major_ctl set last_error=?',(note,))
@@ -474,15 +475,28 @@ def tick(startup=False):
 
 def monitor(stop):
     # Backoff is per job, with an additional provider-wide cooldown for HTTP 429.
+    import pipeline47
     startup=True
+    next_repair=heartbeat=0
     while not stop.is_set() and not worker.offline():
         try:
             import channels44
+            if time.monotonic()>=heartbeat:
+                pipeline47.pulse('major','Checking collection policy')
+                heartbeat=time.monotonic()+20
             if not channels44.due('major'):
                 stop.wait(5)
                 continue
-            tick(startup)
-            channels44.observed('major','Checked')
+            if time.monotonic()>=next_repair:
+                next_repair=time.monotonic()+900
+                try:
+                    with core.db() as c:
+                        if enabled(_ctl(c),time.time()):pipeline47.repair(c,time.time())
+                except Exception as exc:pipeline47.pulse('repair',type(exc).__name__)
+            result=tick(startup)
+            if result is not None:
+                pipeline47.pulse('lastPoll','Page processed' if result else 'Request failed. Retry scheduled.')
+                channels44.observed('major','OK' if result else 'Error')
             startup=False
             stop.wait(1)
         except Exception as exc:

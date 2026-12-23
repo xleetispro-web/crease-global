@@ -1,0 +1,17 @@
+# Repair 20.27
+
+For an existing supervised Windows installation only. Never switch Windows identities or service folders to work around a protected profile. Launch the published helper under the Windows identity already running Crease. Use the Windows Run as different user dialog when the desktop account differs. The file must be readable by that account. No password goes into the utility.
+
+The launcher looks for one automatic, running, directory-bound Crease service in that profile. It checks both known base manifests and their files before starting the installed runtime. Unknown bases, modified files, wrong owner binding, a stale supervisor, a pending update or a signature failure block the upgrade. Only the existing supervisor applies a request. It verifies the encrypted private backup and restarts the Crease child. No Windows service command, credentials, firewall, DNS or unrelated application changes are made. The original directory name is retained. Verify the service parent, manifest, runtime, configured data paths and rollback under Software Updates. Use Rollback there to request the previous verified code. For a failed start the supervisor recovers the previous files and keeps private history.
+
+The helper is a Windows launcher with embedded Ed25519-signed deltas. Windows Authenticode is separate. For release engineering use RELEASE44.md in the application source twice on the same tree, first for 20.26 and again for 20.23 under the direct subdirectory. Run Build.ps1 with that output directory. Verify the embedded packages, signatures, mounted health, backup restore and both rollback paths on staging. Publish checksums and detached publisher proof. No publisher material belongs in a checkout.
+
+## Owner controls
+
+Use Live Matches & Results to start, pause, stop or schedule the approved workers. All-day is represented by equal UTC hours. Provider approval, budget, trial expiry and study authorization still apply. Live capture records an index for 30 days and never derives a ball from aggregates. Three additional recovery attempts can be scheduled per incomplete recent result. New records preserve publication, receipt and reconciliation times. Only approved distinct clock sources and a matching pre-event publication can enter independent scoring. Missing historical timestamps remain unavailable. Old single-source evidence receives no retroactive credit.
+
+Use API Providers for connection limits and Budget & Usage for monthly policy, rates and invoices. The ledger shows tracked estimates and excludes unknown external charges. A local pause cannot change a subscription. Software Updates checks public GitHub first and authenticates private releases only with an existing reader. Release notes may map an exact base to an asset. Signatures, package identity and installed files remain mandatory.
+
+Under Security, local pairing requires the owner password, a Windows code and a new authenticator response. Store the recovery list offline before enabling. The idle lock and second factor settings are independent. Local password-only sign-in never opens public admin access. Use the existing Windows recovery tools in the original profile if access is lost.
+
+AI & Learning shows historical execution and source-specific evidence. A voter running is distinct from a positive selected weight. Sixth Sense is evaluated as a historical challenger only with a verified local artifact. No production weights or study grants change.

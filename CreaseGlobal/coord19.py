@@ -2,7 +2,7 @@
 import math,time,json,sqlite3
 from functools import lru_cache
 import quality_players as people
-VERSION='private-20.0'
+from version44 import VERSION
 
 @lru_cache(maxsize=1)
 def model():

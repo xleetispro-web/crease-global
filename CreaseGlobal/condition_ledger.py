@@ -168,7 +168,7 @@ def close_delivery(c,key,m,pos,received,clock):
     decision='Eligible' if selected else ('Unavailable event clock' if event is None else 'No eligible authorized pre-event revision')
     record(c,'settlement',key,2 if m['target'] else 1,pos,selected[0] if selected else 0,
         selected[1] if selected else '-',selected[2] if selected else '-',received,received,
-        dict(event=event,received=received,decision=decision,sources=clock.get('sources',[]) if clock else []))
+        dict(event=event,received=received,settled_at=time.time(),decision=decision,sources=clock.get('sources',[]) if clock else []))
 def _clean_field(r):
     return {k:r.get(k) for k in ('proof','source','family','mode','kind','speaker','summary','ref','status','observed','issued','valid','received','expires','uncertainty','values')}
 def public(c,key,m,pos,status,stamp,now,full=False):
