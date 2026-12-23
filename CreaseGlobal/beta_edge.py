@@ -31,6 +31,7 @@ def config(profile,token):
 ''' + routes(name,token)+'}\n'
 
 def routes(name,token,guest_only=False):
+    import tls_settings as t
     host(name)
     if not re.fullmatch('[A-Za-z0-9_-]{40,128}',token):raise ValueError()
     stream='''    @stream {
@@ -38,7 +39,7 @@ def routes(name,token,guest_only=False):
         method GET
     }
     handle @stream {
-        reverse_proxy 127.0.0.1:8766 {
+        reverse_proxy 127.0.0.1:'''+str(t.INTERNAL+1)+''' {
             flush_interval -1
             header_up -Forwarded
             header_up -X-Forwarded-*
@@ -55,7 +56,7 @@ def routes(name,token,guest_only=False):
     if not guest_only:paths+=' /account /favicon.ico /customer41.js /publicmatch41.js /probability41.js /customer41.css /stadium.jpg /site.json /logo.png /banner.png /api /api/beta /api/matches /api/visit /api/payments/notify /match40.css /robots.txt /sitemap.xml /match/* /competition/*'
     return ('' if guest_only else stream)+'    @allowed path '+paths+'''
     handle @allowed {
-        reverse_proxy 127.0.0.1:8765 {
+        reverse_proxy 127.0.0.1:'''+str(t.INTERNAL)+''' {
             header_up -Forwarded
             header_up -X-Forwarded-*
             header_up -X-Real-IP

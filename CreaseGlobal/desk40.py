@@ -39,6 +39,10 @@ def summary(c,view):
     safe('manager',manager35.status)
     safe('backup',offsite38.report)
     safe('relay',relay38.report)
+    if view=='Training':
+        import instance49
+        x['separate49']=instance49.separate()
+        safe('relaySources',lambda:{k:k in relay38.rights(now)[0] for k in relay38.SOURCES})
     cost=live_costs.budget(c,core.DATA,now)
     if cost['estimated']>=cost['alert_inr']:alerts.append('Spending alert · check API commitments')
     net=x['network'];net.pop('probes',None)
@@ -106,6 +110,19 @@ def dispatch(c,q,env,gateway):
         check(q['confirm']is True)
         acct.reauth(c,q['current'])
         if op=='manager':return manager(c,q['action'],env)
+        if op=='pair49':
+              import browser48,instance49,manager35,sync35
+              check(browser48.local(env) and instance49.separate() and q.get('transfer') is True)
+              check(manager35.status()['role']=='Server' and not sync35.config())
+              target=core.ROOT/'Exchange'
+              target.mkdir(exist_ok=True)
+              check(not target.is_junction() and not target.is_symlink() and not any(target.iterdir()))
+              with manager35.guard():
+                  check(not sync35.config())
+                  sync35.configure(str(target),'Server',q['key'],True)
+                  manager35.main('auto',dict(value=True))
+              a.edit(c,'Private transfer configured. Awaiting laptop receipt.')
+              return dict(message='Key protected on the server. Waiting for authenticated laptop contact.')
         if op=='seo':portal40.settings(c,q['settings'],getattr(gateway,'beta_host',None))
         elif op=='sponsor':
             obj=q['ad']

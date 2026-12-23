@@ -1,6 +1,8 @@
 """One-shot Windows hosting broker. Receives only a loopback proof and expected binding digest."""
 import re,subprocess,sys
 import bootstrap,core,hosting44 as host,tls_settings as tls
+import instance49
+instance49.ports()
 
 def run(line):
     token,expected=line.strip().split(' ')

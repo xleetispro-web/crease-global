@@ -1,8 +1,12 @@
 # Crease Global
 
-Private application source for the Windows installation. The CreaseGlobal directory tracks the reviewed source and tests. The baseline and current release are separate commits. This repository contains no live deployment credentials.
+Windows application source and tests for Crease Global. See the [PC training guide](Operations/README.md) for the local manager, three-day relay, scheduled worker, validation and recovery. The [signed Windows update](https://github.com/xleetispro-web/crease-global/releases/tag/v20.29) is versioned separately from these operations tools.
 
 ## Source and validation
+
+The private-browser change starts in v20.30. It is absent from v20.29. See the [Windows staging and setup guide](Setup49/README.md). Never overlay a source checkout on an installed service.
+
+On an existing installation, browser enrollment requires a current owner session, local password-only permission, password and fresh verification. A separate fresh profile has its own one-time Windows onboarding. Only trust a private browser. Anyone using that unlocked profile can open the panel. One-click login uses a non-exportable Ed25519 browser key, single-use challenges and 7, 30 or 90 days of trust. Sign-out, password changes and revocation end browser trust. Sensitive operations retain their own verification. This feature cannot recover the old account.
 
 - Compare the CreaseGlobal Git tree with the source tree of the reviewed local release. Versioned manifests, trained artifacts and the Windows runtime remain on the private host.
 - The continuous Sportmonks reader and the independent paired research path have different permissions. A provider key does not confer model training, retention or commercial rights.
@@ -10,8 +14,8 @@ Private application source for the Windows installation. The CreaseGlobal direct
 
 ## Branches
 
-The main branch records the installed source. The staging branch starts at the same verified revision. Neither branch deploys directly to the server. Repository access alone does not confer application administration rights.
+The main branch records the reviewed source. A signed release identifies its own exact commit and supported installation manifests. A push does not deploy the server or grant application administration rights.
 
 ## Exclusions
 
-Keep all credentials, configuration with customer or provider data, databases, replay material, model artifacts, operational logs, reports, encrypted secrets and backups outside Git. The ignore rules permit only the source types already reviewed here. Check content before adding any new files.
+Keep all credentials, customer and provider configuration, databases, replay material, model artifacts, operational logs, confidential reports, encrypted secrets and backups out of this public source repository. Check content before adding new files.

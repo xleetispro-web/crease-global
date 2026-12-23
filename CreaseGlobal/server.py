@@ -11,6 +11,8 @@ from waitress import serve
 
 import membership,tls_settings,surface41,shield41,stream43
 import owner_password,beta23,audience40,accounts40
+import instance49
+instance49.ports()
 gateway=tls_settings.load(DATA)
 HOST=gateway.host
 ORIGIN=gateway.origin
@@ -20,10 +22,14 @@ active_until={}
 # Only an already authenticated owner session may skip the 30 minute idle lock.
 # The ordinary cookie expiration, revocations and 4 h absolute deadline always apply.
 trusted_local=set()
+browser_sessions={}
 def local_idle(sid,env):
     return (sid in trusted_local and env.get('crease.private') is True and not env.get('crease.external')
             and env.get('REMOTE_ADDR')=='127.0.0.1' and shield41.peer(env).is_loopback)
 def idle_expired(sid,env,now):
+    if sid in browser_sessions:
+        if not env.get('crease.tls') or browser_sessions[sid]!=env.get('crease.browser'):
+            return True
     return now>=active_until.get(sid,0) and not local_idle(sid,env)
 lock=threading.Lock()
 requests=deque()
@@ -78,7 +84,7 @@ def password_request(env,respond,cookies):
                 active=pair[0] if pair and pair[1]>now and not idle_expired(sid,env,now) else None
             if q['op']=='change' and not active:
                 raise owner_password.Denied('Sign in as the owner first.')
-            with shield41.verification(env,password_login=q['op']=='login'),core.db() as c:
+            with shield41.verification(env,password_login=q['op']=='login',reset_browser=q['op']!='login'),core.db() as c:
                 identity=owner_password.authenticate(c,core.DATA,q,active,now)
             with lock:
                 if q['op']!='login':
@@ -199,7 +205,7 @@ def kernel(env,start):
         return surface41.page(sys.modules[__name__],env,respond)
     if env['REQUEST_METHOD']!='POST':return respond('404 Not Found',{})
     if path not in ('/api/beta','/api','/api/matches','/api/visit'):
-        if not private or path not in ('/api/activation','/api/owner-password','/api/desk','/api/assistant','/api/shield41','/api/arena','/api/providers43'):
+        if not private or path not in ('/api/activation','/api/owner-password','/api/browser48','/api/desk','/api/assistant','/api/shield41','/api/arena','/api/providers43'):
             return respond('403 Forbidden',{})
     if not web and private and not env.get('HTTP_AUTHORIZATION') and path!='/api/owner-password':return respond('401 Unauthorized',{})
     if (not web and not (private and path=='/api' and env.get('HTTP_AUTHORIZATION'))) or env.get('QUERY_STRING'):
@@ -217,16 +223,21 @@ def kernel(env,start):
             return respond('200 OK',audience40.visit(q,env,cookies,gateway.secure))
         except (ValueError,KeyError,TypeError,sqlite3.Error,RecursionError):return respond('400 Bad Request',{})
     if path=='/api/beta':return surface41.member(sys.modules[__name__],env,respond,cookies)
-    if path=='/api/owner-password':
+    if path in ('/api/owner-password','/api/browser48'):
         with lock:
             if not membership.limit(requests,now,1600):
                 return respond('429 Too Many Requests',{'error':'Please pause requests'})
+        if path=='/api/browser48':
+            import browser48
+            return browser48.login(sys.modules[__name__],env,respond,cookies)
         return password_request(env,respond,cookies)
     with lock:
         if not membership.limit(requests,now,1600):return respond('429 Too Many Requests',{'error':'Please pause requests'})
         token=membership.session_key(env,gateway.secure)
         if now-last_sweep>=15:
             last_sweep=now
+            for k in list(browser_sessions):
+                if k not in sessions:browser_sessions.pop(k,None)
             for k in list(sessions):
                 if sessions[k][1]<=now or (k not in trusted_local and active_until.get(k,now+1)<=now):
                     del sessions[k];per_session.pop(k,None);active_until.pop(k,None)
@@ -355,6 +366,9 @@ def kernel(env,start):
             if q.get('op')=='logout':
                 with lock:
                     sessions.pop(sid,None);per_session.pop(sid,None);active_until.pop(sid,None)
+                if web and u['role']=='owner' and env.get('crease.browser'):
+                    import browser48
+                    browser48.logout()
                 if web:cookies.append(('Set-Cookie',membership.cookie(gateway.secure,'',0,True)))
                 return respond('200 OK',{})
             privileged=q.get('op') in CONTROL_OPS or q.get('panel') in ('Admin','Engines')
@@ -465,5 +479,5 @@ if __name__=='__main__':
                 if gateway.ready(timeout=8):webbrowser.open(ORIGIN+'/')
             threading.Thread(target=open_private,daemon=True).start()
         print('Crease running at',ORIGIN,flush=True)
-        serve(app,host='127.0.0.1',port=8765,max_request_body_size=491521,threads=6,connection_limit=256,channel_timeout=30,max_request_header_size=16384)
+        serve(app,host='127.0.0.1',port=tls_settings.INTERNAL,max_request_body_size=491521,threads=6,connection_limit=256,channel_timeout=30,max_request_header_size=16384)
     

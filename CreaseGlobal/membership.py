@@ -36,8 +36,14 @@ def limit(queue,now,amount,period=60):
     while queue and queue[0]<=now-period:queue.popleft()
     if len(queue)>=amount:return False
     queue.append(now);return True
+def cookie_name(secure,private):
+    if private:
+        import instance49
+        if secure and instance49.separate():return '__Host-crease30_control'
+        return '__Host-crease_control' if secure else 'crease_control'
+    return '__Host-crease' if secure else 'crease_local'
 def cookie(secure,token,ttl,private=False):
-    return (('__Host-crease_control=' if secure else 'crease_control=') if private else ('__Host-crease=' if secure else 'crease_local='))+token+'; Path=/; HttpOnly; SameSite=Strict; Max-Age='+str(ttl)+('; Secure' if secure else '')
+    return cookie_name(secure,private)+'='+token+'; Path=/; HttpOnly; SameSite=Strict; Max-Age='+str(ttl)+('; Secure' if secure else '')
 def session_key(env,secure):
     from http.cookies import SimpleCookie
     auth=env.get('HTTP_AUTHORIZATION','')
@@ -46,7 +52,7 @@ def session_key(env,secure):
         return auth[7:]
     if env.get('HTTP_X_CREASE_CLIENT')!='web' or len(env.get('HTTP_COOKIE',''))>4096:return ''
     try:
-        morsel=SimpleCookie(env.get('HTTP_COOKIE','')).get(('__Host-crease_control' if secure else 'crease_control') if env.get('crease.private') else ('__Host-crease' if secure else 'crease_local'))
+        morsel=SimpleCookie(env.get('HTTP_COOKIE','')).get(cookie_name(secure,env.get('crease.private')))
         return morsel.value if morsel and re.fullmatch('[a-zA-Z0-9_-]{43}',morsel.value) else ''
     except Exception:return ''
 def no_duplicates(pairs):
