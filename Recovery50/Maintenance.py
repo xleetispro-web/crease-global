@@ -25,6 +25,19 @@ def authorize(root,proof):
     require(data['source']=='staging31' and data['direction']=='Install')
     rel.matches(root,data)
     require(not (root/('undo31-'+data['id'])).exists())
+    # Open only fixed application databases for normal SQLite crash recovery.
+    # Never unlink sidecars or accept a dirty inventory.
+    step='SQLite recovery'
+    for name in ('crease.db','shield41.db','library.db','learning28.db','six29.db','players33.db','research34.db','evolution35.db','training35.db','deep36.db','memory37.db','words32.db','observed32.db'):
+        f=rel.loc(root/'private',name)
+        if not f.is_file():continue
+        require(f.stat().st_nlink==1)
+        for suffix in ('-journal','-shm','-wal'):
+            side=rel.loc(root/'private',name+suffix)
+            if side.exists():require(side.is_file() and side.stat().st_nlink==1)
+        with closing(sqlite3.connect(f.as_uri()+'?mode=rw',uri=True,timeout=3)) as db:
+            db.execute('pragma trusted_schema=off')
+            db.execute('select count(*) from sqlite_master').fetchone()
     step='private inventory'
     import backup
     backup.inventory(root/'private')
@@ -83,7 +96,7 @@ def main():
     supervisor,gateway=service43.prepare()
     with supervisor.exclusive():
         try:
-            authorize(root,json.loads((instance49.CONTROL/'transition50.json').read_bytes()))
+            authorize(root,json.loads((instance49.CONTROL/'transition51.json').read_bytes()))
             health(root,gateway)
         except Exception:
             rel.recover(root)
@@ -93,8 +106,9 @@ if __name__=='__main__':
         main()
         print('Confirmed 20.31, encrypted backup and three HTTPS health probes.',flush=True)
     except Exception as exc:
-        line=traceback.extract_tb(exc.__traceback__)[-1]
+        frames=traceback.extract_tb(exc.__traceback__)
+        line=next((f for f in reversed(frames) if Path(f.filename).name in ('backup.py','instance49.py','release31.py','service43.py','integrity.py') and f.name not in ('check','require')),frames[-1])
         # Never include secrets, exception arguments, private filenames or database rows.
         print('Stopped at',step,type(exc).__name__,Path(line.filename).name,line.lineno,
-              getattr(exc,'winerror',None) or getattr(exc,'sqlite_errorcode',None) or '-',flush=True)
+              getattr(exc,'winerror',None) or getattr(exc,'sqlite_errorcode',None) or getattr(exc,'returncode',None) or '-',flush=True)
         raise SystemExit(1)

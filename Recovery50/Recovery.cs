@@ -21,8 +21,8 @@ sealed class Recovery : ServiceBase {
         Root=Path.Combine(Parent,"CreasePrivate30"), Owner=Path.Combine(Parent,"Owner"),
         Python=Path.Combine(Root,@"runtime\python.exe"), Self=Assembly.GetExecutingAssembly().Location,
         Id="CreaseGlobal43-"+Hash(Encoding.UTF8.GetBytes(Root.ToLowerInvariant())).Substring(0,16),
-        Host=Path.Combine(Owner,"CreaseMaintenance50.exe"),
-        Result=Path.Combine(Root,"maintenance50.txt"),
+        Host=Path.Combine(Owner,"CreaseMaintenance51.exe"),
+        Result=Path.Combine(Root,"maintenance51.txt"),
         Normal="\""+Python+"\" -B \""+Path.Combine(Root,"service43.py")+"\" --service",
         Special="\""+Host+"\" --maintenance";
     static void Check(bool ok,string message){if(!ok)throw new InvalidOperationException(message);}
@@ -82,15 +82,15 @@ sealed class Recovery : ServiceBase {
     static void RunService(){
         string result="Stopped before maintenance.";
         try{
-            Check(!Admin() && Self==Host && String.Equals(WindowsIdentity.GetCurrent().Name,@"NT SERVICE\"+Id,StringComparison.OrdinalIgnoreCase),"Identity mismatch.");
+            Check(!Admin() && String.Equals(Self,Host,StringComparison.OrdinalIgnoreCase) && String.Equals(WindowsIdentity.GetCurrent().Name,@"NT SERVICE\"+Id,StringComparison.OrdinalIgnoreCase),"Identity mismatch.");
             for(int i=0;i<60 && Inspect()!=Normal;i++)Thread.Sleep(500);
             Check(Inspect()==Normal,"Original registration required.");
             Manifest(Root,BaseHash,true);
-            foreach(string name in new[]{"Maintenance50.py","transition50.json"}){
+            foreach(string name in new[]{"Maintenance51.py","transition51.json"}){
                 string path=Path.Combine(Owner,name);Regular(path);
                 Check(Digest(path)==Hash(Resource(name)),"Maintenance content mismatch.");
             }
-            var info=new ProcessStartInfo(Python,"-I -B \""+Path.Combine(Owner,"Maintenance50.py")+"\"");
+            var info=new ProcessStartInfo(Python,"-I -B \""+Path.Combine(Owner,"Maintenance51.py")+"\"");
             info.WorkingDirectory=Root;info.UseShellExecute=false;info.CreateNoWindow=true;
             info.RedirectStandardOutput=true;info.RedirectStandardError=true;info.EnvironmentVariables.Remove("CREASE_DATA");
             using(var p=Process.Start(info)){
@@ -99,7 +99,7 @@ sealed class Recovery : ServiceBase {
                 var last=output.Result.Trim().Split('\n').Last().Trim();
                 result=(last.StartsWith("Stopped at ")||last.StartsWith("Confirmed 20.31,"))&&last.Length<=170?last:"Maintenance stopped. Check the protected profile.";
             }
-        }catch(Exception e){result="Maintenance held. "+e.GetType().Name;}
+        }catch(Exception e){result="Maintenance held. "+Details(e);}
         try{using(var stream=new FileStream(Result,FileMode.CreateNew,FileAccess.Write,FileShare.Read))
             using(var w=new StreamWriter(stream))w.WriteLine(result);}catch{}
     }
@@ -109,12 +109,57 @@ sealed class Recovery : ServiceBase {
         new Thread(delegate(){RunService();done.Set();Stop();}).Start();
     }
     protected override void OnStop(){while(!done.WaitOne(3000))RequestAdditionalTime(15000);}
+    static string Details(Exception ex){
+        var w=ex.GetBaseException() as Win32Exception;
+        return w!=null?"Windows error "+w.NativeErrorCode:ex.GetType().Name;
+    }
+    static bool WaitFor(Func<ServiceControllerStatus> read,ServiceControllerStatus expected,int count,Action delay){
+        for(int i=0;i<count;i++){
+            if(read()==expected)return true;
+            delay();
+        }
+        return read()==expected;
+    }
+    static ServiceControllerStatus ReadStatus(ServiceController sc){sc.Refresh();return sc.Status;}
+    static void Transition(Action action,Func<ServiceControllerStatus> read,ServiceControllerStatus expected,int seconds,Action delay){
+        // SCM can finish a fast transition even if the control reply fails.
+        Exception problem=null;
+        try{action();}catch(InvalidOperationException e){problem=e;}catch(Win32Exception e){problem=e;}
+        if(WaitFor(read,expected,seconds*4,delay))return;
+        throw new InvalidOperationException("Service did not reach "+expected+" ("+read()+"). "+
+            (problem==null?"Timed out.":Details(problem)));
+    }
+    static void MoveService(ServiceController sc,bool run,int seconds){
+        Transition(delegate{if(run)sc.Start();else sc.Stop();},()=>ReadStatus(sc),
+            run?ServiceControllerStatus.Running:ServiceControllerStatus.Stopped,seconds,()=>Thread.Sleep(250));
+    }
     static void EnsureStarted(ServiceController sc){
         Mode(false);
-        sc.Refresh();
-        if(sc.Status==ServiceControllerStatus.Stopped)sc.Start();
+        if(ReadStatus(sc)==ServiceControllerStatus.StopPending)
+            sc.WaitForStatus(ServiceControllerStatus.Stopped,TimeSpan.FromMinutes(3));
+        if(ReadStatus(sc)==ServiceControllerStatus.Stopped)MoveService(sc,true,240);
         sc.WaitForStatus(ServiceControllerStatus.Running,TimeSpan.FromMinutes(4));
         Check(Inspect()==Normal,"Verify normal startup.");
+    }
+    static void Maintain(Action stop,Action work,Action restore){
+        try{stop();work();}finally{restore();}
+    }
+    static void Rehearse(){
+        const ServiceControllerStatus up=ServiceControllerStatus.Running,down=ServiceControllerStatus.Stopped;
+        int ticks=0;
+        Transition(()=>{throw new InvalidOperationException("Stop",new Win32Exception(1062));},
+            ()=>ticks<2?ServiceControllerStatus.StopPending:down,down,2,()=>ticks++);
+        Check(ticks==2,"Delayed stop not recognized.");
+        bool failed=false,restored=false,worked=false;
+        try{
+            Maintain(()=>Transition(()=>{throw new Win32Exception(5);},()=>up,down,1,()=>{}),
+                ()=>worked=true,()=>restored=true);
+        }catch(InvalidOperationException ex){failed=ex.Message.Contains("Windows error 5");}
+        Check(restored && failed && !worked,"Failed stop changed the service target.");
+        restored=false;
+        try{Maintain(()=>{},()=>{throw new InvalidOperationException();},()=>restored=true);}
+        catch(InvalidOperationException){}
+        Check(restored,"Recovery was skipped.");
     }
     static string Apply(){
         Check(Admin(),"Use Run as administrator on the Crease server.");
@@ -124,36 +169,39 @@ sealed class Recovery : ServiceBase {
             Check(sc.DependentServices.Length==0,"Cannot stop dependent services.");
             if(Inspect()==Special){
                 Mode(false);
-                if(sc.Status==ServiceControllerStatus.Stopped)EnsureStarted(sc);
+                sc.WaitForStatus(ServiceControllerStatus.Stopped,TimeSpan.FromMinutes(10));
+                EnsureStarted(sc);
                 return "Original startup target restored. Check service status.";
             }
-            Check(sc.Status==ServiceControllerStatus.Running,"The original Crease service must be running.");
+            Check(ReadStatus(sc)==ServiceControllerStatus.Running || ReadStatus(sc)==ServiceControllerStatus.Stopped,"Wait for the service to settle.");
             Manifest(Root,BaseHash,true);
             Manifest(Path.Combine(Root,"staging31"),Target,false);
-            Save("CreaseMaintenance50.exe",File.ReadAllBytes(Self));
-            Save("Maintenance50.py",Resource("Maintenance50.py"));Save("transition50.json",Resource("transition50.json"));
+            Save("CreaseMaintenance51.exe",File.ReadAllBytes(Self));
+            Save("Maintenance51.py",Resource("Maintenance51.py"));Save("transition51.json",Resource("transition51.json"));
             if(File.Exists(Result)){Regular(Result);File.Move(Result,Result+"."+DateTime.UtcNow.Ticks);}
-            sc.Stop();sc.WaitForStatus(ServiceControllerStatus.Stopped,TimeSpan.FromMinutes(3));
-            try{
+            Maintain(delegate{
+                if(ReadStatus(sc)!=ServiceControllerStatus.Stopped)MoveService(sc,false,180);
+            },delegate{
+                Check(ReadStatus(sc)==ServiceControllerStatus.Stopped && Inspect()==Normal,"Service not offline.");
                 Manifest(Root,BaseHash,true);
                 Mode(true);
-                try{sc.Start();sc.WaitForStatus(ServiceControllerStatus.Running,TimeSpan.FromSeconds(60));}
+                try{MoveService(sc,true,60);}
                 finally{Mode(false);}
                 sc.WaitForStatus(ServiceControllerStatus.Stopped,TimeSpan.FromMinutes(10));
-            }finally{EnsureStarted(sc);}
+            },()=>EnsureStarted(sc));
             Check(File.Exists(Result),"No recovery result. Check the original service.");Regular(Result);
             var text=File.ReadAllText(Result).Trim();
-            if(Digest(Path.Combine(Root,"FILES.sha256"))==Target){
+            if(text.StartsWith("Confirmed 20.31,") && Digest(Path.Combine(Root,"FILES.sha256"))==Target){
                 Manifest(Root,Target,true);return "Crease 20.31 running. Original service target restored.\n"+text;
             }
-            return "Previous release running. Startup restored.\n"+text;
+            return "Startup restored. Confirm the running version.\n"+text;
         }
     }
     [STAThread]static void Main(string[] args){
         if(args.Length==1 && args[0]=="--maintenance"){ServiceBase.Run(new Recovery());return;}
         if(args.Length==1 && args[0]=="--self-test"){
-            Check(Hash(Resource("Maintenance50.py")).Length==64 && Encoding.UTF8.GetString(Resource("transition50.json")).Contains(Target),"Build failed.");
-            Environment.ExitCode=0;return;
+            Check(Hash(Resource("Maintenance51.py")).Length==64 && Encoding.UTF8.GetString(Resource("transition51.json")).Contains(Target),"Build failed.");
+            Rehearse();Environment.ExitCode=0;return;
         }
         if(args.Length!=0)return;
         Application.EnableVisualStyles();
@@ -161,7 +209,7 @@ sealed class Recovery : ServiceBase {
         var f=new Form{Text="Crease Global 20.31",Width=540,Height=205,StartPosition=FormStartPosition.CenterScreen,ControlBox=false};
         var l=new Label{Dock=DockStyle.Fill,Padding=new Padding(20),Text="Checking files, protected backup and service health. Please wait."};f.Controls.Add(l);
         f.Shown+=async delegate{try{l.Text=await System.Threading.Tasks.Task.Run(()=>Apply());}
-            catch(Exception e){l.Text="Recovery stopped. "+e.Message;}finally{f.ControlBox=true;}};
+            catch(Exception e){l.Text="Recovery stopped. "+e.Message+" "+Details(e);}finally{f.ControlBox=true;}};
         Application.Run(f);
     }
 }
