@@ -310,7 +310,7 @@ export async function open(view,ui){
       site.maintenance?'Turn off maintenance in Domains when ready.':!site.guests?'Review guest access in Domains.':
       (site.state||'No successful HTTPS check')+'. Review DNS and certificate status in Domains.','/hosting','Domains',!ready)
     if(site)add('Public coverage',site.scores?'Scores enabled':site.fixtures?'Fixtures only':'Provider off',
-     'Owner scope · '+(site.forecasts?'Forecasts enabled':'No public forecast')+' · HTTP limit '+site.capacity+' · Check the public response separately.','/hosting','Review access')
+     (site.fixtures?'Owner scope · ':'Domains → Sportmonks coverage has no fixture grant. Approve only covered categories. Quota reset does not publish scores. ')+(site.forecasts?'Forecasts enabled':'No public forecast')+' · Concurrent requests '+site.capacity+' · per IP '+(site.rpm??'—')+'/min','/hosting','Review access')
     if(resources)add('Server resources',resources.rss+' MiB in use',
       'Sampled peak '+resources.peak+' MiB · '+resources.points+' samples over '+resources.seconds+'s · host CPU '+(resources.host??'pending')+'% · app CPU '+(resources.app??'pending')+'% · '+at(resources.at),'/feeds','Matches')
     const traffic=resources?.traffic
@@ -351,10 +351,10 @@ export async function open(view,ui){
   return {dispose(){clearTimeout(timer)}}
  }
  if(view==='Budget'){
-  const names={sportmonks:'Sportmonks',sportradar:'Sportradar',gemini:'Gemini',openmeteo:'Open-Meteo',
+  const names={sportmonks:'Sportmonks',sportradar:'Sportradar',gemini:'Gemini',openmeteo:'Open-Meteo',metnorway:'MET Norway · public weather',
    openai:'OpenAI',groq:'Groq',anthropic:'Anthropic',telegram:'Telegram',opencricket:'OpenCricket',gnews:'GNews',
    bbc:'BBC',hindustan:'Hindustan Times',akashvani:'Akashvani',cricinfo:'Cricinfo'}
-  const main=['sportmonks','sportradar','gemini']
+  const main=['sportmonks','sportradar','gemini','metnorway']
   const ai=['openai','groq','anthropic']
   const read=()=>desk({op:'provider34',action:'status'})
   const research=async data=>{
@@ -388,6 +388,14 @@ export async function open(view,ui){
   let timer,version=0
   const card=k=>root.querySelector('[data-provider34="'+k+'"]')
   const amount=v=>v==null?'—':fmt(v)
+  const india=t=>t?new Date(t*1000).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',hour12:false})+' IST':'Not reported'
+  function counter49(){
+   for(const el of root.querySelectorAll('[data-reset49]')){
+    const s=Math.ceil(Number(el.dataset.reset49)-Date.now()/1000)
+    el.textContent=s>0?Math.floor(s/3600)+'h '+Math.floor(s/60)%60+'m '+s%60+'s':'New UTC day · refresh for current usage'
+   }
+  }
+  const clock49=setInterval(()=>root.isConnected?counter49():clearInterval(clock49),1000)
   function stats(i){
    if(i.unavailable)return N('The local usage ledger is unavailable. Check storage in Settings and refresh.')
    const name=i.name,d=i.detail||{},p=profile(name),w=i.watch44
@@ -398,16 +406,26 @@ export async function open(view,ui){
    const state=i.paused?'Paused':i.remaining===0?'Daily cap reached':i.key==='Locked'?'Key locked':
     i.key==='Missing'&&name!=='openmeteo'?'No key':reason?'Check setup':i.last_ok?'Last request succeeded':'Awaiting a request'
    const period=i.period_seconds
-   const estimate=period&&i.key==='Saved'&&!i.paused&&i.remaining!==0?
-    N('Live checks about every '+period+' seconds.'+(period>15&&i.recommended?
-     ' Allow about '+fmt(i.recommended)+' requests/day for 15-second checks. Lower limits may miss deliveries. Provider restrictions still apply.':'')):''
+   const v=d.vendor||[]
+   const [total,bulk,empty,fixtures,rows]=d.pages_today||[]
+   const receipt=d.recovery
+   const estimate=name!=='sportmonks'?'':N('Live sweep · '+india(d.complete)+(d.complete?' · '+Math.max(0,Math.floor(d.measured-d.complete))+'s old at check':''))+
+     N('Earliest check · '+(d.earliest?india(d.earliest):'On hold')+' · '+(d.hold||reason||'Waiting'))+
+     (receipt?.reset?more('Last daily cap and recovery',N('Held '+india(receipt.held)+' · reset '+india(receipt.reset))+
+         N('First complete live sweep · '+(receipt.sweep?india(receipt.sweep):'Waiting'))+
+         N('Fresh internal publication · '+(receipt.issued?india(receipt.issued)+' · valid until '+india(receipt.expires):'Waiting for eligible play'))):'')+
+     (period&&d.earliest&&i.remaining?N('Live plan · '+period+'s per sweep · '+d.pages+' page(s) · quiet '+d.quiet+'s'+
+         (period>15?' · 15s updates cannot be sustained. Deliveries may be missed.':'')):'')+
+     (total!=null?more('Where calls went today',N('Shared collector · '+bulk+' live page attempts ('+empty+' empty responses), '+fixtures+' fixture pages, '+(total-bulk-fixtures)+' other. '+fmt(rows)+' response rows including repeats. Customer reads use the saved snapshot.')+N('Route counts include attempts before dispatch. Daily usage above counts metered requests.')):'')+
+     N('Provider live endpoint · '+(v[0]==null?'remaining unknown':fmt(v[0])+' left at last response')+' · reset '+india(v[1]))+
+     N('Retry-After · '+india(d.header_retry)+' · cooldown through '+india(Math.max(v[2]||0,d.retry||0))+' · response '+india(v[3]))
    return '<header><h3>'+E(names[name])+'</h3>'+chip(state)+'</header>'+watch+
     (reason?'<p class="alert40">'+E(reason)+'</p>':'')+
     (i.last_ok?N('Last success · '+at(i.last_ok)):i.last_attempt?N('Last attempt · '+at(i.last_attempt)):N('No successful request recorded.'))+
     '<div class="status50"><b>'+E(amount(i.used))+' / '+E(i.limit==null?'no daily cap':fmt(i.limit))+' today</b>'+
     '<span>'+E(i.remaining==null?'Provider policy applies':fmt(i.remaining)+(name==='sportradar'?' left under local daily cap':' left'))+'</span></div>'+
     (i.limit?'<progress max="'+E(i.limit)+'" value="'+E(Math.min(i.used,i.limit))+'" aria-label="Requests used today"></progress>':'')+
-    N('Daily reset · '+at(i.reset)+' local time')+estimate
+    N('Local allowance resets · '+india(i.reset)+' · 00:00 UTC')+'<small data-reset49="'+E(i.reset)+'"></small>'+estimate
   }
   function technical(i){
    const d=i.detail||{},t=d.tokens||{},w=d.windows||{}
@@ -457,10 +475,11 @@ export async function open(view,ui){
    const route=model?'#advanced34':rss||k==='gemini'||k==='openmeteo'?'/news-weather':'/api-setup'
    area.innerHTML='<div class="readings34">'+stats(i)+'</div>'+
     (k==='sportmonks'&&i.major?N('Private collection ends '+new Date(i.termEnd*1000).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST. Renewal, public coverage and learning are separate.')+B('term48','Record existing term'):'')+
+    (k==='metnorway'?N('Open stadium forecast · no key · CC BY 4.0 · cached by location. No model adjustment.'): '')+
     (model&&!authorized?N('Choose permitted tasks and model costs in Advanced before connecting this provider.'):'')+
     form('connect-'+k,'<div class="apiFields34">'+key+cap+'</div>'+
      '<div class="actions wrap">'+(masked&&saved?B('edit-'+k,'Edit'):'')+
-     (!model||authorized?B('test-'+k,'Test connection'):'')+'</div>','Save')+
+     (k!=='metnorway'&&(!model||authorized)?B('test-'+k,'Test connection'):'')+'</div>','Save')+
     '<output role="status"></output>'+more('Advanced',A(B('hold-'+k,i.paused?'Resume':'Pause')+
       (saved||i.key==='Locked'?B('remove-'+k,'Remove key'):''))+
      '<div class="detail34">'+technical(i)+'</div>'+link('Review permissions',route))
@@ -557,7 +576,7 @@ export async function open(view,ui){
   }
   rows.forEach(build)
   const centre=root.querySelector('#sources40')
-  const keys40=['sportmonks','sportradar','gemini','openmeteo','cricinfo','akashvani','hindustan','bbc']
+  const keys40=['sportmonks','sportradar','gemini','openmeteo','metnorway','cricinfo','akashvani','hindustan','bbc']
   const newsCall=(op,args={},ownerConfirmation)=>activation46({action:'newsWeather',op,args,ownerConfirmation})
   let generation40=0
   async function switches40(settings=initial){
@@ -580,6 +599,7 @@ export async function open(view,ui){
     if(k==='gemini'&&ai)return (ai.enabled?'Analysis on':'Analysis off')+' · '+(ai.major?'Match links on':'Match links off')+' · '+ai.status
     if(k==='openmeteo')return (setup?.weather?.test?.latest||'Unknown')+' setup test · '+(setup?.weather40?setup.weather40.grid+' / '+setup.weather40.accessible+' match forecasts current':'match data unavailable')
     if(k==='sportmonks')return i.detail?.active?'Collecting matches':i.reason||'Waiting for approval or a fresh response'
+    if(k==='metnorway')return i.reason||(i.last_ok?'Public grid · last HTTP success '+india(i.last_ok):'Scheduled stadium forecasts · waiting for an eligible location')
     return 'Read permissions unavailable'
    }
    const receiptText=()=>{
@@ -597,7 +617,7 @@ export async function open(view,ui){
     const go=i.unavailable?'':B('switch40-'+k,i.paused?'Turn on':'Turn off')
     return '<tr><th scope="row">'+E(names[k])+'</th><td>'+E(i.unavailable?'Unknown':i.paused?'Off':i.remaining===0?'Limit reached':'On')+'</td><td style="white-space:normal;overflow-wrap:anywhere;min-width:13rem">'+E(label(i))+'</td><td>'+A(go+
      (f?B('rss40-'+k,'Reader & AI'):k==='sportradar'&&radar?B('sr40','Automatic checks'):k==='gemini'&&ai?B('gm40','News analysis'):'')+
-     B('probe40-'+k,'Test',false,!!i.paused||i.unavailable))+'</td></tr>'
+     (k==='metnorway'?'':B('probe40-'+k,'Test',false,!!i.paused||i.unavailable)))+'</td></tr>'
    }
    const items=keys40.map(k=>sources.find(i=>i.name===k)).filter(Boolean)
    centre.innerHTML=P('API switches & permissions',N('Requests control each connection. Automatic collection and Gemini use have separate permissions. Turning a source off keeps its saved key. '+
@@ -693,7 +713,7 @@ export async function open(view,ui){
     const report=[]
     for(const i of items){
      const k=i.name
-     if(k==='sportmonks'||k==='gemini')continue
+     if(k==='sportmonks'||k==='gemini'||k==='metnorway')continue
      const next=msg=>report.push(names[k]+' · '+msg)
      if(i.paused||i.remaining===0||i.unavailable){next('Skipped · paused, limit or unavailable');continue}
      if(k==='openmeteo'&&!v.private){next('Skipped · private test not selected');continue}

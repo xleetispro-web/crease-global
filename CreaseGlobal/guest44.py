@@ -230,7 +230,8 @@ def _detail(c,key,status,scores,forecasts,active,now,history=False):
     if not row:return
     f=json.loads(row[0])
     if f.get('status')!=status or f.get('id')!=key:return
-    result=_card(f,scores)
+    import match_weather49
+    result=match_weather49.attach(c,_card(f,scores),now,f)
     if scores and f.get('xi_confirmed') is True:
         result['lineup']=public20.rows([x for x in f.get('lineup',[]) if x.get('substitute') is False],'team player')[:22]
     if status in ('Upcoming','Other'):return result

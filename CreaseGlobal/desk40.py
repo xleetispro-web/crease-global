@@ -123,7 +123,7 @@ def overview34(c):
         ready=bool(policy['online'] and not policy['maintenance'] and host and hosting44.verified(policy)
                    and (domain.get('expiry') or 0)>now and domain.get('http')==200)
         result['site']=dict(ready=ready,host=host,enabled=policy['online'],maintenance=policy['maintenance'],
-                            guests=policy['guests'],scores=policy['scores'],fixtures=policy['fixtures'],forecasts=policy['forecasts'],capacity=policy['capacity'],state=hosting44.STATE,checked=domain.get('checked'))
+                            guests=policy['guests'],scores=policy['scores'],fixtures=policy['fixtures'],forecasts=policy['forecasts'],capacity=policy['capacity'],rpm=policy.get('rpm'),state=hosting44.STATE,checked=domain.get('checked'))
     except (KeyError,TypeError,ValueError,OSError):
         result['site']=None
     try:
@@ -151,6 +151,9 @@ def overview34(c):
                 health=major_schedule.health(c,key,now)
                 if health.get('eligible') and health.get('forecast_at'):issued.append(health['forecast_at'])
         label='Requests paused' if dispatch['paused'] or dispatch['remaining']==0 else pipeline['state']
+        if enabled and not issue and not counts.get('Live') and not major_live._active(c,now) and feed.get('last_count')==0 and (feed.get('next_attempt') or 0)>now and feed.get('stale'):
+            label='Between scheduled checks'
+            issue='Last sweep found no live games. Next check '+time.strftime('%d %b %H:%M:%S IST',time.gmtime(feed['next_attempt']+19800))+'. Play remains unconfirmed.'
         if not current and label in ('Connected','Waiting for eligible match'):label='Feed delayed'
         result['feed']=dict(state=label,current=current,last=feed.get('last_success'),
                             issue=issue,live=counts.get('Live',0),upcoming=counts.get('Upcoming',0),
@@ -187,6 +190,13 @@ def provider34(c,q):
                 row.update(project=('prepaid' if ai['prepaid'] else 'free') if cfg else None,
                            verified=bool(ai['verified']),enabled=bool(ai['enabled']),gemini_status=ai['status'])
             if name=='sportmonks':
+                for key in ('quiet','earliest','complete','pages','measured','play_seconds','header_retry'):
+                    if type(detail.get(key)) in (int,float):row['detail'][key]=detail[key]
+                row['detail']['vendor']=[n if type(n) in (int,float) else None for n in (detail.get('vendor') or [])[:5]]
+                row['detail']['hold']=data.get('reason') or detail.get('hold','')
+                receipt=detail.get('recovery',{})
+                row['detail']['recovery']={k:receipt[k] for k in ('used','held','reset','sweep','issued','expires') if type(receipt.get(k)) in (float,int)}
+                row['detail']['pages_today']=[int(n) for n in detail.get('pages_today',[]) if type(n) is int]
                 term=c.execute('select until from major_ctl where k=1').fetchone()
                 row.update(major=bool(term),termEnd=term[0] if term else None)
         except (KeyError,ValueError,OSError,TypeError,sqlite3.Error):

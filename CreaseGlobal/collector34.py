@@ -148,7 +148,7 @@ def snapshot(provider,now):
         elif cfg.get('pauseCalls'):reason='All API requests are paused in Settings.'
         elif not local_dispatch():reason='The paired server collects provider data. Check its dashboard.'
         elif hold:reason='Key rejected. Correct the saved key before retrying.'
-        elif remaining==0:reason='Daily cap reached. Requests resume at midnight UTC.'
+        elif remaining==0:reason='Daily cap reached. Local allowance resets at midnight UTC. Other holds still apply.'
         elif retry>now:reason='Provider cooldown. Automatic retry after '+time.strftime('%d %b %H:%M UTC',time.gmtime(retry))+'.'
         elif http==403:reason='Access refused. Check this endpoint in your subscription.'
         elif http is not None and not (200<=http<300 or http==304):reason='Last request failed. Check the connection and provider access.'
@@ -201,7 +201,30 @@ def summary(provider):
                     reason='Collection paused. Resume to restart this feed.'
                 elif row.get('last_error'):reason='The last live sweep failed. Review provider access and retry time.'
             pages=c.execute("select v_pages from cg_ext_collection35 where id='1'").fetchone()[0]
-            period=pace(out,now,pages)[0]
+            from major_schedule import calendar_plan,cooldown
+            period,_,quiet,span=calendar_plan(c,out,now,pages)
+            vendor=c.execute("select remaining,reset,retry,finished,http from major_calls where resource='livescores' and finished is not null order by id desc limit 1").fetchone()
+            wait=cooldown(c,now)
+            # Aggregate route counts only. A row can recur in multiple snapshots.
+            used_by_route=c.execute("""select count(*),sum(resource='livescores'),
+                sum(resource='livescores' and http=200 and n=0),sum(resource='fixtures'),
+                sum(case when http=200 then n else 0 end) from major_calls
+                where started>=? and started<=?""",(out['reset']-DAY,now)).fetchone()
+            detail['pages_today']=[v or 0 for v in used_by_route]
+            sweep=c.execute("select success from major_poll where k=1").fetchone()
+            delay=c.execute("select delay from major_pacing where id=1").fetchone()
+            next_tick=max(now,(row or {}).get('next_live') or 0,wait or 0,detail.get('retry') or 0,
+                (delay or [0])[0] or 0,out['reset'] if out['remaining']==0 else 0,
+                (out['last_attempt'] or 0)+detail['gap'])
+            ready=bool(row and row['enabled'] and not ch.paused('major') and not out['paused'] and
+                 now<detail['until'] and detail['until']>next_tick and saved=='Saved' and row['pin']==h.pin(core.DATA))
+            import intel38
+            raw=intel38.get(c,'limits49',now) if c.execute("select 1 from sqlite_master where name='cg_ext_intel38'").fetchone() else {}
+            detail['recovery']=intel38.get(c,'recovery49',now) if intel38.exists(c) else {}
+            detail.update(header_retry=raw.get('raw') if vendor and raw.get('at')==vendor[3] else None,vendor=list(vendor) if vendor else [],earliest=next_tick if ready else None,
+                complete=sweep[0] if sweep else None,quiet=quiet,play_seconds=span,pages=pages,measured=now,
+                hold=reason or ('Access ends before next check' if not ready else
+                 'Provider cooldown' if wait else 'Waiting for next scheduled check' if next_tick>now else 'Due on worker tick'))
             out.update(period_seconds=period,recommended=math.ceil(DAY*pages/15/.92))
             if period>15:detail['recommendation']='Allow about '+str(out['recommended'])+' requests/day for 15-second bulk updates. Shorter limits can miss deliveries.'
     elif provider=='gemini':

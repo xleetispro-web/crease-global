@@ -267,6 +267,13 @@ def due(c,cfg,now):
     state=collector34.snapshot('sportmonks',now)
     pages=c.execute("select v_pages from cg_ext_collection35 where id='1'").fetchone()[0]
     if state['remaining'] is not None and state['remaining']<=pages:return '',None
+    # Repairs take precedence over background catalogue work, but never
+    # preempt a live sweep or consume its last reserved page. recovery21.reserve
+    # still enforces rolling per-fixture and global backfill limits.
+    if cfg['next_live']-now>=5 and (state['remaining'] is None or state['remaining']>pages+4):
+        gap=c.execute("""select f.id from major_watch w join major_fixtures f using(id)
+            where f.status='Live' and w.due<=? and w.reason<>'' order by w.due limit 1""",(now,)).fetchone()
+        if gap:return 'detail',gap[0]
     if other>now:return '',None
     if cfg['next_schedule']<=now and not c.execute(
             "select 1 from major_pages where kind='schedule'").fetchone():return 'schedule',(-14,28)
@@ -426,6 +433,10 @@ def task_run(c,cfg,action,params):
                     cache.schedule.defer(c,k,now,'Absent from live sweep. Awaiting reconciliation.')
             active=bool(rows or _active(c,now) or page>1)
             interval=period if active else max(period,QUIET_SECONDS)
+            if not active and not more:
+                import collector34
+                meter=collector34.snapshot('sportmonks',now)
+                interval=max(interval,cache.schedule.calendar_plan(c,meter,now,page)[2])
             if not more:
                 c.execute("update cg_ext_collection35 set v_pages=? where id='1'",(page,))
                 if rows and page==1 and all(isinstance(v,dict) and
@@ -435,7 +446,7 @@ def task_run(c,cfg,action,params):
             deadline=now+1 if more else max(time.time()+1,start+interval)
             # A depleted UTC allowance cannot push the next sweep past the reset.
             if not active and not more:deadline=cache.schedule.next_start(c,now,deadline,period)
-            if not more and interval>QUIET_SECONDS:
+            if not more:
                 deadline=min(deadline,max(now+1,(int(now//86400)+1)*86400))
             c.execute("update major_ctl set next_live=?,last_live=?",(deadline,now))
             c.execute("update major_pacing set period=?",(interval,))
@@ -443,6 +454,9 @@ def task_run(c,cfg,action,params):
             c.execute("update major_poll set total=total+?",(len(rows),))
             if not more:
                 c.execute("update major_poll set success=?,n=total,total=0",(now,))
+                if not errors:
+                    try:cache.schedule.trace_reset(c,now,complete=True)
+                    except (ValueError,TypeError,KeyError,sqlite3.Error):pass
         elif action=='schedule' and not more:
             c.execute('update major_ctl set next_schedule=?',(now+1800,))
             if not errors:c.execute('update major_windows set due=max(due,?) where first=-1 and not exists(select 1 from major_pages where kind=?)',(now+900,'window:-1'))
@@ -526,7 +540,19 @@ def tick(startup=False):
                 latest=c.execute("select max(started) from major_calls where kind='sync' and resource='livescores'").fetchone()[0]
                 if not latest or now-latest>=LIVE_SECONDS:cfg['next_live']=now
             import channels44
-            if not channels44.due('api_sportmonks',preview=True):return
+            if not channels44.due('api_sportmonks',preview=True):
+                cache.schedule.trace_reset(c,now)
+                return
+            # An old quiet deadline must not survive a UTC bucket change or
+            # an imminent newly discovered fixture. Quota/cooldown checks still apply.
+            if cfg.get('last_live') and not cfg['last_error'] and not c.execute(
+                    "select 1 from major_pages where kind='live'").fetchone():
+                if cfg['last_live']//86400<now//86400 and now-cfg['last_live']>=LIVE_SECONDS:
+                    cfg['next_live']=now
+                elif cfg['next_live']>now+QUIET_SECONDS and now-cfg['last_live']>=QUIET_SECONDS and c.execute(
+                    "select 1 from major_fixtures where status='Upcoming' and start between ? and ? limit 1",
+                    (max(now-300,cfg['last_live']+300),now+300)).fetchone():
+                    cfg['next_live']=now
             action,params=due(c,cfg,now)
             if not action:
                 cache.schedule.prepare_one(c,now)

@@ -170,6 +170,12 @@ def read(key,query,now):
                     a,_=files()
                     f['ground']=ground43(a,f['venue'],datetime.fromtimestamp(f['start'],timezone.utc).date().isoformat())
                 except (ValueError,OSError,sqlite3.Error):pass
+                import match_weather49
+                from guest44 import _reader as guest_reader
+                try:
+                    with guest_reader() as c:
+                        f=match_weather49.attach(c,f,now)
+                except (OSError,sqlite3.Error):pass
         return dict(match=f,openData=True) if f else None
     if not key:
         data=_select(cards,query,True,now)

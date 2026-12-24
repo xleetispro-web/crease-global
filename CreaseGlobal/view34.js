@@ -34,7 +34,7 @@
     'Selected fixtures adapted from Wikipedia contributors, <a href="https://en.wikipedia.org/wiki/2026%E2%80%9327_Big_Bash_League_season">Big Bash League</a> and <a href="https://en.wikipedia.org/wiki/Sri_Lankan_cricket_team_in_India_in_2026%E2%80%9327">India tour</a>, '+
     '<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Schedules and reported results adapted from the linked articles. Times normalised. The original calendar was reviewed on 24 Dec 2026. Check the organiser for changes.</div>';
   function pill(f) {
-    const label = f.displayStatus ? f.displayStatus : f.status==='Scheduled' ? 'Scheduled' : f.status==='Completed' ? 'Final' : f.pause || (delayed(f) ? 'Feed delayed' : f.status);
+    const label = delayed(f) ? 'Live updates delayed' : f.displayStatus ? f.displayStatus : f.status==='Scheduled' ? 'Scheduled' : f.status==='Completed' ? 'Final' : f.pause || (delayed(f) ? 'Feed delayed' : f.status);
     return '<span class="tag '+(f.pause || delayed(f) ? 'hold' : f.status)+'">'+escape(label)+'</span>';
   }
   function media(f) {
@@ -169,6 +169,47 @@
   const number=(x,label)=>'<div class="stat"><b>'+decimal(x)+'</b> <small>'+escape(label)+'</small></div>';
   const band=x=>(Number.isFinite(x?.low)&&Number.isFinite(x?.high)?hint('80% target range · '+decimal(x.low)+'–'+decimal(x.high)+' runs · historical screen'):'')+(x?.caution?hint('Estimates diverge. Use caution.'):'');
   const explain=(key,heading,body)=>'<details data-keep="'+key+'"><summary>'+heading+'</summary>'+body+'</details>';
+  let slot49=0,start49;
+  function weather49(f,prior){
+    const g=f.weather49;
+    const panel=body=>zone('weather','Match Weather',body,'sky49');
+    if(!g||replay||f.status==='Completed'||g.start!==f.start||now()>=g.until||!g.hours?.length){
+      const message=f.status==='Completed'||replay?'No archived match-hour forecast.':!f.start||f.dateOnly?'Awaiting a confirmed start time.':
+        f.start>now()+172800?'Forecasts open within 48 hours of play, where available.':g?'Forecast out of date. Waiting for the next update.':'No fresh stadium forecast yet.';
+      return panel(prior||hint(message+' Dew · Not enough evidence.'));
+    }
+    if(start49!==g.start){start49=g.start;slot49=0}
+    const s=g.hours.find(h=>h.slot===slot49)||g.hours[0];
+    if(!s||s.fetched>now()||s.valid<s.issued)return panel(hint('Forecast pending.'));
+    let time,full;
+    try{
+      const opts={timeZone:g.zone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'};
+      const short=new Intl.DateTimeFormat('en-GB',opts);
+      const long=new Intl.DateTimeFormat('en-GB',{...opts,month:'short',day:'numeric',timeZoneName:'short'});
+      time=t=>escape(short.format(t*1000));full=t=>escape(long.format(t*1000));
+    }catch{return panel(hint('Stadium local time unavailable.'))}
+    const val=(n,u)=>Number.isFinite(n)?decimal(n)+u:'—';
+    const label=s.rain>0?'Rain':s.cloud>=75?'Cloudy':s.cloud>=35?'Partly cloudy':Number.isFinite(s.cloud)?(s.day?'Clear':'Clear night'):'Forecast';
+    const glyph=s.rain>0?'☂':s.cloud>=35?'☁':!Number.isFinite(s.cloud)?'◇':s.day?'☀':'☾';
+    const block=(k,v)=>'<div><small>'+k+'</small><b>'+v+'</b></div>';
+    const hours=g.hours.map(h=>'<button type="button" data-hour49="'+h.slot+'" aria-pressed="'+(h.slot===s.slot)+'" aria-label="'+
+       (h.slot?'Plus '+h.slot+' hours':'Match start')+' · forecast valid '+full(h.valid)+'"><b>'+(h.slot?'+'+h.slot+'h':'Start')+'</b><span>'+time(h.valid)+'</span></button>').join('');
+    return panel('<div class="skyPlace49">'+escape(f.venue)+'<span>Start · '+full(g.start)+'</span></div>'+
+      '<div class="skyScroll49" role="group" aria-label="Forecast hours at the ground">'+hours+'</div>'+
+      '<div class="skyRead49" aria-live="polite"><span aria-hidden="true">'+glyph+'</span><strong>'+val(s.air,'°C')+'</strong><div><b>'+label+'</b><small>Forecast · '+full(s.valid)+'</small></div></div>'+
+      '<div class="skyCells49">'+block('Humidity',val(s.humidity,'%'))+block('Wind',val(s.wind,' km/h'))+block('Rain chance',val(s.chance,'%'))+'</div>'+
+      '<div class="skyDew49"><span>Dew risk · estimate</span><b>'+escape(s.dew)+'</b></div>'+
+      hint(escape(s.why)+'. '+(Number.isFinite(s.chance)?'':'Rain chance unavailable. ')+(Number.isFinite(s.rain)?'Forecast rain '+val(s.rain,' mm')+' over the next hour.':''))+
+      hint('Fetched '+full(s.fetched)+' · ground time')+
+      explain('weather49','Dew point & sources',hint('Dew point '+val(s.point,'°C')+' · cloud '+val(s.cloud,'%')+
+      ' · '+(s.dawn?'near sunrise':s.day?'daylight':'night')+' · previous 2h forecast rain '+val(s.recentRain,' mm'))+
+      hint('This estimate uses the temperature gap, wind, cloud and sunlight. It cannot confirm moisture on the grass or ball. No adjustment to the official prediction.')+
+      hint('Ground observation · No verified public report.')+
+      hint('Model updated '+full(s.issued)+'. Checked '+full(g.checked)+'. '+(s.valid===g.start+3600*s.slot?'':'The nearest hourly grid time is shown. ')+
+       (g.hours[0].slot?'Earlier intervals were unavailable. ':'')+'Times at '+escape(g.zone)+'.')+
+      '<p class="skyCredit49">Forecast adapted from <a href="https://api.met.no/weatherapi/locationforecast/2.0/documentation" rel="noreferrer">MET Norway</a> · <a href="https://creativecommons.org/licenses/by/4.0/" rel="noreferrer">CC BY 4.0</a>. Wind converted to km/h. Crease estimates the dew risk.</p>')+
+      '<small>MET Norway · hourly forecast</small>');
+  }
   const stamp=f=>f.origin==='cricsheet'?(replay?'Historical replay':'Archived result')+' · '+matchDate(f):
     f.origin?(f.scheduleOnly?'Calendar only':'Reported result')+' · '+(f.received?'Checked '+when(f.received):'Selected schedule'):
     (delayed(f)?'Last known score · ':'Updated ')+when(f.received,!delayed(f)&&f.status==='Live');
@@ -279,7 +320,7 @@
     const x=a?.pulse?.id===a?.id?a?.pulse:null;
     const log=last.length?explain('balls','Recent deliveries · '+last.length,'<ol class="log">'+[...last].reverse().map(b=>'<li><b>'+escape(b.slot)+'</b><span>'+escape(b.bowler)+' to '+escape(b.batter)+'<small>'+escape(b.result)+'</small></span><strong>'+escape(outcome(b))+'</strong></li>').join('')+'</ol>'):'';
     return zone('pitch','Pitch & ground',info)+
-     zone('weather','Weather',met||hint('Match-hour forecast unavailable. Humidity, wind, rain and dew are unconfirmed.'))+
+     weather49(f,met)+
      (x?zone('people','Match pattern',evidence47(x)):'')+
      (log||players(f)?zone('news','Scorecard',log+players(f)):'')+
      zone('news','Team news',news||official||hint('No cleared, match-specific report for this snapshot. No news adjustment applied.'));
@@ -307,6 +348,13 @@
   board.addEventListener('click',e=>{
     const t=e.target.closest('button');if(!t)return;
     const c=t.dataset;
+    if(c.hour49!=null){
+      const left=t.closest('.skyScroll49').scrollLeft;
+      slot49=Number(c.hour49);paint();
+      const next=board.querySelector('.skyScroll49 [aria-pressed=true]');
+      if(next){next.parentElement.scrollLeft=left;next.focus({preventScroll:true})}
+      return;
+    }
     if(c.step){query.set(c.group,c.step);go();return}
     if(c.tab){
       if(archiveView){location.href='/#'+(c.tab==='Completed'?'Results':c.tab);return}
@@ -382,6 +430,7 @@
     if (data.openData || replay)html+=rights40();
     else if (data.archiveAvailable && !id)html+='<p class="scope40"><a href="/?archive=1">Open calendar and historical archive</a></p>';
     if (last===html) return;
+    const skyLeft=board.querySelector('.skyScroll49')?.scrollLeft;
     const focused=document.activeElement;
     const to=focused.closest('section')?.querySelector('h2')?.id;
     const href=focused.getAttribute('href');
@@ -391,6 +440,8 @@
     const inFilters=filters.contains(focused);
     const sel=inFilters&&focused.tagName==='INPUT'?[focused.selectionStart,focused.selectionEnd]:null;
     board.innerHTML=last=html;
+    const skyBar=board.querySelector('.skyScroll49');
+    if(skyBar&&skyLeft)skyBar.scrollLeft=skyLeft;
     if(!id&&el('filterSpace')){
       el('filterSpace').replaceWith(filters);
       if(inFilters){focused.focus({preventScroll:true});if(sel)focused.setSelectionRange(...sel)}

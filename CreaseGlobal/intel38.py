@@ -34,7 +34,7 @@ def toggle(c,value):
 def interval(f,now):
     if f['status']!='Upcoming':return 900
     left=f['start']-now
-    return 21600 if left>86400 else 10800 if left>43200 else 3600 if left>3600 else 900
+    return 21600 if left>21600 else 3600 if left>3600 else 900
 def next_time(f,now):
     if f['status']=='Live':return now+180
     if f['status']!='Upcoming':return None

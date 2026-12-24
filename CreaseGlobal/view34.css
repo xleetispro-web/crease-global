@@ -103,6 +103,8 @@ footer.wrap{display:flex;justify-content:space-between;gap:12px}
 .risk strong{margin-left:auto;font-size:31px;letter-spacing:-1.1px;color:var(--lime)}
 .meter{display:flex;align-items:center;gap:12px;margin:9px 0;font-size:13px}
 .meter span{flex:0 0 65px}
+.meter span:first-child{flex-basis:clamp(65px,23%,170px);overflow-wrap:break-word}
+.scoreboard:has(.Upcoming,.Scheduled,.Completed){position:relative;top:auto}
 .meter b{width:62px;text-align:right}
 .meter.lead b{color:var(--lime)}
 progress{min-width:0;flex:1;height:9px;appearance:none;background:var(--track);border:0;border-radius:9px;overflow:hidden;accent-color:#71b3f0}
@@ -181,3 +183,23 @@ td:nth-child(2){text-align:left}
 @media(max-width:365px){.top .brand,.top .brand:hover{font-size:16px}.top .brand svg{width:25px}.links47 a{font-size:11px;padding:10px 4px}.top .home{padding:10px 6px}.tabs button{font-size:12px}.fields select{max-width:100%}.heroCopy{padding:16px}.heroCopy h1{font-size:27px}.art{right:-26%}}
 @media(max-height:570px){.scoreboard{position:static}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+.sky49,.sky49>*{min-width:0}
+.sky49{background:linear-gradient(155deg,var(--surface) 38%,color-mix(in srgb,var(--blue) 7%,var(--surface)))}
+.sky49 .skyPlace49{font-size:14px;font-weight:650;line-height:1.45}
+.sky49 small,.skyPlace49 span,.skyCredit49{display:block;color:var(--sub);font-size:12px;font-weight:450;line-height:1.5}
+.skyScroll49{display:flex;gap:7px;margin:15px 0 8px;overflow-x:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:3px 1px 8px;scroll-snap-type:x proximity}
+.skyScroll49 button{flex:1 0 63px;padding:7px 5px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--text);min-height:54px;scroll-snap-align:start}
+.skyScroll49 button[aria-pressed=true]{background:var(--green);color:#0c2030;border-color:var(--green)}
+.skyScroll49 button:focus-visible{outline:2px solid var(--blue);outline-offset:-3px}
+.skyScroll49 button span{display:block;font-size:12px;margin-top:1px}
+.skyRead49,.skyDew49{display:flex;align-items:center;gap:10px}
+.skyRead49>strong{font-size:clamp(25px,4.4vw,32px);letter-spacing:-1px;line-height:1.2}
+.skyRead49>span{color:var(--blue);font:32px 'Segoe UI Symbol',sans-serif}
+.skyRead49>div{margin-left:auto;text-align:right}
+.skyCells49{display:grid;grid-template-columns:repeat(3,1fr);margin:16px 0;gap:4px;border-block:1px solid var(--line);padding:12px 0}
+.skyCells49 b{display:block;margin-top:3px}
+.skyDew49{justify-content:space-between;flex-wrap:wrap;font-size:13px}
+.skyDew49 b{color:var(--blue)}
+.sky49 details{margin:2px 0 9px}
+.sky49 summary{min-height:44px;padding-block:12px}
+@media(max-width:380px){.skyRead49{gap:6px}.skyRead49>span{font-size:22px}.skyCells49{font-size:13px}}

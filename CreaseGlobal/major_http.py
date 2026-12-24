@@ -254,6 +254,7 @@ def _fetch(route,include='',page=1,dates=None,*,expected,manual=False,source=Non
                         packet={}
                     result['remaining'],result['reset'],result['retry']=rate(res,packet,time.time())
                     import collector34
+                    result['header_retry']=timestamp(res.getheader('Retry-After'),time.time())
                     collector34.measured('sportmonks',remaining=result['remaining'])
                     if res.status==200:
                         result['pages']=pagination(packet,page)
@@ -267,6 +268,9 @@ def _fetch(route,include='',page=1,dates=None,*,expected,manual=False,source=Non
             finish=time.time()
             result['ms']=round((time.monotonic()-start)*1000)
             with core.db() as c:
+                if route=='livescores' and c.execute("select 1 from sqlite_master where name='cg_ext_intel38'").fetchone():
+                    import intel38
+                    intel38.put(c,'limits49',dict(at=finish,raw=result.get('header_retry')),finish+86400)
                 c.execute("""update major_calls set finished=?,http=?,elapsed=?,remaining=?,reset=?,retry=?,n=?,reason=? where id=?""",
                       (finish,result['http'],result['ms'],result['remaining'],result['reset'],result['retry'],result['count'],result['reason'],uid))
     if items is not None:

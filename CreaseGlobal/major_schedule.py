@@ -232,11 +232,81 @@ def cohort(c,key,now):
         ids.add(fid)
     return day,ids,first[1]
 
+def calendar_plan(c,state,now,pages=1):
+    """Budget once for the union of playing windows. This never sets a match status."""
+    import collector34
+    uniform,other=collector34.pace(state,now,pages)
+    end=state['reset']
+    left=state['remaining']
+    if left is None or left<=0:return uniform,other,max(120,uniform),None
+    # Even a full catalogue backlog must not burst through spare calls near
+    # midnight. Urgent live repairs are selected separately by the scheduler.
+    other=max(900,other)
+    periods=[]
+    for start,status,raw in c.execute("""select start,status,summary from major_fixtures
+            where (status='Live' or (status='Upcoming' and start between ? and ?))
+            order by start limit 2049""",(now-5*86400,end+300)):
+        if not start or not raw:continue
+        try:fmt=str(json.loads(raw).get('format','')).lower()
+        except (TypeError,ValueError,AttributeError):continue
+        # Planning horizons only, never substitutes for the official innings limit.
+        hours={'t10':2,'t20':4,'t20i':4,'hundred':3,'odi':9,'list a':9}.get(fmt,10)
+        sessions=5 if fmt in ('test','fc','first-class','first class') else 1
+        for j in range(sessions):
+            a=start+j*86400
+            lo=max(a-300,now);hi=min(end,a+3600*hours)
+            if lo<hi:periods.append((lo,hi))
+        if status=='Live' and not (start<=now<start+hours*3600):
+            periods.append((now,min(end,now+3600)))
+    if not periods:
+        # An empty/absent calendar may be an uninitialized collector. Only
+        # slow discovery on a recent populated schedule with no play due.
+        checked=c.execute("""select 1 from major_fixtures where status='Upcoming'
+            and start>? and received between ? and ? limit 1""",(end,now-21600,now)).fetchone()
+        return uniform,other,max(900 if checked else 120,uniform),None
+    span=0;cursor=now
+    for lo,hi in sorted(periods):
+        span+=max(0,hi-max(cursor,lo));cursor=max(cursor,hi)
+    floor=collector34.pace(dict(state,remaining=None),now,pages)[0]
+    # Keep 8% for schedules / reconciliation. Outside known windows use at
+    # most one fourth of bulk calls, reserving discovery even on a sparse day.
+    bulk=max(1,int(left*.92)//pages)
+    idle=max(0,end-now-span)
+    quota=min(math.ceil(idle/900),max(0,bulk//4))
+    period=max(floor,math.ceil(span/max(1,bulk-quota)))
+    quiet=max(900,period,math.ceil(idle/max(1,quota)))
+    return period,other,quiet,round(span)
+
+def trace_reset(c,now,*,complete=False):
+    """At most three writes per capped UTC day. No provider payload or traffic."""
+    import collector34,intel38
+    if not intel38.exists(c):return
+    key='recovery49'
+    record=intel38.get(c,key,now)
+    if not complete:
+        if record.get('reset',0)>now:return
+        state=collector34.snapshot('sportmonks',now)
+        if state.get('remaining')!=0:return
+        record=dict(held=now,reset=state['reset'],used=state['used'])
+    else:
+        if not record or record['reset']>now or record.get('issued'):return
+        prior=record.get('sweep')
+        record.setdefault('sweep',now)
+        matched=c.execute("""select p.issued,s.valid_until from sm_cursor x
+            join sm_publication p on p.seq=x.seq join sm_shadow s on s.seq=x.seq
+            join major_fixtures f on f.id=x.fixture
+            where x.eligible=1 and f.status='Live' and s.received>=? and p.issued>=?
+            and p.issued<=? and s.valid_until>? order by p.issued desc limit 1""",
+            (record['reset'],record['reset'],time.time(),time.time())).fetchone()
+        if matched:record.update(issued=matched[0],expires=matched[1])
+        elif prior:return
+    intel38.put(c,key,record,record['reset']+86400)
+
 def pacing(c,now,pages=1):
     """Use a shared live poll and spaced auxiliary fetches. Provider cooldowns take precedence."""
     import collector34
     state=collector34.snapshot('sportmonks',now)
-    period,spacing=collector34.pace(state,now,pages)
+    period,spacing=calendar_plan(c,state,now,pages)[:2]
     if worker.policy29.active():return max(period,math.ceil(3600*pages/2000)),spacing
     today=c.execute("select count(*) from usage where day=? and host=?",(worker.day(),net.HOST)).fetchone()[0]
     hour=c.execute("select count(*) from major_calls where started>?",(now-3600,)).fetchone()[0]

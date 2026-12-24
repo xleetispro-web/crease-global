@@ -109,9 +109,23 @@ def _location(station,pin):
     return 'major-'+loc,conditions.digest(['major-private-weather-v1',pin,station,net.deadline()])
 
 
+def _weather_scope(c,now,pin):
+    # A valid stored fixture grant is still necessary. Weather dispatch has
+    # its own accounting and must never consult cricket HTTP cooldowns.
+    import channels44
+    cfg=c.execute('select enabled,pin,until from major_ctl where k=1').fetchone()
+    net.exact(cfg and cfg[0] and pin and cfg[1]==pin==net.pin(core.DATA)
+        and now<min(net.deadline(c=c),cfg[2]) and not worker.offline()
+        and not channels44.paused('weather') and not channels44.paused('api_openmeteo')
+        and not c.execute('select paused from live_controls').fetchone()[0])
+    shared=worker.setting(c)
+    if shared and not worker.policy29.active() and not net.scoped(c):
+        net.exact(worker.general_calls(c)<shared,'Shared daily allowance exhausted')
+    net.exact(live_costs.budget(c,core.DATA,now)['level'] not in ('Review','Stop'))
+
 def _fixture25(c,f,now,pin):
     if f.get('status')!='Upcoming':return _active(c,f,now,pin)
-    net.check(c,now,pin,False)
+    _weather_scope(c,now,pin)
     row=c.execute("select summary,received from major_fixtures where id=? and status='Upcoming'",(f['id'],)).fetchone()
     net.exact(row and row[1]==f['received'] and 0<=now-row[1]<86400 and json.loads(row[0])==f)
     import intel38
@@ -130,8 +144,8 @@ def _reserve(f,station,pin):
     with core.db() as c:
         c.execute('begin immediate')
         now = time.time()
+        _weather_scope(c,now,pin)
         _fixture25(c,f,now,pin)
-        net.check(c,now,pin,False)
         b = live_costs.budget(c,core.DATA,now)
         net.exact(not any(s['per_thousand'] for s in b['services'] if s['key']=='openmeteo'))
         count = c.execute('select count(*) from usage where day=? and host=?',(worker.day(),worker.WEATHER)).fetchone()[0]
@@ -156,7 +170,7 @@ def refresh():
         pin = net.pin(core.DATA)
         with core.db() as c:
             now = time.time()
-            net.check(c,now,pin,False)
+            _weather_scope(c,now,pin)
             rows = c.execute("""select detail from major_fixtures where status='Live'
                 and detail is not null and received between ? and ? order by received desc limit 64""",
                 (now-90,now)).fetchall()
