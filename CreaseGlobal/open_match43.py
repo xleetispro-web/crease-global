@@ -85,7 +85,7 @@ def parse(src,body,now):
                 if not re.fullmatch(re.escape(hit[1])+r' 1\d\d\*? \(\d{2,3}\)',perf):continue
                 notes.append(dict(player=hit[1],team=side,at=start,title=text,balls=int(hit[2]),prior=k,day=day))
     if len(seen)<(12 if src=='bbl' else 2):raise ValueError('Incomplete source')
-    return dict(cards=cards,notes=notes,revision=revision,at=now,source=src,next=now+10800)
+    return dict(calendarSchema=2,cards=cards,notes=notes,revision=revision,at=now,source=src,next=now+10800)
 def init(c):
     c.execute('create table if not exists cg_ext_open43 (id text primary key,v_body TEXT,v_end REAL)')
 def get(c,key,now):
@@ -97,6 +97,16 @@ def enabled():
     import hosting44
     p=hosting44.read()['policy']
     return archive.permit(p) and (core.DATA/'server35.flag').is_file()
+def due(k,old,now):
+    if now>=END[k]:return False
+    if now>=old.get('next',0):return True
+    # Earlier releases dropped timed games that started before a refresh.
+    # Revalidate only an affected source. Preserve retries and cancellations.
+    if old.get('calendarSchema',0)>=2 or old.get('error') or old.get('source')!=k:return False
+    return any(f['origin']==k and f['status']=='Scheduled' and
+               f['start']<=old.get('at',0) and i not in old.get('cards',{})
+               for i,f in archive.diary(now).items())
+
 def tick():
     import worker
     if not enabled() or not worker.enabled():return {'status':'Off'}
@@ -104,13 +114,12 @@ def tick():
     with core.db() as c:
         init(c)
         c.execute('delete from cg_ext_open43 where v_end<=?',(now,))
-        keys=[k for k in archive.SOURCES if now>=get(c,k,now).get('next',0)
-              and now<END[k]]
+        keys=[k for k in archive.SOURCES if due(k,get(c,k,now),now)]
     for k in keys:
         with core.db() as c:
             c.execute('begin immediate')
             old=get(c,k,now)
-            if now<old.get('next',0):continue
+            if not due(k,old,now):continue
             old.update(next=now+1800,attempt=now,error='No validated response')
             put(c,k,old,now+2*DAY)
         try:
@@ -139,6 +148,11 @@ def snapshot(now):
                     if f['scheduleOnly'] and f['start']<=now:
                         if f.get('format')!='T20' or f.get('dateOnly') or now-f['start']>=5*3600:continue
                         f=dict(f,status='Scheduled')
+                    if f.get('status')=='Completed' and k=='bbl':
+                        linked=[dict(player=r['player'],balls=r['balls'],team=r['team'],checked=v['at'],revision=v['revision'])
+                                for r in v.get('notes',[]) if r.get('prior')==i and r.get('day') and
+                                r.get('team') in f['teams'] and r.get('at')==f['start'] and f['start']<=v['at']<=now]
+                        if linked:f=dict(f,milestones=linked[:3])
                     cards[i]=f
                 sources[k]=dict(checked=v['at'],revision=v['revision'])
     except (sqlite3.Error,OSError,KeyError,ValueError):pass

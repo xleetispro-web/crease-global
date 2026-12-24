@@ -296,7 +296,7 @@ export async function open(view,ui){
    clearTimeout(timer)
    try{
     if(document.hidden||modal.open)return
-    const {site,feed,link:peer,at:now}=await desk({op:'overview34'})
+    const {site,resources,feed,link:peer,at:now}=await desk({op:'overview34'})
     if(!box.isConnected)return
     const cards=[],issues=[]
     const add=(title,value,detail,path,label,problem=false)=>{
@@ -309,6 +309,10 @@ export async function open(view,ui){
       !site?'Reopen Domains to check local hosting settings.':!site.host?'Add and verify your primary host in Domains.':
       site.maintenance?'Turn off maintenance in Domains when ready.':!site.guests?'Review guest access in Domains.':
       (site.state||'No successful HTTPS check')+'. Review DNS and certificate status in Domains.','/hosting','Domains',!ready)
+    if(site)add('Public coverage',site.scores?'Scores enabled':site.fixtures?'Fixtures only':'Provider off',
+     'Owner scope · '+(site.forecasts?'Forecasts enabled':'No public forecast')+' · HTTP limit '+site.capacity+' · Check the public response separately.','/hosting','Review access')
+    if(resources)add('Server resources',resources.rss+' MiB in use',
+      'Sampled peak '+resources.peak+' MiB · '+resources.points+' samples over '+resources.seconds+'s · host CPU '+(resources.host??'pending')+'% · app CPU '+(resources.app??'pending')+'% · '+at(resources.at),'/feeds','Matches')
     const running=feed?.current
     const state=feed?.state||'Status unavailable'
     const reason=feed?.issue||({

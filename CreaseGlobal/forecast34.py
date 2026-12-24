@@ -40,7 +40,7 @@ def targets(doc,attempts,history=False):
     ball=rows.get('ball') or {}
     runs=distribution(ball.get('value'),public20.BINS.split()) if ball.get('status')=='Enabled' else None
     w=doc['joint'].get('wicket')
-    if runs:out['runs']=runs
+    if runs and set(ball['value'])==set(runs):out['runs']=runs
     else:held('ball','ball')
     if number(w,1):out['wicket']=w
     else:reasons['wicket']='Wicket probability is unavailable for this delivery.'
@@ -84,7 +84,7 @@ def targets(doc,attempts,history=False):
             else:out['marks'][k]=dict(kind='held')
         out['windows']={}
         for key in ('next','2','3','5','6','10','12','15'):
-            valid=left>unit-legal%unit if key=='next' else left>=int(key)*unit
+            valid=left>=unit+unit-legal%unit if key=='next' else left>=int(key)*unit
             row=estimate(rows,key) if valid else None
             if row:
                 out['windows'][key]=dict(row,balls=unit if key=='next' else int(key)*unit)
@@ -95,7 +95,30 @@ def targets(doc,attempts,history=False):
             import pulse_runtime38
             if pulse_runtime38.valid(pulse,doc,doc['published']):
                 out['pulse']=pulse_runtime38.visitor(pulse,history)
+    proof=doc.get('proof') or {}
+    model=proof.get('model') or {}
+    selection=proof.get('selected') or {}
+    out['id']=doc.get('forecast_id')
+    out['basis']=dict(snapshot=s.get('id'),cutoff=doc.get('cutoff'),model=model.get('version'),
+        review=doc.get('version'),method=selection.get('method'),score=score,wickets=s.get('wickets'),
+        trainingThrough=model.get('through'),reviewed=doc.get('review_status')=='CHECKS PASSED')
+    if number(s.get('required')):out['basis']['required']=s['required']
     return out
+
+def current_attempts(events,legal,unit):
+    # Recover the legal remainder plus every illegal attempt after the preceding over.
+    if type(legal)!=int or legal<0 or unit not in (5,6):return
+    if any(type(e.get('legal')) is not bool or type(e.get('runs'))!=int or e['runs']<0 for e in events):return
+    if sum(e['legal'] for e in events)!=legal:return
+    tail=[];count=legal%unit
+    for e in reversed(events):
+        if e['legal']:
+            if not count:break
+            count-=1
+        tail.append(dict(runs=e['runs'],legal=e['legal'],wicket=bool(e.get('wicket')),
+                         wide=bool(e.get('wide')),noball=bool(e.get('noball'))))
+    if count or len(tail)>40:return
+    return dict(unit=unit,banked=sum(t['runs'] for t in tail),legal=legal%unit,attempts=tail[::-1])
 
 def publication(c,f,now,history=False):
     """Use the same identity, freshness, and issue witnesses as the engine, excluding optional context."""

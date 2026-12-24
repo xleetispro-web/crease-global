@@ -27,7 +27,7 @@ const reportError=(op,e)=>{
  if(e?.status===429)return e.wait?'Please wait '+e.wait+' seconds before trying again.':'Please wait a minute before trying again.'
  if(!e?.status||e.status>=500)return 'The service is temporarily unavailable. Please try again.'
  return ({
-  login:'Sign-in failed. Please check your email and password.',
+  login:'Check your email and password. An account pending review, awaiting email verification or suspended cannot sign in yet.',
   signup:'Check your name, email and password. If you registered before, sign in with your original password.',
   reset:'Check your email, recovery code and new password.',
   change:'Check your current password and choose a different new password.',
@@ -218,9 +218,11 @@ async function go(page,deep=false){
    return
   }
   if(state.members44){
+   if(['Live','Upcoming','Results'].includes(page)){location.assign('/#'+page);return}
    const link='<a class="jump40" href="/">Open the match centre →</a>'
    root.innerHTML='<section class="member40">'+panel('Match centre',link+
-     note(state.tier+' · '+state.remaining+' free match unlocks remaining. Replays are free.'))+'<div class="member40" id="sample44"></div></section>'
+     note(state.tier+' · '+state.remaining+' free match unlocks remaining. Replays are free.')+
+     '<div class="choices47"><a href="/guest/match/c1545498#replay">Big Bash League</a><a href="/guest/match/c1564610#replay">Pakistan vs West Indies · Women</a><a href="/guest/match/c1565673#replay">Cambodia vs Indonesia</a><a href="/guest/match/c1557472#replay">International League T20</a></div>')+'<div class="member40" id="sample44"></div></section>'
    const sample=$('#sample44')
    let ticket=0
    async function loadStage(overs){
@@ -273,7 +275,7 @@ async function start(){
   if(id!==revision)return
   if(!x||typeof x.account!=='string'||typeof x.live!=='boolean')return entry()
   state=x
-  if(x.members44)site.nav=['Home',account]
+  if(x.members44)site.nav=['Home','Live','Upcoming','Results','Premium',account]
   return go(site.nav.includes(document.body.dataset.section)?document.body.dataset.section:'Home',true)
  }catch(e){
   if(id!==revision)return

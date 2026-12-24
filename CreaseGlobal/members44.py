@@ -119,6 +119,9 @@ def sample(index,data,overs=6):
 
 def answer(c,person,q,p):
     import accounts40,guest44
+    if q.get('action')=='tour47':
+        import tour47
+        return tour47.replay(p,q)
     if q.get('action')=='replay44' and set(q)<={'action','overs'}:
         example=replay(p,q.get('overs',6))
         return dict(sample=example) if example else None

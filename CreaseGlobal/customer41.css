@@ -91,3 +91,10 @@ output:empty{display:none}
 #sample44 details{margin:.6rem 0 .75rem}
 #sample44 summary{cursor:pointer}
 @media(max-width:430px){#sample44 .replay45{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+:root[data-mode=dark]{--text:#f0f6ff;--bg:#09121f;--surface:#111f31;--sub:#aec0d6;--line:#293e56;--green:#c3f86a;--hover:#1a3047;--track:#2c425a}
+.choices47{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));margin:16px 0}
+.choices47 a{border:1px solid var(--line);border-radius:14px;display:flex;align-items:center;padding:14px 18px;font-weight:620;min-height:54px}
+.choices47 a:hover{background:var(--hover)}
+.gateway35 .mast35{background:radial-gradient(ellipse at bottom right,#185157,transparent 70%),linear-gradient(120deg,#0c1a2b,#1b2f48)}
+.gateway35 .mast35 .eyebrow35{color:#c3f86a}

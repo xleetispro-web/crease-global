@@ -179,7 +179,7 @@ def delivery_lines(f):
         entries.append(dict(slot=f'{legal//6}.{legal%6+1}',batter=e['batter'],bowler=e['bowler'],
                             result=' · '.join(desc) or 'Dot ball',wicket=bool(e.get('wicket')),
                             runs=e['runs'],wide=bool(e.get('wide')),noball=bool(e.get('noball')),
-                            boundary=e.get('bat') in (4,6),legal=e['legal']))
+                            boundary=e.get('bat') in (4,6) and not e.get('non_boundary'),legal=e['legal']))
         legal+=int(e['legal'])
     if legal!=f.get('legal'):return []
     return entries[-12:]

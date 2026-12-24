@@ -80,8 +80,10 @@ def card(g):
         gender=g['gender'],league=g['competition'],venue=g['venue'],teams=teams,
         title=' vs '.join(teams),status='Completed',periods=rows,result=result,origin='cricsheet')
 @lru_cache(128)
-def listing(tag,team,fmt,page,before):
+def listing(tag,team,fmt,page,before,league='',division=''):
     where='end < ?';args=[before]
+    if league:where+=' and competition=?';args.append(league)
+    if division:where+=' and gender=?';args.append(division)
     if fmt:where+=' and format=?';args.append(fmt)
     if team:where+=" and (instr(lower(team1),lower(?))>0 or instr(lower(team2),lower(?))>0)";args.extend([team,team])
     with make_data.database(tag[0])as c:
@@ -134,17 +136,24 @@ def detail(a,b,key,before):
     return out
 
 @lru_cache(100)
-def ground43(tag,venue,cut):
+def ground43(tag,venue,cut,division='male'):
+    if not venue or division not in ('male','female'):return
     import statistics
     # Use only the public immutable snapshot and exact venue aliases.
-    aliases={'Junction Oval, Melbourne':('Junction Oval, Melbourne','Junction Oval'),
+    aliases={'MA Chidambaram Stadium':('MA Chidambaram Stadium','MA Chidambaram Stadium, Chepauk, Chennai'),
+             'Junction Oval, Melbourne':('Junction Oval, Melbourne','Junction Oval'),
              'Barabati Stadium, Cuttack':('Barabati Stadium, Cuttack','Barabati Stadium')}
     first,other=aliases.get(venue,(venue,venue))
     with make_data.database(tag[0]) as c:
-        rows=c.execute("select end,innings from games where end<? and format='T20' and gender='male' and venue in (?,?) and reason='' order by end desc,id limit 100",(cut,first,other)).fetchall()
+        rows=c.execute("select end,innings from games where end<? and format='T20' and gender=? and venue in (?,?) and reason='' order by end desc,id limit 100",(cut,division,first,other)).fetchall()
     valid=[(day,inn[1]) for day,body in rows if (inn:=json.loads(body)[0]) and not inn[4] and (inn[3]==120 or inn[2]==10)]
     if len(valid)<5:return
-    return dict(n=len(valid),median=statistics.median(n for _,n in valid),latest=valid[0][0])
+    return dict(division=division,n=len(valid),median=statistics.median(n for _,n in valid),latest=valid[0][0])
+
+@lru_cache(3)
+def archive_leagues(tag,before):
+    with make_data.database(tag[0]) as c:
+        return [x[0] for x in c.execute("select distinct competition from games where end<? and length(competition) between 1 and 100 order by competition",(before,))]
 
 def read(key,query,now):
     from guest44 import _select,parse_qs
@@ -167,19 +176,24 @@ def read(key,query,now):
         data['openSources']=sources
         data['reported']=data['sections']['Completed']['items'][:8]
         data['sections']['Completed']=dict(count=0,page=1,pages=1,items=[])
-        q=parse_qs(query,max_num_fields=5,strict_parsing=True)
+        q=parse_qs(query,max_num_fields=7,strict_parsing=True)
         team=q.get('team',[''])[0].strip().casefold()
         fmt=q.get('format',[''])[0]
+        league=q.get('league',[''])[0];division=q.get('division',[''])[0]
         data['scheduled']=[r for r in cards.values() if r.get('status')=='Scheduled' and (not fmt or r['format']==fmt)
+                           and (not league or league==r.get('league')) and (not division or division==r.get('gender'))
                            and (not team or any(team in name.casefold() for name in r['teams']))][:8]
         data.update(openData=True,formats=['First-class','Hundred','List A','ODI','T20','Test'])
     try:
         a,b=files()
         if key:
             item=detail(a,b,key[1:],day)
+            if item and item.get('format')=='T20' and item.get('dateOnly'):
+                item['ground']=ground43(a,item.get('venue'),item['dateOnly'],item.get('gender'))
             return dict(match=item,openData=True) if item else None
         data['sections']['Completed']=listing(a,q.get('team',[''])[0].strip(),q.get('format',[''])[0],
-            int(q.get('Completed',[1])[0]),day)
+            int(q.get('Completed',[1])[0]),day,league,division)
+        data['archiveLeagues']=archive_leagues(a,day)
     except (OSError,sqlite3.Error,KeyError,ValueError,IndexError,TypeError):
         if key:return
         data['archiveHeld']=True

@@ -114,7 +114,8 @@ def overview34(c):
     """Read the current score cache and its publication receipts, never poll from a browser."""
     import hosting44,major_live,major_schedule,pipeline47,relay38,collector34
     now=time.time()
-    result={'at':now}
+    import health47
+    result={'at':now,'resources':health47.report()}
     try:
         policy=hosting44.read()['policy']
         host=policy.get('primary')
@@ -122,7 +123,7 @@ def overview34(c):
         ready=bool(policy['online'] and not policy['maintenance'] and host and hosting44.verified(policy)
                    and (domain.get('expiry') or 0)>now and domain.get('http')==200)
         result['site']=dict(ready=ready,host=host,enabled=policy['online'],maintenance=policy['maintenance'],
-                            guests=policy['guests'],state=hosting44.STATE,checked=domain.get('checked'))
+                            guests=policy['guests'],scores=policy['scores'],fixtures=policy['fixtures'],forecasts=policy['forecasts'],capacity=policy['capacity'],state=hosting44.STATE,checked=domain.get('checked'))
     except (KeyError,TypeError,ValueError,OSError):
         result['site']=None
     try:

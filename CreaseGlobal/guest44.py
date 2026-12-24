@@ -175,13 +175,18 @@ def _fixtures(c,cfg,scores,history,sources):
 
 def _select(cards,query,history,now):
     if len(query)>512:raise ValueError()
-    q=parse_qs(query,max_num_fields=5,strict_parsing=True)
-    if set(q)-{'team','format','Live','Upcoming','Completed'} or any(len(v)!=1 or len(v[0])>100 for v in q.values()):
+    q=parse_qs(query,max_num_fields=7,strict_parsing=True)
+    if set(q)-{'team','format','Live','Upcoming','Completed','division','league'} or any(len(v)!=1 or len(v[0])>100 for v in q.values()):
         raise ValueError()
     team=q.get('team',[''])[0].strip().casefold()
     fmt=q.get('format',[''])[0]
+    league=q.get('league',[''])[0]
+    category=q.get('division',[''])[0]
+    if category not in ('','male','female'):raise ValueError()
     items=[r for r in cards.values() if not r.get('scheduleOnly') or r['start']>now]
     formats=sorted(set(r['format'] for r in items if r.get('format')))
+    leagues=sorted({r['league'] for r in items if r.get('league') and len(r['league'])<=100})
+    items=[r for r in items if (not league or league==r.get('league')) and (not category or category==r.get('gender'))]
     sections={}
     for phase in _PHASES:
         if phase=='Completed' and not history:continue
@@ -194,7 +199,7 @@ def _select(cards,query,history,now):
         pages=max(1,(count+_PAGE-1)//_PAGE)
         page=min(int(page),pages)
         sections[phase]=dict(count=count,page=page,pages=pages,items=filtered[(page-1)*_PAGE:page*_PAGE])
-    return dict(sections=sections,formats=formats)
+    return dict(sections=sections,formats=formats,leagues=leagues)
 
 def _detail(c,key,status,scores,forecasts,active,now,history=False):
     row=c.execute('select coalesce(detail,summary) from major_fixtures where id=?',(key,)).fetchone()
@@ -207,6 +212,8 @@ def _detail(c,key,status,scores,forecasts,active,now,history=False):
     if status=='Upcoming':return result
     if scores:
         result['deliveries']=public20.delivery_lines(f)
+        if f.get('consistent') and not f.get('changed') and result['deliveries']:
+            result['lastOver']=forecast34.current_attempts(f['events'],f.get('legal'),6)
         result['batting']=public20.rows(f.get('batting'),'innings team player runs balls fours sixes')[:48]
         result['bowling']=public20.rows(f.get('bowling'),'innings team player overs runs wickets')[:48]
         # A scoreboard can be more recent than an incomplete or corrected delivery prefix.
@@ -348,6 +355,8 @@ def read(p,key,query,now):
         return dict(match=card)
 
 def page(env,respond):
+    import health47
+    health47.sample()
     p=env['crease.site']
     now=time.time()
     if not permitted(p,now):return respond('503 Service Unavailable',{})
@@ -379,20 +388,20 @@ def page(env,respond):
     return respond('200 OK',dict(out,now=at,until=p['until'],stream=p.get('stream') is True and not out.get('openData')))
 
 def render(content,respond,local,interactive=False,members=False):
-    link='' if local else '<span>No account required</span>'
+    link='' if local else '<span>Free match centre</span>'
     script='<script src="/view34.js" defer></script>' if interactive else ''
     body=content or '<p role="status">Loading live matches, upcoming fixtures and recent results…</p><noscript>Enable JavaScript to see scores and forecasts.</noscript>'
     html='''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Cricket match centre · Crease Global</title>
 <meta name="description" content="Follow live cricket scores, upcoming fixtures, recent results and delivery forecasts for supported matches.">
-<meta name="theme-color" content="#073e34">
+<meta name="theme-color" content="#081221">
 <link rel="stylesheet" href="/publicbase41.css"><link rel="stylesheet" href="/view34.css">'''+script+'''</head>
 <body><a class="skip" href="#matches">Skip to matches</a>
 <header><div class="wrap top"><a class="brand" href="/">
 <svg width="32" height="32" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="17" fill="#d5fb82"/>
 <path d="M7 5Q25 14 27 33M10 3Q28 12 30 30" stroke="#073e34" stroke-width="2" fill="none" stroke-dasharray="3 1"/></svg>
-<strong>Crease</strong><span>Global</span></a><a class="home" href="/">Match centre</a></div></header>
+<strong>Crease</strong><span>Global</span></a><div class="links47"><a href="/">Matches</a><a href="/?archive=1">Archive</a></div><a class="home" href="/">Match centre</a></div></header>
 <main id="matches" class="wrap" tabindex="-1">
 <div id="notice" role="status" hidden></div><div id="filters" hidden></div>
 <div id="board">'''+body+'''</div></main>
