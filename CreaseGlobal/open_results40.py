@@ -133,15 +133,40 @@ def detail(a,b,key,before):
     out.update(batting=batting,bowling=bowling,deliveries=recent[-12:])
     return out
 
+@lru_cache(100)
+def ground43(tag,venue,cut):
+    import statistics
+    # Use only the public immutable snapshot and exact venue aliases.
+    aliases={'Junction Oval, Melbourne':('Junction Oval, Melbourne','Junction Oval'),
+             'Barabati Stadium, Cuttack':('Barabati Stadium, Cuttack','Barabati Stadium')}
+    first,other=aliases.get(venue,(venue,venue))
+    with make_data.database(tag[0]) as c:
+        rows=c.execute("select end,innings from games where end<? and format='T20' and gender='male' and venue in (?,?) and reason='' order by end desc,id limit 100",(cut,first,other)).fetchall()
+    valid=[(day,inn[1]) for day,body in rows if (inn:=json.loads(body)[0]) and not inn[4] and (inn[3]==120 or inn[2]==10)]
+    if len(valid)<5:return
+    return dict(n=len(valid),median=statistics.median(n for _,n in valid),latest=valid[0][0])
+
 def read(key,query,now):
     from guest44 import _select,parse_qs
     day=datetime.fromtimestamp(now,timezone.utc).date().isoformat()
     if key and not re.fullmatch(r'(?:c(?:[1-9][0-9]{0,14}|wi_[0-9]{6})|w[a-f0-9]{12})',key):return
+    import open_match43
+    cards,sources=open_match43.snapshot(now) if not key or key.startswith('w') else ({},{})
     if key and key.startswith('w'):
-        f=diary(now).get(key)
+        f=cards.get(key)
+        if f:
+            f=dict(f)
+            if f['status']=='Upcoming':
+                try:
+                    a,_=files()
+                    f['ground']=ground43(a,f['venue'],datetime.fromtimestamp(f['start'],timezone.utc).date().isoformat())
+                except (ValueError,OSError,sqlite3.Error):pass
         return dict(match=f,openData=True) if f else None
     if not key:
-        data=_select(diary(now),query,True,now)
+        data=_select(cards,query,True,now)
+        data['openSources']=sources
+        data['reported']=data['sections']['Completed']['items'][:8]
+        data['sections']['Completed']=dict(count=0,page=1,pages=1,items=[])
         q=parse_qs(query,max_num_fields=5,strict_parsing=True)
         data.update(openData=True,formats=['First-class','Hundred','List A','ODI','T20','Test'])
     try:

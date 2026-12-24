@@ -200,6 +200,9 @@ def manage(g,q):
                     if not open_results40.preflight():raise ValueError('The signed Cricsheet archive could not be verified.')
                     a['open40']=dict(scope=a['digest'],at=time.time(),version=1,until=p['until'])
                 else:a.pop('open40',None)
+            elif action=='scope43':
+                import viewer_edge34
+                viewer_edge34.rescope(g,p,q)
             elif action=='publishGuest':
                 import viewer_edge34
                 viewer_edge34.launch(g,p,q)
@@ -233,7 +236,7 @@ def manage(g,q):
             validate(p)
             if action in ('close','rollback','primary','disable','edit','remove','save'):
                 for x in p['domains'].values():(x.get('viewer34') or {}).pop('open40',None)
-            if action in ('add','edit','remove','enable','disable','primary','save','rollback','publishGuest','publishOpen40','holdOpen40'):d['previous']=old
+            if action in ('add','edit','remove','enable','disable','primary','save','rollback','publishGuest','scope43','publishOpen40','holdOpen40'):d['previous']=old
             d['events']=(d['events']+[dict(at=time.time(),event=action)])[-60:]
             write(d)
             WAKE.set()

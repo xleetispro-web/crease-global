@@ -262,9 +262,10 @@ def read(p,key,query,now):
     scores=p.get('scores') is True
     forecasts=scores and p.get('forecasts') is True
     history=p.get('history') is True
-    if p.get('fixtures') is not True:
+    if p.get('fixtures') is not True or (key and key[0] in ('c','w')) or query.startswith('archive=1&') or query=='archive=1':
         import open_results40 as publication
-        if publication.permit(p):return publication.read(key,query,now)
+        if publication.permit(p):return publication.read(key,'' if query=='archive=1' else query.removeprefix('archive=1&'),now)
+        if p.get('fixtures') is True:return
         return dict(unavailable=True)
     if key and key[0] in ('c','w'):return
     with _reader() as c:
@@ -323,12 +324,18 @@ def page(env,respond):
     if out is None:return respond('404 Not Found',{})
     at=time.time()
     if not permitted(p,at):return respond('503 Service Unavailable',{})
-    if out.get('openData'):
+    if out.get('openData') or p.get('domains',{}).get(p.get('primary'),{}).get('viewer34'):
         import hosting44,open_results40
         current=hosting44.read()['policy']
-        if (not open_results40.permit(current) or current.get('fixtures') or current.get('primary')!=p.get('primary')
+        if (not permitted(current,at) or (out.get('openData') and not open_results40.permit(current))
+            or current.get('primary')!=p.get('primary')
             or current['domains'][current['primary']]['viewer34']!=p['domains'][p['primary']]['viewer34']):
             return respond('503 Service Unavailable',{})
+    if not out.get('unavailable'):
+        out['mode']='open' if out.get('openData') else 'provider'
+        if p.get('fixtures') and p.get('domains'):
+            import open_results40
+            out['archiveAvailable']=open_results40.permit(p)
     return respond('200 OK',dict(out,now=at,until=p['until'],stream=p.get('stream') is True and not out.get('openData')))
 
 def render(content,respond,local,interactive=False):

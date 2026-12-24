@@ -17,6 +17,7 @@
   const stages = {Live:'Live matches',Upcoming:'Upcoming matches',Completed:'Recent results'};
   const empty = {Live:'No live matches right now.',Upcoming:'No upcoming fixtures to show.',Completed:'No recent results yet.'};
   const query = new URLSearchParams(location.search);
+  const archiveView=query.get('archive')==='1';
   for (const k of [...query.keys()]) if (!Object.hasOwn(stages,k) && !['team','format'].includes(k)) query.delete(k);
   let data, syncAt, request, timer, filterTimer, stream, dirty=false, disconnected=false, last='', epoch=0;
   const now = () => data.now + (performance.now()-syncAt)/1000;
@@ -31,7 +32,7 @@
   const matchDate = f=>f.dateOnly ? escape(new Intl.DateTimeFormat(undefined,{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(f.dateOnly+'T00:00:00Z'))) : when(f.start);
   const rights40=()=>'<div class="source40"><strong>Sources</strong> · Results adapted from <a href="https://cricsheet.org/">Cricsheet</a> under <a href="https://opendatacommons.org/licenses/by/1-0/">ODC-By 1.0</a>. '+
     'Selected fixtures adapted from Wikipedia contributors, <a href="https://en.wikipedia.org/wiki/2026%E2%80%9327_Big_Bash_League_season">Big Bash League</a> and <a href="https://en.wikipedia.org/wiki/Sri_Lankan_cricket_team_in_India_in_2026%E2%80%9327">India tour</a>, '+
-    '<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Dates and venues normalised on 24 Dec 2026. Check the organiser for changes.</div>';
+    '<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Schedules and reported results adapted from the linked articles. Times normalised. The original calendar was reviewed on 24 Dec 2026. Check the organiser for changes.</div>';
   function pill(f) {
     const label = f.status==='Completed' ? 'Final' : f.pause || (delayed(f) ? 'Feed delayed' : f.status);
     return '<span class="tag '+(f.pause || delayed(f) ? 'hold' : f.status)+'">'+escape(label)+'</span>';
@@ -84,7 +85,7 @@
     go();
   }
   function go(){
-    history.replaceState(null,'','/'+(query.size ? '?'+query : ''));
+    history.replaceState(null,'','/'+(archiveView ? '?archive=1'+(query.size?'&'+query:'') : query.size ? '?'+query : ''));
     ++epoch;
     refresh();
   }
@@ -99,10 +100,17 @@
     const move=(label,n)=>'<button data-group="'+name+'" data-step="'+n+'" aria-label="'+label+' '+stages[name].toLowerCase()+'">'+label+'</button>';
     const pages=s.pages>1 ? '<div class="pages">'+(s.page>1 ? move('Previous',s.page-1) : '')+
       '<span>'+s.page+' / '+s.pages+'</span>'+(s.page<s.pages ? move('Next',s.page+1) : '')+'</div>' : '';
-    if(data.openData && name==='Live')return '<p class="scope40"><strong>Live scores unavailable</strong> · Browse upcoming fixtures and completed matches below.</p>';
+    if(data.openData && name==='Live'){
+      const sources=Object.entries(data.openSources||{});
+      return '<div class="scope40"><strong>Live scores unavailable</strong> · Open calendar and archive only. '+
+        (sources.length?sources.map(([k,v])=>escape(k==='bbl'?'BBL':'India tour')+' checked '+when(v.checked)).join(' · '):'Selected schedule reviewed on 24 Dec 2026. Automatic refresh unconfirmed.')+
+        (sources.length===1?' · Other dates are from the original calendar.':'')+'</div>';
+    }
     if(data.openData && name==='Completed' && data.archiveHeld)return '<p class="empty">The results archive is temporarily unavailable.</p>';
+    const recent=data.openData&&name==='Completed'&&data.reported?.length?
+      '<section><div class="heading"><h2>Reported results</h2></div><p>Selected series · Wikipedia contributors · Check the match report for corrections.</p><div class="grid">'+data.reported.map(card).join('')+'</div></section>':'';
     const message=(query.has('format') || query.has('team')) ? 'No matches fit these filters.' : empty[name];
-    return '<section><div class="heading"><h2 tabindex="-1" id="'+name+'">'+(data.openData&&name==='Completed'?'Results archive':stages[name])+' <small>'+s.count+'</small></h2>'+pages+'</div>'+
+    return recent+'<section><div class="heading"><h2 tabindex="-1" id="'+name+'">'+(data.openData&&name==='Completed'?'Results archive':stages[name])+' <small>'+s.count+'</small></h2>'+pages+'</div>'+
       (s.count ? '<div class="grid">'+s.items.map(card).join('')+'</div>' : '<p class="empty">'+message+'</p>')+'</section>';
   }
   function meter(label,p) {
@@ -140,8 +148,8 @@
        (cards?'<h3>Player &amp; team evidence</h3>'+cards+meetings+past:'<p>Profile history unavailable for this view.</p>')+
        '<p>Past records are descriptive. Pitch and dew are unconfirmed. Pattern adjustments have zero live weight.</p>':'';
     return '<section class="pulse38"><div class="pair"><h2>Crease MatchPulse</h2><span>Match ka rukh</span></div>'+
-       '<div class="pulsegrid"><div><small>ABHI</small><h3>'+ (available?join(x.side,x.label):a?'Data kam':'Update pending')+'</h3></div>'+
-       '<div><small>AAGE</small><h3>'+forecast+'</h3></div>'+
+       '<div class="pulsegrid"><div><small>ABHI</small><h3>'+ (a?.wicket!=null?'Agli ball · wicket '+pct(a.wicket):available?join(x.side,x.label):a?'Data kam':'Update pending')+'</h3></div>'+
+       '<div><small>AAGE</small><h3>'+(a?.window?.balls===30?'Agli 30 legal balls · '+decimal(a.window.runs)+' runs':forecast)+'</h3></div>'+
        '<div><small>KYUN</small><div class="why38">'+(reasons||escape(a?'Evidence pending':reason))+'</div></div></div>'+
        (a?'<details data-keep="pulse"><summary>Details · scenarios &amp; evidence</summary>'+split+
        '<p>Assumes normal completion without a target change. Early chase, final-over chase, defence and tie splits are under evaluation.</p>'+evidence+'</details>':'')+'</section>';
@@ -237,9 +245,10 @@
       (f.periods?.length?'<div class="teams">'+score(f)+'</div>':'')+
       (f.innings && live ? '<p>Innings '+escape(f.innings)+(extra?' · '+extra:'')+'</p>':'')+
       (f.toss?'<p>Toss · '+escape(f.toss)+'</p>':'')+(f.result ? '<p>'+escape(f.result)+'</p>' : '')+
-      (f.origin?'<div class="fresh">'+(f.origin==='cricsheet'?'Cricsheet · Completed match · Regulation scorecard':'Selected fixture · Check the schedule before play')+'</div>':
+      (f.origin?'<div class="fresh">'+(f.origin==='cricsheet'?'Cricsheet · Completed match · Regulation scorecard':f.sourceRevision?'Wikipedia contributors · '+(f.scheduleOnly?'Schedule':'Reported result')+' · Page revised '+when(f.sourceRevision)+' · Checked '+when(f.received):'Selected fixture · Check the schedule before play')+'</div>':
       '<div class="fresh">'+(delayed(f)?'<strong>Feed delayed · Last known score</strong> · ':'')+
       (f.stamp ? 'Delivery record updated '+when(f.stamp,true)+' · ':'')+'Snapshot received '+when(f.received,!delayed(f) && live)+'</div>')+'</section>'+
+      (f.ground?'<section class="recent"><h2>Ground history</h2><p>Median first innings · <strong>'+escape(f.ground.median)+' runs</strong> across '+escape(f.ground.n)+' completed men’s T20 first innings through '+escape(f.ground.latest)+'. Historical context only. Today’s surface is unconfirmed.</p></section>':'')+
       (f.status==='Upcoming'?'<p class="empty">'+(f.scheduleOnly?'Schedule only. Live delivery coverage is unconfirmed.':
         'Forecasts can begin after the first confirmed delivery if coverage is available.')+'</p>':'')+
       (live && ['T20','ODI'].includes(f.format)?tabs38(f)+latest:latest+(live ? predictions(f) : ''))+players(f);
@@ -267,6 +276,7 @@
       html=Object.entries(data.sections).map(([k,s])=>section(k,s)).join('');
     }
     if (data.openData)html+=rights40();
+    else if (data.archiveAvailable && !id)html+='<p class="scope40"><a href="/?archive=1">Open calendar and historical archive</a></p>';
     if (last===html) return;
     const focused=document.activeElement;
     const to=focused.closest('section')?.querySelector('h2')?.id;
@@ -310,7 +320,7 @@
     const deadline=setTimeout(()=>request?.abort(),8000);
     try {
       board.setAttribute('aria-busy','true');
-      const res=await fetch('/guest/feed'+(id ? '/'+id : query.size ? '?'+query : ''),
+      const res=await fetch('/guest/feed'+(id ? '/'+id : archiveView ? '?archive=1'+(query.size?'&'+query:'') : query.size ? '?'+query : ''),
         {cache:'no-store',signal:request.signal,credentials:'omit'});
       if (version!==epoch) return;
       if (res.status===404 || res.status===403 || res.status===503) {

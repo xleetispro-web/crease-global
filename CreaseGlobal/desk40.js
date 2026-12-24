@@ -60,9 +60,12 @@ export async function open(view,ui){
    (p.online&&p.domains[p.primary]?.viewer34?P('Certificate checks',N(p.domains[p.primary].viewer34.redirect?'HTTPS with HTTP redirect · TCP 443 and 80':'HTTPS only · TCP 443 · HTTP redirect off')+(d.certificate36||[]).slice().reverse().map(r=>N(at(r.at)+' · '+r.event)).join('')):'')+
    P('Server headroom',N('Refresh to read recent Windows samples. Collection ends after three minutes away.')+
       Object.entries(d.samples40||{}).filter(([,r])=>r.samples).map(([s,r])=>N(at(r.start)+' – '+at(r.end)+' · '+r.samples+' intervals · host CPU '+r.cpu+'% mean / '+r.peak+'% peak · '+r.free+' MiB available · disk '+r.disk+' GiB free · service CPU '+r.seconds+' s · process writes '+r.write+' MiB · '+r.threads+' threads')).join('')+A(B('measure40','Refresh samples')))+
-   P('Free visitor website',N(p.online?'Use Test HTTPS below, then check from outside the server. Stop public access before changing the visitor scope.':'A temporary name needs this server’s direct public IPv4 and a free TCP 443. Open TCP 80 only for redirects. Private admin stays on loopback. No account, payments or research study required.')+
+   P('Free visitor website',N(p.online?'Verify HTTPS externally. You can change primary coverage here while the viewer stays configured.':'A temporary name needs this server’s direct public IPv4 and a free TCP 443. Open TCP 80 only for redirects. Private admin stays on loopback. No account, payments or research study required.')+
     A(B('launch34','Launch visitor website',true,p.online))+(p.online&&p.primary?N('https://'+p.primary+'/'):'')+
     N('Use only approved distribution categories. With no categories selected the site opens without supplier data.'))+
+   (p.online&&p.guests&&p.domains[p.primary]?.viewer34?P('Customer data',metrics({'Primary fixtures':p.fixtures?'On':'Off','Live scores':p.scores?'On':'Off','Forecasts':p.forecasts?'On':'Off','Supplier results':p.history?'On':'Off','Open archive':d.open40?'On':'Off'})+
+     N('Private collection, training and public display are separate. Scores do not require a second provider or a completed accuracy study.')+
+     A(B('scope43','Change Sportmonks coverage',true))):'')+
    (p.online&&p.guests&&!p.fixtures&&p.domains[p.primary]?.viewer34?P('Open cricket results',N('Separate from supplier permissions. Publish the verified local Cricsheet archive with attribution and a selection of dated fixtures from Wikipedia. No live scores, private data, research, customer accounts or payments.')+
      metrics({'Open results':d.open40?'Published':'Off','Host':p.primary,'Until':at(p.until)})+
      A(B('open40',d.open40?'Withdraw open results':'Publish open results',!d.open40))):'')+
@@ -77,6 +80,13 @@ export async function open(view,ui){
   const change=(action,label,args={},extra='')=>confirmAction(label,(current,v)=>request({op:'hosting44',action,current,confirm:true,...args,
    ...(action==='add'?{host:v.hostname.trim().toLowerCase()}:action==='edit'?{new:v.hostname.trim().toLowerCase()}:{})}),extra)
   on('measure40',()=>location.reload())
+  on('scope43',()=>confirmAction('Sportmonks on '+p.primary,(current,v)=>request({op:'hosting44',action:'scope43',scope:p.domains[p.primary].viewer34.digest,host:p.primary,confirm:true,current,
+    fixtures:!!v.fixtures,scores:!!v.scores,forecasts:!!v.forecasts,history:!!v.history,reference:v.ref43.trim(),rights:!!v.rights,until:Date.parse(v.until)/1000}),
+    N('One verified domain. This replaces all supplier selections with Sportmonks alone. Clear every selection to return to the approved open view. No change to inference or training.')+
+    tick('fixtures','List fixtures for all accessible competitions',p.fixtures)+tick('scores','Display scores, lineups and delivery details',p.scores)+tick('forecasts','Display derived forecasts',p.forecasts)+tick('history','Display completed results',p.history)+
+    inp('until','Earlier of review date and permission expiry · UTC',new Date(p.until*1000).toISOString().slice(0,10),'date','required')+
+    inp('ref43','Existing agreement or consent reference · no keys','','text','maxlength="180"')+
+    tick('rights','The selected uses, competitions and dates are covered for this site.',false)))
   on('open40',()=>change(d.open40?'holdOpen40':'publishOpen40',d.open40?'Withdraw open results':'Publish open results',{},N('Only the attributed open-data section on this domain changes. Supplier categories stay unchanged.')))
   on('refreshHost',()=>location.reload())
   on('launch34',()=>confirmAction('Launch the free viewer',(current,v)=>request({op:'hosting44',action:'publishGuest',current,confirm:true,
@@ -802,7 +812,7 @@ export async function open(view,ui){
     N('Toss · '+(f.toss||'awaiting confirmation')+' · XI '+(v.marks?.xi?'confirmed '+ist(v.marks.xi):'awaiting 22 players')+' · '+(v.lastCause||[]).join(', '))+
       (Object.keys(a.form39||{}).length?more('Resolved players · date-exclusive',profiles39(a.form39)):'')+
       Object.entries(a.prior39||{}).map(([division,p])=>more('Previous '+division+' sides · historical only',N(p.status+' '+(p.ground||''))+N(p.games.map(r=>r.team+' '+r.date).join(' · '))+profiles39(p.players))).join('')+
-      (v.claims?.length?more('Authorized claim references',table(['Field','Claim','Status','Publisher','Available IST','Source'],v.claims.map(c=>[c.field,c.value,c.quality,c.publisher,ist(c.available),c.url]))):N('No matched authorized extraction.'))+
+      (v.claims?.length?more('Authorized claim references',table(['Field','Claim','Status','Publisher','Published or revised IST','Received IST','Available IST','Model','Source'],v.claims.map(c=>[c.field,c.value,c.quality,c.publisher,ist(c.published),ist(c.received),ist(c.available),c.model,c.url]))):N('No matched authorized extraction.'))+
       N('Revision '+v.serial+' · '+v.revision.slice(0,16)+' · '+v.allowed+' · zero production adjustment')+
     N([a.ground||'Ground history unavailable',a.players+' prior player profiles',Object.entries(a.teamForm||{}).map(([k,z])=>k+' '+z.join('')).join(' · ')].join(' · '))+
     N(hour?'Open-Meteo · grid model received '+ist(w.received)+' · valid '+ist(hour.valid)+' IST · issue time unknown · '+grid+' · Surface and actual dew unknown':grid||'No match hours')+
@@ -817,9 +827,10 @@ export async function open(view,ui){
   }).join('')
   const autoLabel=auto.enabled?'Pause match dossiers':'Enable match dossiers'
   const autoPanel=P('Automatic Match Intelligence',metrics({'Dossiers':auto.enabled?'Enabled':'Paused','T−48h and live':group.length,'Last check IST':ist(run.at),'Due IST':ist(run.due),'Revised':run.changed,'Unchanged':run.unchanged,'Errors':run.errors,'Queue ms':run.ms})+
-   (auto.coverage39?metrics({'Dossiers / eligible':cv.initialized+' / '+cv.accessible,'Post-toss / seen':cv.postToss+' / '+cv.tossSeen,'Toss due':cv.tossDue,'Awaiting toss':cv.waitingToss,'Confirmed XI':cv.xiReady,'Missing XI':cv.missingXI,'Stale dossiers':cv.stale,'Current weather':cv.grid,'Overdue':cv.overdue,'Partial evidence':cv.missingEvidence,'Settled with context':ss[0],'Provisional scored':ss[1],'No event time':ss[2],'Late':ss[3]})+
+   (auto.coverage39?metrics({'Dossiers / eligible':cv.initialized+' / '+cv.accessible,'Post-toss / seen':cv.postToss+' / '+cv.tossSeen,'Toss due':cv.tossDue,'Awaiting toss':cv.waitingToss,'Confirmed XI':cv.xiReady,'Missing XI':cv.missingXI,'Stale dossiers':cv.stale,'Extracted reports':cv.news,'Current weather':cv.grid,'Overdue':cv.overdue,'Partial evidence':cv.missingEvidence,'Settled with context':ss[0],'Provisional scored':ss[1],'No event time':ss[2],'Late':ss[3]})+
      N('Coverage uses cached live and next 48h fixtures plus starts delayed up to 24h. Settlement counts use current episodes. '+
      (cv.held?.length?'Research only, unsupported format · '+cv.held.join(', '):'')+(cv.pending?.length?' Pending fixture IDs · '+cv.pending.join(', '):'')):'')+
+   Object.entries(auto.sources43||{}).map(([name,z])=>N((name==='bbl'?'BBL':'India tour')+' · open schedule checked '+ist(z.at)+' · reports found '+z.reported+' · '+(z.error||'next review')+' '+ist(z.retry))).join('')+
    N(run.hold||'Private match research · existing feed, weather and AI permissions apply. Score verification runs separately.')+
    N('Anonymous feed responses since startup · '+(x.polls38?.ok||0)+' · latest '+ist(x.polls38?.last)+' IST')+
    (snap.dossier?N('Local context trace · '+snap.dossier.ref.slice(0,16)+' · '+Object.keys(snap.dossier.inputs).join(', ')+' · '+Object.values(snap.dossier.status39||{}).join(' ')+' · no new production adjustment'):N('No matching context on last forecast.'))+

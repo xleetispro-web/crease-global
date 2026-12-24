@@ -79,6 +79,9 @@ def step(one=False):
             try:
                 if c.execute('select 1 from pending where src=? and retry>?',('task:'+g,time.time())).fetchone():
                     states[g]='Retry scheduled';continue
+                if g in mem.state(c,'supplement43',{}).get('blocked',[]):
+                    states[g]='Frozen source correction under review'
+                    continue
                 items=learn.plan(c,g,base,opened)
                 status=learn.perform(c,g,items,base,disabled,one)
                 with c:

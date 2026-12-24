@@ -83,6 +83,37 @@ def launch(g,p,q):
     host.validate(p)
     host.preflight(g,p)
 
+def rescope(g,p,q):
+    """Change publication on the already verified host without changing the proxy or its trust."""
+    import hosting44 as h,open_results40
+    if not ticket(g,p) or p['maintenance'] or not h.ownership(p,p['primary']):
+        raise ValueError('Recheck the running guest site and DNS first.')
+    a=p['domains'][p['primary']]['viewer34']
+    if q.get('scope')!=a['digest'] or q.get('host')!=p['primary']:raise ValueError('Refresh the hosting page.')
+    categories=('fixtures','scores','forecasts','history')
+    if not all(type(q.get(k)) is bool for k in categories):raise ValueError('Choose each public category.')
+    if (q['scores'] or q['history']) and not q['fixtures'] or q['forecasts'] and not q['scores']:
+        raise ValueError('Scores and results need fixtures. Forecasts also need scores.')
+    old_open=open_results40.permit(p)
+    # Never carry another source along under a primary-only approval.
+    rights=''
+    if q['fixtures']:
+        ref=q.get('reference','').strip()
+        if not (q.get('rights') is True and ref.isprintable() and 3<=len(ref)<=180):
+            raise ValueError('Supply the applicable agreement or consent reference.')
+        if type(q.get('until')) is not int or not time.time()<q['until']<=p['until']:
+            raise ValueError('Use an expiry within the current launch approval.')
+        rights=hashlib.sha256(ref.encode()).hexdigest()
+        p['until']=q['until']
+    p.update({k:q[k] for k in categories})
+    a.update(secondary=False,rights=rights,at=int(time.time()))
+    a['digest']=scope(p)
+    if old_open:a['open40'].update(scope=a['digest'],until=p['until'])
+    else:a.pop('open40',None)
+    h.validate(p)
+    if not ticket(g,p):raise ValueError('Invalid publication scope.')
+    h.preflight(g,p)
+
 def config(p,proof,port,host):
     import issuer37
     if not re.fullmatch('[A-Za-z0-9_-]{40,128}',proof):raise ValueError()

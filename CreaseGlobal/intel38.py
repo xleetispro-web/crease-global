@@ -146,6 +146,9 @@ def refresh(c,now,pin,until):
     active={str(row[0]) for row in rows}
     for k, in c.execute("select id from cg_ext_intel38 where id glob '[0-9]*'").fetchall():
         if k not in active:c.execute('delete from cg_ext_intel38 where id=?',(k,))
+    import open_form43
+    try:reports=open_form43.read(c,now)
+    except (ValueError,TypeError,AttributeError,KeyError,sqlite3.Error,OSError):reports=[]
     for fid,status,raw,receipt in rows:
         try:
             f=json.loads(raw)
@@ -166,6 +169,7 @@ def refresh(c,now,pin,until):
             except ctx.ERRORS:news={'News':'Headline review unavailable'}
             try:claims=flow.extracted(c,f,now)
             except ctx.ERRORS:claims=[];news['Extraction']='Awaiting checked evidence'
+            claims.extend(x for x in reports if x['entity']==fid)
             v=compile_packet(f,old,now,until,w,news,brief,scope,claims)
             c.execute('delete from cg_ext_intel38 where id=?',('due:'+str(fid),))
             if v['revision']==old.get('revision'):
@@ -256,6 +260,9 @@ def report(c,now):
     try:auth=access(c,now)
     except ctx.ERRORS:auth=None
     if auth:
+        import open_form43
+        try:reports=open_form43.read(c,now)
+        except (ValueError,TypeError,AttributeError,KeyError,sqlite3.Error,OSError):reports=[]
         for row, in c.execute("select v_body from cg_ext_intel38 where id glob '[0-9]*' and v_end>?",(now,)):
             v=json.loads(row)
             if v['scope']!=digest(['private38',*auth]):continue
@@ -263,9 +270,16 @@ def report(c,now):
             if v.get('claims'):
                 try:v['claims']=flow.extracted(c,dict(v['fixture'],date=datetime.fromtimestamp(v['effective'],timezone.utc).date().isoformat()),now)
                 except ctx.ERRORS:v['claims']=[]
+                v['claims'].extend(x for x in reports if x['entity']==v['fixture']['id'] and x['available']<=v['available'])
             if v.get('weather',{}).get('expires',1e12)<=now:v['weather']={'hold':'Grid expired'}
             status['queue'].append(v)
         status['queue'].sort(key=lambda v:v['effective'])
+        status['sources43']={}
+        if c.execute("select 1 from sqlite_master where name='cg_ext_open43'").fetchone():
+            import open_match43
+            for name in open_match43.archive.SOURCES:
+                rec=open_match43.get(c,name,now)
+                status['sources43'][name]=dict(at=rec.get('at'),error=rec.get('error'),retry=rec.get('next'),reported=len(rec.get('notes',[])))
         status['coverage39']=flow.coverage(c,status['queue'],now)
         if c.execute("select 1 from sqlite_master where name='sm_cursor'").fetchone():
             a=c.execute("""select sum(coalesce(json_extract(metrics,'$.context39.count'),0)),sum(coalesce(json_extract(metrics,'$.scored'),0)),

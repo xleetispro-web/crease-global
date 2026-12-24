@@ -21,6 +21,7 @@ CHANNELS = {
     'paired_sync':'Paired synchronization', 'outcomes34':'Outcome reconciliation',
     'relay38':'Relay', 'util35':'Resource monitoring', 'feeds':'Commentary and local feeds'
 }
+CHANNELS['calendar43']='Open fixtures and recent results'
 CHANNELS.update(form34='Form research',evolution35='Evolution research',licensed35='Licensed context',
                 deep36='Deep research',players='Player histories',commentary='Commentary analysis',
                 incremental='Incremental refit',wire='Commentary import')
@@ -28,7 +29,7 @@ HOSTS={'api.telegram.org':'telegram','api.sportradar.com':'sportradar','cricket.
        'opencricketapi.com':'opencricket','generativelanguage.googleapis.com':'gemini',
        'api.openai.com':'openai','api.anthropic.com':'anthropic','api.groq.com':'groq',
        'api.open-meteo.com':'openmeteo','customer-api.open-meteo.com':'openmeteo',
-       'single-runs-api.open-meteo.com':'openmeteo','cricsheet.org':'cricsheet',
+       'single-runs-api.open-meteo.com':'openmeteo','cricsheet.org':'cricsheet','en.wikipedia.org':'wikimedia',
        'gnews.io':'gnews','www.cricinfo.com':'cricinfo','newsonair.gov.in':'akashvani',
        'www.hindustantimes.com':'hindustan','feeds.bbci.co.uk':'bbc'}
 ENGINES={'engine'+str(i):name for i,name in enumerate(NAMES)}

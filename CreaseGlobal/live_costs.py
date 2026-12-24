@@ -10,7 +10,7 @@ SERVICES={'sportradar':'Sportradar','sportmonks':'Sportmonks','opencricket':'Ope
  'openmeteo':'Open-Meteo','gnews':'GNews','headlines':'Licensed RSS','ai':'Gemini','other':'Other / archive',
  'language43':'Additional research models'}
 HOSTS={'generativelanguage.googleapis.com':'ai','api.sportradar.com':'sportradar','cricket.sportmonks.com':'sportmonks','opencricketapi.com':'opencricket',
-       'api.open-meteo.com':'openmeteo','customer-api.open-meteo.com':'openmeteo','gnews.io':'gnews','cricsheet.org':'other',
+       'api.open-meteo.com':'openmeteo','customer-api.open-meteo.com':'openmeteo','gnews.io':'gnews','cricsheet.org':'other','en.wikipedia.org':'other',
        'api.openai.com':'language43','api.anthropic.com':'language43','api.groq.com':'language43'}
 def init(c):
     c.executescript((Path(__file__).parent/'migration_live.sql').read_text(encoding='utf8'))

@@ -123,6 +123,13 @@ def _prepare(text,meta):
         if category=='Pitch' and not labels.PITCH_CONTEXT.search(value):continue
         for claim,pattern in options.items():
             for match in re.finditer(pattern,value):cue(category,claim,match)
+    if meta.get('prior43') is True:
+        hit=re.search(r'\bfastest century\b',value)
+        _check(hit and not cues and 'broke the record' in value)
+        subject=meta.get('priorPlayer')
+        _check(isinstance(subject,str) and len(subject)>=4 and text.count(subject)==1)
+        cues.append((hit.start(),hit.end(),dict(category='Prior milestone',claim='fastest century',side='prior',
+                     subject=subject,attribution='',evidence=hit[0])))
     _check(0<len(cues)<=12)
     cues.sort(key=lambda v:(v[0],v[1]))
     anonymous=[]

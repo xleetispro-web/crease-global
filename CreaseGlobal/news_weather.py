@@ -103,6 +103,9 @@ def _reserve(cfg,manual,snip):
 def _valid(s):
     import rss_live,quality_context as qc
     if not credit.permitted(s.get('title')):return False
+    if s['key'].startswith('open43-'):
+        import open_form43
+        with core.db() as c:return open_form43.valid(c,s,time.time())
     if not rss_live.valid(s['proof']):return False
     now=time.time()
     if not (now-86400<=s['published']<=s['received']<=now and
@@ -119,6 +122,7 @@ def _valid(s):
 
 def _fingerprint(s):
     import news_labels as labels
+    if s['key'].startswith('open43-'):return conditions.digest(['prior43',s['proof']])
     normalized=' '.join(re.findall(r'\w+|[?!]',labels.norm(s['title'])))
     if s['key'].startswith('ctx39-'):
         import gemini_live
@@ -172,6 +176,10 @@ def _call(cfg,s=None):
                 if requested!=qc.scope(c,s['key'],now,s['received']):return 'withheld'
                 if not qc.matches(c,s['key'],s['meta'],now,s['title'],s['published']):return 'withheld'
                 v['major_scope']=requested
+            elif s['key'].startswith('open43-'):
+                import open_form43
+                if not open_form43.valid(c,s,now):return 'withheld'
+                v['audit']['evidence_kind']='Prior match · page revision date only'
             elif s['key'].startswith('ctx39-'):
                 import context39
                 if not context39.allowed_item(c,s,now):return 'withheld'
@@ -197,7 +205,9 @@ def run():
                 except (ValueError,KeyError,TypeError):continue
             with core.db() as c:snip=queue22.sync(c,items,time.time())
             if not info['verified'] or info['audit']['blocked_by']:return {'status':'Blocked','saved':0}
-            if not snip:return {'status':'Checked','saved':0}
+            if not snip:
+                import open_form43
+                return open_form43.run(cfg)
             code=_call(cfg,snip)
             return dict(status='Checked' if code=='ok' else 'Blocked',saved=int(code=='ok'))
         if not info['verified'] or info['audit']['blocked_by']:return {'status':'Blocked','saved':0}
@@ -209,7 +219,8 @@ def run():
             except (ValueError,KeyError,TypeError):continue
             code=_call(cfg,s)
             return dict(status='Checked' if code=='ok' else 'Blocked',saved=int(code=='ok'))
-        return {'status':'Checked','saved':0}
+        import open_form43
+        return open_form43.run(cfg)
     finally:LOCK.release()
 
 def _eligible(x):
@@ -228,7 +239,7 @@ def _queue(c,now):
     for d,packet,seal in c.execute("select digest,packet,seal from nw_extract where processed>=? order by processed desc limit 40",(now-86400,)):
         v=json.loads(packet)
         if seal!=conditions.digest(v) or not rss_live.valid(v['proof']) or not credit.permitted(v['title']):continue
-        if v['key'].startswith('ctx39-'):continue # private dossier only, no training approval
+        if v['key'].startswith(('ctx39-','open43-')):continue # private dossier only, no training approval
         major=qc.is_major(v['key'])
         if major:
             try:

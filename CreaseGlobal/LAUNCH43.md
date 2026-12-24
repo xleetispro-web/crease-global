@@ -1,0 +1,16 @@
+# Guest publication and research in 20.43
+
+Upgrade through Software Updates from the verified 20.42 manifest. Keep a matching laptop installation and the authenticated encrypted backup. Update Operations from this same source tree. The updater validates the original publisher proof. No new credentials or model swaps are required.
+
+## Customer routes
+
+Use the guest feed on the existing HTTPS hostname. A response with mode open contains the attributed calendar, reported recent results where available and a separate pinned Cricsheet archive. No provider scores or predictions are implied. The two English Wikipedia series links in open_results40.py supply selected fixtures under CC BY-SA 4.0. Revisions and retrievals are distinct. The server checks the feeds at most once per three hours after success, retries failures after 30 minutes and stops using refreshed snapshots after a day. Started games disappear from Upcoming. Only a parsed result can mark one completed. Calendar fallback is dated. Ground summaries use at least five prior unmodified full or all-out men's T20 first innings on an exact venue alias. They do not establish today's surface.
+
+The private owner can edit the existing hostname's public categories in Domains. Record the applicable agreement reference and expiry within the current hosting window. An earlier end also shortens this launch. A change clears secondary publication and requires the current approval digest and owner reauthentication. Only activate primary categories specifically covered by the agreement. The open catalogue remains separately accessible via /?archive=1 if authorized. A 75-match evaluation is independent of basic scores. Anonymous guest hosting deliberately excludes account, payment and owner paths.
+
+## Operational checks
+
+- Check guest/feed, openSources and mode, and open an upcoming card and an archived scorecard. Check HTTPS and denial of private paths after restart.
+- Review the automatic match intelligence queue for discovery, toss, XI, corrections and finalization. The narrow prior-milestone parser requires a matching report, batter performance, team, site and scheduled time. A Gemini classification uses only the masked grammar and approved labels. It must be affirmative, stated and current to appear as a private contextual report. Never count a milestone as today's selection or give it model weight.
+- Keep licensed feeds subject to their separate scope, retention and paired transfer controls. On the laptop the official open Cricsheet recent ZIP has a durable rolling daily reservation. Local fits stay offline. Source revisions quarantine affected cohorts. Frozen audits and older versions remain intact. A changed library or unfinished checkpoint wakes evaluation on the regular task. Inspect Status.txt, memory37 journal, fetch43 and runs for actual fits. Keep later observations in their chronological partitions. No automatic deployment based on a single comparison.
+- Validate rollback with the previous receiver and an isolated backup restore. Check source and destination receipt times independently. Production live settlement still requires publication before a trustworthy outcome. Calendar items, offline fixtures and scheduler checks cannot count as prospective forecasts.

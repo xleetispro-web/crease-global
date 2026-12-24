@@ -56,6 +56,11 @@ def notify(c,row,old,now):
     if not it.enabled(c):return
     fid=row['id'];k='due:'+str(fid)
     if row['status'] not in ('Upcoming','Live'):
+        if row['status']=='Completed':
+            prior=it.get(c,fid,now)
+            if prior:
+                it.put(c,'final:'+str(fid),dict(at=now,revision=prior.get('revision'),
+                    last=prior.get('available'),status='Closed · settlement uses delivery clocks'),min(prior['expires'],now+72*3600))
         c.execute('delete from cg_ext_intel38 where id in (?,?,?)',(str(fid),k,'rain:'+str(fid)))
         return
     if row['status']=='Upcoming' and not now-86400<=row['start']<=now+172800:return
@@ -157,7 +162,7 @@ def coverage(c,rows,now):
             r=active.get(key,{})
             if r.get('anchors',{}).get('toss')!=f['toss'] or not r.get('marks',{}).get('toss'):due+=1
     total=seen-due
-    return dict(accessible=len(ids),initialized=len(active),tossSeen=seen,postToss=total,
+    return dict(accessible=len(ids),initialized=len(active),news=sum(len(v.get('claims',[])) for v in active.values()),tossSeen=seen,postToss=total,
         xiReady=count(lambda v:v.get('marks',{}).get('xi')),stale=count(lambda v:v.get('stale')),
         tossDue=due,missingXI=len(ids)-count(lambda v:v.get('marks',{}).get('xi')),
         grid=count(lambda v:v['weather'].get('hours') and v['weather'].get('expires',0)>now),

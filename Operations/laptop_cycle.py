@@ -1,4 +1,4 @@
-"""Low-priority Windows laptop task. Offline. No public listener or provider calls."""
+"""Low-priority Windows laptop task. Open archive intake, offline learning and encrypted relay."""
 from pathlib import Path
 import os,sys,ctypes,json,time,hashlib,sqlite3,shutil,datetime
 from contextlib import closing
@@ -9,7 +9,7 @@ STATE=OPS/'state.json'
 sys.path.insert(0,str(OPS))
 from model_archive import PIN,check,sha,write,canonical,export,SOURCES
 import relay_status
-os.environ.update(CREASE_OFFLINE='1',CREASE_DATA=str(APP/'private'))
+os.environ.update(CREASE_DATA=str(APP/'private'))
 os.chdir(APP)
 sys.path.insert(0,str(APP))
 
@@ -47,6 +47,8 @@ def status(state):
            'Memory fits      '+str(state.get('fits','Not checked'))+' completed | last '+state.get('last_fit','Unverified'),
            'Training inputs  '+state.get('eligibility','Not checked'),
            'Next action      '+state.get('next','Check worker state'),
+           'Open ZIP         '+state.get('open43','Not checked'),
+           'Open arrivals    '+str(state.get('arrivals43',{}).get('counts',{}))+' | revision holds '+str(state.get('arrivals43',{}).get('changed',[])),
            'Memory holds     '+str(state.get('pending','Checking')),
            'RDP relay        '+state.get('relay','Unpaired'),
            'Server contact   '+state.get('contact','Not confirmed'),
@@ -72,6 +74,12 @@ def cycle(state):
     check(sha((APP/'FILES.sha256').read_bytes())==PIN)
     bootstrap.verify_app()
     import manager35 as m,core,auto37,relay38,sync35
+    try:
+        if not auto37.disabled() and shutil.disk_usage(HOME).free>4*1024**3:
+            import archive_intake43
+            with m.guard():state['open43']=archive_intake43.refresh()
+    except Exception as exc:state['open43']='Open intake held · '+type(exc).__name__
+    finally:os.environ['CREASE_OFFLINE']='1'
     check(core.ROOT==APP and core.DATA==APP/'private')
     steps,threads=m.resources50()
     state['performance']=m.performance50()+' | up to '+str(steps)+' checkpoints and '+str(threads)+' CPU threads where available'
@@ -113,7 +121,10 @@ def cycle(state):
             except Exception as e:
                 state['study']={'state':'Held '+type(e).__name__}
                 state['study_checked']=True
-        if time.time()-state.get('last_training',0)>=3600:
+        # A changed library or an unfinished job wakes the next regular task, not a new process.
+        sources=[core.DATA/name for name in ('library.db','library.db-wal')]
+        stamp=[[p.name,p.stat().st_size,p.stat().st_mtime_ns] for p in sources if p.is_file()]
+        if (stamp!=state.get('inputs43') or state.get('resume43') or time.time()-state.get('last_training',0)>=3600):
             state['worker']='Checking eligible training inputs';status(state)
             try:
                 import pulse_jobs38
@@ -124,6 +135,8 @@ def cycle(state):
                 if auto37.disabled() or not channels44.training_ready() or (p/'pause').exists() or not (p/'auto').exists():break
                 info=auto37.step(one=True)
                 if not isinstance(info,dict) or not any(v in ('Queued','Features','Frozen','Evaluated') for v in info.values()):break
+            state['resume43']=isinstance(info,dict) and any(v in ('Queued','Features','Frozen','Evaluated','Resuming features') for v in info.values()) or info=='Memory backlog'
+            if isinstance(info,dict):state['inputs43']=stamp
             state['last_training']=time.time()
             state['last_result']=str(info)[:90] if isinstance(info,str) else 'Checked'
             state['held']=sum('Held' in str(v) for v in info.values()) if isinstance(info,dict) else 0
@@ -131,6 +144,8 @@ def cycle(state):
         if state.get('held'):state['worker']+=' with held work'
         if (core.DATA/'memory37.db').exists():
             with closing(sqlite3.connect((core.DATA/'memory37.db').as_uri()+'?mode=ro',uri=True))as db:
+                snap=db.execute("select v from states where k='supplement43'").fetchone()
+                if snap:state['arrivals43']=json.loads(snap[0])
                 state['pending']=db.execute('select count(*) from pending').fetchone()[0]
                 n,t=db.execute("select count(*),max(updated) from runs where phase='complete' and model is not null").fetchone()
                 state['fits']=n

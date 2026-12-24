@@ -106,12 +106,61 @@ def incoming(c,row,body,stats,source,version,medium='Cricsheet',quality='audited
     return row['attempts']
 def version(row):
     return ident([REV,row['game'],row['sha'],row['day'],row['end'],row['cohort'],row['ground'],row['competition']])
+def supplemental(c,db,src,pin):
+    """Audit append-only Cricsheet arrivals without mutating any frozen learner or its audit."""
+    if not src.execute("select 1 from sqlite_master where type='table' and name='additions'").fetchone():
+        check(not state(c,'supplement43'),'Supplemental source unavailable')
+        return [],set()
+    import zlib
+    bad=set(r[0] for r in src.execute('select distinct id from revisions'))
+    known={k for k, in db.execute('select game from audited')}
+    refs={k for k, in db.execute("select semantic from audited where semantic<>''")}
+    shas={k for k, in db.execute("select sha from audited where sha<>''")}
+    today=dt.datetime.now(dt.timezone.utc).date().isoformat()
+    latest=db.execute('select max(end) from audited').fetchone()[0]
+    extra=[];held={};totals=co.Counter()
+    current=state(c,'supplement43',{})
+    with c:
+        c.execute('create table if not exists inbound43(game,sha,ver,stamp,semantic,reason,primary key(game,sha,ver))')
+        for g in src.execute('select g.*,a.sha as filehash from games g join additions a using(id) order by g.end,g.id'):
+            k=g['id'];sha=g['filehash']
+            if k in known:continue
+            totals['seen']+=g['attempts']
+            if k in bad:held[k]='conflicting revision';continue
+            if g['end']>=today or g['date']>g['end']:held[k]='await complete day';continue
+            if latest and g['end']<=latest:held[k]='backdated arrival';continue
+            found=c.execute('select semantic,reason from inbound43 where game=? and sha=? and ver=?',(k,sha,ar.REV)).fetchone()
+            if found:sig,why=found
+            else:
+                try:
+                    h,obj=ar.source(src,pin,k)
+                    check(h==sha)
+                    parts,sig,gaps,unknown,why=ar.examine(g,obj)
+                    if unknown:why='missing player identity'
+                except (ValueError,TypeError,KeyError,IndexError,zlib.error,OverflowError):
+                    sig,why='','integrity failed'
+                c.execute('insert into inbound43 values(?,?,?,?,?,?)',(k,sha,ar.REV,time.time(),sig,why))
+            if why or sig in refs or sha in shas:
+                held[k]=why or 'duplicate';continue
+            refs.add(sig);shas.add(sha)
+            extra.append(dict(game=k,sha=sha,day=g['date'],end=g['end'],cohort=f.key(g['format'],g['gender']),
+                ground=g['venue'],competition=g['competition'],attempts=g['attempts']))
+            totals['audited']+=g['attempts']
+        blocked=sorted({r[1] for r in db.execute('select game,cohort from audited') if r[0] in bad})
+        row=dict(games=len(extra),counts=dict(totals),held=held,changed=sorted(bad),blocked=blocked)
+        if current!=row:
+            store(c,'supplement43',row)
+            event(c,'source reconciliation','Cricsheet',**row)
+    return extra,bad
+
 def archive(c,seconds=15,stop=None):
     start=time.monotonic();n=added=0
     with closing(ar.connect(core.DATA,True))as db,world.database()as src,make_data.database()as pin:
         db.execute('begin')
         check(ar.read(db,'protocol')==f.REV and not ar.read(db,'blocked') and (ar.read(db,'progress')or{}).get('complete'),'Archive pending')
         rows=list(db.execute("select * from audited where excluded='' order by end,game"))
+        extra,bad=supplemental(c,db,src,pin)
+        rows=[r for r in rows if r['game'] not in bad]+extra
         latest={k:(v,i)for k,v,i in c.execute("select b.game,b.version,b.id from books b join current37 a on a.id=+b.id where provider='Cricsheet'")}
         with c:
             grant(c,'Cricsheet','https://cricsheet.org/downloads/ ODC-By 1.0',dict(retain=True,train=True,derivative=True))
