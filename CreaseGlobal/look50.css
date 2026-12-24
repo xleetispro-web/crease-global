@@ -146,3 +146,18 @@ button>.i50:only-child,.change50 .i50,.jump50 .i50{margin:0}
 #prefs50 .row50 button[data-x=close]{flex:none}
 @media(max-width:700px){:root[data-crease-theme] .top .change50{margin-left:auto}.top .links47{display:flex;gap:0}.top .links47 a{padding:6px;font-size:12px}.top .links47 a:first-child{display:none}}
 @media(max-width:395px){.top .links47{display:none}.top .home{margin-left:auto}.top .change50{margin-left:0!important}}
+/* First playback has space for the supplied wordmark. Never sit above an active interaction. */
+body>.intro50.cinema51{top:50%;left:50%;right:auto;bottom:auto;width:min(88vw,124vh,1060px);transform:translate(-50%,-50%);box-shadow:0 20px 80px #0007,0 0 0 110vmax #02060c99;background:radial-gradient(ellipse at 55% 65%,#17272f,#060d16);border:1px solid var(--gold);animation:film51 .24s ease-out}
+body>.intro50.cinema51[data-vertical=true]{width:min(91vw,46vh,560px)}
+body>.intro50.cinema51.dock51{top:auto;left:auto;right:14px;bottom:16px;transform:none;width:min(44vw,400px);box-shadow:0 8px 28px #0006;animation:rise50 .28s ease-out}
+body>.intro50.cinema51.dock51[data-vertical=true]{width:min(37vw,22vh)}
+.intro50.cinema51:not(.playing50) video{opacity:0}
+.intro50.playing50 img{visibility:hidden}
+.intro50.cinema51:not(.playing50)::before{content:'';position:absolute;inset:0;background:linear-gradient(105deg,transparent 30%,#fffbda25,transparent 70%);animation:light51 1s ease-in-out 3}
+.intro50.cinema51 button{z-index:1;border:1px solid #ffffff66;min-width:64px}
+.heroCopy [data-film51]{display:inline-flex;align-items:center;gap:6px;vertical-align:middle;margin:8px 0 0 8px;padding:8px 12px;border:1px solid var(--line);background:var(--surface);color:var(--gold);border-radius:999px;min-height:38px;cursor:pointer}
+.heroCopy [data-film51]:first-of-type{margin-right:3px}
+body>.intro50.cinema51{pointer-events:auto;cursor:pointer}
+@media(max-width:520px){.heroCopy [data-film51]{margin:8px 0 0 4px;font-size:12px;vertical-align:baseline;padding:6px 9px}}
+@keyframes film51{from{opacity:0;transform:translate(-50%,-48%) scale(.98)}}
+@keyframes light51{from{transform:translateX(-110%)}to{transform:translateX(110%)}}

@@ -1,4 +1,6 @@
-# Crease Global 20.50
+# Crease Global 20.50 and playback correction 20.51
+
+The following correction supersedes the original timing defaults. Obsidian Gold is the initial default. Existing owner policy and personal settings are retained. Automatic playback docks after 3.95 seconds of media when data is ready. Tapping the film closes it and never activates anything behind it. Allow up to six seconds to start and eleven seconds of playback before stopping. The Match Centre offers a Play intro button.
 
 ## Experience contract
 

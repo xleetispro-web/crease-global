@@ -190,29 +190,49 @@ async function action(op){
  }catch(e){toast(e instanceof RangeError?'Please choose a valid IANA city.':'Could not save or run this check. Check your session, values and permissions before retrying.')}
  finally{pending=saving=false}
 }
-let ready=false,finish;
-D.addEventListener('scores50',()=>{ready=true;finish?.()});
+let ready=false,onReady,wasIntent=false;
+D.addEventListener('scores50',()=>{ready=true;onReady?.()});
 function intro(manual=false){
- if(videoEnd||role==='signin'||(!manual&&(role==='account'||owner&&!site.adminIntro||prefs.introMode==='off'||D.hidden)))return;
+ if(videoEnd||role==='signin'||(!manual&&(wasIntent||role==='account'||owner&&!site.adminIntro||prefs.introMode==='off'||D.hidden)))return;
  const session=prefs.introMode!=='once',k='crease.intro50.'+(owner?'admin':'public')+'.'+prefs.introMode;
  if(!manual&&(read(k,session)||!store(k,'1',session)))return;
- const box=D.createElement('aside');box.className='intro50';box.setAttribute('aria-label','Crease Global intro');
+ const box=D.createElement('aside'),embedded=dialog.open&&manual;
+ box.className='intro50';box.setAttribute('aria-label','Crease Global intro');
  const vertical=matchMedia('(orientation:portrait),(max-width:600px)').matches;
  box.dataset.vertical=String(vertical);
- box.innerHTML='<img alt="Crease Global" src="'+base+(site.poster?'poster.png':'mark.svg')+'"><button type="button">Skip</button>';
- (manual?dialog:D.body).append(box);
- const began=performance.now();
- const end=()=>{finish=null;clearTimeout(timer);if(v){v.onerror=v.onended=null;v.pause();v.removeAttribute('src');v.load()}box.remove();videoEnd=null};
- let v,timer=setTimeout(end,still()?900:9000);videoEnd=end;
- if(!manual){
-   finish=()=>{clearTimeout(timer);timer=setTimeout(end,Math.max(220,1250-(performance.now()-began)))};
-   if(ready||owner)finish()
- }
- one('button',box).onclick=end;
- if(still())return;
+ box.innerHTML='<img alt="Crease Global" src="'+base+(site.poster?'poster.png':'mark.svg')+'"><button type="button">'+(manual?'Close':'Skip')+'</button>';
+ (embedded?dialog:D.body).append(box);
+ let v,timer,started=false,done=false,unavailable=false;
+ const end=()=>{
+   if(done)return;
+   done=true;onReady=null;clearTimeout(timer);
+   if(v){v.onplaying=v.onerror=v.onended=v.ontimeupdate=null;v.pause();v.removeAttribute('src');v.load()}
+   box.remove();videoEnd=null
+ };
+ videoEnd=end;one('button',box).onclick=end;
+ box.addEventListener('click',end);
+ if(still()){timer=setTimeout(end,manual?1700:850);return}
+ box.classList.add('cinema51');
  v=D.createElement('video');v.muted=true;v.defaultMuted=true;v.playsInline=true;v.autoplay=true;v.disablePictureInPicture=true;
- v.setAttribute('aria-hidden','true');v.onplaying=()=>box.classList.add('playing50');v.onended=end;
- const fallback=()=>{if(!box.isConnected)return;v.hidden=true;clearTimeout(timer);timer=setTimeout(end,950)};
+ v.setAttribute('aria-hidden','true');v.onended=end;
+ // A score response may beat the first decoded frame. Only media time counts as playback.
+ const fit=()=>{
+   if(!started||manual||done||unavailable||!(ready||owner))return;
+   if(v.currentTime>=3.95)box.classList.add('dock51');
+   if(v.playbackRate!==1.15)v.playbackRate=1.15
+ };
+ onReady=fit;v.ontimeupdate=fit;
+ v.onplaying=()=>{
+   if(done||started||unavailable)return;
+   started=true;box.classList.add('playing50');clearTimeout(timer);
+   timer=setTimeout(end,11000);fit()
+ };
+ const fallback=()=>{
+   if(done||unavailable)return;
+   unavailable=true;v.pause();v.hidden=true;box.classList.remove('cinema51','playing50');
+   clearTimeout(timer);timer=setTimeout(end,1000)
+ };
+ timer=setTimeout(fallback,6000);
  v.onerror=fallback;v.src=base+(vertical?'mobile':'desktop')+'.mp4';box.prepend(v);v.play().catch(fallback)
 }
 function adorn(scope){
@@ -239,6 +259,11 @@ function wire(){
  });
  dialog.onclose=()=>{videoEnd?.();if(preview)apply(preview);dialog.textContent='';revision++};
  if(visitor){
+  const film=()=>{const h=one('.heroCopy');if(h&&!one('[data-film51]',h))h.insertAdjacentHTML('beforeend','<button type="button" data-film51>'+icon('play',16)+'Play intro</button>')};
+  D.addEventListener('scores50',film);D.addEventListener('appearance50',()=>queueMicrotask(film));
+  const main=one('#board');
+  if(main)new MutationObserver(film).observe(main,{childList:true});
+  film();
   one('.top')?.insertAdjacentHTML('beforeend','<button type="button" class="change50" title="Settings · Appearance" aria-label="Appearance / Theme">'+icon('paint',20)+'<span>Appearance</span></button>');
   one('.change50')?.addEventListener('click',()=>open())
  }
@@ -252,7 +277,12 @@ function wire(){
  D.addEventListener('visibilitychange',()=>{motion();if(!D.hidden&&prefs.timeZone==='auto'&&timezone('auto')!==zone)apply(prefs)});
  media.addEventListener?.('change',motion);navigator.connection?.addEventListener('change',motion);
  D.addEventListener('keydown',e=>{if(e.key==='Escape'||e.key==='Tab')videoEnd?.()});
- D.addEventListener('pointerdown',e=>{if(!e.target.closest('.intro50'))videoEnd?.()},true);
+ const interact=()=>{wasIntent=true;videoEnd?.()};
+ D.addEventListener('pointerdown',e=>{if(!e.target.closest('.intro50'))interact()},true);
+ D.addEventListener('keydown',e=>{if(!e.target.closest?.('.intro50'))interact()},true);
+ D.addEventListener('wheel',interact,{passive:true});
+ D.addEventListener('click',e=>{if(e.target.closest('[data-film51]')){videoEnd?.();intro(true)}});
+ D.addEventListener('visibilitychange',()=>{if(D.hidden)videoEnd?.()});
  addEventListener('pagehide',()=>videoEnd?.());
  addEventListener('pageshow',e=>{if(e.persisted)sync()});
  apply(prefs);observe();

@@ -38,7 +38,7 @@ class Tests(unittest.TestCase):
             self.assertEqual(t.call(dict(op='appearance50'))['saved'],v)
             t.call(change,400)
             result=t.call(dict(change,op='undo50',revision=1))
-            self.assertEqual(result['site']['themeId'],s.THEMES[0])
+            self.assertEqual(result['site']['themeId'],'obsidian-gold')
             self.assertTrue(result['site']['reviewer'])
             self.assertEqual(len(result['history']),2)
         with core.db() as c:self.assertEqual(s.get(c,'owner'),v)

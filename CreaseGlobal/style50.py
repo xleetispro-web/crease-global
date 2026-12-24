@@ -3,7 +3,7 @@ import json,time,sqlite3,re,threading,hashlib,base64,math
 import core
 
 THEMES=('emerald-gold','obsidian-gold','midnight-sapphire','pearl-platinum')
-DEFAULT=dict(version=2,themeId=THEMES[0],introMode='first-session',motionMode='system',
+DEFAULT=dict(version=2,themeId=THEMES[1],introMode='first-session',motionMode='system',
  compactView=False,timeZone='auto',clockFormat='auto',saveData=False,language='hi',favorites=[])
 SITE=dict(DEFAULT,disabled=[],motion={k:'soft' for k in THEMES},adminIntro=False,reviewer=True,poster='',revision=0)
 LOCK=threading.RLock()
