@@ -104,15 +104,17 @@ def permitted(p,now):
 
 _STRIPES=tuple(threading.RLock() for _ in range(32))
 def _shared(key,now,load,ttl):
+    import gateway52
     with _LOCK:
         item=_CACHE.get(key)
-        if item and item[0]<=now<item[1]:return item[2]
+        if item and item[0]<=now<item[1]:gateway52.count('projectionHit');return item[2]
     # Single flight per stripe. Slow cold archive reads must not block all live snapshots.
     with _STRIPES[hash(key)%len(_STRIPES)]:
         with _LOCK:
             item=_CACHE.get(key)
-            if item and item[0]<=now<item[1]:return item[2]
+            if item and item[0]<=now<item[1]:gateway52.count('projectionHit');return item[2]
         import health47
+        gateway52.count('projectionMiss')
         began=time.monotonic()
         try:data=load()
         finally:health47.cold(began)
@@ -202,8 +204,8 @@ def _fixtures(c,cfg,scores,history,sources):
 
 def _select(cards,query,history,now):
     if len(query)>512:raise ValueError()
-    q=parse_qs(query,max_num_fields=7,strict_parsing=True)
-    if set(q)-{'team','format','Live','Upcoming','Completed','division','league'} or any(len(v)!=1 or len(v[0])>100 for v in q.values()):
+    q=parse_qs(query,max_num_fields=9,strict_parsing=True)
+    if set(q)-{'team','format','Live','Upcoming','Completed','division','league','days','zone'} or any(len(v)!=1 or len(v[0])>100 for v in q.values()):
         raise ValueError()
     team=q.get('team',[''])[0].strip().casefold()
     fmt=q.get('format',[''])[0]
@@ -214,6 +216,16 @@ def _select(cards,query,history,now):
     formats=sorted(set(r['format'] for r in items if r.get('format')))
     leagues=sorted({r['league'] for r in items if r.get('league') and len(r['league'])<=100})
     items=[r for r in items if (not league or league==r.get('league')) and (not category or category==r.get('gender'))]
+    span=q.get('days',[''])[0]
+    if span not in ('','today','tomorrow','7','30'):raise ValueError()
+    if span:
+        # Browser Intl uses the signed-in IANA preference, including DST and half-hour zones.
+        bounds=q.get('zone',[''])[0]
+        if not re.fullmatch(r'[0-9]{10}:[0-9]{10}',bounds):raise ValueError()
+        lo,hi=map(int,bounds.split(':'))
+        days=int(span) if span.isdigit() else 1
+        if not (abs(lo-now)<2*86400 and abs(hi-lo-days*86400)<=10800):raise ValueError()
+        items=[r for r in items if r['status']!='Upcoming' or (r.get('start') and lo<=r['start']<hi)]
     sections={}
     for phase in _PHASES:
         if phase=='Completed' and not history:continue
@@ -235,6 +247,9 @@ def _detail(c,key,status,scores,forecasts,active,now,history=False):
     if f.get('status')!=status or f.get('id')!=key:return
     import match_weather49
     result=match_weather49.attach(c,_card(f,scores),now,f)
+    if scores and status=='Live':
+        import gateway52
+        gateway52.decorate(result,f)
     if scores and f.get('xi_confirmed') is True:
         result['lineup']=public20.rows([x for x in f.get('lineup',[]) if x.get('substitute') is False],'team player')[:22]
     if status in ('Upcoming','Other'):return result
@@ -282,7 +297,9 @@ def _detail(c,key,status,scores,forecasts,active,now,history=False):
         result['reason']='Waiting for a fresh, confirmed delivery.'
     else:
         forecast=forecast34.publication(c,f,now,history)
-        if forecast:result['forecast']=forecast
+        if forecast:
+            result['forecast']=dict(forecast,reference52=result['revision52'])
+            result['lane52']='Forecast published'
         else:result['reason']='Waiting for a checked forecast for this exact score and delivery.'
     return result
 
@@ -371,15 +388,27 @@ def read(p,key,query,now):
         # A separate schedule or enrichment failure cannot cancel a recent, successful score sweep.
         active=bool(cfg and cfg['enabled'] and cfg['last_live'] and -2<=now-cfg['last_live']<90)
         scope=(str(core.DATA),scores,history,sources,(cfg or {}).get('pin'),p['until'])
+        import gateway52
+        settings=gateway52.policy(c)
         if not key or key.startswith('s'):
             generation=((cfg or {}).get('last_live'), c.execute(
                 'select max(received),count(*) from major_fixtures').fetchone()[:]) if cfg else None
             cards=_shared(('list',scope,generation),now,lambda:_fixtures(c,cfg,scores,history,sources),3)
-            if not key:return _select(cards,query,history,now)
+            if not key:
+                if scores and cfg and cfg.get('enabled') and settings['fast'] and gateway52.tick(c):
+                    cards=cards.copy()
+                    for name, in c.execute("select id from cg_ext_style50 where id glob 'fast52:*' and v_stamp>?",(now-settings['fresh'],)):
+                        token=name.split(':')[1]
+                        fast=gateway52.preview(c,token,cfg,now)
+                        if fast:cards[token]=fast
+                return _select(cards,query,history,now)
             card=cards.get(key)
             if not card or card['start']<=now:return
         elif cfg and int(key)<2**53:
             k=int(key)
+            if scores and settings['fast']:
+                fast=gateway52.preview(c,k,cfg,now)
+                if fast:return dict(match=fast)
             witness=c.execute("""select f.status,f.received,x.seq,x.eligible,p.issued,json_extract(f.summary,'$.detail_receipt'),json_extract(f.summary,'$.rpc_target'),
                  json_extract(f.summary,'$.rpc_overs'),json_extract(f.summary,'$.corrections'),
                  json_extract(f.summary,'$.provider_status'),json_extract(f.summary,'$.score')
@@ -393,7 +422,7 @@ def read(p,key,query,now):
             active=bool(active and not cfg.get('last_error') and (witness[0]!='Live' or
                 major_match.witnessed(cfg['last_live'],witness[1],witness[5] if witness[3] else None,now)))
             card=_shared((k,scope,forecasts,active,tuple(witness)),now,
-                         lambda:_detail(c,k,witness[0],scores,forecasts,active,now,history),2)
+                         lambda:_detail(c,k,witness[0],scores,forecasts,active,now,history),settings["ttl"])
             if not card:return
         else:return
         card=card.copy()
@@ -402,7 +431,7 @@ def read(p,key,query,now):
             try:card['news50']=style50.reports(c,key,now)
             except (sqlite3.Error,TypeError,KeyError,ValueError):pass
         if card.get('status')=='Live' and scores:
-            card['freshUntil']=min(cfg['last_live']+90,card['received']+90) if active else 0
+            card['freshUntil']=min(cfg['last_live']+settings['fresh'],card['received']+settings['fresh']) if active else 0
             if active and cfg.get('next_live') and now<cfg['next_live']:
                 # Return a cadence, not an absolute wake-up shared by thousands of browsers.
                 card['refreshAfter']=max(5,min(15,cfg['next_live']-cfg['last_live']))

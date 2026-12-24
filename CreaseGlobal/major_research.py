@@ -573,6 +573,8 @@ def observe(c,fixture,now):
                     import situation_state
                     if old.get('state_id')!=situation_state.capture(fixture)['id']:
                         return suspend('Participant, rules or lineup state changed. Awaiting a fresh prefix.')
+                import gateway52
+                gateway52.count('samePrefix')
                 # Never reissue or extend expiry in response to a repeated delivery.
                 # Restore visibility only for an identical sealed, still-live publication.
                 if (fixture.get('resumed_card') and row[10] is not None and old.get('review_packet')
@@ -636,7 +638,13 @@ def observe(c,fixture,now):
             import style50
             style50.failure(c,'ReviewRejected')
         record['calculation_ms'] = round((time.perf_counter()-t0)*1000,3)
+        import gateway52
+        gateway52.count('computed')
+        gateway52.sample('model',record['calculation_ms'])
         if record.get('forecast'):
+            record['cache52']=gateway52.digest([fid,n,pos,record['prefix'],record['revision'],
+                record.get('state_id'),record.get('roles'),labels,record.get('roster'),record['app34'],
+                record['forecast'].get('model'),record['forecast'].get('review_id')])
             record['segments42']=dict(format=m.get('format'),competition=timing42.group_id(m.get('competition')),
                                       venue=timing42.group_id(m.get('venue')))
             import quality_context

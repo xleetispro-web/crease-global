@@ -182,7 +182,7 @@ def read(key,query,now):
         data['openSources']=sources
         data['reported']=data['sections']['Completed']['items'][:8]
         data['sections']['Completed']=dict(count=0,page=1,pages=1,items=[])
-        q=parse_qs(query,max_num_fields=7,strict_parsing=True)
+        q=parse_qs(query,max_num_fields=9,strict_parsing=True)
         team=q.get('team',[''])[0].strip().casefold()
         fmt=q.get('format',[''])[0]
         league=q.get('league',[''])[0];division=q.get('division',[''])[0]

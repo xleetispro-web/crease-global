@@ -20,7 +20,7 @@ def valid(x):
 def headers(raw,host):
     valid(0<len(raw)<=8192 and raw.endswith(b'\r\n\r\n'))
     lines=raw[:-4].decode('latin1').split('\r\n')
-    guest=lines[0]=='GET /guest/events HTTP/1.1'
+    guest=re.fullmatch(r'GET /guest/events(?:\?match=([1-9][0-9]{0,14}))? HTTP/1\.1',lines[0])
     match=re.fullmatch(r'GET /api/stream/([1-9][0-9]{0,15}) HTTP/1\.1',
                        'GET /api/stream/1 HTTP/1.1' if guest else lines[0])
     valid(match and int(match[1])<2**53 and len(lines)<66)
@@ -34,6 +34,7 @@ def headers(raw,host):
     valid(not {'HTTP_TRANSFER_ENCODING','HTTP_AUTHORIZATION','HTTP_UPGRADE','HTTP_EXPECT','HTTP_TRAILER'}&env.keys())
     valid(env.get('HTTP_CONTENT_LENGTH','0')=='0')
     valid(env.get('HTTP_HOST')==host and 'text/event-stream'in env.get('HTTP_ACCEPT','').split(','))
+    if guest and guest[1]:env['crease.match52']=guest[1]
     return (None if guest else int(match[1])),env
 def authenticate(server,raw):
     g=server.gateway
@@ -115,7 +116,24 @@ class LiveView:
         result={}
         if not flags['live'] or major_live._view(c,time.time())[0]!='Connected':
             self.cache.clear();return result
+        import gateway52
+        cfg=major_live._ctl(c)
+        wake=gateway52.tick(c)
         for k in fixtures:
+            quick=gateway52.quick(c,k,cfg,time.time()) if wake else None
+            if quick:
+                # Member frames still pass the per-session unlock check in publish().
+                f=public20.fixture(quick)
+                f.update(batting=[],bowling=[],commentary=[],reason=quick['reason'])
+                views={}
+                for allowed in (True,False):
+                    view={'major':dict(enabled=True,detail=f.copy())}
+                    public20.restrict(view,dict(unlocked=allowed))
+                    body=pack(view['major']['detail'])
+                    views[allowed]=(hashlib.sha256(body).digest(),body)
+                self.cache.pop(k,None)
+                result[k]=(quick['freshUntil'],views)
+                continue
             row=c.execute("""select f.received,json_extract(f.detail,'$.stamp'),f.status,x.seq,x.eligible,p.issued,
                (select last_live from major_ctl where k=1) from major_fixtures f
                left join sm_cursor x on x.fixture=f.id left join sm_publication p on p.seq=x.seq where f.id=?""",(k,)).fetchone()
@@ -179,6 +197,7 @@ class Hub:
         self.stats=collections.Counter();self.durations=collections.deque(maxlen=512)
         self.limit=0 if server.gateway.secure else MAX
         self.checked=0;self.listener=None;self.pending=0
+        self.subs={};self.snapshots={};self.fresh=set()
         self.visitors={};self.last_change=None;self.last_probe=0.;self.last_ping=0.
     def limit_now(self):
         if not self.server.gateway.secure:return MAX
@@ -196,6 +215,9 @@ class Hub:
                 import open_results40
                 if (p.get('fixtures') or open_results40.permit(p)) and members44.grant(p) and viewer_edge34.ticket(self.server.gateway,p):
                     limit=members44.CAP
+                import gateway52
+                with closing(read_db()) as c:cfg=gateway52.policy(c)
+                limit=min(limit,cfg['capacity']) if cfg['stream'] else 0
             except Exception:return 0
         return max(0,min(MAX,limit))
     async def start(self):
@@ -225,7 +247,7 @@ class Hub:
             self.pending+=1
             try:raw=await asyncio.wait_for(r.readuntil(b'\r\n\r\n'),4)
             finally:self.pending-=1
-            if raw.startswith(b'GET /guest/events HTTP/1.1\r\n'):
+            if raw.startswith((b'GET /guest/events ',b'GET /guest/events?')):
                 return await self.visitor(raw,r,w)
             if self.server.gateway.secure and self.server.gateway.beta_host:
                 import hosting44,viewer_edge34
@@ -259,6 +281,8 @@ class Hub:
             p=hosting44.read()['policy']
         valid(p and viewer_edge34.ticket(g,p) and hosting44.key(p)==hosting44.RUNNING
               and not p['maintenance'] and p.get('guests') and p.get('online'))
+        if env and env.get('crease.match52'):
+            valid(p.get('stream') and p.get('fixtures') and p.get('scores') and 'sportmonks' in p.get('sources34',()))
         if not p.get('fixtures'):
             # Calendar viewers never observe a private fixture change, timing or ID.
             import open_results40
@@ -272,9 +296,12 @@ class Hub:
             with closing(read_db()) as c:
                 row=c.execute("select max(received),count(*) from major_fixtures where status='Live'").fetchone()
                 mark=c.execute("select max(seq) from sm_publication").fetchone()[0]
-            return (hosting44.key(p),*row,mark)
+                import gateway52,guest44
+                cfg=guest44._source(c,time.time())
+                wake=gateway52.tick(c) if cfg and p.get('scores') and 'sportmonks' in viewer_edge34.sources(p) else None
+            return (hosting44.key(p),*row,mark,wake,(cfg or {}).get('enabled'),(cfg or {}).get('last_live'))
     async def visitor(self,raw,r,w):
-        # A change hint only. Every read must pass the current guest policy again.
+        # Calendar subscribers get hints only. A numeric topic requires a current score grant.
         g=self.server.gateway
         valid(g.secure and g.beta_host)
         match,env=headers(raw,g.beta_host)
@@ -283,6 +310,12 @@ class Hub:
         addr=str(ipaddress.ip_address(env.get('HTTP_X_CREASE_PEER','')))
         await asyncio.get_running_loop().run_in_executor(self.pool,self.guest_access,env)
         if len(self.visitors)+len(self.peers)>=self.limit or list(self.visitors.values()).count(addr)>=5:raise OverflowError()
+        key=env.get('crease.match52')
+        if key:
+            if key not in self.subs.values() and len(set(self.subs.values()))>=64:raise OverflowError()
+            self.subs[w]=key
+            self.fresh.add(w)
+            if env.get('HTTP_LAST_EVENT_ID'):self.stats['resume52']+=1
         self.visitors[w]=addr
         try:
             w.write(b'HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\nretry: 8000\n\n')
@@ -290,21 +323,73 @@ class Hub:
             await r.read(1)
         finally:
             self.visitors.pop(w,None)
+            self.subs.pop(w,None);self.fresh.discard(w)
+    def batch52(self,keys):
+        # Only projections already approved by the *same* public GET handler.
+        import hosting44,guest44,viewer_edge34
+        g=self.server.gateway
+        p=hosting44.read()['policy']
+        valid(viewer_edge34.ticket(g,p) and hosting44.key(p)==hosting44.RUNNING and guest44.permitted(p,time.time())
+              and p['fixtures'] and p['scores'] and 'sportmonks' in viewer_edge34.sources(p))
+        public=dict(p,payments=False,stream=True,sources34=viewer_edge34.sources(p))
+        out={}
+        for k in keys:
+            env={'crease.site':public,'PATH_INFO':'/guest/feed/'+k}
+            code,body=guest44.page(env,lambda code,body:(code,body))
+            if code=='200 OK' and body.get('match',{}).get('id')==k and not body.get('openData'):
+                out[k]=body
+        valid(p==hosting44.read()['policy'] and viewer_edge34.ticket(g,p) and guest44.permitted(p,time.time()))
+        return out
+
     async def pulse_guest(self,start):
-        if not self.visitors or start-self.last_probe<.42:return
+        if not self.visitors:
+            self.snapshots.clear()
+            return
+        if start-self.last_probe<(.075 if self.subs else .42):return
         self.last_probe=start
+        loop=asyncio.get_running_loop()
         try:
             valid(len(self.visitors)<=self.limit)
-            stamp=await asyncio.get_running_loop().run_in_executor(self.pool,self.guest_access)
+            stamp=await loop.run_in_executor(self.pool,self.guest_access)
+            changed=stamp!=self.last_change
+            ping=start-self.last_ping>=15
+            if not (changed or ping or self.fresh):return
+            keys=set(self.subs.values())
+            packets={}
+            if keys:
+                latest=await loop.run_in_executor(self.pool,self.batch52,keys)
+                from gateway52 import frames
+                for k,body in latest.items():
+                    state,full,delta=frames(body,self.snapshots.get(k))
+                    if len(full)>262144:continue
+                    self.snapshots[k]=state
+                    packets[k]=(full,delta,body['until'],bool(body['match'].get('forecast')))
+                self.snapshots={k:v for k,v in self.snapshots.items() if k in packets}
         except Exception:
-            for w in self.visitors:w.close()
+            for w in tuple(self.visitors):w.close()
+            self.snapshots.clear()
             return
-        changed=stamp!=self.last_change
-        if not changed and start-self.last_ping<15:return
-        self.last_ping=start;self.last_change=stamp
+        if ping:self.last_ping=start
+        self.last_change=stamp
+        import gateway52
+        if packets:gateway52.sample('projection to dispatch',1000*(time.monotonic()-start))
         for w in tuple(self.visitors):
-            if w.is_closing() or w.transport.get_write_buffer_size()>8192:w.close()
-            else:w.write(b'data: refresh\n\n' if changed else b': ping\n\n')
+            k=self.subs.get(w)
+            msg=None
+            if w.is_closing() or w.transport.get_write_buffer_size()>8192:
+                self.stats['slow52']+=1;w.close();continue
+            if k:
+                if k not in keys:continue
+                if k not in packets or time.time()>=packets[k][2]:w.close();continue
+                full,delta,_,forecast=packets[k]
+                msg=full if w in self.fresh else delta
+                self.fresh.discard(w)
+                if msg:self.stats['forecast52' if forecast else 'score52']+=1
+            elif changed:msg=b'data: refresh\n\n'
+            if not msg and ping:msg=b': ping\n\n'
+            if msg:
+                self.stats['sent52']+=1;self.stats['bytes52']+=len(msg)
+                w.write(msg)
     def prepare(self,fixtures):
         result=self.auth.read()
         live=self.live.read(fixtures,result[3])
@@ -331,7 +416,7 @@ class Hub:
                 logging.warning('Shared score service held (%s)',type(exc).__name__)
                 self.live.cache.clear()
                 for p in tuple(self.peers):self.drop(p)
-            await asyncio.sleep(max(.04,.45-(time.monotonic()-start)))
+            await asyncio.sleep(max(.04,(.10 if self.subs else .20 if self.peers else .45)-(time.monotonic()-start)))
     def publish(self,peers,accounts,unlock,blocks,policy,free,live):
         t=time.monotonic();now=time.time();frames={}
         with self.server.lock:
@@ -365,7 +450,7 @@ class Hub:
             except (BufferError,ConnectionError,OSError,RuntimeError):self.stats['slow']+=1;self.drop(p)
     def report(self):
         import timing42
-        return dict(active=len(self.peers),limit=self.limit,fixtures=len(self.gate),stats=dict(self.stats),
+        return dict(visitors=len(self.visitors),subscriptions=len(self.subs),active=len(self.peers),limit=self.limit,fixtures=len(self.gate),stats=dict(self.stats),
             http_builds=self.http.builds,http_hits=self.http.hits,builds=self.live.builds,access_reads=self.auth.built,cycle_ms=timing42.percentiles(list(self.durations)),
             last_check_s=round(time.monotonic()-self.checked,2) if self.checked else None)
 def status():

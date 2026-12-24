@@ -129,7 +129,13 @@ def status(c,page=1,filter='All',fixture=0,observe=None,criteria=None):
     activity=cache.overview(c,now) if watched else {}
     showing=bool(on and state=='Connected' and not feed['error'])
     if not showing and activity:activity.update(eligible=0,updating=0,partial=activity['live'])
+    import gateway52
+    wake=on and gateway52.tick(c)
     for r in rows:
+        if wake:
+            fast=gateway52.quick(c,r['id'],cfg,now)
+            if fast:
+                r.clear();r.update(fast);continue
         if r.get('status')!='Live' or not r.get('id'):continue
         import situation_state
         if r.get('periods'):
@@ -151,8 +157,8 @@ def status(c,page=1,filter='All',fixture=0,observe=None,criteria=None):
                         if tip[10]<=now<meta['expires']:
                             r['outlook']['matchup']=meta['features'].get('pair_n')
                 except (TypeError,ValueError,KeyError):pass
-    detail=None
-    if fixture and ready:
+    detail=gateway52.quick(c,fixture,cfg,now) if fixture and wake else None
+    if fixture and ready and detail is None:
         item=c.execute('select detail,summary,status from major_fixtures where id=?',(fixture,)).fetchone()
         if item:
             detail=json.loads(item[0] or item[1])
@@ -365,8 +371,13 @@ def task_run(c,cfg,action,params):
     current=_ctl(c)
     if not enabled(current,now) or current['pin']!=cfg['pin']:return
     period,spacing=cache.schedule.pacing(c,now,page+int(more) if action=='live' else 1)
-    import field_watch44
-    field_watch44.primary(rows,action,now)
+    import gateway52
+    settings=gateway52.policy(c)
+    period=max(period,settings['floor'])
+    args=(action,params,now,period,spacing,kind,page,more,start,dates,errors,rows,ms,settings)
+    if action=='leagues':
+        import field_watch44
+        field_watch44.primary(rows,action,now)
     if action=='leagues':
         for item in rows:
             if not isinstance(item,dict) or type(item.get('id'))!=int or not 0<item['id']<2**53 or not mm._text(item.get('name')):
@@ -388,87 +399,105 @@ def task_run(c,cfg,action,params):
             else:
                 unique[key]=item
         ages=dict(c.execute("select id,received from major_fixtures where status='Live'")) if action=='live' else {}
-        for k in sorted(unique,key=lambda key:ages.get(key,0)):
-            raw=unique[k]
-            if raw is None:
-                errors+=1
-                if action=='live':
-                    if k not in ages:cache.store(c,dict(id=k,live=True,status='Live'),now,False,ms)
-                    cache.schedule.defer(c,k,now,'Conflicting duplicate fixture',True)
-                    c.commit()
-                continue
-            try:
-                x=cache.store(c,raw,now,action in ('live','detail'),ms,
-                    exact_fixture=params if action=='detail' and len(rows)==1 and not errors else None)
-                if x is not None and action=='detail':
-                    issue=x.get('repair_reason')
-                    recovery21.finish(c,k,issue or ('Reconciled' if x.get('consistent') else 'Card received · checks pending'))
-                    if issue:cache.schedule.defer(c,k,now,issue,True)
-                    c.commit()
-                if x is None and action=='detail':
-                    c.execute('update major_watch set due=null where id=?',(k,))
-                    c.execute('update major_queue set attempted=? where id=?',(now,k))
-                    c.commit()
-            except Exception as exc:
-                c.rollback()
-                errors+=1
-                if action in ('live','detail'):
-                    # Keep a newly discovered ID visible without accepting malformed score facts.
-                    if action=='live' and not c.execute('select 1 from major_fixtures where id=?',(k,)).fetchone():
-                        cache.store(c,dict(id=k,live=True,status='Live'),now,False,ms)
-                    if action=='detail':recovery21.finish(c,k,'Snapshot rejected')
-                    cache.schedule.defer(c,k,now,'Snapshot rejected: '+type(exc).__name__,True)
-                    c.commit()
-        if action=='live':
-            if not more:
-                previous=0 if page==1 else c.execute('select total from major_poll where k=1').fetchone()[0]
-                if errors and errors>=previous+len(rows):
-                    # A malformed collection cannot prove a quiet feed, close
-                    # existing matches, or refresh the preceding good sweep.
-                    c.execute("delete from major_pages where kind='live'")
-                    c.execute("update major_poll set total=0,warning=''")
-                    c.commit()
-                    raise ValueError('All live fixtures rejected')
-                for k, in c.execute("select id from major_fixtures where status='Live' and received<?",(start,)).fetchall():
-                    cache.schedule.defer(c,k,now,'Absent from live sweep. Awaiting reconciliation.')
-            active=bool(rows or _active(c,now) or page>1)
-            interval=period if active else max(period,QUIET_SECONDS)
-            if not active and not more:
-                import collector34
-                meter=collector34.snapshot('sportmonks',now)
-                interval=max(interval,cache.schedule.calendar_plan(c,meter,now,page)[2])
-            if not more:
-                c.execute("update cg_ext_collection35 set v_pages=? where id='1'",(page,))
-                if rows and page==1 and all(isinstance(v,dict) and
-                        re.search(r'rain|interrupted|innings break|lunch|tea break|stumps',str(v.get('status','')),re.I)
-                        for v in rows):interval=max(interval,45)
-            # The last response receipt is not the calculation clock, nor the stadium clock.
-            deadline=now+1 if more else max(time.time()+1,start+interval)
-            # A depleted UTC allowance cannot push the next sweep past the reset.
-            if not active and not more:deadline=cache.schedule.next_start(c,now,deadline,period)
-            if not more:
-                deadline=min(deadline,max(now+1,(int(now//86400)+1)*86400))
-            c.execute("update major_ctl set next_live=?,last_live=?",(deadline,now))
-            c.execute("update major_pacing set period=?",(interval,))
-            if page==1:c.execute("update major_poll set total=0")
-            c.execute("update major_poll set total=total+?",(len(rows),))
-            if not more:
-                c.execute("update major_poll set success=?,n=total,total=0",(now,))
-                if not errors:
-                    try:cache.schedule.trace_reset(c,now,complete=True)
-                    except (ValueError,TypeError,KeyError,sqlite3.Error):pass
-        elif action=='schedule' and not more:
-            c.execute('update major_ctl set next_schedule=?',(now+1800,))
-            if not errors:c.execute('update major_windows set due=max(due,?) where first=-1 and not exists(select 1 from major_pages where kind=?)',(now+900,'window:-1'))
-            c.execute("delete from major_fixtures where start<? and status!='Live'",(now-32*86400,))
-            c.execute('delete from major_audit where received<?',(now-30*86400,))
-            c.execute('delete from major_calls where started<?',(now-30*86400,))
-            c.execute('delete from major_queue where id not in (select id from major_fixtures)')
-            c.execute('delete from major_watch where id not in (select id from major_fixtures)')
-            c.execute('delete from major_recovery where fixture not in (select id from major_fixtures)')
-            c.execute('delete from major_results where received<?',(now-32*86400,))
-        elif action=='window' and not more:
-            c.execute('update major_windows set due=? where first=?',(now+(900 if params[0]==-1 else 86400),params[0]))
+        prepared={}
+        if action in ('live','detail'):
+            prepared=gateway52.stage(c,unique,cfg['pin'],now,ms,action=='live')
+            c.commit()
+            return gateway52.consume(_accept,cfg['pin'],args,unique,ages,prepared,errors)
+        return _accept(c,args,unique,ages,prepared,errors)
+    _end(c,action,period,spacing,errors,now,more,kind,page,start,dates)
+
+def _accept(c,args,unique,ages,prepared,errors):
+    action,params,now,period,spacing,kind,page,more,start,dates,_,rows,ms,settings=args
+    import field_watch44
+    field_watch44.primary(rows,action,now)
+    for k in sorted(unique,key=lambda key:ages.get(key,0)):
+        raw=unique[k]
+        if raw is None:
+            errors+=1
+            if action=='live':
+                if k not in ages:cache.store(c,dict(id=k,live=True,status='Live'),now,False,ms)
+                cache.schedule.defer(c,k,now,'Conflicting duplicate fixture',True)
+                c.commit()
+            continue
+        try:
+            x=cache.store(c,raw,now,action in ('live','detail'),ms,
+                prepared=prepared.get(k,cache._UNSET),exact_fixture=params if action=='detail' and len(rows)==1 and not errors else None)
+            if x is not None and action=='detail':
+                issue=x.get('repair_reason')
+                recovery21.finish(c,k,issue or ('Reconciled' if x.get('consistent') else 'Card received · checks pending'))
+                if issue:cache.schedule.defer(c,k,now,issue,True)
+                c.commit()
+            if x is None and action=='detail':
+                c.execute('update major_watch set due=null where id=?',(k,))
+                c.execute('update major_queue set attempted=? where id=?',(now,k))
+                c.commit()
+        except Exception as exc:
+            c.rollback()
+            errors+=1
+            if action in ('live','detail'):
+                # Keep a newly discovered ID visible without accepting malformed score facts.
+                if action=='live' and not c.execute('select 1 from major_fixtures where id=?',(k,)).fetchone():
+                    cache.store(c,dict(id=k,live=True,status='Live'),now,False,ms)
+                if action=='detail':recovery21.finish(c,k,'Snapshot rejected')
+                cache.schedule.defer(c,k,now,'Snapshot rejected: '+type(exc).__name__,True)
+                c.commit()
+    if action=='live':
+        if not more:
+            previous=0 if page==1 else c.execute('select total from major_poll where k=1').fetchone()[0]
+            if errors and errors>=previous+len(rows):
+                # A malformed collection cannot prove a quiet feed, close
+                # existing matches, or refresh the preceding good sweep.
+                c.execute("delete from major_pages where kind='live'")
+                c.execute("update major_poll set total=0,warning=''")
+                c.commit()
+                raise ValueError('All live fixtures rejected')
+            for k, in c.execute("select id from major_fixtures where status='Live' and received<?",(start,)).fetchall():
+                cache.schedule.defer(c,k,now,'Absent from live sweep. Awaiting reconciliation.')
+        active=bool(rows or _active(c,now) or page>1)
+        interval=period if active else max(period,settings['quiet'])
+        if not active and not more:
+            import collector34
+            meter=collector34.snapshot('sportmonks',now)
+            interval=max(interval,cache.schedule.calendar_plan(c,meter,now,page)[2])
+        if not more:
+            c.execute("update cg_ext_collection35 set v_pages=? where id='1'",(page,))
+            if rows and page==1 and all(isinstance(v,dict) and
+                    re.search(r'rain|interrupted|innings break|lunch|tea break|stumps',str(v.get('status','')),re.I)
+                    for v in rows):interval=max(interval,45)
+        if not more and interval>=120:
+            # Spread quiet reconnects without shortening the quota-safe interval.
+            interval+=int(now*1000)%4
+        # The last response receipt is not the calculation clock, nor the stadium clock.
+        deadline=now+1 if more else max(time.time()+1,start+interval)
+        # A depleted UTC allowance cannot push the next sweep past the reset.
+        if not active and not more:deadline=cache.schedule.next_start(c,now,deadline,period)
+        if not more:
+            deadline=min(deadline,max(now+1,(int(now//86400)+1)*86400))
+        c.execute("update major_ctl set next_live=?,last_live=?",(deadline,now))
+        c.execute("update major_pacing set period=?",(interval,))
+        if page==1:c.execute("update major_poll set total=0")
+        c.execute("update major_poll set total=total+?",(len(rows),))
+        if not more:
+            c.execute("update major_poll set success=?,n=total,total=0",(now,))
+            if not errors:
+                try:cache.schedule.trace_reset(c,now,complete=True)
+                except (ValueError,TypeError,KeyError,sqlite3.Error):pass
+    elif action=='schedule' and not more:
+        c.execute('update major_ctl set next_schedule=?',(now+1800,))
+        if not errors:c.execute('update major_windows set due=max(due,?) where first=-1 and not exists(select 1 from major_pages where kind=?)',(now+900,'window:-1'))
+        c.execute("delete from major_fixtures where start<? and status!='Live'",(now-32*86400,))
+        c.execute('delete from major_audit where received<?',(now-30*86400,))
+        c.execute('delete from major_calls where started<?',(now-30*86400,))
+        c.execute('delete from major_queue where id not in (select id from major_fixtures)')
+        c.execute('delete from major_watch where id not in (select id from major_fixtures)')
+        c.execute('delete from major_recovery where fixture not in (select id from major_fixtures)')
+        c.execute('delete from major_results where received<?',(now-32*86400,))
+    elif action=='window' and not more:
+        c.execute('update major_windows set due=? where first=?',(now+(900 if params[0]==-1 else 86400),params[0]))
+    _end(c,action,period,spacing,errors,now,more,kind,page,start,dates)
+
+def _end(c,action,period,spacing,errors,now,more,kind,page,start,dates):
     if more:
         c.execute('insert or replace into major_pages values(?,?,?,?,?)',
                   (kind,page+1,start,json.dumps(dates),errors))

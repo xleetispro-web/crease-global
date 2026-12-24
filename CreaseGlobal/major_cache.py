@@ -12,7 +12,7 @@ def init(c):
     c.execute('create index if not exists major_audit_time on major_audit(received)')
     c.execute('create index if not exists major_audit_fixture on major_audit(fixture, received)')
 def dump(d):return json.dumps(d,allow_nan=False,separators=(',',':'))
-def store(c,raw,now,detailed=False,ms=None,*,exact_fixture=None):
+def prepare(c,raw,now,detailed=False,ms=None):
     started_ns=time.perf_counter_ns()
     net.exact(not c.in_transaction)
     key=raw.get('id')
@@ -33,6 +33,13 @@ def store(c,raw,now,detailed=False,ms=None,*,exact_fixture=None):
             return None
         if not detailed and prior and schedule.same_card(prior,row):
             return None
+    return row,old_summary,prior,started_ns
+_UNSET=object()
+def store(c,raw,now,detailed=False,ms=None,*,exact_fixture=None,prepared=_UNSET):
+    if prepared is _UNSET:prepared=prepare(c,raw,now,detailed,ms)
+    if not prepared:return None
+    row,old_summary,prior,started_ns=prepared
+    key=row['id']
     slim={k:row.get(k) for k in schedule.SLIM}
     if detailed and row['status']=='Live' and row.get('events') and row.get('consistent'):
         # Retain only the public role labels, not the delivery history, on the list.
@@ -71,6 +78,9 @@ def store(c,raw,now,detailed=False,ms=None,*,exact_fixture=None):
             # Downtime results close the fixture even without a detailed reconciliation.
             c.execute('insert or replace into sm_highwater values(?,0,0,1)',(key,))
             c.execute("update sm_cursor set eligible=0,reason='Result received.' where fixture=?",(key,))
+        if detailed:
+            import gateway52
+            gateway52.finish(c,key)
         c.commit()
     except BaseException:
         c.rollback()
@@ -85,6 +95,8 @@ def store(c,raw,now,detailed=False,ms=None,*,exact_fixture=None):
         issued=research.publish(c,key)
         c.commit()
         if issued:
+            import gateway52
+            gateway52.count("published")
             timing42.publication(row,publication_ns)
             try:
                 snapshot=research._row(c,key)

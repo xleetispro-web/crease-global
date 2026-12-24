@@ -139,6 +139,29 @@ function branding(a){
  '<label>Current owner password<input type="password" name="current" autocomplete="current-password"></label>'+tick('confirm','Confirm this site change',false)+
  '<div class="row50"><button class="solid50">Publish defaults</button><button type="button" data-x="undo" '+(a.undo?'':'disabled')+'>Undo last publication</button></div><details><summary>Publication history</summary>'+a.history.map(x=>'<p>'+E(x.actor)+' · '+time(x.at)+' · '+new Date(x.at*1000).toISOString()+'</p><code>'+E(JSON.stringify(x.old))+' → '+E(JSON.stringify(x.new))+'</code>').join('')+'</details>'
 }
+function feed52(x){
+ const v=x.settings, m=x.worker.counters, t=x.worker.milliseconds, n=x.counts,u=x.calls, w=x.stream,h=x.resources||{};
+ const show=a=>a==null?'—':typeof a==='number'?String(Math.round(a*1000)/1000):typeof a==='string'?a:JSON.stringify(a);
+ const row=(k,value)=>'<p class="row50"><span>'+E(k)+'</span><strong style="overflow-wrap:anywhere">'+E(show(value))+'</strong></p>';
+ const detail=(k,a)=>'<details><summary>'+E(k)+'</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere">'+E(a==null?'No current measurement':JSON.stringify(a,null,2))+'</pre></details>';
+ const total=(m.computed||0)+(m.samePrefix||0),requests=(m.projectionHit||0)+(m.projectionMiss||0);
+ const fields=[['floor','Active minimum (s)',15,120],['quiet','Quiet minimum (s)',120,1800],['ttl','Match view TTL (s)',1,3],['fresh','Score freshness (s)',15,90],['capacity','Socket ceiling',1,12000]];
+ return '<h3>Feed efficiency &amp; scale</h3><div class="sub50">Measured '+time(x.at)+' · Missing values have no current evidence.</div>'+
+ row('Feed',x.feed.state)+row('Last sweep age (s)',x.feed.age_seconds)+row('Sportmonks calls · hour / 24h / 30d',[u.hour,u.day,u.last30d])+row('Matches per successful bulk response',u.perBulk)+row('HTTP 429 / 5xx · 30d',[u['429'],u['5xx']])+
+ row('Accepted / repeated attempts since upgrade',[n.unique,n.repeat])+row('New attempts per accepted bulk page',n.bulkPages?n.bulkUnique/n.bulkPages:null)+row('Corrections / gaps',[n.corrections,n.gaps])+
+ row('Published · research ledger',x.publications)+row('Reused forecast prefixes % · process',total?100*(m.samePrefix||0)/total:null)+row('Guest projection hits % · process',requests?100*(m.projectionHit||0)/requests:null)+
+ row('Guests / match subscriptions',[w.visitors,w.subscriptions])+row('Stream writes / body bytes',[w.stats?.sent52,w.stats?.bytes52])+
+ row('Process RAM MiB / host CPU %',[h.rss,h.host])+row('Estimated ₹ / alert / cap',[x.budget.estimated,x.budget.alert_inr,x.budget.cap])+
+ '<p class="sub50">Local timings · p50 / p95 / p99, ms. Writes measure dispatch, not browser receipt. Stadium delay and billing are unknown without external evidence.</p>'+
+ Object.entries(t).map(([k,a])=>row(k,a)).join('')+detail('Endpoints, quotas, bytes and merged requests',{bulk:x.endpoint,detail:'fixtures/{id}',calendar:'fixtures',calls:u,sources:x.collector})+
+ detail('Source freshness',x.feed)+detail('Independent live results & calibration',x.verified)+detail('Sixth Sense · last review',x.review)+
+ detail('Publication settings · separate from training and live verification',x.rights)+detail('Process and broadcast counters',{worker:x.worker,stream:x.stream,host:x.resources})+detail('Cost estimates & Gemini',x.budget)+
+ '<h3>Delivery controls</h3><p>Provider limits and deployment admission always take precedence. Disable streaming for polling fallback. Pause upstream collection in Providers.</p><div class="grid50">'+
+ fields.map(([k,label,min,max])=>'<label>'+label+'<input name="'+k+'" type="number" required min="'+min+'" max="'+max+'" value="'+v[k]+'"></label>').join('')+
+ tick('fast','Early score publication',v.fast)+tick('stream','Guest streaming',v.stream)+tick('metrics','Persist delivery counters',v.metrics)+'</div>'+
+ '<label>Current owner password<input type="password" name="current" autocomplete="current-password"></label>'+tick('confirm','Confirm settings change',false)+
+ '<div class="row50"><button class="solid50">Save</button><button type="button" data-x="undo" '+(x.undo?'':'disabled')+'>Restore previous</button><button type="button" data-x="feed52">Refresh</button></div>'+detail('Recent changes · UTC',x.change.map(n=>new Date(1000*n).toISOString()))
+}
 let pane='personal',pending=false,loaded;
 function open(which='personal'){
  if(!dialog)return;videoEnd?.();
@@ -147,14 +170,17 @@ function open(which='personal'){
  dialog.innerHTML='<div class="row50">'+(!low()&&!prefs.saveData?'<img class="mini50" alt="" width="64" height="64" src="'+base+'icon-'+(owner?'admin':'user')+'-dashboard-128.webp">':'')+'<h2 id="label50">Appearance</h2><button type="button" data-x="close" aria-label="Close appearance">×</button></div>'+
  (owner?'<div class="row50">'+[['personal','My theme'],['brand','Branding & Experience'],['review','Sixth Sense']].map(([k,t])=>'<button type="button" data-x="'+k+'" aria-pressed="'+(k===pane)+'">'+t+'</button>').join('')+'</div>':'')+
  '<form id="form50">'+(which==='personal'?settings():'Reading local evidence…')+'</form><p id="status50" role="status"></p>';
- if(which!=='personal'&&owner)call({op:'branding50'}).then(a=>{if(seq===revision){loaded=a;site=a.site;one('#form50').innerHTML=which==='brand'?branding(a):health(a)}}).catch(()=>toast('Could not read owner settings. Sign in again.'));
+ if(which==='feed52'&&owner){
+  one('#label50').textContent='Feed operations';
+  call({op:'efficiency52'}).then(a=>{if(seq===revision){loaded=a;one('#form50').innerHTML=feed52(a)}}).catch(()=>toast('Feed report unavailable. Check your owner session.'));
+ }else if(which!=='personal'&&owner)call({op:'branding50'}).then(a=>{if(seq===revision){loaded=a;site=a.site;one('#form50').innerHTML=which==='brand'?branding(a):health(a)}}).catch(()=>toast('Could not read owner settings. Sign in again.'));
  dialog.scrollTop=0;one('[data-x="close"]',dialog).focus()
 }
 async function action(op){
  if(pending)return;
  const f=one('#form50'),q=new FormData(f),v=k=>q.get(k),yes=k=>q.has(k);
  if(op==='close'){dialog.close();return}
- if(['personal','brand','review'].includes(op)){apply(preview);open(op);return}
+ if(['personal','brand','review','feed52'].includes(op)){apply(preview);open(op);return}
  if(op==='revert'){apply(preview);open();return}
  if(op==='compare'){apply({...prefs,themeId:prefs.themeId===site.themeId?(preview.themeId||site.themeId):site.themeId});return}
  if(op==='preview'){intro(true);return}
@@ -172,6 +198,13 @@ async function action(op){
     apply(x||defaults());preview=prefs;dialog.close();return
   }
   if(!owner)return;
+  if(pane==='feed52'){
+    if(!yes('confirm')||!v('current'))return toast('Enter your current owner password and confirm here.');
+    const settings=Object.fromEntries(Object.keys(loaded.settings).map(k=>[k,typeof loaded.settings[k]==='boolean'?yes(k):Number(v(k))]));
+    f.elements.current.value='';
+    await call({op:op==='undo'?'undo52':'set52',current:v('current'),confirm:true,stamp:loaded.stamp,settings});
+    open('feed52');toast('Delivery settings saved.');return;
+  }
   toast(op==='check'?'Running a local historical replay…':'Checking…');
   let a={op:'publish50',confirm:yes('confirm'),current:v('current'),revision:loaded.site.revision};
   if(op==='check')a={op:'diagnose50'};

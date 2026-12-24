@@ -51,7 +51,7 @@ def init(c):
         where status='Completed' and detail is null and start>=?''',(now,now-32*86400))
     # Schedules observed by an older release are still eligible for advance preparation.
     c.execute("""insert or ignore into major_watch(id,due,prepare)
-        select id,start-3600,start-86400 from major_fixtures where status='Upcoming' and start>?""",
+        select id,start-3600,start-30*86400 from major_fixtures where status='Upcoming' and start>?""",
         (time.time()-3600,))
 
 @contextmanager
@@ -125,7 +125,7 @@ def plan(c,row,old,detailed,now):
     if status=='Upcoming' and row.get('start'):
         start=row['start']
         if not same:
-            c.execute("update major_watch set prepare=?,brief=null where id=?",(start-86400,key))
+            c.execute("update major_watch set prepare=?,brief=null where id=?",(start-30*86400,key))
         if detailed or not same:
             # Staggered checks for the toss and confirmed teams. Back off delayed starts.
             due=start-3600
@@ -134,7 +134,7 @@ def plan(c,row,old,detailed,now):
             if now>start+86400:due=None
             c.execute('update major_watch set due=? where id=?',(due,key))
             if detailed:
-                c.execute("update major_watch set prepare=? where id=?",(max(now,start-86400),key))
+                c.execute("update major_watch set prepare=? where id=?",(max(now,start-30*86400),key))
     else:
         c.execute('update major_watch set prepare=null,brief=null where id=?',(key,))
         if status=='Completed':
@@ -159,7 +159,8 @@ def defer(c,key,now,reason,failure=False):
 def prepare_one(c,now):
     """Bound local work to one due fixture per pass. These are descriptive priors only."""
     item=c.execute("""select w.id,coalesce(f.detail,f.summary) from major_watch w join major_fixtures f using(id)
-        where w.prepare<=? and f.status='Upcoming' order by w.prepare,w.id limit 1""",(now,)).fetchone()
+        where w.prepare is not null and (w.prepare<=? or (w.brief is null and f.start<=? and w.prepare=f.start-86400))
+        and f.status='Upcoming' order by f.start,w.id limit 1""",(now,now+30*86400)).fetchone()
     if not item:return False
     key,source=item
     try:
@@ -181,6 +182,9 @@ def prepare_one(c,now):
                     label=major_history.archive_team(f,t)
                     games=world.previous(db,f,"(team1=? or team2=?) and reason=''",(label,label),10)
                     teams[t]=['W' if g['result']==label else 'L' if g['result'] in (g['team1'],g['team2']) else '-' for g in games]
+                pair=[major_history.archive_team(f,t) for t in f['teams']]
+                head=world.previous(db,f,"((team1=? and team2=?) or (team1=? and team2=?)) and reason=''",(*pair,*reversed(pair)),10)
+                result['priorMeetings']={'games':len(head),'wins':[sum(g['result']==t for g in head) for t in pair]}
                 resolved=quality_players.roster(f)
                 if resolved:
                     import history39

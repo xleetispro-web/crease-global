@@ -38,7 +38,7 @@ function sidebar(){
  ['Admin','Overview','grid'],['Major','Matches','wave'],['Budget','APIs','swap'],['Security','Settings','shield']]
  const section=({Admin:'Admin',Major:'Major',Matches:'Major',Laboratory:'Major',Activation:'Budget',Budget:'Budget',NewsWeather:'Budget'})[destination]||'Security'
  y.innerHTML='<div class="adminBadge">CREASE / ADMIN</div>'+menu.map(([key,label,glyph,hash=''])=>'<a href="/admin'+destinations[key][0]+hash+'"'+(section===key?' aria-current="page"':'')+'>'+icon(glyph,16)+E40(label)+'</a>').join('')
- if(window.CG50)y.insertAdjacentHTML('beforeend','<button type="button" data-owner50="brand">'+window.CG50.icon('paint',16)+' Branding &amp; Experience</button><button type="button" data-owner50="review">'+window.CG50.spark('Sixth Sense · Reviewer',18)+' Sixth Sense</button>')
+ if(window.CG50)y.insertAdjacentHTML('beforeend','<button type="button" data-owner50="feed52">Feed efficiency &amp; scale</button><button type="button" data-owner50="brand">'+window.CG50.icon('paint',16)+' Branding &amp; Experience</button><button type="button" data-owner50="review">'+window.CG50.spark('Sixth Sense · Reviewer',18)+' Sixth Sense</button>')
  function E40(v){return esc(v)}
 }
 // Do not replace an edited form on a background refresh or a failed request.

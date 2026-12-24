@@ -135,7 +135,7 @@ class Client:
     async def start(self):
         st=now()
         self.reader,self.writer=await asyncio.open_connection('127.0.0.1',18766,limit=262144)
-        self.writer.write((f'GET /api/stream/{GAME} HTTP/1.1\r\nHost: 127.0.0.1:18766\r\nOrigin: http://127.0.0.1:8765\r\nAccept: text/event-stream\r\nCookie: crease_local={self.key}\r\n\r\n').encode())
+        self.writer.write((f'GET /api/stream/{GAME} HTTP/1.1\r\nHost: 127.0.0.1:18766\r\nOrigin: {server.gateway.origin}\r\nAccept: text/event-stream\r\nCookie: crease_local={self.key}\r\n\r\n').encode())
         hd=await self.reader.readuntil(b'\r\n\r\n')
         if not hd.startswith(b'HTTP/1.1 200'):raise RuntimeError('Refused')
         end,n=await self.read()

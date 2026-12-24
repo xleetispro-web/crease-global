@@ -21,7 +21,7 @@
   const empty = {Live:'No live matches right now.',Upcoming:'No upcoming fixtures to show.',Completed:'No recent results yet.'};
   const query = new URLSearchParams(location.search);
   const archiveView=query.get('archive')==='1';
-  for (const k of [...query.keys()]) if (!Object.hasOwn(stages,k) && !['team','format','division','league'].includes(k)) query.delete(k);
+  for (const k of [...query.keys()]) if (!Object.hasOwn(stages,k) && !['team','format','division','league','days','zone'].includes(k)) query.delete(k);
   let data, syncAt, request, timer, filterTimer, stream, dirty=false, disconnected=false, last='', epoch=0;
   const now = () => data.now + (performance.now()-syncAt)/1000;
   function alertText(message='') {
@@ -116,12 +116,27 @@
   }
   let day50='',kind50='All on page',jump50='';
   const dayOf=x=>new Intl.DateTimeFormat('sv-SE',{timeZone:CG50.zone}).format(1000*x);
+  function bounds52(span){
+    const fmt=new Intl.DateTimeFormat('sv-SE',{timeZone:CG50.zone}),base=Date.parse(fmt.format((data?now()*1000:Date.now())))+(span==='tomorrow'?86400000:0);
+    function start(day){
+      const label=new Date(day).toISOString().slice(0,10);
+      let lo=day/1000-90000,hi=lo+180000;
+      while(hi-lo>1){const a=Math.floor((lo+hi)/2);if(fmt.format(a*1000)<label)lo=a;else hi=a}
+      return hi
+    }
+    return start(base)+':'+start(base+(Number(span)||1)*86400000)
+  }
   function stage50(f){
     if(f.dateOnly||!f.start)return '';
     const days=Math.round((Date.parse(dayOf(f.start))-Date.parse(dayOf(now())))/86400000);
     return days===0?'Today · ':days===1?'Tomorrow · ':'';
   }
   board.addEventListener('change',e=>{
+    if(e.target.id==='span52'){
+      const span=e.target.value;day50='';query.delete('Upcoming');
+      if(span){query.set('days',span);query.set('zone',bounds52(query.get('days')))}else{query.delete('days');query.delete('zone')}
+      ++epoch;history.replaceState(null,'','/'+(query.size?'?'+query:'')+'#Upcoming');refresh();return;
+    }
     if(!['day50','kind50'].includes(e.target.id))return;
     if(e.target.id==='day50')day50=e.target.value;else kind50=e.target.value;
     paint();el(e.target.id)?.focus({preventScroll:true})
@@ -163,7 +178,7 @@
       (member&&(data.openData||data.archiveAvailable)?'<a class="cta" href="/guest/match/c1545498#replay">'+icon('play')+'Explore a BBL replay</a>':'')+'</div></div>';
     let content='';
     if(active==='Archive')content=data.archiveHeld?hint('Archive temporarily unavailable.'):section('Completed',s.Completed);
-    else if(active==='Upcoming')content=section('Upcoming',up);
+    else if(active==='Upcoming')content='<div class="local50"><label>Schedule <select id="span52">'+[['','All dates'],['today','Today'],['tomorrow','Tomorrow'],['7','Next 7 days'],['30','Next 30 days']].map(([key,label])=>'<option value="'+key+'" '+((query.get('days')||'')===key?'selected':'')+'>'+label+'</option>').join('')+'</select></label><small>Provisional · '+escape(CG50.zone)+'</small></div>'+section('Upcoming',up);
     else if(active==='Completed')content=section(data.openData?'Reported':'Completed',reported)||hint('Results are unavailable for this competition.');
     else {
       content=live?section('Live',s.Live):'<div class="noLive">'+icon('radio')+'<strong>'+(query.size?'No live matches for this selection':'No live score available')+'</strong><span>'+(data.openData?'Calendar only':'Checking for updates')+'</span></div>';
@@ -236,6 +251,14 @@
     f.origin?(f.scheduleOnly?'Calendar only':'Reported result')+' · '+(f.received?'Checked '+when(f.received):'Selected schedule'):
     (delayed(f)?'Last known score · ':'Updated ')+when(f.received,!delayed(f)&&f.status==='Live');
   const outcome=v=>(v.wicket?'W':'')+(v.wide?'Wd':v.noball?'Nb':'')+(v.runs||(!v.wicket?'0':''));
+  function live52(f){
+    if(replay||!f.lane52||f.status!=='Live')return '';
+    const b=f.last52,a=f.forecast,valid=a&&a.reference52===f.revision52&&!delayed(f)&&a.expires>now()&&!disconnected;
+    const line=b?join(b.bowler+' to '+b.batter,(b.wicket?'Wicket · ':'')+b.runs+' run'+(b.runs===1?'':'s'),b.extras?b.extras+' extras':'',b.wide?'Wide':b.noball?'No ball':''):'Awaiting delivery details';
+    const age=x=>Number.isFinite(x)&&x<=now()?Math.floor(now()-x)+'s ago':'unknown';
+    return '<div class="equation">'+line+'</div><div class="fresh">Sportmonks · Single source · Updated '+age(f.received)+'</div><div class="fresh">Provider update '+(f.stamp?when(f.stamp,true):'unavailable')+' · '+
+       (valid?'Forecast at innings '+escape(f.innings)+' · attempt '+escape(b?.attempt)+' · '+age(a.published):delayed(f)||disconnected?'Stale · predictions held':escape(f.reason||'Forecast pending'))+'</div>'
+  }
   function scoreboard(f){
     const eq=f.equation||{};
     const chase=eq.target?join((f.revised?'Revised target ':'Target ')+eq.target,eq.required==null?'':eq.required+' needed'+(eq.remaining==null?'':' off '+eq.remaining+' balls')):f.revised?'Revised conditions':eq.lead!=null?Math.abs(eq.lead)+(eq.lead<0?' behind':' ahead'):'';
@@ -243,7 +266,7 @@
        '<h1 class="sr">'+escape(f.title)+'</h1><div class="teams">'+score(f)+'</div>'+
        (chase||f.innings?'<div class="equation">'+(f.innings?'Innings '+escape(f.innings)+'  ':'')+chase+'</div>':'')+
        (f.result?'<div class="verdict">'+escape(f.result)+'</div>':'')+
-       '<div class="fresh">'+icon('clock')+stamp(f)+'</div></section>';
+       live52(f)+'<div class="fresh">'+icon('clock')+stamp(f)+'</div></section>';
   }
   function numbers47(a,why){
     const valid=a?.runs&&Object.keys(a.runs).length===7&&rounded47(bins.map(k=>a.runs[k]));
@@ -519,7 +542,25 @@
     if (!enabled || document.hidden) {
       stream?.close();stream=null;
     } else if (!stream && window.EventSource && Date.now()>=retryStream) {
-      stream=new EventSource('/guest/events');
+      const topic=/^[1-9]\d{0,14}$/.test(id)&&data?.match?.lane52;
+      const src=stream=new EventSource('/guest/events'+(topic?'?match='+id:''));
+      let cursor=0;
+      src.addEventListener('match52',e=>{
+        if(src!==stream||!topic||replay||document.hidden)return;
+        try{
+          const x=JSON.parse(e.data);
+          if(x.key!==id||!Number.isSafeInteger(x.cursor)||(!x.snapshot&&x.base!==cursor))throw Error();
+          const m=x.snapshot||{...data.match,...x.set};
+          for(const field of x.drop||[])delete m[field];
+          if(m.id!==id||!Number.isFinite(x.now)||!Number.isFinite(x.until)||x.until<=x.now||
+             (m.forecast&&m.forecast.reference52!==m.revision52)||m.received<data.match.received)throw Error();
+          cursor=x.cursor;++epoch;
+          const prior=data,clock=Math.max(now(),x.now);
+          syncAt=performance.now();data={match:m,now:clock,until:x.until,stream:true,mode:'provider'};
+          disconnected=false;alertText();paint();signal50(prior,data);
+          document.dispatchEvent(new Event('scores50'));
+        }catch{events(false);disconnected=true;paint();refresh()}
+      });
       stream.onmessage=()=>{
         // Invalidate the displayed target immediately while checking which innings changed.
         if (data?.match?.forecast) {disconnected=true;paint();}
@@ -528,7 +569,9 @@
         timer=setTimeout(refresh,45+Math.random()*520);
       };
       stream.onerror=()=>{
-        stream?.close();stream=null;retryStream=Date.now()+120000+Math.random()*120000;
+        if(src!==stream)return;
+        stream?.close();stream=null;retryStream=Date.now()+8000+Math.random()*5000;
+        clearTimeout(timer);timer=setTimeout(refresh,600+Math.random()*1100);
       };
     }
   }
@@ -547,6 +590,10 @@
     if(f.weather49?.checked> (p.weather49?.checked||0))flash('.sky49','weather');
     if(f.news50?.[0]?.published>(p.news50?.[0]?.published||0))flash('#target-stories','news');
     if(f.status!=='Live'||f.pause||f.revised||p.innings!==f.innings||f.received<=p.received)return;
+    if(f.forecast&&f.revision52&&f.revision52===p.revision52&&!p.forecast){
+      flash('#target-forecast','probability');
+      if(f.forecast.insight50)flash('.review50','review')
+    }
     const e=f.event50,b=p.event50;
     if(!e||!b||e.n!==b.n+1||e.prefix!==b.id||e.id===b.id)return;
     flash('.scoreboard',e.kind==='boundary'?(e.bat===6?'six':e.bat===4?'four':'delivery'):e.kind);
@@ -565,6 +612,8 @@
     const deadline=setTimeout(()=>request?.abort(),8000);
     try {
       board.setAttribute('aria-busy','true');
+      if(query.has('days')&&!['today','tomorrow','7','30'].includes(query.get('days')))query.delete('days');
+      if(query.has('days'))query.set('zone',bounds52(query.get('days')));
       const res=replay?await fetch('/api/matches',{method:'POST',cache:'no-store',credentials:'same-origin',signal:request.signal,
         headers:{'Content-Type':'application/json','X-Crease-Client':'web'},body:JSON.stringify({action:'tour47',game:id.slice(1),balls:point})}):await fetch('/guest/feed'+(id ? '/'+id : archiveView ? '?archive=1'+(query.size?'&'+query:'') : query.size ? '?'+query : ''),
         {cache:'no-store',signal:request.signal,credentials:'omit'});
@@ -589,7 +638,9 @@
       const update=await res.json();
       if (version!==epoch) return;
       if(replay && (update.kind!=='historical'||update.point!==point||update.match?.id!==id))throw Error();
-      const previous=disconnected?null:data;data=update;
+      const previous=disconnected?null:data;
+      if(id&&!previous?.match?.lane52&&update.match?.lane52)events(false);
+      data=update;
       // Count network transit against the validity window, independent of the visitor's wall clock.
       syncAt=sent;
       disconnected=false;
@@ -610,7 +661,7 @@
       request=null;
       // Poll with the live collection schedule and keep local expiration independent.
       const next=data?.match?.refreshAfter;
-      const delay=dirty ? 100 : data?.openData && !disconnected ? 60000 : disconnected || !data ? 15000 : stream?.readyState===1 ? 15000 :
+      const delay=dirty ? 100 : data?.openData && !disconnected ? 60000 : disconnected || !data ? 15000 : stream?.readyState===1 ? (id&&data?.match?.lane52?45000:15000) :
         data.match?.status==='Live' ? (next?Math.min(15000,Math.max(1000,next*1000)):5000) : 15000;
       const retry=dirty||disconnected;dirty=false;
       if(!replay||retry)timer=setTimeout(refresh,delay+(delay<500?0:Math.random()*1200));

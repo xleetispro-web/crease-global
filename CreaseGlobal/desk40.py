@@ -254,6 +254,9 @@ def provider34(c,q):
 
 def dispatch(c,q,env,gateway):
     op=q['op']
+    if op in ('efficiency52','set52','undo52'):
+        import gateway52
+        return gateway52.owner(c,q)
     if op in ('appearance50','branding50','publish50','undo50','diagnose50','poster50','citation50','media50'):
         import style50
         return style50.owner(c,q)
