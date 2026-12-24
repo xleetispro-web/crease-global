@@ -66,14 +66,14 @@ export async function openSetup({esc,note,chip,panel,stat,title,table,guard,toas
   if(!coverage)return ''
   const {budget:b,major:m,ai:a,radar,weather:w,rss}=coverage
   const funds='<div class="metrics">'+stat('Monthly ceiling',cash(b.cap))+stat('Alert',cash(b.cap*b.alert/100))+stat('Counted',cash(b.estimated))+stat('Remaining',cash(b.remaining))+'</div>'
-  const controls='<div class="actions">'+btn('Budget controls','data-page="Laboratory"')+btn('Sportmonks controls','data-page="Major"')+btn('News & Weather Setup','data-screen="support"')+btn('Sportradar pilot','data-screen="radar"')+'</div>'
+  const controls='<div class="actions"><a class="primary" href="/admin/budget#sources40">All API switches &amp; permissions</a>'+btn('Budget controls','data-page="Laboratory"')+btn('Sportmonks controls','data-page="Major"')+btn('News & Weather Setup','data-screen="support"')+btn('Sportradar pilot','data-screen="radar"')+'</div>'
   const check=diagnostic?note('Last one-page test · HTTP '+(diagnostic.http??'Unknown')+' · '+diagnostic.ms+' ms · '+(diagnostic.count==null?'No usable fixture list':diagnostic.count+' fixtures · '+diagnostic.scorecards+' with both scorecards · '+diagnostic.with_score+' / '+diagnostic.deliveries+' delivery scores. Empty responses cannot establish competition rights.')):''
   const active=['Sportmonks Major',m.status,when(m.last_ok),m.requests_today+' trial calls today · '+(s.provider_mode?'provider quotas':m.hour_left+' local hourly calls left')]
   const audit27=radar.allowance27
   const lines=[active,['Sportradar',audit27?(audit27.reason?'Paused':'Trial sampling enabled'):radar.status,audit27?'Field counts only':'Manual only',audit27?(audit27.reason||audit27.day+' used in 24 h · '+audit27.available+' available before cooldown'):radar.meter?radar.meter.available+' pilot calls before time and shared limits':'Check timeline rights']]
   if(a)lines.push([a.model,(a.enabled?'Enabled':'Paused')+' · '+a.status,when(a.last),a.used+' / '+a.limit+' local today · '+(a.verified?'Prior probe passed':'Probe unverified')])
   if(w)lines.push(['Open-Meteo',w.latest+' · setup test',when(w.received),m.weather_today+' trial weather calls today · latest request '+when(coverage.last_weather_attempt)])
-  for(const feed of rss||[])lines.push([feed.label,feed.enabled?feed.state:'Off',when(feed.success),feed.ai?'AI allowed · '+feed.matched+' matched':'AI permission off'])
+  for(const feed of rss||[])lines.push([feed.label,feed.enabled?feed.state:'Off',when(feed.success),feed.ai?'AI allowed · '+feed.matched+' matched':'AI off · use API switches → Reader & AI'])
   return funds+controls+panel('Connections and allowances',table(['Service','State','Last sync or test','Evidence'],lines)+
     note(s.provider_mode?'Provider quotas active for authorized feeds. Zero still pauses shared scheduling. Monthly spending controls remain active.':'Shared requests left today · '+Math.max(0,s.daily-s.used)+' · resets 05:30 IST. Actual provider balances, commercial rights and account-wide consumption are unconfirmed.')+
     (coverage.support_error?note(coverage.support_error):'')+

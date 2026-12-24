@@ -295,7 +295,9 @@ def request(env,health):
         check(type(q) is dict)
         if 'ownerConfirmation' in q:
             import accounts40
-            with core.db() as c:accounts40.reauth(c,q.pop('ownerConfirmation'))
+            try:
+                with core.db() as c:accounts40.reauth(c,q.pop('ownerConfirmation'))
+            except ValueError:return "403 Forbidden",{"error":"Owner verification failed. Check your current password."}
         if not mutex.acquire(timeout=1):return "409 Conflict",{"error":"Another setup check is in progress."}
         try:
             result=process(q,health)

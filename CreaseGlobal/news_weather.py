@@ -312,6 +312,21 @@ def report():
         info=dict(ai=_report(c,now,cfg),clock=now,queue=_queue(c,now),matches=active,offline=worker.offline(),
             budget={k:budget[k] for k in ('month','cap','estimated','remaining','level','alert','alert_inr','fixed','reserved','uncommitted','gemini')},
             daily=worker.setting(c),used=worker.general_calls(c),provider_mode=worker.policy29.active())
+    try:
+        import sqlite3,intel38
+        with core.db() as c:
+            auth=intel38.access(c,now) if intel38.exists(c) else None
+            if auth:
+                scope=intel38.digest(['private38',*auth])
+                n,ok=c.execute("""select count(*),sum(case when json_extract(i.v_body,'$.scope')=?
+                    and json_extract(i.v_body,'$.weather.expires')>?
+                    and json_array_length(i.v_body,'$.weather.hours')>0 then 1 else 0 end)
+                    from major_fixtures f left join cg_ext_intel38 i on i.id=cast(f.id as text) and i.v_end>?
+                    where f.status='Live' or (f.status='Upcoming' and f.start between ? and ?)""",
+                    (scope,now,now,now-86400,now+172800)).fetchone()
+                info['weather40']=dict(accessible=n,grid=ok or 0)
+    except (ValueError,TypeError,KeyError,RuntimeError,AttributeError,sqlite3.Error):
+        pass
     import research24
     info.update(weather=meteo_live.status(),rss=rss_live.status(),research=research24.run(True))
     return info

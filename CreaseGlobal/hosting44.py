@@ -192,6 +192,14 @@ def manage(g,q):
                     except Exception:
                         rows[h].update(expiry=0,http=None)
                         action='HTTPS unavailable'
+            elif action in ('publishOpen40','holdOpen40'):
+                import viewer_edge34,open_results40
+                check(p['online'] and p['guests'] and not p['fixtures'] and viewer_edge34.ticket(g,p))
+                a=rows[p['primary']]['viewer34']
+                if action=='publishOpen40':
+                    if not open_results40.preflight():raise ValueError('The signed Cricsheet archive could not be verified.')
+                    a['open40']=dict(scope=a['digest'],at=time.time(),version=1,until=p['until'])
+                else:a.pop('open40',None)
             elif action=='publishGuest':
                 import viewer_edge34
                 viewer_edge34.launch(g,p,q)
@@ -223,13 +231,17 @@ def manage(g,q):
                 d['restart']=time.time()
             else:raise ValueError()
             validate(p)
-            if action in ('add','edit','remove','enable','disable','primary','save','rollback','publishGuest'):d['previous']=old
+            if action in ('close','rollback','primary','disable','edit','remove','save'):
+                for x in p['domains'].values():(x.get('viewer34') or {}).pop('open40',None)
+            if action in ('add','edit','remove','enable','disable','primary','save','rollback','publishGuest','publishOpen40','holdOpen40'):d['previous']=old
             d['events']=(d['events']+[dict(at=time.time(),event=action)])[-60:]
             write(d)
             WAKE.set()
         import certificate36,viewer_edge34
         diagnostics=certificate36.evidence(key(p)) if p['online'] and viewer_edge34.mode(p) else []
-        return dict(policy=p,addresses=interfaces(),status=STATE,certificate36=diagnostics,events=sorted(d['events']+LOG,key=lambda e:e['at'],reverse=True),
+        import open_results40
+        import capacity40
+        return dict(samples40=capacity40.status(),open40=open_results40.permit(p),policy=p,addresses=interfaces(),status=STATE,certificate36=diagnostics,events=sorted(d['events']+LOG,key=lambda e:e['at'],reverse=True),
                     backup=bool(d['previous']),approved=bool(authorize(g,p)),action=action)
 
 def access(g,env):

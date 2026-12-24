@@ -1,1 +1,1 @@
-{"notes":"Event-driven context and chronological role profiles. Preserve previous grants, model and ledger.","tables":{"cg_ext_collection35":{"v_pages":"INTEGER"},"cg_ext_removed35":{"v_binding":"TEXT"},"cg_ext_intel38":{"v_body":"TEXT","v_end":"REAL"}}}
+{"notes":"Independent open calendar and results with separate owner activation. Existing provider scope and model preserved.","tables":{"cg_ext_collection35":{"v_pages":"INTEGER"},"cg_ext_removed35":{"v_binding":"TEXT"},"cg_ext_intel38":{"v_body":"TEXT","v_end":"REAL"}}}

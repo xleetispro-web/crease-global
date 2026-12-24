@@ -49,7 +49,7 @@ export async function open(view,ui){
  const username=x=>x.name+' · #'+x.id
  if(view==='Hosting'){
   const d=await request({op:'hosting44'}),p=d.policy
-  const flags={online:'Public website',guests:'Guest home',registration:'Registration',maintenance:'Maintenance mode',canonical:'Redirect aliases to primary',fixtures:'Guest match listings',scores:'Guest scores',forecasts:'Experimental guest forecasts',history:'Completed matches and archive',research:'Public research replays'}
+  const flags={online:'Public website',guests:'Guest home',registration:'Registration',maintenance:'Maintenance mode',canonical:'Redirect aliases to primary',fixtures:'Supplier match listings',scores:'Guest scores',forecasts:'Experimental guest forecasts',history:'Supplier results and archive',research:'Public research replays'}
   const rows=Object.entries(p.domains).map(([h,x],i)=>more(h+(h===p.primary?' · Primary':'')+(x.enabled?' · Enabled':' · Disabled'),
    table(['Record','Host','Value'],[['A',h,p.public||'Set public IPv4'],['TXT','_crease.'+h,'crease='+x.proof]])+
    metrics({'Ownership verified':at(x.verified),'Trusted TLS expires':at(x.expiry),'Last HTTP':x.http})+
@@ -58,9 +58,14 @@ export async function open(view,ui){
   const local=d.addresses.length===1?d.addresses[0]:''
   render('Domain & Hosting',metrics({'Public listener':d.status,'Launch approval':d.approved?'Current':'Required','Primary':p.primary||'None','Detected IPv4':d.addresses.join(', ')||'Unavailable'})+
    (p.online&&p.domains[p.primary]?.viewer34?P('Certificate checks',N(p.domains[p.primary].viewer34.redirect?'HTTPS with HTTP redirect · TCP 443 and 80':'HTTPS only · TCP 443 · HTTP redirect off')+(d.certificate36||[]).slice().reverse().map(r=>N(at(r.at)+' · '+r.event)).join('')):'')+
+   P('Server headroom',N('Refresh to read recent Windows samples. Collection ends after three minutes away.')+
+      Object.entries(d.samples40||{}).filter(([,r])=>r.samples).map(([s,r])=>N(at(r.start)+' – '+at(r.end)+' · '+r.samples+' intervals · host CPU '+r.cpu+'% mean / '+r.peak+'% peak · '+r.free+' MiB available · disk '+r.disk+' GiB free · service CPU '+r.seconds+' s · process writes '+r.write+' MiB · '+r.threads+' threads')).join('')+A(B('measure40','Refresh samples')))+
    P('Free visitor website',N(p.online?'Use Test HTTPS below, then check from outside the server. Stop public access before changing the visitor scope.':'A temporary name needs this server’s direct public IPv4 and a free TCP 443. Open TCP 80 only for redirects. Private admin stays on loopback. No account, payments or research study required.')+
     A(B('launch34','Launch visitor website',true,p.online))+(p.online&&p.primary?N('https://'+p.primary+'/'):'')+
     N('Use only approved distribution categories. With no categories selected the site opens without supplier data.'))+
+   (p.online&&p.guests&&!p.fixtures&&p.domains[p.primary]?.viewer34?P('Open cricket results',N('Separate from supplier permissions. Publish the verified local Cricsheet archive with attribution and a selection of dated fixtures from Wikipedia. No live scores, private data, research, customer accounts or payments.')+
+     metrics({'Open results':d.open40?'Published':'Off','Host':p.primary,'Until':at(p.until)})+
+     A(B('open40',d.open40?'Withdraw open results':'Publish open results',!d.open40))):'')+
    P('Domains',N('Custom domains need A and TXT checks. The generated sslip.io name uses a direct public interface, exact DNS and an ACME certificate instead. Keep the name pointed to this server for automatic renewal.')+
     A(B('addHost','Add domain',true)+B('refreshHost','Refresh')+B('closeHost','Stop public access',false,!p.online)+B('restartHost','Restart public hosting',false,!p.online)+B('backupHost','Back up settings')+B('rollbackHost','Restore previous settings',false,!d.backup))+rows)+
    P('Publication settings',N('Guest content requires current distribution permission for every selected category. Each public launch still requires the separate security, rights and capacity review. Payments remain off.')+
@@ -71,6 +76,8 @@ export async function open(view,ui){
    P('Hosting activity',table(['Time','Event'],d.events.map(e=>[at(e.at),e.event]))))
   const change=(action,label,args={},extra='')=>confirmAction(label,(current,v)=>request({op:'hosting44',action,current,confirm:true,...args,
    ...(action==='add'?{host:v.hostname.trim().toLowerCase()}:action==='edit'?{new:v.hostname.trim().toLowerCase()}:{})}),extra)
+  on('measure40',()=>location.reload())
+  on('open40',()=>change(d.open40?'holdOpen40':'publishOpen40',d.open40?'Withdraw open results':'Publish open results',{},N('Only the attributed open-data section on this domain changes. Supplier categories stay unchanged.')))
   on('refreshHost',()=>location.reload())
   on('launch34',()=>confirmAction('Launch the free viewer',(current,v)=>request({op:'hosting44',action:'publishGuest',current,confirm:true,
    bind:v.bind.trim(),temporary:!!v.temporary,redirect:!!v.redirect,reference:v.reference.trim(),rights:!!v.rights,
@@ -328,7 +335,7 @@ export async function open(view,ui){
   const list=items=>'<div class="cards46">'+items.map(i=>'<article class="provider46" data-provider34="'+i.name+'"></article>').join('')+'</div>'
   const ordered=main.map(k=>rows.find(i=>i.name===k)).filter(Boolean).concat(rows.filter(i=>!main.includes(i.name)&&featured(i)))
   render('APIs','<div class="status50"><output id="receipt34" role="status"></output>'+B('refreshAPI','Refresh usage')+'</div>'+
-   list(ordered)+more('Other providers',list(rows.filter(i=>!featured(i))))+
+   '<section id="sources40" aria-label="API switches"></section>'+list(ordered)+more('Other providers',list(rows.filter(i=>!featured(i))))+
    '<details id="advanced34" class="fold40"><summary>Advanced · budget and permissions</summary>'+
    (b?N('Estimated this month ₹'+b.estimated+' of ₹'+b.cap+' · '+b.level+'. Your provider invoice determines the actual charge.'):'')+
    budget+links(['Schedule and cricket rights','/api-setup'],['News and weather permissions','/news-weather'],
@@ -429,6 +436,7 @@ export async function open(view,ui){
     if(!area.isConnected)return
     ++version
     build(result.provider)
+    await switches40(await read())
     area.querySelector('output').textContent=msg
     clearTimeout(timer);timer=setTimeout(refresh,60000)
    }
@@ -494,8 +502,125 @@ export async function open(view,ui){
    }))
   }
   rows.forEach(build)
+  const centre=root.querySelector('#sources40')
+  const keys40=['sportmonks','sportradar','gemini','openmeteo','cricinfo','akashvani','hindustan','bbc']
+  const newsCall=(op,args={},ownerConfirmation)=>activation46({action:'newsWeather',op,args,ownerConfirmation})
+  let generation40=0
+  async function switches40(settings=initial){
+   const seq=++generation40
+   const sources=settings.providers
+   const setup=await newsCall('status').then(x=>x.setup).catch(()=>null)
+   const radar=await activation46({action:'radar19',op:'status'}).then(x=>x.radar).catch(()=>null)
+   if(!centre.isConnected||generation40!==seq)return
+   const feeds=new Map((setup?.rss||[]).map(f=>[f.id,f]))
+   const permit=radar?.allowance27,ai=setup?.ai
+   const label=i=>{
+    const k=i.name,f=feeds.get(k)
+    if(f)return (f.enabled?(setup.daily?'Scheduled':'Shared polling off'):'Reader off')+' · '+(f.ai?'AI approved · '+f.matched+' matched':'AI off')+' · '+f.state
+    if(k==='sportradar')return !radar?'Approval status unavailable':(permit?(permit.reason||'Field checks on'):'Field checks off')+' · Timeline '+radar.status
+    if(k==='gemini'&&ai)return (ai.enabled?'Analysis on':'Analysis off')+' · '+(ai.major?'Match links on':'Match links off')+' · '+ai.status
+    if(k==='openmeteo')return (setup?.weather?.test?.latest||'Unknown')+' setup test · '+(setup?.weather40?setup.weather40.grid+' / '+setup.weather40.accessible+' match forecasts current':'match data unavailable')
+    if(k==='sportmonks')return i.detail?.active?'Collecting matches':i.reason||'Waiting for approval or a fresh response'
+    return 'Read permissions unavailable'
+   }
+   const row=i=>{
+    const k=i.name,f=feeds.get(k)
+    const go=i.unavailable?'':B('switch40-'+k,i.paused?'Turn on':'Turn off')
+    return '<tr><th scope="row">'+E(names[k])+'</th><td>'+E(i.unavailable?'Unknown':i.paused?'Off':i.remaining===0?'Limit reached':'On')+'</td><td>'+E(label(i))+'</td><td>'+A(go+
+     (f?B('rss40-'+k,'Reader & AI'):k==='sportradar'&&radar?B('sr40','Automatic checks'):k==='gemini'&&ai?B('gm40','News analysis'):'')+
+     B('probe40-'+k,'Test',false,!!i.paused||i.unavailable))+'</td></tr>'
+   }
+   const items=keys40.map(k=>sources.find(i=>i.name===k)).filter(Boolean)
+   centre.innerHTML=P('API switches & permissions',N('Requests control each connection. Automatic collection and Gemini use have separate permissions. Turning a source off keeps its saved key. '+
+      (!setup?'News settings unavailable. Refresh to retry.':setup.offline?'Offline mode is on.':setup.daily?'Shared scheduling is on.':'Shared scheduling is off.'))+
+     '<div style="overflow:auto"><table><thead><tr><th>Source</th><th>Requests</th><th>Processing</th><th>Controls</th></tr></thead><tbody>'+items.map(row).join('')+'</tbody></table></div>'+
+     A(B('checks40','Check permitted sources',true)+B('reload40','Refresh switches')+(setup?B('poll40','Shared polling'):''))
+     +'<output id="result40" role="status" style="white-space:pre-line"></output>')
+   const done40=async msg=>{
+    if(!centre.isConnected)return
+    const current=await read()
+    current.providers.forEach(i=>{const el=card(i.name);if(el&&el.querySelector('form')&&!el.querySelector('input[type=password]')?.value&&el.querySelector('[name=daily]').value===el.querySelector('[name=daily]').defaultValue)build(i)})
+    await switches40(current)
+    const result=centre.querySelector('#result40');if(result)result.textContent=msg
+   }
+   const saved=()=>done40('Saved · settings reloaded from the server.')
+   on('reload40',async()=>switches40(await read()))
+   on('poll40',()=>confirmAction('Shared scheduling',(current,v)=>newsCall('limits',{month:setup.budget.month,daily:+v.daily,cap:setup.budget.cap,alert:setup.budget.alert,confirm:true,higher:false},current),
+    inp('daily','Shared daily limit · 0 pauses scheduled requests',setup.daily,'number','min="0" max="10000000" required')+
+    N('Positive values can restart previously approved workers. Provider and spending limits remain in force.'),saved))
+   for(const i of items){
+    const k=i.name,f=feeds.get(k)
+    on('switch40-'+k,()=>confirmAction((i.paused?'Turn on ':'Turn off ')+names[k],current=>desk({op:'provider34',provider:k,action:i.paused?'resume':'pause',current,confirm:true}),
+     N(i.paused?'Resume requests only within existing permissions and limits.':'Pause requests. No data or subscription changes.'),saved))
+    on('probe40-'+k,()=>card(k).querySelector('[data-run="test-'+k+'"]').click())
+    if(!f)continue
+    on('rss40-'+k,()=>confirmAction(names[k]+' · Reader & AI',(current,v)=>{
+     if(v.ai&&(!v.enabled||!v.ref.trim()))throw Error('Enable reading and supply the permission reference for Gemini.')
+     if(k==='bbc'&&v.enabled&&!v.ai)throw Error('This feed only supports a connection check without written processing permission.')
+     return newsCall('rss',{id:k,enabled:!!v.enabled,ai:!!v.ai,ai_ref:v.ai?v.ref.trim():'',interval:+v.minutes},current)
+    },N(f.rights)+'<a rel="noreferrer" target="_blank" href="'+E(f.terms)+'">Source terms</a>'+
+      tick('enabled','Enable permitted private reading and scheduled collection',f.enabled)+
+      inp('minutes','Minimum interval in minutes',f.interval,'number','min="30" max="1440" required')+
+      tick('ai','Enable Gemini. I have permission for retention, analysis and sharing with this project.',f.ai)+
+      inp('ref','Written AI permission reference · no credentials','','text','maxlength="120" autocomplete="off"')+
+      N('To stop collection, clear both options. To keep AI enabled, enter its reference again. Changing a grant clears cached headlines.'),saved))
+   }
+   on('gm40',()=>confirmAction('Gemini news analysis',(current,v)=>{
+     if(!v.enabled)return newsCall('pause',{confirm:true},current)
+     if(!v.consent)throw Error('Review the saved project and limits first.')
+     return newsCall('gemini',{secret:'',limit:ai.limit,free:!ai.prepaid,prepaid:!!ai.prepaid,consent:true,enabled:true,major:!!v.major,language17:!!ai.language17},current)
+   },N(ai.model+' · '+(ai.prepaid?'Existing credits':'Free project')+' · '+ai.limit+' local daily limit. Pausing also stops glossary processing.')+
+    tick('enabled','Enable automatic analysis for approved sources',ai.enabled)+tick('major','Include eligible Sportmonks matches',ai.major)+
+    tick('consent','I confirm the existing project mode, approved inputs and budget',false),saved))
+   on('sr40',()=>confirmAction('Sportradar automatic field checks',(current,v)=>{
+    const enabled=!!v.enabled
+    if(enabled&&(!v.included||!v.expires||+v.remaining>+v.limit||+v.remaining<3))throw Error('Review the Marketplace terms, remaining included requests and expiry.')
+    return activation46({action:'radar19',op:enabled?'enable27':'stop27',ownerConfirmation:current,
+     ...(enabled?{limit:+v.limit,remaining:+v.remaining,period:+v.period,included:true,expires:new Date(v.expires).toISOString()}:{})})
+   },N('Only trial field counts. No grant for storage, publication or training. Clear the first checkbox to stop automatic checks.')+
+    tick('enabled','Automatic field checks',!!permit)+
+    '<label>Included period<select name="period"><option value="30">Rolling 30 days</option><option value="1">Confirmed daily</option></select></label>'+
+    inp('limit','Included calls per period','','number','min="3" max="1000000"')+inp('remaining','Unused calls allocated here','','number','min="3" max="1000000"')+
+    inp('expires','Trial expiry · server local time','','datetime-local')+
+    tick('included','I verified Cricket v2 trial limits, at least 1 QPS, aggregate count permission and no overage.',false),saved))
+   on('checks40',()=>confirmAction('Check permitted sources',async(current,v)=>{
+    const report=[]
+    for(const i of items){
+     const k=i.name
+     if(k==='sportmonks'||k==='gemini')continue
+     const next=msg=>report.push(names[k]+' · '+msg)
+     if(i.paused||i.remaining===0||i.unavailable){next('Skipped · paused, limit or unavailable');continue}
+     if(k==='openmeteo'&&!v.private){next('Skipped · private test not selected');continue}
+     try{
+      if(v['read-'+k]&&feeds.has(k)&&!feeds.get(k).enabled&&k!=='bbc'){
+       const live=(await newsCall('status')).setup.rss.find(r=>r.id===k)
+       if(!live.enabled&&!live.ai){
+        await newsCall('rss',{id:k,enabled:true,ai:false,ai_ref:'',interval:live.interval},current)
+        next('Reader enabled · AI remains off')
+       }
+      }
+      if(k==='sportradar'){
+       const got=await desk({op:'provider34',provider:k,action:'test',current,confirm:true})
+       next('HTTP '+got.diagnostic.http+' · '+got.diagnostic.reason)
+      }else if(k==='openmeteo'){
+       const got=await newsCall('weatherTest',{venue:v.venue,confirm:true,noncommercial:true},current)
+       next(got.message)
+      }else{
+       const got=await newsCall('rssTest',{id:k,confirm:true},current)
+       const item=got.setup.rss.find(f=>f.id===k)
+       next(item.state+' · last check '+at(item.last))
+      }
+     }catch(e){next(e.message);if(/owner verification|password|sign in|session/i.test(e.message))break}
+    }
+    return report.join('\n')
+   },N('One schedule check and four RSS connection checks, subject to current permissions, cache and limits. Sportmonks and Gemini use the last recorded response. Leave boxes clear for connection checks only.')+
+     [...feeds.values()].filter(f=>!f.enabled&&f.id!=='bbc').map(f=>tick('read-'+f.id,'Enable '+f.label+' · I confirm permitted private scheduled reading only',false)).join('')+
+     tick('private','Include a private noncommercial Open-Meteo test',false)+
+     '<label>Weather test venue<select name="venue">'+settings.venues.map(v=>'<option>'+E(v)+'</option>').join('')+'</select></label>',done40))
+  }
+  await switches40()
   receipt.textContent='Usage checked '+at(initial.at)
-  on('refreshAPI',refresh)
+  on('refreshAPI',async()=>{await refresh();await switches40(await read())})
   if(b)submit('budget50',q=>{
    const v=[+q.total,+q.ai,+q.alert],prior=[b.cap,b.gemini,b.alert,b.ceiling],raise=v.some((n,i)=>n>prior[i])
    if(v[1]>v[0]&&v[1]!==prior[1])throw Error('Gemini allowance cannot exceed the total.')
@@ -639,7 +764,7 @@ export async function open(view,ui){
   }).join('')
   const autoLabel=auto.enabled?'Pause match dossiers':'Enable match dossiers'
   const autoPanel=P('Automatic Match Intelligence',metrics({'Dossiers':auto.enabled?'Enabled':'Paused','T−48h and live':group.length,'Last check IST':ist(run.at),'Due IST':ist(run.due),'Revised':run.changed,'Unchanged':run.unchanged,'Errors':run.errors,'Queue ms':run.ms})+
-   (auto.coverage39?metrics({'Dossiers / eligible':cv.initialized+' / '+cv.accessible,'Post-toss / seen':cv.postToss+' / '+cv.tossSeen,'Toss due':cv.tossDue,'Awaiting toss':cv.waitingToss,'Missing XI':cv.missingXI,'Current weather':cv.grid,'Overdue':cv.overdue,'Partial evidence':cv.missingEvidence,'Settled with context':ss[0],'Provisional scored':ss[1],'No event time':ss[2],'Late':ss[3]})+
+   (auto.coverage39?metrics({'Dossiers / eligible':cv.initialized+' / '+cv.accessible,'Post-toss / seen':cv.postToss+' / '+cv.tossSeen,'Toss due':cv.tossDue,'Awaiting toss':cv.waitingToss,'Confirmed XI':cv.xiReady,'Missing XI':cv.missingXI,'Stale dossiers':cv.stale,'Current weather':cv.grid,'Overdue':cv.overdue,'Partial evidence':cv.missingEvidence,'Settled with context':ss[0],'Provisional scored':ss[1],'No event time':ss[2],'Late':ss[3]})+
      N('Coverage uses cached live and next 48h fixtures plus starts delayed up to 24h. Settlement counts use current episodes. '+
      (cv.held?.length?'Research only, unsupported format · '+cv.held.join(', '):'')+(cv.pending?.length?' Pending fixture IDs · '+cv.pending.join(', '):'')):'')+
    N(run.hold||'Private match research · existing feed, weather and AI permissions apply. Score verification runs separately.')+

@@ -93,7 +93,7 @@ def legacy(env,respond):
 # A new score, cursor or publication changes the detail key even within the short cache lifetime.
 _CACHE=collections.OrderedDict()
 _LOCK=threading.RLock()
-_ID=r'(?:[1-9][0-9]{0,15}|s[a-f0-9]{20})'
+_ID=r'(?:[1-9][0-9]{0,15}|s[a-f0-9]{20}|c(?:[1-9][0-9]{0,14}|wi_[0-9]{6})|w[a-f0-9]{12})'
 _PAGE=12
 _PHASES=('Live','Upcoming','Completed')
 _PAUSES={'innings break','innings interval','tea','tea break','lunch','lunch break','rain','rain delay','interrupted',
@@ -262,7 +262,11 @@ def read(p,key,query,now):
     scores=p.get('scores') is True
     forecasts=scores and p.get('forecasts') is True
     history=p.get('history') is True
-    if p.get('fixtures') is not True:return dict(unavailable=True)
+    if p.get('fixtures') is not True:
+        import open_results40 as publication
+        if publication.permit(p):return publication.read(key,query,now)
+        return dict(unavailable=True)
+    if key and key[0] in ('c','w'):return
     with _reader() as c:
         c.execute('pragma query_only=on')
         c.execute('pragma busy_timeout=600')
@@ -318,7 +322,13 @@ def page(env,respond):
     if out is None:return respond('404 Not Found',{})
     at=time.time()
     if not permitted(p,at):return respond('503 Service Unavailable',{})
-    return respond('200 OK',dict(out,now=at,until=p['until'],stream=p.get('stream') is True))
+    if out.get('openData'):
+        import hosting44,open_results40
+        current=hosting44.read()['policy']
+        if (not open_results40.permit(current) or current.get('fixtures') or current.get('primary')!=p.get('primary')
+            or current['domains'][current['primary']]['viewer34']!=p['domains'][p['primary']]['viewer34']):
+            return respond('503 Service Unavailable',{})
+    return respond('200 OK',dict(out,now=at,until=p['until'],stream=p.get('stream') is True and not out.get('openData')))
 
 def render(content,respond,local,interactive=False):
     link='' if local else '<span>No account required</span>'

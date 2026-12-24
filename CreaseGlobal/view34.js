@@ -28,6 +28,10 @@
     return f.status==='Live' && (disconnected || !f.received || now()-f.received>=90 || now()>=f.freshUntil ||
       (f.stamp && now()-f.stamp>=90) || f.reason?.startsWith('Feed delayed'));
   }
+  const matchDate = f=>f.dateOnly ? escape(new Intl.DateTimeFormat(undefined,{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(f.dateOnly+'T00:00:00Z'))) : when(f.start);
+  const rights40=()=>'<div class="source40"><strong>Sources</strong> · Results adapted from <a href="https://cricsheet.org/">Cricsheet</a> under <a href="https://opendatacommons.org/licenses/by/1-0/">ODC-By 1.0</a>. '+
+    'Selected fixtures adapted from Wikipedia contributors, <a href="https://en.wikipedia.org/wiki/2026%E2%80%9327_Big_Bash_League_season">Big Bash League</a> and <a href="https://en.wikipedia.org/wiki/Sri_Lankan_cricket_team_in_India_in_2026%E2%80%9327">India tour</a>, '+
+    '<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Dates and venues normalised on 24 Dec 2026. Check the organiser for changes.</div>';
   function pill(f) {
     const label = f.status==='Completed' ? 'Final' : f.pause || (delayed(f) ? 'Feed delayed' : f.status);
     return '<span class="tag '+(f.pause || delayed(f) ? 'hold' : f.status)+'">'+escape(label)+'</span>';
@@ -41,7 +45,7 @@
     return f.teams.map(name=>{
       const scores=rows.filter(v=>v.team===name);
       return '<div class="side"><strong>'+escape(name||'To be confirmed')+'</strong><div>'+
-        scores.map(v=>'<b>'+escape(v.runs)+'/'+escape(v.wickets)+'</b> <span>'+escape(v.overs)+' ov</span>').join(' &amp; ')+
+        scores.map(v=>'<b>'+escape(v.runs)+'/'+escape(v.wickets)+(v.declared?'d':'')+'</b> <span>'+(f.format==='Hundred'?escape(v.balls)+' balls':escape(v.overs)+' ov')+'</span>').join(' &amp; ')+
         '</div></div>';
     }).join('');
   }
@@ -49,13 +53,13 @@
     return '<a class="fixture" href="/guest/match/'+encodeURIComponent(f.id)+'">'+
       '<div class="pair">'+pill(f)+'<small>'+media(f)+'</small></div>'+
       '<div class="teams">'+score(f)+'</div><div class="bottom">'+
-      (f.result ? '<b>'+escape(f.result)+'</b>' : when(f.start))+
+      (f.result ? '<b>'+escape(f.result)+'</b>'+(f.dateOnly?' · '+matchDate(f):'') : matchDate(f))+
       '<div>'+escape(f.venue)+'<span aria-hidden="true"> ↗</span></div></div></a>';
   }
   function setupFilters(formats) {
     if (filters.hidden) {
       filters.hidden=false;
-      filters.innerHTML='<div class="intro"><h1>Match centre</h1><p>All times in your local time zone</p></div>'+
+      filters.innerHTML='<div class="intro"><h1>Match centre</h1><p>Times shown in your time zone · Dates without times are local to the ground</p></div>'+
         '<div class="fields"><label>Team<input type="search" id="team" maxlength="80" placeholder="Search teams" autocomplete="off"></label>'+
         '<label>Format<select id="format"></select></label><button id="clear">Reset</button></div>';
       el('team').value=query.get('team')||'';
@@ -95,8 +99,10 @@
     const move=(label,n)=>'<button data-group="'+name+'" data-step="'+n+'" aria-label="'+label+' '+stages[name].toLowerCase()+'">'+label+'</button>';
     const pages=s.pages>1 ? '<div class="pages">'+(s.page>1 ? move('Previous',s.page-1) : '')+
       '<span>'+s.page+' / '+s.pages+'</span>'+(s.page<s.pages ? move('Next',s.page+1) : '')+'</div>' : '';
+    if(data.openData && name==='Live')return '<p class="scope40"><strong>Live scores unavailable</strong> · Browse upcoming fixtures and completed matches below.</p>';
+    if(data.openData && name==='Completed' && data.archiveHeld)return '<p class="empty">The results archive is temporarily unavailable.</p>';
     const message=(query.has('format') || query.has('team')) ? 'No matches fit these filters.' : empty[name];
-    return '<section><div class="heading"><h2 tabindex="-1" id="'+name+'">'+stages[name]+' <small>'+s.count+'</small></h2>'+pages+'</div>'+
+    return '<section><div class="heading"><h2 tabindex="-1" id="'+name+'">'+(data.openData&&name==='Completed'?'Results archive':stages[name])+' <small>'+s.count+'</small></h2>'+pages+'</div>'+
       (s.count ? '<div class="grid">'+s.items.map(card).join('')+'</div>' : '<p class="empty">'+message+'</p>')+'</section>';
   }
   function meter(label,p) {
@@ -227,12 +233,13 @@
       f.revised?'Revised playing conditions':eq.lead!=null ? Math.abs(eq.lead)+(eq.lead<0?' behind':' ahead') : '';
     return '<a class="back" href="/">← All matches</a><section class="scoreboard">'+
       '<div class="pair">'+pill(f)+'<span>'+media(f)+'</span></div><h1>'+escape(f.title)+'</h1>'+
-      '<div>'+escape(f.venue)+' · '+when(f.start)+'</div>'+
+      '<div>'+escape(f.venue)+' · '+matchDate(f)+'</div>'+
       (f.periods?.length?'<div class="teams">'+score(f)+'</div>':'')+
       (f.innings && live ? '<p>Innings '+escape(f.innings)+(extra?' · '+extra:'')+'</p>':'')+
       (f.toss?'<p>Toss · '+escape(f.toss)+'</p>':'')+(f.result ? '<p>'+escape(f.result)+'</p>' : '')+
+      (f.origin?'<div class="fresh">'+(f.origin==='cricsheet'?'Cricsheet · Completed match · Regulation scorecard':'Selected fixture · Check the schedule before play')+'</div>':
       '<div class="fresh">'+(delayed(f)?'<strong>Feed delayed · Last known score</strong> · ':'')+
-      (f.stamp ? 'Delivery record updated '+when(f.stamp,true)+' · ':'')+'Snapshot received '+when(f.received,!delayed(f) && live)+'</div></section>'+
+      (f.stamp ? 'Delivery record updated '+when(f.stamp,true)+' · ':'')+'Snapshot received '+when(f.received,!delayed(f) && live)+'</div>')+'</section>'+
       (f.status==='Upcoming'?'<p class="empty">'+(f.scheduleOnly?'Schedule only. Live delivery coverage is unconfirmed.':
         'Forecasts can begin after the first confirmed delivery if coverage is available.')+'</p>':'')+
       (live && ['T20','ODI'].includes(f.format)?tabs38(f)+latest:latest+(live ? predictions(f) : ''))+players(f);
@@ -259,6 +266,7 @@
       setupFilters(data.formats);
       html=Object.entries(data.sections).map(([k,s])=>section(k,s)).join('');
     }
+    if (data.openData)html+=rights40();
     if (last===html) return;
     const focused=document.activeElement;
     const to=focused.closest('section')?.querySelector('h2')?.id;
@@ -322,7 +330,7 @@
       syncAt=sent;
       disconnected=false;
       alertText();
-      events(data.stream && !data.unavailable);
+      events(data.stream && !data.unavailable && !data.openData);
       paint();
     } catch {
       disconnected=true;
@@ -336,7 +344,7 @@
       request=null;
       // Poll with the live collection schedule and keep local expiration independent.
       const next=data?.match?.refreshAfter;
-      const delay=dirty ? 100 : disconnected || !data ? 15000 : stream?.readyState===1 ? 15000 :
+      const delay=dirty ? 100 : data?.openData && !disconnected ? 60000 : disconnected || !data ? 15000 : stream?.readyState===1 ? 15000 :
         data.match?.status==='Live' ? (next?Math.min(15000,Math.max(1000,next*1000)):5000) : 15000;
       dirty=false;
       timer=setTimeout(refresh,delay+(delay<500?0:Math.random()*1200));

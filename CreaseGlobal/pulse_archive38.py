@@ -113,6 +113,10 @@ def scan(folder,limit=None):
             row=base.execute('select sha from records where id=?',(gid,)).fetchone() or src.execute('select sha from additions where id=?',(gid,)).fetchone()
             if not row:continue
             sha=row[0];used.add((gid,sha))
+            if gid in bad:
+                # Keep the prior packet immutable for replay. It may no longer feed any active profile.
+                used.discard((gid,sha))
+                continue
             if (gid,sha) in known and gid not in bad:
                 seen.add(known[gid,sha]);continue
             reason='conflicting revision';sig=available=data=None
@@ -132,7 +136,7 @@ def scan(folder,limit=None):
         db.executemany('insert into valid values(?,?)',used)
         db.execute('create table if not exists active(id text primary key,sha text)')
         db.execute('delete from active');db.execute('insert into active select * from valid')
-        report=dict(archive=list(src.execute('select count(*),sum(attempts) from games').fetchone()),new=count,
+        report=dict(conflicting=len(bad),archive=list(src.execute('select count(*),sum(attempts) from games').fetchone()),new=count,
            coverage=[list(r) for r in db.execute("select fmt,gender,reason,count(*),sum(n) from source join active using(id,sha) where ver=? group by 1,2,3",(REV,))])
         log(db,'archive',report)
         return report

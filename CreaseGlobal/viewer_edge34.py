@@ -3,7 +3,7 @@ import hashlib, ipaddress, json, os, re, socket, time
 import core, tls_settings as tls, beta_edge
 from version44 import VERSION
 
-ROUTES=re.compile(r'/(?:|view34\.(?:js|css)|favicon\.ico|Inter\.ttf|publicbase41\.css|guest/(?:(?:match|live)/(?:[1-9]\d{0,15}|s[a-f0-9]{20})|feed(?:/(?:[1-9]\d{0,15}|s[a-f0-9]{20}))?))',re.ASCII)
+ROUTES=re.compile(r'/(?:|view34\.(?:js|css)|favicon\.ico|Inter\.ttf|publicbase41\.css|guest/(?:(?:match|live)/(?:[1-9]\d{0,15}|s[a-f0-9]{20}|c(?:[1-9][0-9]{0,14}|wi_[0-9]{6})|w[a-f0-9]{12})|feed(?:/(?:[1-9]\d{0,15}|s[a-f0-9]{20}|c(?:[1-9][0-9]{0,14}|wi_[0-9]{6})|w[a-f0-9]{12}))?))',re.ASCII)
 def sources(p):
     return ['sportmonks','sportradar','opencricket'] if p['domains'][p['primary']]['viewer34'].get('secondary') is True else ['sportmonks']
 def allowed(env):

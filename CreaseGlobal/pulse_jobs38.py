@@ -61,9 +61,15 @@ def tick(folder):
     if stamp.get('files')==change and time.time()-stamp.get('at',0)<86400:return stamp['status']
     if ar.scan(folder,limit=100) is None:return 'Resuming archive scan'
     with closing(ar.open_db(folder)) as db:
+        import history39
+        recent=history39.update(db)
+        ar.log(db,'profiles40',dict(at=time.time(),**recent))
         if db.execute("""select 1 from frozen f where not exists (select 1 from active a join source s using(id,sha)
             where a.id=f.id and a.sha=f.sha and s.ver=? and reason='') limit 1""",(ar.REV,)).fetchone():
-            return 'Revision detected. Prior snapshots preserved for reconciliation.'
+            held=db.execute("select count(*),coalesce(sum(n),0) from source join active using(id,sha) where reason='' and ver=? and id not in (select id from frozen) and day>(select max(day) from source join frozen using(id,sha) where ver=?)",(ar.REV,ar.REV)).fetchone()
+            result=f'Revision detected. Prior snapshots preserved for reconciliation. {held[0]} later games ({held[1]} attempts) indexed. Training held.'
+            ar.log(db,'checked',dict(at=time.time(),files=change,status=result))
+            return result
         cutoff=db.execute("select max(day) from source join frozen using(id,sha) where ver=?",(ar.REV,)).fetchone()[0]
         first=db.execute("""select min(day) from source join active using(id,sha) where reason='' and ver=?
              and id not in (select id from frozen) and id not in (select id from snapshots where ver=?)""",
@@ -79,8 +85,6 @@ def tick(folder):
         if first:
             progress=json.loads(db.execute("select info from checkpoints where step='extension'").fetchone()[0])
             if progress['done']!=progress['total']:return 'Resuming later archive checkpoints'
-        import history39
-        history39.update(db)
         result=batch(db,ver,folder)
         ar.log(db,'checked',dict(at=time.time(),files=change,status=result))
         return result

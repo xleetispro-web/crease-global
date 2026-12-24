@@ -26,7 +26,7 @@ def revise(v,old,f,now,claims):
     a=anchors(f);prev=old.get('anchors') or {}
     reset=a['location']!=prev.get('location')
     events=[];marks={} if reset else dict(old.get('marks',{}))
-    if reset:events.append('discovery' if not old else 'rescheduled or relocated')
+    if reset:events.append('discovery' if not old else 'initial anchor' if not prev else 'rescheduled or relocated')
     for k in ('toss','xi'):
         if reset or a[k]!=prev.get(k):
             if a[k]:
@@ -158,6 +158,7 @@ def coverage(c,rows,now):
             if r.get('anchors',{}).get('toss')!=f['toss'] or not r.get('marks',{}).get('toss'):due+=1
     total=seen-due
     return dict(accessible=len(ids),initialized=len(active),tossSeen=seen,postToss=total,
+        xiReady=count(lambda v:v.get('marks',{}).get('xi')),stale=count(lambda v:v.get('stale')),
         tossDue=due,missingXI=len(ids)-count(lambda v:v.get('marks',{}).get('xi')),
         grid=count(lambda v:v['weather'].get('hours') and v['weather'].get('expires',0)>now),
         missingEvidence=count(lambda v:v['missing']),waitingToss=len(ids)-seen,

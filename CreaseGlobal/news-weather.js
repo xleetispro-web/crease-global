@@ -99,7 +99,7 @@ export async function openWeather({esc,note,chip,panel,stat,title,table,guard,to
     safe('Last check '+time(r.last)+' · success '+time(r.success))+
     (r.test_only&&!r.ai?note('Connectivity only under the current permissions.'):safe(r.total+' items · '+r.fresh+' fresh · '+r.cricket+' cricket · '+r.matched+' matched reports'))+
     buttons(button('Test feed','data-probe="'+esc(r.id)+'"')+chip(r.enabled?(data.daily?'Scheduled':'Ready · polling off'):'Off')+chip(r.ai?'AI permission recorded':'No AI'))+
-    '<details><summary>Collection and permissions</summary>'+
+    '<details open><summary>Collection and permissions</summary>'+
     form('rss',num('interval','Polling interval · minutes',r.interval,30,1440)+
      check('enabled','I confirm permission for private reading and scheduled collection.',false,r.enabled)+
      (r.can_ai?check('ai','I have written permission for retention, research and Gemini processing under the selected project terms.',false,r.ai)+
