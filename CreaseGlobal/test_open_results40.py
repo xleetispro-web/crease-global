@@ -29,8 +29,12 @@ class Public(unittest.TestCase):
         rows=archive.diary(now)
         key=next(iter(rows))
         self.assertTrue(edge.allowed(dict(REQUEST_METHOD='GET',PATH_INFO='/guest/match/'+key)))
-        self.assertNotIn(key,archive.diary(rows[key]['start']))
-        self.assertIsNone(archive.read(key,'',rows[key]['start']))
+        start=rows[key]['start']
+        self.assertEqual(archive.diary(start)[key]['status'],'Scheduled')
+        detail=archive.read(key,'',start)['match']
+        self.assertTrue(detail['scheduleOnly'])
+        self.assertFalse({'forecast','score','periods'} & detail.keys())
+        self.assertIsNone(archive.read(key,'',start+5*3600))
         self.assertTrue(all(r['status']=='Upcoming' and 'forecast' not in r for r in rows.values()))
         with self.assertRaises(ValueError):archive.read(None,'Completed=-1',now)
     def test_archive(self):

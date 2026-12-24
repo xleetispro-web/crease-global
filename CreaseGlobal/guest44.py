@@ -257,6 +257,30 @@ def _reader():
         _readers.db=c;_readers.stamp=stamp
     try:yield c
     finally:c.rollback()
+def scheduled_match46(p,calendar,now):
+    """Resolve a shared calendar URL only within an active provider publication.
+    Use a unique exact team pair, format, division and start. Never promote by clock.
+    """
+    if not (p.get('fixtures') is True and p.get('scores') is True and
+            'sportmonks' in p.get('sources34',()) and calendar.get('scheduleOnly') and
+            calendar.get('start') and not calendar.get('dateOnly')):return
+    norm=lambda values:sorted(s.strip().casefold() for s in values)
+    teams=norm(calendar['teams'])
+    if len(set(teams))!=2:return
+    def matches(x):
+        return (x.get('status')=='Live' and str(x.get('id','')).isdigit()
+            and x.get('start')==calendar['start'] and x.get('format')==calendar['format']
+            and x.get('gender')==calendar['gender'] and norm(x.get('teams',()))==teams)
+    with _reader() as c:
+        c.execute('begin')
+        cfg=_source(c,now)
+        if not cfg or not cfg.get('enabled'):return
+        hits=[str(i) for i,s in c.execute("select id,summary from major_fixtures where status='Live'")
+              if (f:=json.loads(s)).get('id')==i and matches(f)]
+    if len(hits)!=1:return
+    packet=read(p,hits[0],'',now)
+    if packet and matches(packet['match']):return packet
+
 def read(p,key,query,now):
     """Bounded public projection. Never invoke the intake queue, inference, or owner intelligence."""
     scores=p.get('scores') is True
@@ -272,6 +296,12 @@ def read(p,key,query,now):
             bucket=('open44',str(core.DATA),key,request,int(now))
             packet=_shared(bucket,now,lambda:publication.read(key,request,now),1)
             if packet:
+                if key and key.startswith('w') and not query and p.get('scores') is True:
+                    try:
+                        live=scheduled_match46(p,packet['match'],now)
+                        if live:return live
+                    except (sqlite3.Error,KeyError,TypeError,ValueError,AttributeError):
+                        pass
                 return dict(packet)
             return
         if p.get('fixtures') is True:return

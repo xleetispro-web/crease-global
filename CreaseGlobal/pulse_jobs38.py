@@ -18,7 +18,7 @@ def batch(db,ver,folder):
     last=json.loads(old[0])['through'] if old else ''
     entries=db.execute("""select s.id,t.packet,s.day from source s join active using(id,sha) join snapshots t using(id,sha)
                        where s.ver=? and t.ver=? and s.reason='' order by s.day,s.id""",(ar.REV,ver)).fetchall()
-    add=sum(day>last for _,_,day in entries)
+    add=sum(day>last and bool(archive29.unpack(p)['rows']) for _,p,day in entries)
     if add<75:return f'{add}/75 later games before next shadow review'
     rows=[v for _,p,_ in entries for v in archive29.unpack(p)['rows']]
     fits={}
@@ -57,7 +57,7 @@ def tick(folder):
             ar.log(db,'freeze',dict(n=len(ids),revision=base['revision']))
     markers=[world.library(),Path(str(world.library())+'-wal'),core.ROOT/'world.db',core.ROOT/'deliveries.sqlite']
     change=[[p.name,p.stat().st_size,p.stat().st_mtime_ns] for p in markers if p.exists()]
-    stamp=info.get('checked',{})
+    stamp=info.get('checked',{}) if 'reviewed' in info.get('archive',{}) else {}
     if stamp.get('files')==change and time.time()-stamp.get('at',0)<86400:return stamp['status']
     if ar.scan(folder,limit=100) is None:return 'Resuming archive scan'
     with closing(ar.open_db(folder)) as db:
@@ -65,7 +65,8 @@ def tick(folder):
         recent=history39.update(db)
         ar.log(db,'profiles40',dict(at=time.time(),**recent))
         if db.execute("""select 1 from frozen f where not exists (select 1 from active a join source s using(id,sha)
-            where a.id=f.id and a.sha=f.sha and s.ver=? and reason='') limit 1""",(ar.REV,)).fetchone():
+            where a.id=f.id and (a.sha=f.sha or exists(select 1 from reviewed46 r
+            where r.id=f.id and r.original=f.sha and r.corrected=a.sha)) and s.ver=? and reason='') limit 1""",(ar.REV,)).fetchone():
             held=db.execute("select count(*),coalesce(sum(n),0) from source join active using(id,sha) where reason='' and ver=? and id not in (select id from frozen) and day>(select max(day) from source join frozen using(id,sha) where ver=?)",(ar.REV,ar.REV)).fetchone()
             result=f'Revision detected. Prior snapshots preserved for reconciliation. {held[0]} later games ({held[1]} attempts) indexed. Training held.'
             ar.log(db,'checked',dict(at=time.time(),files=change,status=result))

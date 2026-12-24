@@ -30,11 +30,11 @@ def diary(now):
     for src,day,clock,t,u,ground in DATES:
         date='2026-12-%02d'%day
         start=datetime.fromisoformat(date+'T'+(clock or '00:00+11:00')).timestamp()
-        if start<=now:continue
+        if start<=now and (not clock or now-start>=5*3600):continue
         key='w'+hashlib.sha256((date+t+u).encode()).hexdigest()[:12]
         cards[key]=dict(id=key,teams=[t,u],title=t+' vs '+u,format='T20',gender='male',
             league='Big Bash League' if src=='bbl' else 'India vs Sri Lanka · T20I',venue=ground,
-            dateOnly=None if clock else date,status='Upcoming',start=start,scheduleOnly=True,
+            dateOnly=None if clock else date,status='Scheduled' if start<=now else 'Upcoming',start=start,scheduleOnly=True,
             origin=src,article=SOURCES[src],reviewed='2026-12-24')
     return cards
 
@@ -156,7 +156,7 @@ def read(key,query,now):
         f=cards.get(key)
         if f:
             f=dict(f)
-            if f['status']=='Upcoming':
+            if f['status'] in ('Upcoming','Scheduled'):
                 try:
                     a,_=files()
                     f['ground']=ground43(a,f['venue'],datetime.fromtimestamp(f['start'],timezone.utc).date().isoformat())
@@ -168,6 +168,10 @@ def read(key,query,now):
         data['reported']=data['sections']['Completed']['items'][:8]
         data['sections']['Completed']=dict(count=0,page=1,pages=1,items=[])
         q=parse_qs(query,max_num_fields=5,strict_parsing=True)
+        team=q.get('team',[''])[0].strip().casefold()
+        fmt=q.get('format',[''])[0]
+        data['scheduled']=[r for r in cards.values() if r.get('status')=='Scheduled' and (not fmt or r['format']==fmt)
+                           and (not team or any(team in name.casefold() for name in r['teams']))][:8]
         data.update(openData=True,formats=['First-class','Hundred','List A','ODI','T20','Test'])
     try:
         a,b=files()

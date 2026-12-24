@@ -34,7 +34,7 @@
     'Selected fixtures adapted from Wikipedia contributors, <a href="https://en.wikipedia.org/wiki/2026%E2%80%9327_Big_Bash_League_season">Big Bash League</a> and <a href="https://en.wikipedia.org/wiki/Sri_Lankan_cricket_team_in_India_in_2026%E2%80%9327">India tour</a>, '+
     '<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Schedules and reported results adapted from the linked articles. Times normalised. The original calendar was reviewed on 24 Dec 2026. Check the organiser for changes.</div>';
   function pill(f) {
-    const label = f.status==='Completed' ? 'Final' : f.pause || (delayed(f) ? 'Feed delayed' : f.status);
+    const label = f.status==='Scheduled' ? 'Start time passed' : f.status==='Completed' ? 'Final' : f.pause || (delayed(f) ? 'Feed delayed' : f.status);
     return '<span class="tag '+(f.pause || delayed(f) ? 'hold' : f.status)+'">'+escape(label)+'</span>';
   }
   function media(f) {
@@ -102,7 +102,8 @@
       '<span>'+s.page+' / '+s.pages+'</span>'+(s.page<s.pages ? move('Next',s.page+1) : '')+'</div>' : '';
     if(data.openData && name==='Live'){
       const sources=Object.entries(data.openSources||{});
-      return '<div class="scope40"><strong>Live scores unavailable</strong> · Open calendar and archive only. '+
+      const windowCards=data.scheduled?.length?'<section><h2>Scheduled now</h2><p>Play unconfirmed · Scheduled times only</p><div class="grid">'+data.scheduled.map(card).join('')+'</div></section>':'';
+      return windowCards+'<div class="scope40"><strong>Live scores unavailable</strong> · Open calendar and archive only. '+
         (sources.length?sources.map(([k,v])=>escape(k==='bbl'?'BBL':'India tour')+' checked '+when(v.checked)).join(' · '):'Selected schedule reviewed on 24 Dec 2026. Automatic refresh unconfirmed.')+
         (sources.length===1?' · Other dates are from the original calendar.':'')+'</div>';
     }
@@ -249,6 +250,7 @@
       '<div class="fresh">'+(delayed(f)?'<strong>Feed delayed · Last known score</strong> · ':'')+
       (f.stamp ? 'Delivery record updated '+when(f.stamp,true)+' · ':'')+'Snapshot received '+when(f.received,!delayed(f) && live)+'</div>')+'</section>'+
       (f.ground?'<section class="recent"><h2>Ground history</h2><p>Median first innings · <strong>'+escape(f.ground.median)+' runs</strong> across '+escape(f.ground.n)+' completed men’s T20 first innings through '+escape(f.ground.latest)+'. Historical context only. Today’s surface is unconfirmed.</p></section>':'')+
+      (f.status==='Scheduled'?'<p class="empty">Scheduled start has passed. Play and score are unconfirmed. '+(f.origin==='bbl'?'<a href="https://www.cricket.com.au/matches/series/CA%3A4691" rel="noreferrer" target="_blank">Check Cricket Australia</a>':'')+'</p>':'')+
       (f.status==='Upcoming'?'<p class="empty">'+(f.scheduleOnly?'Schedule only. Live delivery coverage is unconfirmed.':
         'Forecasts can begin after the first confirmed delivery if coverage is available.')+'</p>':'')+
       (live && ['T20','ODI'].includes(f.format)?tabs38(f)+latest:latest+(live ? predictions(f) : ''))+players(f);

@@ -130,6 +130,8 @@ def plan(c,g,base,opened):
     chain=hashlib.sha256();i=0;out=[]
     for b in sorted(items,key=lambda x:(x['day'],x['game'])):
         day=b['day']
+        # A revised identity can only contribute as a prior after its review day.
+        if b['game'] in ('1130677','1229824','1563762') and b['end']>day:continue
         if day<=BASE or not (opened(g,b['end'])if callable(opened)else opened or b['end']<='2026-10-31'):continue
         while i<len(items)and items[i]['end']<day:
             chain.update(items[i]['version'].encode());i+=1

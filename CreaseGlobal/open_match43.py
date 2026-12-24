@@ -67,10 +67,12 @@ def parse(src,body,now):
             if start>=now or not (re.fullmatch('(?:'+re.escape(a)+'|'+re.escape(b)+r') (?:win|won) by \d{1,3} (?:runs?|wickets?)',result)
                 or result.lower() in ('no result','match abandoned','match tied')):continue
             final=True
-        elif start<=now or any(raw.get(s) for s in ('score1','score2','toss')):continue
+        elif start<=now:
+            if not raw.get('time') or now-start>=5*3600:continue
+        elif any(raw.get(s) for s in ('score1','score2','toss')):continue
         cards[k]=dict(id=k,title=a+' vs '+b,teams=[a,b],origin=src,article=archive.SOURCES[src],
             venue=ground+', '+VENUES[ground],format='T20',gender='male',start=start,dateOnly=day if not raw.get('time') else None,
-            status='Completed' if final else 'Upcoming',league='Big Bash League' if src=='bbl' else 'India vs Sri Lanka · T20I',
+            status='Completed' if final else 'Scheduled' if start<=now else 'Upcoming',league='Big Bash League' if src=='bbl' else 'India vs Sri Lanka · T20I',
             result=result,received=now,sourceRevision=revision,scheduleOnly=not final)
         if not final or now-start>7*DAY:continue
         # A prior-game milestone requires a matching team innings, batter and field in the same report.
@@ -133,7 +135,11 @@ def snapshot(now):
                 v=current(c,k,now)
                 if not v:continue
                 cards={i:f for i,f in cards.items() if f['origin']!=k}
-                cards.update({i:f for i,f in v['cards'].items() if not f['scheduleOnly'] or f['start']>now})
+                for i,f in v['cards'].items():
+                    if f['scheduleOnly'] and f['start']<=now:
+                        if f.get('format')!='T20' or f.get('dateOnly') or now-f['start']>=5*3600:continue
+                        f=dict(f,status='Scheduled')
+                    cards[i]=f
                 sources[k]=dict(checked=v['at'],revision=v['revision'])
     except (sqlite3.Error,OSError,KeyError,ValueError):pass
     return cards,sources

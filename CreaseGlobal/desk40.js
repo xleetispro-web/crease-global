@@ -91,11 +91,12 @@ export async function open(view,ui){
     tick('reviewed','I approve the free cohort, customer privacy notice, recovery and moderation on this host.',false)))
   on('close44',()=>confirmAction('Close customer access',current=>request({...cohort,current,enabled:false}),N('Keep guest access and all account records.')))
   on('scope43',()=>confirmAction('Sportmonks on '+p.primary,(current,v)=>request({op:'hosting44',action:'scope43',scope:p.domains[p.primary].viewer34.digest,host:p.primary,confirm:true,current,
-    fixtures:!!v.fixtures,scores:!!v.scores,forecasts:!!v.forecasts,history:!!v.history,reference:v.ref43.trim(),rights:!!v.rights,until:Date.parse(v.until)/1000}),
-    N('One verified domain. Confirm the subscription covers these in-product displays. Changing scope closes customer sign-in pending a new review. This replaces all supplier selections with Sportmonks alone. Clear every selection to return to the approved open view. No change to inference or training.')+
+    keepCustomers:!!v.keep46,accessRevision:d.members44?.at||0,fixtures:!!v.fixtures,scores:!!v.scores,forecasts:!!v.forecasts,history:!!v.history,reference:v.ref43.trim(),rights:!!v.rights,until:Date.parse(v.until)/1000}),
+    N('Sportmonks alone can supply live scores. Select both fixtures and scores within your coverage. Clear all categories to return to open results. Training is separate.')+
     tick('fixtures','List fixtures for all accessible competitions',p.fixtures)+tick('scores','Display scores, lineups and delivery details',p.scores)+tick('forecasts','Display derived forecasts',p.forecasts)+tick('history','Display completed results',p.history)+
     inp('until','Earlier of review date and permission expiry · UTC',new Date(p.until*1000).toISOString().slice(0,10),'date','required')+
     inp('ref43','Existing agreement or consent reference · no keys','','text','maxlength="180"')+
+    (d.members44?.at?tick('keep46','Reconfirm current free sign-in and registration on this domain until the selected expiry. Leaving this off closes sign-in.',false):'')+
     tick('rights','The selected uses, competitions and dates are covered for this site.',false)))
   on('open40',()=>change(d.open40?'holdOpen40':'publishOpen40',d.open40?'Withdraw open results':'Publish open results',{},N('Only the attributed open-data section on this domain changes. Supplier categories stay unchanged.')))
   on('refreshHost',()=>location.reload())

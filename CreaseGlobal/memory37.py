@@ -106,13 +106,13 @@ def incoming(c,row,body,stats,source,version,medium='Cricsheet',quality='audited
     return row['attempts']
 def version(row):
     return ident([REV,row['game'],row['sha'],row['day'],row['end'],row['cohort'],row['ground'],row['competition']])
-def supplemental(c,db,src,pin):
+def supplemental(c,db,src,pin,approved=()):
     """Audit append-only Cricsheet arrivals without mutating any frozen learner or its audit."""
     if not src.execute("select 1 from sqlite_master where type='table' and name='additions'").fetchone():
         check(not state(c,'supplement43'),'Supplemental source unavailable')
         return [],set()
     import zlib
-    bad=set(r[0] for r in src.execute('select distinct id from revisions'))
+    bad=set(r[0] for r in src.execute('select distinct id from revisions'))-set(approved)
     known={k for k, in db.execute('select game from audited')}
     refs={k for k, in db.execute("select semantic from audited where semantic<>''")}
     shas={k for k, in db.execute("select sha from audited where sha<>''")}
@@ -159,7 +159,17 @@ def archive(c,seconds=15,stop=None):
         db.execute('begin')
         check(ar.read(db,'protocol')==f.REV and not ar.read(db,'blocked') and (ar.read(db,'progress')or{}).get('complete'),'Archive pending')
         rows=list(db.execute("select * from audited where excluded='' order by end,game"))
-        extra,bad=supplemental(c,db,src,pin)
+        import identity46
+        patches=identity46.overlays(src,pin)
+        extra,bad=supplemental(c,db,src,pin,patches)
+        patched={}
+        for row in rows:
+            k=row['game']
+            if k in patches and patches[k][0]==row['sha']:
+                # Preserve actual match day. Use end as the conservative upper bound
+                # for prior queries. Never backdate corrected identity knowledge.
+                patched[k]=dict(row,sha=patches[k][1],end=max(row['end'],identity46.REVIEW_DAY),prior46=version(row))
+        rows=[patched.get(r['game'],r) for r in rows]
         rows=[r for r in rows if r['game'] not in bad]+extra
         latest={k:(v,i)for k,v,i in c.execute("select b.game,b.version,b.id from books b join current37 a on a.id=+b.id where provider='Cricsheet'")}
         with c:
@@ -172,7 +182,7 @@ def archive(c,seconds=15,stop=None):
         plan=[row for row in plan if version(row) not in blocked]
         for row in plan:
             if time.monotonic()-start>seconds or stop and stop():break
-            sha,obj=ar.source(src,pin,row['game'])
+            sha,obj=patches[row['game']][1:] if row['game'] in patched else ar.source(src,pin,row['game'])
             check(sha==row['sha'],'Archive revision')
             try:frames,stats,count=compact(obj)
             except ValueError as exc:
@@ -185,7 +195,13 @@ def archive(c,seconds=15,stop=None):
             check(count==row['attempts'])
             body=ar.pack(frames)
             with c:
-                added+=incoming(c,row,body,stats,'https://cricsheet.org/downloads/',version(row))
+                quality='audited, day precision'
+                if row['game'] in patched:
+                    quality='team-scoped homonyms only' if row['game'] in identity46.DUAL else 'reviewed revision 2'
+                added+=incoming(c,row,body,stats,'https://cricsheet.org/downloads/',version(row),quality=quality)
+                if row['game'] in patched:
+                    event(c,'identity audit',row['game'],previous=row['prior46'],current=version(row),scope=quality,available=row['end'])
+                    c.execute("delete from pending where src=? and reason='Role collision'",(row['prior46'],))
                 n+=1
                 if n%500==0:event(c,'checkpoint','Cricsheet',books=n,rows=added)
         with c:

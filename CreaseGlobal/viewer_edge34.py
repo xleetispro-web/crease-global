@@ -95,6 +95,12 @@ def rescope(g,p,q):
     if (q['scores'] or q['history']) and not q['fixtures'] or q['forecasts'] and not q['scores']:
         raise ValueError('Scores and results need fixtures. Forecasts also need scores.')
     old_open=open_results40.permit(p)
+    import members44
+    prior=members44.grant(p)
+    keep=q.get('keepCustomers',False)
+    if type(keep) is not bool:raise ValueError('Review free access.')
+    if keep and (not prior or prior.get('at')!=q.get('accessRevision') or not g.ready()):
+        raise ValueError('Customer settings changed. Refresh and review again.')
     # Never carry another source along under a primary-only approval.
     rights=''
     if q['fixtures']:
@@ -109,6 +115,17 @@ def rescope(g,p,q):
     a.pop('members44',None)
     a.update(secondary=False,rights=rights,at=int(time.time()))
     a['digest']=scope(p)
+    if keep:
+        # Same host only, with explicit reconfirmation and no extension of access.
+        import accounts40,public35,beta23
+        mail=public35.settings(g)
+        with core.db() as c:
+            if (not accounts40.configured(c) or not beta23.policy(c)
+                or not mail and (core.DATA/'mail35.dpapi').exists()
+                or bool(mail)!=(prior['mode']=='mail') or p['until']>prior['until']):
+                raise ValueError('Review customer access separately.')
+        a['members44']=dict(prior,scope=a['digest'],until=p['until'],reconfirmed=time.time())
+        if not members44.grant(p):raise ValueError('Review customer access separately.')
     if old_open:a['open40'].update(scope=a['digest'],until=p['until'])
     else:a.pop('open40',None)
     h.validate(p)

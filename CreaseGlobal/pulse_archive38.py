@@ -105,14 +105,16 @@ def scan(folder,limit=None):
     if (core.DATA/'server35.flag').exists():raise ValueError('Laptop only')
     with closing(open_db(folder)) as db,world.database() as src,make_data.database() as base:
         src.execute('begin')
-        bad={r[0] for r in src.execute('select distinct id from revisions')}
+        import identity46
+        patches=identity46.overlays(src,base)
+        bad={r[0] for r in src.execute('select distinct id from revisions')}-set(patches)
         known={(r[0],r[1]):r[2] for r in db.execute('select id,sha,sig from source where ver=?',(REV,))}
         seen=set();used=set();count=0
         for g in src.execute("select * from games where format in ('ODI','T20') order by date,id"):
             gid=g['id']
             row=base.execute('select sha from records where id=?',(gid,)).fetchone() or src.execute('select sha from additions where id=?',(gid,)).fetchone()
             if not row:continue
-            sha=row[0];used.add((gid,sha))
+            sha=patches[gid][1] if gid in patches else row[0];used.add((gid,sha))
             if gid in bad:
                 # Keep the prior packet immutable for replay. It may no longer feed any active profile.
                 used.discard((gid,sha))
@@ -121,12 +123,14 @@ def scan(folder,limit=None):
                 seen.add(known[gid,sha]);continue
             reason='conflicting revision';sig=available=data=None
             if gid not in bad:
-                _,obj=archive.source(src,base,gid)
+                obj=patches[gid][2] if gid in patches else archive.source(src,base,gid)[1]
                 try:checked,reason=clean(g,obj)
                 except (ValueError,KeyError,IndexError,TypeError):checked,reason=None,'invalid source fields'
                 if checked and checked[1] in seen:reason='duplicate'
                 elif checked:
                     v=summarize(g,obj,checked,sha);sig=v['sig'];seen.add(sig);available=v['available']
+                    if gid in patches:
+                        available=v['available']=max(available,identity46.REVIEW_DAY)
                     data=archive.pack(v)
             db.execute('insert or replace into source values(?,?,?,?,?,?,?,?,?,?,?)',(gid,sha,REV,g['date'],g['format'],g['gender'],g['attempts'],reason,sig,available,data))
             count+=1
@@ -136,7 +140,9 @@ def scan(folder,limit=None):
         db.executemany('insert into valid values(?,?)',used)
         db.execute('create table if not exists active(id text primary key,sha text)')
         db.execute('delete from active');db.execute('insert into active select * from valid')
-        report=dict(conflicting=len(bad),archive=list(src.execute('select count(*),sum(attempts) from games').fetchone()),new=count,
+        db.execute('create table if not exists reviewed46(id text, original text, corrected text, primary key(id,original,corrected))')
+        db.executemany('insert or ignore into reviewed46 values(?,?,?)',((k,v[0],v[1])for k,v in patches.items()))
+        report=dict(reviewed=len(patches),conflicting=len(bad),archive=list(src.execute('select count(*),sum(attempts) from games').fetchone()),new=count,
            coverage=[list(r) for r in db.execute("select fmt,gender,reason,count(*),sum(n) from source join active using(id,sha) where ver=? group by 1,2,3",(REV,))])
         log(db,'archive',report)
         return report

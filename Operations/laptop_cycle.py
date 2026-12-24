@@ -40,6 +40,7 @@ def status(state):
     groups=primary.get('groups',[])
     stamp=lambda when:relay_status.stamp(when) if when else 'None recorded'
     lines=['CREASE GLOBAL    |    PC TRAINING',state['checked'],'',
+           'Public HTTPS     '+state.get('website46','No recent check') if state.get('checks46') and time.time()-state['checks46'][-1]['at']<=1800 else 'Public HTTPS     No recent check',
            'Laptop worker    '+state.get('worker','Waiting'),
            'Last good check  '+state.get('last_success','No completed check since update'),
            'Laptop mode      '+state.get('performance','Waiting'),
@@ -154,6 +155,10 @@ def cycle(state):
     import manager35 as m,core,auto37,relay38,sync35
     try:
         if not auto37.disabled() and shutil.disk_usage(HOME).free>4*1024**3:
+            try:
+                import watch46
+                watch46.tick(state,HOME)
+            except Exception as exc:state['website46']='Held '+type(exc).__name__
             with m.guard():state['open43']=open_daily(APP)
     except Exception as exc:state['open43']='Open intake held · '+type(exc).__name__
     finally:os.environ['CREASE_OFFLINE']='1'
@@ -215,7 +220,7 @@ def cycle(state):
                 state['study']={'state':'Held '+type(e).__name__}
                 state['study_checked']=True
         # A changed library or an unfinished job wakes the next regular task, not a new process.
-        sources=[core.DATA/name for name in ('library.db','library.db-wal')]
+        sources=[core.DATA/name for name in ('library.db','library.db-wal')]+[APP/'identity46.py']
         stamp=[[p.name,p.stat().st_size,p.stat().st_mtime_ns] for p in sources if p.is_file()]
         if (stamp!=state.get('inputs43') or state.get('resume43') or time.time()-state.get('last_training',0)>=3600):
             state['worker']='Checking eligible training inputs';status(state)

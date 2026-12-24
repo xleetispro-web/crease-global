@@ -307,6 +307,7 @@ export async function openMajor({esc,note,chip,panel,stat,title,table,guard,logi
    (d.last_error?warning('Last issue · '+d.last_error):'')+
    note([league(f),f.venue,clock(f.start)].filter(Boolean).join(' · '))+
    (f.score?'<div class="majorScore">'+esc(f.score)+'</div>':'')+
+   (!home&&f.status==='Live'?note('Private feed · '+show(metrics.forecasts??0)+' published · '+show(metrics.scored??0)+' timed outcomes · '+show(metrics.unclocked??0)+' without event time · latest sequence only. Public visibility is set in Domains. Independent credit requires a separate verified outcome.'):'')+
    (f.score&&f.status==='Live'&&(fix.since||stale(f.received)||stale(f.stamp))?note('Unconfirmed provider report received '+clock(f.received)):'')+
    (forecast?forecast.matchReview(ui,d,f,r):'')+
    (forecast?.timeline35?forecast.timeline35(ui,f):'')+

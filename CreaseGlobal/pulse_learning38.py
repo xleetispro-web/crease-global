@@ -84,6 +84,7 @@ def extract(folder,limit=None,extension=None):
         rev=archive.digest(meta)
         if extension:
             if any(meta[k]!=extension[k] for k in ('engine','six','protocol')):raise ValueError('Unmatched frozen learners')
+            if not inference42.models():raise ValueError('Missing delivery model')
             # Use a new partition for later samples. The original fold and checkpoints stay immutable.
             rev='next-'+extension['revision']
         else:archive.log(db,'protocol',dict(meta,revision=rev))
