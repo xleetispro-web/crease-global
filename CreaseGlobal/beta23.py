@@ -42,8 +42,9 @@ def take(c,e,p,code):
     r=c.execute('select proof from beta_codes where email=? and purpose=? and expires>?',(e,p,time.time())).fetchone()
     check(r and secrets.compare_digest(r[0],core.digest(code)))
     c.execute('delete from beta_codes where email=?',(e,))
-def seat(c,mail=None):
-    cap=mail['seats'] if mail else policy(c)['capacity']
+def seat(c,mail=None,gateway=None):
+    import members44
+    cap=mail['seats'] if mail else (members44.seats(gateway) or policy(c)['capacity'])
     check(c.execute("select count(*) from beta_accounts where state='Approved'").fetchone()[0]<cap)
 def log(c,i,op):
     c.execute('insert into beta_events values(?,?,?)',(time.time(),i,op))
@@ -90,7 +91,7 @@ def manage(c,q,gateway=None):
         if op=='decline':check(r['state']=='Pending')
         if op=='restore':check(r['state'] in ('Suspended','Blocked','Declined'))
         if state=='Approved' and r['state']!='Approved':
-            seat(c,public35.settings(gateway) if accounts40.verified(c,i) else None)
+            seat(c,public35.settings(gateway) if accounts40.verified(c,i) else None,gateway)
         c.execute('update beta_accounts set state=?,generation=generation+1 where id=?',(state,i))
     c.execute('delete from beta_codes where email=?',(e,))
     log(c,i,op)
@@ -105,7 +106,13 @@ def member(c,q,r,mail=None,env=None):
         e=email(q['email'])
         u=c.execute('select * from beta_accounts where email=?',(e,)).fetchone()
         if op=='signup':
-            check(c.execute('select count(*) from beta_accounts').fetchone()[0]<(mail['seats'] if mail else 100))
+            import members44
+            cohort=env.get('crease.members44')
+            limit=mail['seats'] if mail else (members44.CAP if cohort else 100)
+            if cohort:
+                check(not q['code'] or mail)
+                check(c.execute("select count(*) from beta_accounts where state in ('Approved','Pending')").fetchone()[0]<min(members44.CAP,limit))
+            else:check(c.execute('select count(*) from beta_accounts').fetchone()[0]<limit)
             n=name(q['name'])
             salt,h=hashpw(q['password'])
             state='Pending'
@@ -185,6 +192,17 @@ def handle(server,env,respond,cookies):
                     accounts40.touch(c,r['id'])
                     c.commit()
                 cfg=public35.settings(server.gateway) if env.get('crease.external') else None
+                cohort=env.get('crease.members44')
+                if cohort:
+                    import members44
+                    if op not in members44.OPS:return respond('403 Forbidden',{})
+                    if (cohort['mode']=='mail')!=bool(cfg) or (not cfg and (core.DATA/'mail35.dpapi').exists()):
+                        return respond('503 Service Unavailable',{})
+                    if op=='unlock40':
+                        p=env['crease.site']
+                        if not (p.get('scores') and p.get('forecasts') and p.get('fixtures')):return respond('403 Forbidden',{})
+                        view=members44.answer(c,r,dict(action='matchCentre',fixture=q.get('fixture')),p) if r else None
+                        if not view or not (view['match'].get('locked') or view['access']['allowed']):return respond('403 Forbidden',{})
                 if op=='policy35':return respond('200 OK',dict(mail35=bool(cfg),
                     registration=bool(env.get('crease.site',{}).get('registration'))))
                 if op in ('signup','login','reset','mail35') and cfg:
@@ -199,7 +217,9 @@ def handle(server,env,respond,cookies):
                 if op=='mail35':return respond('403 Forbidden',{})
                 if op in ('signup','login','reset','profile','change','delete','rename'):
                     if not r and op not in ('signup','login','reset'):return respond('403 Forbidden',{})
-                    try:result,login=member(c,q,r,cfg,env)
+                    try:
+                        result,login=member(c,q,r,cfg,env)
+                        if cohort and op=='profile':result['checkout']=False
                     except ValueError:
                         if op=='login':
                             c.rollback()

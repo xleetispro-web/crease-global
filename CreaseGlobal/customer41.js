@@ -91,7 +91,7 @@ function gate(mode,mail,msg,s,registration=false){
   '</p><div class="gatewayTags35"><span>Live matches</span><span>Upcoming</span><span>Results</span></div></div>'+
   '<article class="login"><h1>'+heading+'</h1>'+note(msg||intro)+form(mode,input,label)+
   '<div class="actions">'+(login?(registration?button('signup','Sign up'):'')+button('reset','Forgot password?','link41'):button('login','Back to sign in','link41'))+'</div>'+
-  '<p class="note legal41">Learn how we use your information in our <a href="/privacy">privacy notice</a>.</p></article></section>'
+  '<p class="note legal41"><a href="/">Continue to matches</a> · Learn how we use your information in our <a href="/privacy">privacy notice</a>.</p></article></section>'
 }
 const points=['Unlimited access to supported match predictions','Detailed Sixth Sense AI explanations','Player matchups, ground trends and weather where available','An ad-free match centre']
 export function memberPage(page,x,site){
@@ -102,7 +102,7 @@ export function memberPage(page,x,site){
  const duration=premium?'Access through '+when(x.expires)+'. No automatic charge.':
     'Use one free match to unlock a forecast. Reopen that match without using another.'
  const price=cost(x.price||site.price)
- const plan='<div class="pass40"><small>'+icon('ball')+' '+label+' plan</small><h2>'+esc(heading)+'</h2><p>'+esc(duration)+'</p>'+
+ const plan=x.cohort?note(label+' · '+count+' free matches remaining. Paid checkout is closed.'):'<div class="pass40"><small>'+icon('ball')+' '+label+' plan</small><h2>'+esc(heading)+'</h2><p>'+esc(duration)+'</p>'+
    '<button type="button" data-page="'+(page==='Premium'?'Live':'Premium')+'">'+(page==='Premium'?'Find a match':'View Premium')+icon('next')+'</button></div>'
  const buy='<article class="buy41"><div class="row"><h2>Crease Global Premium</h2><span><b>'+esc(price)+'</b> / month</span></div>'+
   '<ul>'+points.map(v=>'<li>'+icon('check')+v+'</li>').join('')+'</ul>'+
@@ -208,9 +208,27 @@ async function go(page,deep=false){
    if(id!==revision)return
    state={...state,account:profile.name,premium:profile.premium,expires:profile.expires,remaining:profile.remaining}
    chrome()
-   root.innerHTML=memberPage(page,profile,site)
+   root.innerHTML=memberPage(page,{...profile,cohort:state.members44},site)
    const rename=root.querySelector('input[name=name]')
    if(rename)rename.value=profile.name
+   return
+  }
+  if(state.members44){
+   const link='<a class="jump40" href="/">Open the match centre →</a>'
+   root.innerHTML='<section class="member40">'+panel('Match centre',note('View the available fixtures and results. Live forecasts appear only with verified coverage.')+link)+
+     panel('Your access',note(state.tier+' · '+state.remaining+' free match unlocks remaining. Replays are free.'))+'<div id="sample44"></div></section>'
+   try{
+    const {sample:x}=await request({action:'replay44'},'/api/matches')
+    if(id!==revision||!x||x.kind!=='historical')return
+    const chance=(100*x.prob).toFixed(2)+'%'
+    $('#sample44').outerHTML=panel('Archive replay · '+esc(x.teams.join(' vs ')),
+     note(x.date+' · '+x.batting+' '+x.runs+'/'+x.lost+' after 6 overs · '+x.attempts+' deliveries including extras')+
+     '<div class="row"><strong>Next delivery · wicket</strong><b>'+esc(chance)+'</b></div>'+
+     note('First innings projection at that point · '+x.projection.toFixed(1)+' runs')+
+     '<details><summary>Show actual outcome</summary>'+note('Next delivery · '+x.actualRuns+' runs, '+(x.actualWicket?'wicket':'no wicket')+'. First innings · '+x.total+' runs.')+'</details>'+
+     note('Calculated now on the first six overs. This is not a live prediction or an accuracy estimate.')+
+     '<a href="/guest/match/'+encodeURIComponent(x.fixture)+'">Full scorecard · Cricsheet</a>')
+   }catch{if(id===revision)$('#sample44').innerHTML=note('Archive example unavailable.')}
    return
   }
   const mod=await import('/publicmatch41.js')
@@ -233,6 +251,7 @@ async function start(){
   if(id!==revision)return
   if(!x||typeof x.account!=='string'||typeof x.live!=='boolean')return entry()
   state=x
+  if(x.members44)site.nav=['Home',account]
   return go(site.nav.includes(document.body.dataset.section)?document.body.dataset.section:'Home',true)
  }catch(e){
   if(id!==revision)return

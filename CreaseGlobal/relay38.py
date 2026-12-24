@@ -52,14 +52,14 @@ def rights(now):
     # Same scope digests on each peer. A trial key on its own never qualifies.
     sm=inc.rights(core.DATA,now)
     grants={}
-    if sm:grants['sm']={sm['token']:sm['end']}
+    if sm.get('transfer'):grants['sm']={sm['token']:sm['end']}
     try:
         # Permit a first download when a peer has approved mapping and rights but no prior observations.
         import providers
         sr=providers.configuration(core.DATA/'providers.json')
         end=obs.grant(sr,now)
         providers.approved_credentials(core.DATA,sr)
-        grants['sr']={obs.digest(sr):end}
+        if sr['observations26'].get('private_transfer') is True:grants['sr']={obs.digest(sr):end}
     except Exception:pass
     words=field32.grants(core.DATA,now)
     if words:grants['words']={r['scope']:r['end'] for r in words.values()}
@@ -93,8 +93,13 @@ def sport(sm,now):
                 yield doc(sm['token'],'delivery',g['time'],[fid,n,row[0]],
                     dict(base,attempt=j+1,event=at('event_times'),updated=at('update_times'),
                         batter=row[1],bowler=row[2],bat=row[3],runs=row[4],legal=row[5],wicket=row[6],wide=row[7],nb=row[8]))
+            # Send the observed toss and confirmed player IDs once per innings, not on every ball.
+            # No wire payload or names. This snapshot is descriptive, never backdated as a feature.
             # A complete ordered identity list records a withdrawal or reorder without adding totals.
-            yield doc(sm['token'],'order',g['time'],[fid,n],dict(status=g['status'],changed=g['changed'],ids=[b[0] for b in items]))
+            frame=dict(status=g['status'],changed=g['changed'],ids=[b[0] for b in items])
+            profile=intake.context44(x)
+            if profile:frame['selection']=profile
+            yield doc(sm['token'],'order',g['time'],[fid,n],frame)
         if not g['rows']:yield doc(sm['token'],'withdrawn',g['time'],[fid],dict(changed=g['changed']))
     # Same normalized, consistency-checked closed cards as the established temporary provider study.
     if (core.DATA/'research31.db').is_file():

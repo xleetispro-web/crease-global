@@ -141,6 +141,8 @@ def preflight(g,p):
 
 def key(p):
     guest=p['domains'].get(p['primary'],{}).get('viewer34',{}).get('digest','')
+    a=(p['domains'].get(p['primary'],{}).get('viewer34') or {}).get('members44')
+    if a:guest+=hashlib.sha256(json.dumps(a,sort_keys=True).encode()).hexdigest()
     return hashlib.sha256(json.dumps([p['primary'],names(p),p['bind'],p['public'],p['canonical'],guest]).encode()).hexdigest()
 
 def record(event):
@@ -200,6 +202,9 @@ def manage(g,q):
                     if not open_results40.preflight():raise ValueError('The signed Cricsheet archive could not be verified.')
                     a['open40']=dict(scope=a['digest'],at=time.time(),version=1,until=p['until'])
                 else:a.pop('open40',None)
+            elif action=='members44':
+                import members44
+                members44.update(g,p,q)
             elif action=='scope43':
                 import viewer_edge34
                 viewer_edge34.rescope(g,p,q)
@@ -235,7 +240,8 @@ def manage(g,q):
             else:raise ValueError()
             validate(p)
             if action in ('close','rollback','primary','disable','edit','remove','save'):
-                for x in p['domains'].values():(x.get('viewer34') or {}).pop('open40',None)
+                for x in p['domains'].values():
+                    for cap in ('open40','members44'):(x.get('viewer34') or {}).pop(cap,None)
             if action in ('add','edit','remove','enable','disable','primary','save','rollback','publishGuest','scope43','publishOpen40','holdOpen40'):d['previous']=old
             d['events']=(d['events']+[dict(at=time.time(),event=action)])[-60:]
             write(d)
@@ -244,7 +250,8 @@ def manage(g,q):
         diagnostics=certificate36.evidence(key(p)) if p['online'] and viewer_edge34.mode(p) else []
         import open_results40
         import capacity40
-        return dict(samples40=capacity40.status(),open40=open_results40.permit(p),policy=p,addresses=interfaces(),status=STATE,certificate36=diagnostics,events=sorted(d['events']+LOG,key=lambda e:e['at'],reverse=True),
+        import members44
+        return dict(members44=members44.grant(p),samples40=capacity40.status(),open40=open_results40.permit(p),policy=p,addresses=interfaces(),status=STATE,certificate36=diagnostics,events=sorted(d['events']+LOG,key=lambda e:e['at'],reverse=True),
                     backup=bool(d['previous']),approved=bool(authorize(g,p)),action=action)
 
 def access(g,env):

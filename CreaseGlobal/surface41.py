@@ -105,6 +105,9 @@ def member(s,env,respond,cookies):
     if env['crease.private']:
         if s.page_access(env)!=200 or op in OPS-{'policy35'}:return respond('403 Forbidden',{})
     elif op not in OPS:return respond('403 Forbidden',{})
+    if env.get('crease.members44'):
+        import members44
+        if op not in members44.OPS or not members44.valid(env['crease.site']):return respond('403 Forbidden',{})
     if env.get('crease.external'):
         if op=='checkout40' and not env.get('crease.site',{}).get('payments'):return respond('403 Forbidden',{})
         if (op=='signup' or (op=='mail35' and q.get('purpose')!='reset')) and not env.get('crease.site',{}).get('registration'):

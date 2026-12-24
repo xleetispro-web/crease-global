@@ -191,6 +191,8 @@ def sample(date,slots=5):
         if not result or not result[0]:continue
         packet,route=result
         s=detail(packet,mid,time.time());record(route,s)
+        import field_watch44
+        field_watch44.secondary(s,time.time())
         data.append((s['level'],s['fmt'],s['gender'],s['region'],s['delivery_events'],s['other_parameter_events'],s['checked'],s['score_flags']))
     return data
 

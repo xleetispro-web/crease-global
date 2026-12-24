@@ -106,6 +106,7 @@ def rescope(g,p,q):
         rights=hashlib.sha256(ref.encode()).hexdigest()
         p['until']=q['until']
     p.update({k:q[k] for k in categories})
+    a.pop('members44',None)
     a.update(secondary=False,rights=rights,at=int(time.time()))
     a['digest']=scope(p)
     if old_open:a['open40'].update(scope=a['digest'],until=p['until'])
@@ -138,6 +139,24 @@ def config(p,proof,port,host):
    header_up X-Crease-Gateway {proof}
    header_down -Set-Cookie
   }}"""
+    import members44
+    members=''
+    if members44.grant(p):
+        # Cookies and the client marker are required only for these exact customer requests.
+        proxy=upstream(port).replace('header_up -Cookie','').replace('header_down -Set-Cookie','').replace('header_up -X-Crease-Client','')
+        for method,paths in [('GET',members44.READ),('POST',members44.WRITE)]:
+            members+=f"""
+ @members{method} {{
+  method {method}
+  path {' '.join(paths)}
+ }}
+ handle @members{method} {{
+  request_body {{
+   max_size 8192
+  }}
+  {proxy}
+ }}
+"""
     body=f"""{{
  admin off
  persist_config off
@@ -166,7 +185,7 @@ https://{h} {{
  handle @changes {{
   {upstream(port+1)}
  }}
- @pages {{
+{members} @pages {{
   method GET
   path / /guest/* /view34.js /view34.css /favicon.ico /Inter.ttf /publicbase41.css
  }}

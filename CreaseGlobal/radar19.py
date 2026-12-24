@@ -364,6 +364,8 @@ def _trial_get(cfg,pin,step):
         obj=providers.loads(data)
         if step=='schedule':
             result,match=_schedule(obj,received,cfg.get('seen_routes',()))
+            import field_watch44
+            field_watch44.schedule(result,received)
             result.update(reason='Daily schedule checked' if match else 'No supported live or completed fixture ID today.')
         else:
             # No substitution between sr:match and sr:sport_event namespaces.
@@ -375,6 +377,8 @@ def _trial_get(cfg,pin,step):
                 trial31.record(cfg['claim31'][0],result)
                 result={k:v for k,v in result.items() if k not in ('ground','competition')}
             else:result=profile(obj,cfg['match'],received)
+            import field_watch44
+            field_watch44.secondary(result,received)
             result['reason']='Field counts only' if result['delivery_events'] else 'No confirmed deliveries'
             match=None
         if cfg.get('snapshot27') and step=='schedule' and not match:

@@ -69,6 +69,9 @@ export async function open(view,ui){
    (p.online&&p.guests&&!p.fixtures&&p.domains[p.primary]?.viewer34?P('Open cricket results',N('Separate from supplier permissions. Publish the verified local Cricsheet archive with attribution and a selection of dated fixtures from Wikipedia. No live scores, private data, research, customer accounts or payments.')+
      metrics({'Open results':d.open40?'Published':'Off','Host':p.primary,'Until':at(p.until)})+
      A(B('open40',d.open40?'Withdraw open results':'Publish open results',!d.open40))):'')+
+   (p.online&&p.guests&&p.domains[p.primary]?.viewer34?P('Customer access',metrics({'Sign in':d.members44?.mode?'On':'Off','New accounts':d.members44?.registration?'Open':'Closed','Approval':d.members44?.mode==='mail'?'Verified email':'Individual review'})+
+    N('Free access only. Up to 500 accounts, subject to mailbox capacity. Allows up to 500 shared change listeners when scores are authorized. This is a ceiling, not a capacity guarantee. This does not enable supplier data, automatic approvals, purchases or paid checkout. Changing coverage closes this access until reviewed again.')+
+    A(B('members44',d.members44?.mode?'Manage customer access':'Open customer access',true)+(d.members44?.mode?B('close44','Close customer access'):'')+(d.members44?.mode?'<a class="jump40" target="_blank" rel="noopener" href="https://'+E(p.primary)+'/account">Customer sign-in</a>':''))):'')+
    P('Domains',N('Custom domains need A and TXT checks. The generated sslip.io name uses a direct public interface, exact DNS and an ACME certificate instead. Keep the name pointed to this server for automatic renewal.')+
     A(B('addHost','Add domain',true)+B('refreshHost','Refresh')+B('closeHost','Stop public access',false,!p.online)+B('restartHost','Restart public hosting',false,!p.online)+B('backupHost','Back up settings')+B('rollbackHost','Restore previous settings',false,!d.backup))+rows)+
    P('Publication settings',N('Guest content requires current distribution permission for every selected category. Each public launch still requires the separate security, rights and capacity review. Payments remain off.')+
@@ -80,9 +83,14 @@ export async function open(view,ui){
   const change=(action,label,args={},extra='')=>confirmAction(label,(current,v)=>request({op:'hosting44',action,current,confirm:true,...args,
    ...(action==='add'?{host:v.hostname.trim().toLowerCase()}:action==='edit'?{new:v.hostname.trim().toLowerCase()}:{})}),extra)
   on('measure40',()=>location.reload())
+  const cohort={op:'hosting44',action:'members44',host:p.primary,scope:p.domains[p.primary]?.viewer34?.digest,revision:d.members44?.at||0,confirm:true}
+  on('members44',()=>confirmAction('Free customer access on '+p.primary,(current,v)=>request({...cohort,current,enabled:true,registration:!!v.registration,reviewed:!!v.reviewed}),
+    N('This opens /account and the customer-only API until '+at(p.until)+'. Existing approved members can sign in. With no verified email service each signup waits for individual review. Verify ownership before granting access or recovery. The sample uses an archived match. No automatic live feed or merchant access.')+
+    tick('registration','Accept new customer registrations',d.members44?.registration??true)+tick('reviewed','I approve the free cohort, customer privacy notice, recovery and moderation on this host.',false)))
+  on('close44',()=>confirmAction('Close customer access',current=>request({...cohort,current,enabled:false}),N('Keep guest access and all account records.')))
   on('scope43',()=>confirmAction('Sportmonks on '+p.primary,(current,v)=>request({op:'hosting44',action:'scope43',scope:p.domains[p.primary].viewer34.digest,host:p.primary,confirm:true,current,
     fixtures:!!v.fixtures,scores:!!v.scores,forecasts:!!v.forecasts,history:!!v.history,reference:v.ref43.trim(),rights:!!v.rights,until:Date.parse(v.until)/1000}),
-    N('One verified domain. This replaces all supplier selections with Sportmonks alone. Clear every selection to return to the approved open view. No change to inference or training.')+
+    N('One verified domain. Confirm the subscription covers these in-product displays. Changing scope closes customer sign-in pending a new review. This replaces all supplier selections with Sportmonks alone. Clear every selection to return to the approved open view. No change to inference or training.')+
     tick('fixtures','List fixtures for all accessible competitions',p.fixtures)+tick('scores','Display scores, lineups and delivery details',p.scores)+tick('forecasts','Display derived forecasts',p.forecasts)+tick('history','Display completed results',p.history)+
     inp('until','Earlier of review date and permission expiry · UTC',new Date(p.until*1000).toISOString().slice(0,10),'date','required')+
     inp('ref43','Existing agreement or consent reference · no keys','','text','maxlength="180"')+
@@ -357,7 +365,10 @@ export async function open(view,ui){
   const amount=v=>v==null?'—':fmt(v)
   function stats(i){
    if(i.unavailable)return N('The local usage ledger is unavailable. Check storage in Settings and refresh.')
-   const name=i.name,d=i.detail||{},p=profile(name)
+   const name=i.name,d=i.detail||{},p=profile(name),w=i.watch44
+   const watch=w?more('Feed checks · '+(w.active?'running':'awaiting worker'),N('Local check '+at(w.checked)+' · no extra API calls. Latest page per route in the last hour. Counts show field availability, not unique balls or training rows.')+
+     (w.samples.length?w.samples.map(x=>N(x.route+' · '+at(x.at)+' · '+x.state)+N(Object.entries(x.counts).map(([label,n])=>label+' '+fmt(n)).join(' · '))).join(''):N('Waiting for an eligible full live response or timeline.'))+
+     (w.held?N('Unreadable samples · '+w.held):'')):''
    const reason=i.reason||(p&&ai.includes(name)?p.reason==='Off'?'No research tasks approved. Review Advanced.':p.reason:'')
    const state=i.paused?'Paused':i.remaining===0?'Daily cap reached':i.key==='Locked'?'Key locked':
     i.key==='Missing'&&name!=='openmeteo'?'No key':reason?'Check setup':i.last_ok?'Last request succeeded':'Awaiting a request'
@@ -365,7 +376,7 @@ export async function open(view,ui){
    const estimate=period&&i.key==='Saved'&&!i.paused&&i.remaining!==0?
     N('Live checks about every '+period+' seconds.'+(period>15&&i.recommended?
      ' Allow about '+fmt(i.recommended)+' requests/day for 15-second checks. Lower limits may miss deliveries. Provider restrictions still apply.':'')):''
-   return '<header><h3>'+E(names[name])+'</h3>'+chip(state)+'</header>'+
+   return '<header><h3>'+E(names[name])+'</h3>'+chip(state)+'</header>'+watch+
     (reason?'<p class="alert40">'+E(reason)+'</p>':'')+
     (i.last_ok?N('Last success · '+at(i.last_ok)):i.last_attempt?N('Last attempt · '+at(i.last_attempt)):N('No successful request recorded.'))+
     '<div class="status50"><b>'+E(amount(i.used))+' / '+E(i.limit==null?'no daily cap':fmt(i.limit))+' today</b>'+

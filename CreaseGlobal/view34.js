@@ -304,7 +304,7 @@
         if (data?.match?.forecast) {disconnected=true;paint();}
         ++epoch;
         clearTimeout(timer);
-        timer=setTimeout(refresh,150+Math.random()*650);
+        timer=setTimeout(refresh,150+Math.random()*1750);
       };
       stream.onerror=()=>{
         stream?.close();stream=null;retryStream=Date.now()+120000+Math.random()*120000;

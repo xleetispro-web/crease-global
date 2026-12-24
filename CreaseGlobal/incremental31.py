@@ -12,7 +12,8 @@ def rights(data,now):
         start,end=map(p.instant,(a['start'],a['delete_by']))
         p.require(start<=now<end and 0<end-start and type(a['fixtures'])==list and 0<len(a['fixtures'])<=10000
                   and all(type(i)==int and i>0 for i in a['fixtures']))
-        return dict(token=obs.digest(a),ids=set(a['fixtures']),start=start,end=end)
+        return dict(token=obs.digest(a),ids=set(a['fixtures']),start=start,end=end,
+                    transfer=a.get('private_transfer') is True)
     except Exception:return {}
 
 def paired(data,now):
@@ -249,7 +250,7 @@ def buffer(data,games,a,now):
     if not path.exists() and not a:return {}
     p.require(not path.is_symlink() and not path.is_junction() and (not path.exists() or path.is_file() and path.stat().st_nlink==1))
     def minimal(g):
-        keep='id venue_id venue league date format gender start innings target batting_team'.split()
+        keep='id venue_id venue league league_id team_ids date format gender start innings target batting_team'.split()
         balls='bat extras runs wicket legal wide noball'.split()
         rows={}
         for n,(x,items) in g['rows'].items():

@@ -44,6 +44,51 @@ class Commentary(unittest.TestCase):
             self.assertEqual(pair.poll()['acknowledged'],2)
             self.assertFalse(packet.exists())
 
+    def test_prior_delivery_only(self):
+        import relay_learning as study
+        now=time.time()
+        a=dict(id=1,innings=1,start=now-500,venue_id=2,gender='male',format='T20',target=None)
+        rows=[(3,5,6,1,1,1,0,0,0),(4,5,6,1,1,1,0,0,0)]
+        mapping=dict(id='fixture',start='synthetic',target=None,format='T20',gender='male',
+             sportmonks=dict(fixture=1,venue=2,batters={'5':'a'},bowlers={'6':'b'}))
+        def clock(i):
+            t=now-100+30*i
+            rec=dict(fixture='fixture',inning=1,seq=i,received=t+2,event=t,updated=t+1,until=None,sm=i+2,
+                bat=1,runs=1,extra=None,wicket=0,scope='test',expires=now+50,batter=7,bowler=8,
+                shot='drive',contact='play_miss',variation='slower',px=2,py=3)
+            return dict(scope='test',expires=now+50,data=rec)
+        packets=[clock(1),clock(2)]
+        def joined():
+            with patch.object(study.inc.p,'instant',return_value=now-500):
+                return study.join(a,rows,mapping,{'a':7,'b':8},packets,[],{},now,True)
+        prior=joined()
+        self.assertEqual(list(prior),[1])
+        self.assertEqual(prior[1][1],1)
+        packets[1]['data']['contact']='inside_edge'
+        self.assertEqual(prior,joined())
+        packets[0]['data']['received']=packets[1]['data']['event']
+        self.assertEqual(joined(),{})
+        packets[0]=clock(1)
+        packets[0]['data']['bat']=0
+        self.assertEqual(joined(),{})
+    def test_primary_without_commentary(self):
+        import relay_learning as study
+        pair=test_relay38.Handoff('test_unpaired')
+        self.addCleanup(pair.doCleanups)
+        pair.setUp();pair.replay()
+        with patch.object(core,'DATA',pair.laptop):
+            now=time.time()
+            grant=study.inc.rights(core.DATA,now)
+            game=study.inc.ip.BOX['fixtures'][pair.fixture]
+            game.update(status='Completed',changed=now-172810,time=now-172810)
+            for x,items in game['rows'].values():x['start']-=172810
+            study.inc.buffer(core.DATA,{pair.fixture:game},grant,now)
+            with patch.object(study.inc.sx,'current',return_value=None):
+                report=study.primary(core.DATA,{},'synthetic')
+                self.assertEqual(report['rows'],40)
+                self.assertFalse(report['evaluated_at'])
+            with patch.object(study.inc,'rebuild',side_effect=AssertionError('Duplicate study')):
+                self.assertEqual(study.primary(core.DATA,report,'synthetic'),report)
     def test_partial_transfer(self):
         state={}
         now=time.time()

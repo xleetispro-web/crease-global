@@ -35,6 +35,9 @@ def status(state):
     write(STATE,canonical(state))
     study=state.get('study',{}) if state.get('study_checked') else {}
     rows=study.get('groups',[])
+    primary=state.get('primary44',{})
+    tech=state.get('advanced44',{})
+    groups=primary.get('groups',[])
     stamp=lambda when:relay_status.stamp(when) if when else 'None recorded'
     lines=['CREASE GLOBAL    |    PC TRAINING',state['checked'],'',
            'Laptop worker    '+state.get('worker','Waiting'),
@@ -52,6 +55,12 @@ def status(state):
            'Memory holds     '+str(state.get('pending','Checking')),
            'RDP relay        '+state.get('relay','Unpaired'),
            'Server contact   '+state.get('contact','Not confirmed'),
+           'Sportmonks only  '+primary.get('state','Awaiting laptop check'),
+           'Primary cards    '+str(primary.get('games',0))+' settled | '+str(primary.get('rows',0))+' attempts',
+           'Primary study    '+' | '.join(k+' '+str(sum(g.get(k,0) for g in groups)) for k in ('eligible','trained','blend','test')),
+           'Primary tested   '+stamp(primary.get('evaluated_at'))+' | shadow only',
+           'Sportradar       '+tech.get('state','Awaiting permitted observations'),
+           'Advanced data    '+str(tech.get('clocks',0))+' records | '+' | '.join(k+' '+str(sum(g.get(k,0) for g in tech.get('groups',[]))) for k in ('eligible','trained','blend','test')),
            'Commentary link  '+state.get('words','Not connected'),
            'Server queue     '+state.get('backlog','Unknown'),
            'Commentary       '+study.get('state','Waiting for authorized data'),
@@ -156,6 +165,9 @@ def cycle(state):
     state.update(worker='Checking',stage='No upload',relay='Unpaired',contact='Not confirmed',
                  words='Not connected',backlog='Unknown')
     receive=False
+    primary_ok=False;radar_ok=False
+    if time.time()>=state.get('advanced44',{}).get('until',0):state.pop('advanced44',None)
+    if time.time()>=state.get('primary44',{}).get('until',0):state.pop('primary44',None)
     if time.time()>=state.get('study',{}).get('until',0):state.pop('study',None)
     p=core.DATA/'manager35'
     if (APP/'LicensedArchive50').is_dir():
@@ -170,7 +182,12 @@ def cycle(state):
             result=relay38.tick()
             state['relay']=str(result.get('status','Pending'))
             state['archived']=(relay38.report().get('last_archive') or {}).get('at')
-            receive=relay_status.summarize(state,result,relay38.report(),time.time())
+            report=relay38.report()
+            receive=relay_status.summarize(state,result,report,time.time())
+            radar_ok=('sr' in result.get('channels',{}) and 'sr' not in report.get('damaged',()) and
+                      not any(k.startswith('sr')for k in result.get('held',{})))
+            primary_ok=bool(result.get('status') in ('Checked','Partial') and 'sm' in result.get('channels',{})
+                     and 'sm' not in report.get('damaged',()) and not any(k.startswith('sm') for k in result.get('held',{})))
         except Exception as e:state['relay']='Held '+type(e).__name__
         try:state['sync']=m.sync_tick().get('status','Pending')
         except Exception as e:state['sync']='Held '+type(e).__name__
@@ -181,6 +198,14 @@ def cycle(state):
     if auto37.disabled() or not channels44.training_ready() or shutil.disk_usage(HOME).free<4*1024**3:
         state['worker']='Paused by resource or training policy';return
     with m.guard():
+        try:
+            import relay_learning
+            state['primary44']=relay_learning.primary(core.DATA,state.get('primary44',{}),state.get('model_hash',''),primary_ok)
+        except Exception as e:state['primary44']={'state':'Held '+type(e).__name__}
+        try:
+            state['advanced44']=relay_learning.run(core.DATA,state.get('advanced44',{}),state.get('model_hash',''),
+                                                   primary_ok and radar_ok,technical=True)
+        except Exception as e:state['advanced44']={'state':'Held '+type(e).__name__}
         if receive:
             try:
                 import relay_learning

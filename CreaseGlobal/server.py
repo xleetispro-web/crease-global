@@ -284,6 +284,22 @@ def kernel(env,start):
                     sessions.pop(sid,None);per_session.pop(sid,None);active_until.pop(sid,None)
                 cookies.append(('Set-Cookie',membership.cookie(gateway.secure,'',0)))
                 return respond('200 OK',{})
+            if env.get('crease.members44'):
+                import members44
+                site=env['crease.site']
+                if not members44.valid(site):return respond('403 Forbidden',{})
+                with core.db() as c:
+                    person=beta23.who(c,identity)
+                    if not person:return respond('401 Unauthorized',{})
+                    if path=='/api' and q=={'op':'home'}:
+                        d=accounts40.summary(c,person)
+                        d.update(checkout=False,ads=False,members44=True,push43=False,live=False,account=person['name'],
+                                 tier='Premium' if d['premium'] else 'Free')
+                        return respond('200 OK',d)
+                    if path!='/api/matches' or not isinstance(q,dict):return respond('403 Forbidden',{})
+                    data=members44.answer(c,person,q,site)
+                    if not data or not beta23.who(c,identity) or not members44.valid(site):return respond('403 Forbidden',{})
+                    return respond('200 OK',data)
             if path=='/api' and q=={'op':'home'}:
                 with core.db()as c:
                     plan=accounts40.summary(c,person)

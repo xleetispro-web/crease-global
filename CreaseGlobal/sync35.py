@@ -87,7 +87,7 @@ def exchange_path(cfg,kind):
 def authorized_closed(payload,scope,expires):
     import incremental31 as inc
     grant=inc.rights(core.DATA,time.time())
-    return bool(grant and scope==grant['token'] and expires<=grant['end'] and
+    return bool(grant.get('transfer') and scope==grant['token'] and expires<=grant['end'] and
                 all(type(row)==list and len(row)==11 and row[0] in grant['ids'] for row in payload))
 def release(kind,payload,cfg,until,scope=None):
     key=bytes.fromhex(cfg['key'])
@@ -129,7 +129,7 @@ def export_closed(cfg):
     now=time.time()
     grant=inc.rights(core.DATA,now)
     records=[]
-    if grant and (core.DATA/'research31.db').exists():
+    if grant.get('transfer') and (core.DATA/'research31.db').exists():
         eligible=inc.authorized(inc.buffer(core.DATA,{},grant,now),grant,now)
         with inc.ip.LOCK:seen=inc.ip.BOX['fixtures'].copy()
         for gid,g in eligible.items():

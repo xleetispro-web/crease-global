@@ -264,7 +264,16 @@ def read(p,key,query,now):
     history=p.get('history') is True
     if p.get('fixtures') is not True or (key and key[0] in ('c','w')) or query.startswith('archive=1&') or query=='archive=1':
         import open_results40 as publication
-        if publication.permit(p):return publication.read(key,'' if query=='archive=1' else query.removeprefix('archive=1&'),now)
+        if publication.permit(p):
+            request='' if query=='archive=1' else query.removeprefix('archive=1&')
+            # Share immutable public pages for one second. Keep session state,
+            # provider data and the final expiry/authority check out of the cache.
+            if len(request)>512:raise ValueError()
+            bucket=('open44',str(core.DATA),key,request,int(now))
+            packet=_shared(bucket,now,lambda:publication.read(key,request,now),1)
+            if packet:
+                return dict(packet)
+            return
         if p.get('fixtures') is True:return
         return dict(unavailable=True)
     if key and key[0] in ('c','w'):return
@@ -315,7 +324,8 @@ def page(env,respond):
     if 'sources34' not in p:return legacy(env,respond)
     path=env['PATH_INFO']
     if path=='/' or re.fullmatch(r'/guest/(?:live|match)/'+_ID,path):
-        return render('',respond,env.get('crease.private') is True,True)
+        import members44
+        return render('',respond,env.get('crease.private') is True,True,bool(members44.grant(p)))
     route=re.fullmatch(r'/guest/feed(?:/('+_ID+'))?',path)
     if not route:return respond('404 Not Found',{})
     try:out=read(p,route[1],env.get('QUERY_STRING',''),now)
@@ -338,7 +348,7 @@ def page(env,respond):
             out['archiveAvailable']=open_results40.permit(p)
     return respond('200 OK',dict(out,now=at,until=p['until'],stream=p.get('stream') is True and not out.get('openData')))
 
-def render(content,respond,local,interactive=False):
+def render(content,respond,local,interactive=False,members=False):
     link='' if local else '<span>No account required</span>'
     script='<script src="/view34.js" defer></script>' if interactive else ''
     body=content or '<p role="status">Loading live matches, upcoming fixtures and recent results…</p><noscript>Enable JavaScript to see scores and forecasts.</noscript>'
@@ -357,4 +367,5 @@ def render(content,respond,local,interactive=False):
 <div id="notice" role="status" hidden></div><div id="filters" hidden></div>
 <div id="board">'''+body+'''</div></main>
 <footer class="wrap"><span>Crease Global · Cricket forecasts are estimates, never guarantees.</span>'''+link+'''</footer></body></html>'''
+    if members and not local:html=html.replace('<a class="home" href="/">Match centre</a>','<a class="home" href="/account">My account</a>')
     return respond('200 OK',html.encode(),'text/html')

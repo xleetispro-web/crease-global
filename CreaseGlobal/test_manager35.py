@@ -63,7 +63,7 @@ class Manager(unittest.TestCase):
         import incremental31
         now=time.time()
         def iso(t):return time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime(t))
-        permit=dict(owner_approved=True,retention=True,internal_model_training=True,commercial_use=False,
+        permit=dict(owner_approved=True,retention=True,private_transfer=True,internal_model_training=True,commercial_use=False,
              start='2024-02-01T00:00:00Z',delete_by=iso(now+600),fixtures=list(range(1,6)),
              written_basis='Replay fixture in temporary directories only.')
         self.assertRaises(ValueError,s.release,'closed',self.rows,server,now+300)

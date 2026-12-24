@@ -762,6 +762,11 @@ def poll(data, request):
                     import observation26
                     paired=observation26.align(game,radar_payload,monks_payload,pair,time.time())
                     publish(folder,pair)
+                    try:
+                        import field_watch44,radar19
+                        receipt=time.time()
+                        field_watch44.secondary(radar19.profile(radar_payload,game['sportradar']['fixture'],receipt),receipt)
+                    except Exception:pass  # Optional diagnostics cannot interrupt the verified observation path.
                     if cfg.get("observations26"):
                         try:
                             observation26.capture(data,cfg,game,paired,time.time())

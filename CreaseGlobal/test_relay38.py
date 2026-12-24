@@ -17,7 +17,7 @@ class Handoff(unittest.TestCase):
         self.start=int(time.time())-1500
         self.fixture=games.GAMES[0]
         self.key=os.urandom(32).hex()
-        self.permit=dict(owner_approved=True,retention=True,internal_model_training=True,commercial_use=False,
+        self.permit=dict(owner_approved=True,retention=True,private_transfer=True,internal_model_training=True,commercial_use=False,
             start=games.iso(self.start-4*86400),delete_by=games.iso(self.start+9*86400),
             fixtures=[self.fixture],written_basis='Test-only replay. No production permission.')
         for role,folder in [('Server',self.server),('Laptop',self.laptop)]:
@@ -37,6 +37,13 @@ class Handoff(unittest.TestCase):
         self.assertTrue(x['consistent'])
         ip.observe(x,raw)
         self.assertEqual(len(ip.BOX['fixtures'][self.fixture]['rows'][1][1]),n)
+    def test_local_training_grant_does_not_authorize_relay(self):
+        self.permit.pop('private_transfer')
+        (self.server/'sportmonks-research31.json').write_text(json.dumps(self.permit))
+        with patch.object(core,'DATA',self.server):
+            grants,sm=relay.rights(time.time())
+            self.assertTrue(sm)
+            self.assertNotIn('sm',grants)
     def test_increment_and_reconnect(self):
         self.replay()
         with patch.object(relay,'dispatch',side_effect=OSError('temporarily offline')):

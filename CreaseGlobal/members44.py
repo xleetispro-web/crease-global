@@ -1,0 +1,109 @@
+"""An optional owner-approved, moderated free cohort for one verified viewer.
+Never a commercial launch ticket, a data grant or an email-verification waiver.
+"""
+from functools import lru_cache
+import time,json,threading,hashlib
+import core
+
+READ='/account /customer41.js /customer41.css /publicmatch41.js /probability41.js /match40.css /stadium.jpg /site.json /logo.png /banner.png /privacy'.split()
+WRITE='/api/beta /api /api/matches /api/visit'.split()
+OPS={'policy35','signup','login','profile','rename','change','reset','delete','mail35','unlock40'}
+CAP=500
+LOCK=threading.Lock()
+
+def grant(p):
+    a=p.get('domains',{}).get(p.get('primary'),{}).get('viewer34') or {}
+    b=a.get('members44') or {}
+    if (b.get('host')==p.get('primary') and b.get('scope')==a.get('digest') and a.get('digest')
+        and b.get('version')==1 and b.get('until')==p['until'] and 0<b.get('at',0)<=time.time()<p['until']
+        and b.get('mode') in ('review','mail') and type(b.get('registration')) is bool):
+        return b
+    return {}
+
+def update(g,p,q):
+    import hosting44 as h,viewer_edge34 as v,public35,beta23,accounts40
+    a=p['domains'][p['primary']]['viewer34']
+    h.check(q.get('host')==p['primary'] and q.get('scope')==a['digest'])
+    h.check(q.get('revision')==(a.get('members44') or {}).get('at',0))
+    if q.get('enabled') is False:
+        a.pop('members44',None)
+    else:
+        h.check(v.ticket(g,p) and h.ownership(p,p['primary']) and not p['maintenance'] and g.ready())
+        h.check(q.get('enabled') is True and q.get('reviewed') is True and type(q.get('registration'))is bool)
+        mail=public35.settings(g)
+        h.check(mail or not (core.DATA/'mail35.dpapi').exists())
+        with core.db() as c:
+            h.check(accounts40.configured(c) and beta23.policy(c))
+        a['members44']=dict(version=1,at=time.time(),until=p['until'],scope=a['digest'],host=p['primary'],
+                            mode='mail' if mail else 'review',registration=q['registration'])
+        h.check(grant(p))
+    h.preflight(g,p)
+
+def route(p,env):
+    b=grant(p)
+    if not b or env.get('HTTP_AUTHORIZATION') or not env.get('HTTP_HOST')==p['primary']:return False
+    if env.get('QUERY_STRING') and env.get('PATH_INFO') not in ('/banner.png','/logo.png'):return False
+    if env.get('PATH_INFO') not in {'GET':READ,'POST':WRITE}.get(env.get('REQUEST_METHOD'),()):return False
+    env['crease.members44']=b
+    return True
+
+def valid(p):
+    import hosting44 as h,viewer_edge34 as v
+    live=h.read()['policy']
+    return (live==p or all(live.get(k)==p.get(k) for k in ('primary','domains','online','maintenance','until','fixtures','scores','history','forecasts'))) and bool(
+        grant(live) and live['online'] and not live['maintenance'] and h.verified(live) and h.key(live)==h.RUNNING and
+        live['domains'][live['primary']]['viewer34']['digest']==v.scope(live))
+
+def seats(gateway):
+    import hosting44 as h,viewer_edge34
+    if gateway and getattr(gateway,'managed44',False):
+        p=h.read()['policy']
+        if grant(p) and valid(p) and viewer_edge34.ticket(gateway,p):return CAP
+
+def replay(p):
+    import open_results40
+    if not open_results40.permit(p):return
+    with LOCK:
+        return sample(*open_results40.files())
+
+@lru_cache(1)
+def sample(index,data):
+    """One pinned archive example. No live credentials, customer input, writes or online learning."""
+    import history,make_data,inference42,integrity
+    k='1565673'
+    with make_data.database(data[0]) as db:
+        raw=make_data.decode(*db.execute('select sha,body from records where id=?',(k,)).fetchone())
+    game=json.loads(raw)
+    m=history.parse(game,k)[0]
+    balls=m['balls']
+    n=0;prefix=[]
+    for row in balls:
+        prefix.append(row)
+        n+=int(row['legal'])
+        if n==36:break
+    if n!=36 or len(prefix)>=len(balls):return
+    result=inference42.forecast(prefix,m['format'],m['target'],trials=1000,prospective=True,
+        **{name:m[name] for name in ('date','gender','competition','venue','team')})
+    if not result.get('verified') or not integrity.valid(result,m,prefix) or not result.get('training_events'):return
+    next_ball=balls[len(prefix)]
+    return dict(kind='historical',fixture='c'+k,date=m['date'],teams=game['info']['teams'],batting=m['team'],
+        attempts=len(prefix),legal=n,runs=sum(x['runs']for x in prefix),lost=sum(x['wicket']for x in prefix),
+        method=result['wicket_method'],prob=result['probs']['wicket'],projection=result['innings']['mean'],
+        actualWicket=bool(next_ball['wicket']),actualRuns=next_ball['runs'],total=sum(x['runs'] for x in balls),
+        prefix=hashlib.sha256(core.dump(prefix).encode()).hexdigest(),source='Cricsheet',computed=time.time())
+
+def answer(c,person,q,p):
+    import accounts40,guest44
+    if q=={'action':'replay44'}:
+        example=replay(p)
+        return dict(sample=example) if example else None
+    if q.get('action')!='matchCentre' or set(q)!={'action','fixture'}:return
+    fid=q['fixture']
+    if type(fid)is not int or not 0<fid<2**53 or not p.get('fixtures'):return
+    result=guest44.read(p,str(fid),'',time.time())
+    if not result or not result.get('match'):return
+    card=dict(result['match'])
+    plan=accounts40.access(c,person,fid)
+    plan['checkout']=False
+    if not plan['allowed'] and card.pop('forecast',None):card['locked']=True
+    return dict(match=card,access=plan)

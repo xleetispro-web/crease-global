@@ -358,6 +358,8 @@ def task_run(c,cfg,action,params):
     current=_ctl(c)
     if not enabled(current,now) or current['pin']!=cfg['pin']:return
     period,spacing=cache.schedule.pacing(c,now,page+int(more) if action=='live' else 1)
+    import field_watch44
+    field_watch44.primary(rows,action,now)
     if action=='leagues':
         for item in rows:
             if not isinstance(item,dict) or type(item.get('id'))!=int or not 0<item['id']<2**53 or not mm._text(item.get('name')):

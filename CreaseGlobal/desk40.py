@@ -164,6 +164,9 @@ def provider34(c,q):
         row={'name':name,'key':activation.key_state(core.DATA,name) if name in keyed else None}
         try:
             data=collector34.summary(name)
+            if name in ('sportmonks','sportradar'):
+                import field_watch44
+                row['watch44']=field_watch44.report(name)
             row.update({k:data.get(k) for k in ('used','limit','remaining','reset','last_ok','last_attempt',
                          'paused','reason','period_seconds','recommended')})
             # Diagnostics are numeric counters. Never serialize unrecognized provider text or headers.

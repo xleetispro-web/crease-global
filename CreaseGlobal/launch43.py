@@ -12,6 +12,7 @@ MODES=('beta','commercial')
 LOCK=threading.Lock()
 SLOTS38=threading.Condition(LOCK)
 ACTIVE={}
+WAITING44={}
 CACHED={}
 REQUIRED=('security','hosting','scope','privacy','delivery','recovery','capacity')
 PAID=('merchant','billing','reliability','remote_restore')
@@ -125,26 +126,42 @@ def run(gateway,env,start,serve_request):
     if not ticket:return unavailable(start)
     if ticket['mode']=='viewer' or settings.get('stream'):
         import viewer_edge34
-        if ticket['mode']!='viewer' or not settings.get('stream') or not viewer_edge34.allowed(env):
-            return unavailable(start,'403 Forbidden')
-        env.pop('HTTP_COOKIE',None)
+        import members44
+        env.pop('crease.members44',None)
+        if ticket['mode']!='viewer' or not settings.get('stream'):return unavailable(start,'403 Forbidden')
+        if viewer_edge34.allowed(env):env.pop('HTTP_COOKIE',None)
+        elif members44.route(settings,env):
+            settings=dict(settings,registration=env['crease.members44']['registration'])
+        else:return unavailable(start,'403 Forbidden')
     env['crease.site']=settings
     host=gateway.beta_host
     with SLOTS38:
         def room():return ACTIVE.get(host,0)<min(ticket['limit'],settings['capacity'])
         busy=not room()
-        if busy and ticket['mode']=='viewer':
-            busy=not SLOTS38.wait_for(room,timeout=.1) or time.time()>=ticket['until']
+        queue=WAITING44.setdefault(host,[])
+        if ticket['mode']=='viewer' and (busy or queue):
+            if len(queue)>=64:busy=True
+            else:
+                item=object();queue.append(item)
+                try:
+                    busy=not SLOTS38.wait_for(lambda:queue[0] is item and room(),timeout=1.5) or time.time()>=ticket['until']
+                finally:
+                    queue.remove(item)
+                    SLOTS38.notify_all()
         if not busy:ACTIVE[host]=ACTIVE.get(host,0)+1
     if busy:return unavailable(start)
     try:
+        if ticket['mode']=='viewer':
+            # If an owner changed rights while a request waited, do not serve its old scope.
+            if not viewer_edge34.ticket(gateway,hosting44.read()['policy']) or hosting44.key(settings)!=hosting44.RUNNING:
+                return unavailable(start)
         env['crease.plan']=ticket['mode']
         env['crease.support']=ticket['contact']
         return serve_request(env,start)
     finally:
         with SLOTS38:
             ACTIVE[host]-=1
-            SLOTS38.notify()
+            SLOTS38.notify_all()
 def contact(raw):
     import beta23
     e=beta23.email(raw)

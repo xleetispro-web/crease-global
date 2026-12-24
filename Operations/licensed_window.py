@@ -22,6 +22,10 @@ def compact(src,row,until):
     else:
         require(src=='sr' and row['kind']=='obs')
         safe={k:body[k]for k in ('scope','expires','fixture','inning','seq','received','until','sm','runs','bat','wicket','extra','batter','bowler','event')}
+        # Only normalized numeric/enum fields under an aligned research lease.
+        # Keep absent fields missing. No prose or reconstructed pitch zones.
+        for k in ('updated','shot','contact','variation','px','py'):
+            if k in body:safe[k]=body[k]
     doc={k:row[k]for k in ('scope','received','available','expires','key','proof')}
     doc.update(data=safe,channel=src,until=until)
     return doc
@@ -68,7 +72,7 @@ def limits(sm,cfg,grants,inc,at):
     for r in grants.values():
         if r['fit'] and r['end']>at:
             rules['words',r['scope']]=(min(end,r['end']),{'sm-'+str(i) for i in r['ids'] if i in sm['ids']})
-    if rules:
+    if sm.get('transfer') and cfg['observations26'].get('private_transfer') is True:
         games={f['id']for f in cfg['fixtures'] if f['sportmonks']['fixture'] in sm['ids']}
-        rules['sr',inc.obs.digest(cfg)]=(min(end,max(v[0]for v in rules.values())),games)
+        if games:rules['sr',inc.obs.digest(cfg)]=(end,games)
     return rules

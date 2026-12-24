@@ -190,6 +190,11 @@ class Hub:
                 p=hosting44.read()['policy']
                 if not p['online'] or p['maintenance'] or not hosting44.verified(p) or hosting44.key(p)!=hosting44.RUNNING:return 0
                 limit=min(limit,p['capacity'])
+                # HTTP admission stays separate. Only low-cost guest change notifications,
+                # never the per-account stream, can use the free cohort listener allowance.
+                import members44,viewer_edge34
+                if p.get('fixtures') and members44.grant(p) and viewer_edge34.ticket(self.server.gateway,p):
+                    limit=members44.CAP
             except Exception:return 0
         return max(0,min(MAX,limit))
     async def start(self):
@@ -221,6 +226,10 @@ class Hub:
             finally:self.pending-=1
             if raw.startswith(b'GET /guest/events HTTP/1.1\r\n'):
                 return await self.visitor(raw,r,w)
+            if self.server.gateway.secure and self.server.gateway.beta_host:
+                import hosting44,viewer_edge34
+                if getattr(self.server.gateway,'managed44',False) and viewer_edge34.mode(hosting44.read()['policy']):
+                    raise ValueError('Member stream unavailable')
             sid,i,g,ip,f,origin=cred=authenticate(self.server,raw)
             if len(self.peers)>=self.limit or self.sids[sid]>=3 or (f not in self.gate and len(self.gate)>=KEYS):
                 raise OverflowError()

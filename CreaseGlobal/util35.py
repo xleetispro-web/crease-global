@@ -200,6 +200,8 @@ def run(c):
 
 def tick():
     global STATE
+    import field_watch44
+    field_watch44.tick()
     if worker.offline() or not live.LOCK.acquire(False):return {'status':'Offline or foreground active'}
     try:
         with cache.schedule.exclusive() as owner,core.db() as c:

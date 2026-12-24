@@ -69,6 +69,21 @@ def prior(raw,f):
     if p['diagnostics'] or set(p['delivery_ids']).intersection(f['delivery_ids']):return None
     return p
 
+def context44(f):
+    profile={}
+    ids=f.get('team_ids') or []
+    sides=f.get('teams') or []
+    if len(ids)!=2 or len(sides)!=2 or len(set(ids))!=2:return profile
+    if f.get('xi_confirmed') is True:
+        pairs=sorted((r['team_id'],r['player_id']) for r in f.get('lineup',[]) if r.get('substitute') is False
+                     and r.get('team_id') in ids and type(r.get('player_id')) is int and r['player_id']>0)
+        if len(set(p for _,p in pairs))==22 and all(sum(t==i for t,_ in pairs)==11 for i in ids):
+            profile['xi']=pairs
+    team,_,decision=(f.get('toss') or '').partition(' · ')
+    if sides.count(team)==1 and team:profile['toss']=ids[sides.index(team)]
+    if profile.get('toss') and decision.lower() in ('bat','field','bowl','batting','bowling'):profile['decision']=decision.lower()
+    return profile
+
 def observe(f,raw=None,hydrate=False):
     if f.get('source')!='Sportmonks' or f.get('status') not in ('Live','Completed'):return
     rows={};fid=f['id'];t=f['received']
