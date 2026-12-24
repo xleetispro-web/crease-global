@@ -109,10 +109,11 @@ export async function openMajor({esc,note,chip,panel,stat,title,table,guard,logi
       (Object.keys(w.reasons||{}).length?' · '+Object.entries(w.reasons).map(([k,n])=>n+' × '+k).join(' · '):'')):''
   const stops=list(d.rows).map(x=>x.outlook?.expires).filter(t=>t>Date.now()/1000)
   if(stops.length)expiry=setTimeout(()=>{if(box.isConnected)draw()},Math.max(1,Math.ceil(Math.min(...stops)*1000-Date.now())+1))
-  const noLive=home&&query.filter==='Live'&&!counts.Live&&!Object.values(query.criteria||{}).some(Boolean)
+  const noLive=(home||simple)&&query.filter==='Live'&&!counts.Live&&!Object.values(query.criteria||{}).some(Boolean)
   const quietOK=d.status==='Connected'&&!d.last_error&&d.feed?.quiet===true&&!d.feed?.in_progress
   const quiet=noLive?'<article class="quiet17"><div>'+icon('ball',26)+'</div><div><h3>'+esc(quietOK?'No live matches returned':'Live status unavailable')+'</h3>'+
-    note(quietOK?'No live fixtures in the latest Sportmonks response for this plan. The worker keeps checking.':'The feed cannot confirm which matches are in progress.')+'</div></article>'+
+    note(quietOK?'Sportmonks returned no live fixtures for this account. Other competitions may be playing. Live checks continue automatically.':'The feed cannot confirm which matches are in progress.')+'</div></article>'+
+    (simple&&quietOK?note('Next check · '+clock(d.feed.next_attempt)+(missing.length?' · Not seen in this feed · '+missing.slice(0,3).join(', '):'')):'')+
     (list(d.soon).length?'<div class="row up17"><h2>Up next</h2>'+button('All upcoming','major-filter','Upcoming')+'</div><div class="grid">'+d.soon.map(fixtureCard).join('')+'</div>':''):''
   const summary=simple?title('Matches',button('Refresh','major','refresh'))+
    note((d.status==='Connected'&&!d.feed?.stale?'Last live check · '+clock(d.last_ok):

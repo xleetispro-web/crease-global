@@ -178,6 +178,9 @@ def _reserve(cfg,now,trial_step=None):
             a=radar27.account(now)
             if a:check(radar27.caps(db,a,now)['available']>0,'Account reserve reached.')
         if cfg.get('automated'):
+            if trial_step=='schedule':
+                check(not db.execute("select 1 from radar_trial22 where day<>'' and at>? limit 1",(now-300,)).fetchone(),
+                      'A recent schedule check is already reserved.')
             import radar27
             a=cfg['snapshot27']
             check(radar27.authority(now)==a,'Field checks paused or changed.')
@@ -303,15 +306,16 @@ def _schedule(packet,now,seen_routes=()):
         if fmt not in ('test','odi','t10','t20i','first_class','list_a','t20','the_hundred'):fmt='other'
         formats[fmt]=formats.get(fmt,0)+1
         status=event.get('status')
-        if status not in ('live','closed','ended','not_started','finished'):status='other'
+        if status not in ('live','started','closed','ended','not_started','finished','interrupted',
+                          'suspended','delayed','postponed','start_delayed','abandoned','cancelled'):status='other'
         statuses[status]=statuses.get(status,0)+1
         eid=event.get('id')
         if type(eid)is not str or not re.fullmatch(BODY,eid):continue
         check(eid not in seen,'Conflicting schedule IDs.')
         seen.add(eid)
-        if status in ('live','closed','ended','finished') and hashlib.sha256(eid.encode('ascii')).hexdigest() not in seen_routes:
-            candidates.append((level not in ('advanced','fielding'),level in ('post','Conflicting'),status!='live',not eid.startswith('sr:match:'),eid))
-    return dict(fixtures=len(items),tournaments=len(tournaments),levels=levels,statuses=statuses,formats=formats),min(candidates)[-1] if candidates else None
+        if status in ('live','started','closed','ended','finished') and level not in ('post','Conflicting') and hashlib.sha256(eid.encode('ascii')).hexdigest() not in seen_routes:
+            candidates.append((status not in ('live','started'),level not in ('advanced','fielding'),status!='live',not eid.startswith('sr:match:'),eid))
+    return dict(fixtures=len(items),tournaments=len(tournaments),levels=levels,statuses=statuses,formats=formats,status_schema=2),min(candidates)[-1] if candidates else None
 
 def _trial_get(cfg,pin,step):
     _pilot_check(pin)

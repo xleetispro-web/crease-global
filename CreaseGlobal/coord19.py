@@ -69,7 +69,7 @@ def telegram_refs(c,now):
     for fid,raw in c.execute("select id,detail from major_fixtures where status='Live' and detail is not null order by id"):
         try:
             f=json.loads(raw)
-            if not mm.eligible(f,now) or (cfg.get('last_live') or 0)<f['received']-2:continue
+            if not mm.eligible(f,now) or not mm.witnessed(cfg.get('last_live'),f['received'],f.get('detail_receipt'),now):continue
             health=cache.health(c,fid,now)
             if not health.get('eligible') or health.get('deferred_until'):continue
             row=sm._row(c,fid);v=sm._view(row,now)

@@ -136,12 +136,44 @@ def pause(db,budget):
     if t.get('level') not in ('advanced','fielding'):return max(7200,base)
     return base
 
+def live_window(db,a,budget,now,last):
+    """Bring one thin-schedule retry forward on a new real live window.
+    This is a timing hint only. It cannot establish a Sportradar result or identity.
+    """
+    if (not last or now-last<300 or not a.get('included') or a.get('paused')
+            or sampling_room(budget,a['limit'])<2):return False
+    row=db.execute('select packet from radar_receipt24 where pin=? and at>=? and at<=? order by at desc limit 1',
+                   (a['pin'],max(a['at'],now-r.WINDOW),now)).fetchone()
+    if not row:return False
+    try:
+        prev=json.loads(row[0])
+        s=prev.get('schedule') or {}
+        if (s.get('http')!=200 or not s.get('fixtures') or prev.get('stop') or prev.get('timeline')
+                or not 0<=last-prev['attempted']<120):return False
+        # Once only, recheck a previous parser's unclassified event during the
+        # same UTC schedule. The new receipt never interprets 'other' as live.
+        if (prev.get('automatic') and not s.get('status_schema') and
+                (s.get('statuses') or {}).get('other',0)>0 and int(last//86400)==int(now//86400)):
+            return True
+        if now-last<10800:return False
+        import major_live,major_match,channels44
+        if channels44.paused('major'):return False
+        with r.core.db() as c:
+            cfg=major_live._ctl(c)
+            if not major_live.enabled(cfg,now) or cfg['last_error']:return False
+            return bool(c.execute("""select 1 from major_fixtures where status='Live'
+                and start>? and start<=? and received between ? and ? and detail is not null
+                and json_extract(detail,'$.consistent')=1 and json_extract(detail,'$.legal')>0 limit 1""",
+                (last,now,now-major_match.TTL,now)).fetchone())
+    except (ValueError,TypeError,KeyError,sqlite3.Error,OSError):return False
+
 def next_check(db,a,budget,now):
     last=db.execute("select max(at) from radar_trial22 where day<>''").fetchone()[0]
     retry=db.execute("select retry from radar_control where id=1").fetchone()
     # A pilot run before the new allocation still counts, but cannot delay the first
     # eligible scheduled check for days. Keep a minimum five-minute schedule cache.
     delay=0 if last is None else last+(300 if last<a['at'] else pause(db,budget))
+    if delay>now and live_window(db,a,budget,now,last):delay=now
     next_at=max(delay,(retry[0] or 0) if retry else 0)
     return next_at if next_at>now else None
 

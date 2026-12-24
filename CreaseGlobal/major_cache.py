@@ -12,7 +12,7 @@ def init(c):
     c.execute('create index if not exists major_audit_time on major_audit(received)')
     c.execute('create index if not exists major_audit_fixture on major_audit(fixture, received)')
 def dump(d):return json.dumps(d,allow_nan=False,separators=(',',':'))
-def store(c,raw,now,detailed=False,ms=None):
+def store(c,raw,now,detailed=False,ms=None,*,exact_fixture=None):
     started_ns=time.perf_counter_ns()
     net.exact(not c.in_transaction)
     key=raw.get('id')
@@ -47,6 +47,10 @@ def store(c,raw,now,detailed=False,ms=None):
     try:
         if detailed:
             recovery21.reconcile(c,raw,row,prior,now)
+            # Only a direct full response can attest to its own receipt. Never alter
+            # another fixture or promote a thin date-list or a stale delivery.
+            if exact_fixture==key and mm.eligible(row,now) and not row.get('repair_reason'):
+                slim['detail_receipt']=row['detail_receipt']=now
         schedule.plan(c,row,old_summary,detailed,now)
         c.execute('insert or replace into major_fixtures values(?,?,?,?,?,?,?)',
           (key,row['start'],row['status'],row['league'],now,dump(slim),dump(row) if detailed else None))

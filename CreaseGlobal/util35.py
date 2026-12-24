@@ -27,7 +27,7 @@ def observe(resource,items):
             for name in ('runs','batting','bowling','scoreboards','balls','lineup','venue','tosswon',
                          'localteam','visitorteam','league','season','partnerships','commentary','commentaries'):
                 if row.get(name):coverage[name]+=1
-            for key,fields in [('runs','inning score wickets overs team_id'),('balls','id ball scoreboard score_id batsman_id bowler_id batsmanout_id'),
+            for key,fields in [('runs','inning score wickets overs team_id'),('balls','id ball scoreboard score_id team_id batsman_id bowler_id batsmanout_id batsman_one_on_creeze_id batsman_two_on_creeze_id catchstump_id'),
                     ('lineup','id'),('batting','player_id score ball scoreboard'),('bowling','player_id overs runs wickets')]:
                 rows=row.get(key)
                 if isinstance(rows,dict):rows=rows.get('data')
@@ -36,7 +36,17 @@ def observe(resource,items):
                     if any(type(x)==dict and x.get('batsmanout_id') for x in rows):coverage['dismissal_ids']+=1
                     if any(type(x)==dict and type(x.get('score'))==dict and x['score'].get('is_wicket') and x['score'].get('name') for x in rows):
                         coverage['wicket_labels']+=1
-                obj.append([[x.get(k) for k in fields.split()] for x in (rows or []) if type(x)==dict])
+                columns=fields.split()
+                def values(x):
+                    data=[x.get(k) for k in columns]
+                    if key=='balls' and isinstance(x.get('score'),dict):
+                        s=x['score'].get('data',x['score'])
+                        if isinstance(s,dict):
+                            data.extend(s.get(k) for k in ('runs','wide','noball','noball_runs','bye','leg_bye','penalty','is_wicket','out','name'))
+                    if key=='lineup' and isinstance(x.get('lineup'),dict):
+                        data.extend(x['lineup'].get(k) for k in ('team_id','captain','wicketkeeper','substitution'))
+                    return data
+                obj.append([values(x) for x in (rows or []) if type(x)==dict])
             scope='card' if row.get('balls') else 'summary'
         else:
             obj=[row.get(k) for k in ('id','name','updated_at')]
@@ -108,12 +118,26 @@ def choose(c,now,grant):
         if job:return job
 
 def checkpoint(c,cfg,now):
-    if not policy29.active() or not live.enabled(cfg,now) or not net.scoped(c):return 'Paused or outside scope'
+    if not live.enabled(cfg,now) or not net.scoped(c):return 'Major collection paused or outside scope'
     if live._active(c,now) or cfg['next_live']-now<30 or live.due(c,cfg,now)[0]:return 'Foreground has priority'
     if c.execute('select 1 from major_pacing where id=1 and (other>? or delay>?)',(now,now)).fetchone():
         return 'Respecting scheduler backoff'
     if not cfg['last_live'] or not 0<=now-cfg['last_live']<180 or cfg['last_error']:return 'Awaiting healthy live sweep'
     if cache.schedule.cooldown(c,now) or not capacity(c,now):return 'Preserving live quota'
+    # A scoped Major collector can repair a known gap under its original limits.
+    # Never switch legacy installations to provider-only policy.
+    import collector34,channels44,math
+    state=collector34.snapshot('sportmonks',now)
+    if state['paused'] or not channels44.due('api_sportmonks',preview=True):return 'Shared allowance or pause'
+    room=state['remaining']
+    if not policy29.active():
+        used=c.execute('select count(*) from usage where day=? and host=?',(worker.day(),net.HOST)).fetchone()[0]
+        hour=c.execute('select count(*) from major_calls where started>?',(now-3600,)).fetchone()[0]
+        if hour>=net.MAX_HOUR*.9:return 'Preserving hourly live capacity'
+        room=min(room if room is not None else net.WINDOW,net.WINDOW-used)
+    pages=c.execute("select v_pages from cg_ext_collection35 where id='1'").fetchone()[0]
+    if room is not None and room<=math.ceil((state['reset']-now)*pages/live.LIVE_SECONDS/.92):
+        return 'Preserving daily live capacity'
     budget=live_costs.budget(c,core.DATA,now)
     if budget['paused'] or budget['level']!='Within limit':return 'Budget hold'
     net.check(c,now,cfg['pin'],False,'fixtures')
@@ -248,8 +272,12 @@ def report():
         summary=dict(fixtures=n,completed=completed,gaps=sum(1 for _ in gaps(c,now)),withheld=held,
             queued=queued,granted=len(access.get('ids',())),training_candidates=len(ready),
             competition_count=leagues,venue_count=venues,player_count=players)
+        summary['empty_sweeps']=c.execute("select count(*) from major_calls where resource='livescores' and kind='sync' and http=200 and reason='OK' and n=0").fetchone()[0]
+        summary['usable_cards']=c.execute("select count(*) from major_fixtures where json_extract(detail,'$.consistent')=1 and json_array_length(detail,'$.events')>0").fetchone()[0]
+        summary['active_cards']=c.execute("select count(*) from major_fixtures where status='Live'").fetchone()[0]
+        summary['publications']=c.execute("select count(*) from sm_publication").fetchone()[0]
         providers=limits(c,now,b)
     with LOCK:
         activity=[dict(resource=k,fields=dict(FIELDS[k]),**{v:x[v] for v in ('requests','new','changed','same','held')}) for k,x in COUNTS.items()]
     return dict(providers=providers,endpoints=endpoints,activity=activity,state=STATE,summary=summary,jobs=jobs,
-                note='All recorded requests, UTC today, recent endpoint receipts, and first-seen packet fingerprints since worker start. No training credit from retrieval.')
+                note='The badge applies to spare-capacity repair only. UTC usage and retained page counts include repeats. Card changes are counted since worker start. Publications are separate from verified outcomes and training.')

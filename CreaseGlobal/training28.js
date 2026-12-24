@@ -151,7 +151,8 @@ export async function openTraining({esc,note,chip,panel,stat,title,table,login,w
    s+=panel('API utilization',chip(updates.state)+note(updates.note)+
     table(['Service','Recorded','Today','Limit or guard','Usable estimate','Reset','Estimate','Basis'],updates.providers.map(v=>[v.name,v.calls,v.today,v.allowance,v.remaining??'Unknown',v.reset?when(v.reset):'Unknown',inr(v.estimated),v.note]))+
     stat('Completed / fixtures',u.completed+' / '+u.fixtures)+stat('Gaps / withheld',u.gaps+' / '+u.withheld)+stat('Competitions / grounds / players',[u.competition_count,u.venue_count,u.player_count].join(' / '))+stat('Training candidates / granted IDs',u.training_candidates+' / '+u.granted)+
-    details('Sportmonks resources',table(['Resource','Calls','Recent hour','Items','Errors','Last remaining','Seen','Reset'],updates.endpoints.map(v=>[v.resource,v.calls,v.hour,v.objects,v.errors,v.remaining??'Unknown',v.reported_at?when(v.reported_at):'—',v.reset?when(v.reset):'—']))+
+    stat('Live fixtures / empty live pages',u.active_cards+' / '+u.empty_sweeps)+stat('Consistent cards / recorded forecasts',u.usable_cards+' / '+u.publications)+
+    details('Sportmonks resources',table(['Resource','Calls','Recent hour','Items incl. repeats','Items per call','Errors','Last remaining','Seen','Reset'],updates.endpoints.map(v=>[v.resource,v.calls,v.hour,v.objects,(v.objects/Math.max(1,v.calls)).toFixed(2),v.errors,v.remaining??'Unknown',v.reported_at?when(v.reported_at):'—',v.reset?when(v.reset):'—']))+
     table(['Feed','Requests','First seen','Changed','Unchanged','Held','Nonempty fields'],updates.activity.map(v=>[v.resource,v.requests,v.new,v.changed,v.same,v.held,Object.entries(v.fields||{}).map(([k,n])=>k+' '+n).join(' · ')]))+
     table(['Job','State','Attempts','Checked','Next retry'],updates.jobs.map(v=>[v.kind,v.status,v.attempts,stamp(v.at),v.due?stamp(v.due):'—']))))
   }

@@ -557,6 +557,11 @@ def _clock(value):
     return type(value) in (float,int) and 0 < value < 4102444800 and isfinite(value)
 
 
+def witnessed(sweep,received,detail_receipt,now):
+    """A recent successful list sweep and either a covered card or a newer exact-ID response."""
+    return bool(_clock(sweep) and _clock(received) and -2<=now-sweep<=TTL
+                and -2<=now-received<=TTL and (sweep>=received-2 or detail_receipt==received))
+
 def eligible(row, now):
     """Check at point of use. A cached eligible bit alone never permits stale inference."""
     return bool(isinstance(row,dict) and row.get('consistent') is True and row.get('eligible') is True

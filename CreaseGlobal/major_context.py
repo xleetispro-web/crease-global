@@ -96,8 +96,10 @@ def _active(c,f,now,pin):
     cfg = c.execute("select enabled,pin,until,last_live from major_ctl where k=1").fetchone()
     net.exact(cfg and cfg[0] and cfg[1]==pin and now<cfg[2] and cfg[3] and 0<=now-cfg[3]<90)
     current = c.execute("select detail,received from major_fixtures where id=? and status='Live'",(f['id'],)).fetchone()
-    net.exact(current and current[0] and cfg[3]>=current[1]-2)
+    net.exact(current and current[0])
     active = json.loads(current[0])
+    import major_match
+    net.exact(major_match.witnessed(cfg[3],current[1],active.get('detail_receipt'),now))
     net.exact(current[1]==active.get('received') and _recent(active,now) and _identity(f)==_identity(active))
     return active
 

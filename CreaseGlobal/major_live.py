@@ -16,6 +16,9 @@ def setup(c):
     cache.init(c)
     c.execute("create table if not exists major_windows(first integer primary key,days integer,due real)")
     # Reconcile older matches plus every accessible competition across the next season.
+    # One bounded cross-check of today's date between ordinary catalogue sweeps.
+    # A previous-day UTC boundary is included for games that run past midnight.
+    c.execute('insert or ignore into major_windows values(-1,1,0)')
     for d in [-30]+list(range(14,365,28)):
         c.execute('insert or ignore into major_windows values(?,?,0)',(d,17 if d==-30 else 28))
 def authorize(c,enabled):
@@ -177,7 +180,7 @@ def status(c,page=1,filter='All',fixture=0,observe=None,criteria=None):
                     if hasattr(observe,'errors'):observe.errors.append('Context / '+type(exc).__name__)
                 view=research.detail(c,fixture,detail,now,observe,ctx.get('Weather'))
                 if (not showing or not mm.eligible(detail,time.time()) or not cfg.get('last_live')
-                        or cfg['last_live']<detail['received']-2 or detail.get('worker',{}).get('deferred_until')):
+                        or not mm.witnessed(cfg['last_live'],detail['received'],detail.get('detail_receipt'),now) or detail.get('worker',{}).get('deferred_until')):
                     why=feed['error'] or (state if not showing else detail.get('worker',{}).get('reason'))
                     view.update(forecast={},status='Withheld',reason=why or 'Paused, stale, not playing or incomplete data.')
                 if ctx:
@@ -225,7 +228,10 @@ def status(c,page=1,filter='All',fixture=0,observe=None,criteria=None):
               shared=worker.general_calls(c),limit=worker.setting(c))
     cost.update({k:b[k] for k in ('fixed','metered','reserved','uncommitted','alert_inr','gemini')})
     from version44 import VERSION
-    return dict(build=VERSION,status=state,enabled=on,cost=cost,trial_end='2026-12-30',renewal='by default unless cancelled · account setting not checked',
+    soon=[]
+    if ready and filter=='Live' and not fixture and not n and not any((criteria or {}).values()):
+        soon=[json.loads(x[0]) for x in c.execute("select summary from major_fixtures where status='Upcoming' and start>? order by start,id limit 3",(now,))]
+    return dict(build=VERSION,soon=soon,status=state,enabled=on,cost=cost,trial_end='2026-12-30',renewal='by default unless cancelled · account setting not checked',
       feed=feed,last_ok=feed['last_success'],last_error=feed['error'],requests_today=calls,
       remaining=last[1] if last else None,reset=last[2] if last else None,http_ms=feed['http_ms'],latency_ms=None,
       poll_seconds=feed['period_seconds'],counts=counts,
@@ -277,8 +283,15 @@ def due(c,cfg,now):
         (now,now-180,now-1800,now+3600)).fetchone()
     if task:return 'detail',task[0]
     if cfg['next_schedule']<=now:return 'schedule',(-14,28)
+    # Only spare slots can cross-check a missing live list. A small allowance goes to
+    # live pages, repair and the main schedule first. A resumed page retains its dates.
+    if (cfg['next_schedule']-now>180 and cfg['next_live']-now>25 and
+        (state['remaining'] is None or state['remaining']>math.ceil(pages*(state['reset']-now)/15/.92)) and
+        c.execute("select 1 from major_windows where first=-1 and due<=?",(now,)).fetchone() and
+        c.execute("select 1 from major_poll where k=1 and n=0 and success between ? and ?",(now-180,now)).fetchone()):
+        return 'window',(-1,1)
     if cfg['next_leagues']<=now:return 'leagues',None
-    win=c.execute('select first,days from major_windows where due<=? order by due,first limit 1',(now,)).fetchone()
+    win=c.execute('select first,days from major_windows where first<>-1 and due<=? order by due,first limit 1',(now,)).fetchone()
     if win:return 'window',tuple(win)
     return '',None
 
@@ -295,6 +308,34 @@ def _page(c,cfg,action,params):
         page,start,errors=1,now,0
         dates=_days(now,*params) if action in ('schedule','window') else None
     if action=='detail':
+        # Retain the one-page scheduler contract. A missing or bad member stays due
+        # for its normal single-card path, even after a crash. Live work never joins.
+        group=None
+        if cfg['next_live']-now>30 and not _active(c,now):
+            group=cache.schedule.cohort(c,params,now)
+        if group:
+            day,ids,status=group
+            c.executemany("update major_watch set reason='Individual card pending' where id=?",[(i,) for i in ids])
+            c.commit()
+            date=time.strftime('%Y-%m-%d',time.gmtime(day))
+            items,m=h.fetch('fixtures',h.FULL,1,(date,date),expected=cfg['pin'])
+            if items is None:raise ValueError(m['reason'])
+            rows=[];seen=set()
+            if type(items)==list and len(items)<=6000 and m.get('pages')==1:
+                for item in items:
+                    k=item.get('id') if type(item)==dict else None
+                    if type(k)!=int or k not in ids:continue
+                    if k in seen:
+                        rows=[r for r in rows if r['id']!=k]
+                        continue
+                    seen.add(k)
+                    if status=='Completed' and not item.get('balls'):continue
+                    try:card=mm.normalize(item,now,None)
+                    except (ValueError,TypeError,KeyError,IndexError):continue
+                    if card['status']!=status or not card.get('start') or not day<=card['start']<day+86400:continue
+                    if status=='Completed' and not (card.get('events') and card.get('consistent')):continue
+                    rows.append(item)
+            return kind,1,False,start,None,len(ids)-len(rows),rows,m['ms']
         item,m=h.fetch('fixtures/'+str(params),h.FULL,expected=cfg['pin'])
         if not isinstance(item,dict) or item.get('id')!=params:raise ValueError('Fixture unavailable')
         return kind,1,False,start,None,0,[item],m['ms']
@@ -348,7 +389,8 @@ def task_run(c,cfg,action,params):
                     c.commit()
                 continue
             try:
-                x=cache.store(c,raw,now,action in ('live','detail'),ms)
+                x=cache.store(c,raw,now,action in ('live','detail'),ms,
+                    exact_fixture=params if action=='detail' and len(rows)==1 and not errors else None)
                 if x is not None and action=='detail':
                     issue=x.get('repair_reason')
                     recovery21.finish(c,k,issue or ('Reconciled' if x.get('consistent') else 'Card received · checks pending'))
@@ -390,6 +432,7 @@ def task_run(c,cfg,action,params):
             # The last response receipt is not the calculation clock, nor the stadium clock.
             deadline=now+1 if more else max(time.time()+1,start+interval)
             # A depleted UTC allowance cannot push the next sweep past the reset.
+            if not active and not more:deadline=cache.schedule.next_start(c,now,deadline,period)
             if not more and interval>QUIET_SECONDS:
                 deadline=min(deadline,max(now+1,(int(now//86400)+1)*86400))
             c.execute("update major_ctl set next_live=?,last_live=?",(deadline,now))
@@ -400,6 +443,7 @@ def task_run(c,cfg,action,params):
                 c.execute("update major_poll set success=?,n=total,total=0",(now,))
         elif action=='schedule' and not more:
             c.execute('update major_ctl set next_schedule=?',(now+1800,))
+            if not errors:c.execute('update major_windows set due=max(due,?) where first=-1 and not exists(select 1 from major_pages where kind=?)',(now+900,'window:-1'))
             c.execute("delete from major_fixtures where start<? and status!='Live'",(now-32*86400,))
             c.execute('delete from major_audit where received<?',(now-30*86400,))
             c.execute('delete from major_calls where started<?',(now-30*86400,))
@@ -408,7 +452,7 @@ def task_run(c,cfg,action,params):
             c.execute('delete from major_recovery where fixture not in (select id from major_fixtures)')
             c.execute('delete from major_results where received<?',(now-32*86400,))
         elif action=='window' and not more:
-            c.execute('update major_windows set due=? where first=?',(now+86400,params[0]))
+            c.execute('update major_windows set due=? where first=?',(now+(900 if params[0]==-1 else 86400),params[0]))
     if more:
         c.execute('insert or replace into major_pages values(?,?,?,?,?)',
                   (kind,page+1,start,json.dumps(dates),errors))

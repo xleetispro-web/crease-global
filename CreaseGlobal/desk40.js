@@ -518,12 +518,12 @@ export async function open(view,ui){
    const valid=permit&&!permit.reason
    const quotaText=()=>!permit?'Cricket v2 usage not saved':permit.reason||
      (permit.paused?'Field checks paused'+(permit.stopped_http?' after HTTP '+permit.stopped_http:''):
-       permit.sampleRoom<2?'Waiting for two requests after reserve':permit.retryAt?'Next field check from '+at(permit.retryAt):'Field checks enabled')+
+       permit.sampleRoom<2?'Waiting for two requests after reserve':permit.retryAt?'Routine check from '+at(permit.retryAt):'Field checks enabled')+
      ' · '+permit.balance+' estimated left of '+permit.limit+' / '+permit.period+' days · expires '+at(permit.accountExpiry)
    const label=i=>{
     const k=i.name,f=feeds.get(k)
     if(f)return (f.enabled?(setup.daily?'Scheduled':'Shared polling off'):'Reader off')+' · '+(f.ai?'AI approved · '+f.matched+' matched':'AI off')+' · '+f.state
-    if(k==='sportradar')return !radar?'Approval status unavailable':quotaText()+' · '+receiptText()+' · Manual fixture approval '+radar.status
+    if(k==='sportradar')return !radar?'Approval status unavailable':quotaText()+' · '+receiptText()+' · Separate single-match setup '+radar.status
     if(k==='gemini'&&ai)return (ai.enabled?'Analysis on':'Analysis off')+' · '+(ai.major?'Match links on':'Match links off')+' · '+ai.status
     if(k==='openmeteo')return (setup?.weather?.test?.latest||'Unknown')+' setup test · '+(setup?.weather40?setup.weather40.grid+' / '+setup.weather40.accessible+' match forecasts current':'match data unavailable')
     if(k==='sportmonks')return i.detail?.active?'Collecting matches':i.reason||'Waiting for approval or a fresh response'
@@ -533,14 +533,16 @@ export async function open(view,ui){
     const t=radar?.last_trial
     if(!t)return 'No field-check receipt yet'
     const s=t.schedule,m=t.timeline
+    const x=s?.statuses
+    const stages=x?' · '+((x.live||0)+(x.started||0))+' active · '+(x.not_started||0)+' not started · '+(x.other||0)+' unclassified':''
     return (t.automatic?'Automatic':'Manual')+' · '+at(t.attempted)+' · '+
       (s?'Schedule '+(s.http||'unavailable')+(s.fixtures!=null?' · '+s.fixtures+' fixtures':''):'Schedule skipped')+
-      ' · '+(m?'Timeline '+(m.http||'unavailable')+(m.delivery_events!=null?' · '+m.delivery_events+' deliveries':''):t.stop||s?.reason||'No timeline requested')
+      stages+' · '+(m?'Timeline '+(m.http||'unavailable')+(m.delivery_events!=null?' · '+m.delivery_events+' deliveries':''):t.stop||s?.reason||'No timeline requested')
    }
    const row=i=>{
     const k=i.name,f=feeds.get(k)
     const go=i.unavailable?'':B('switch40-'+k,i.paused?'Turn on':'Turn off')
-    return '<tr><th scope="row">'+E(names[k])+'</th><td>'+E(i.unavailable?'Unknown':i.paused?'Off':i.remaining===0?'Limit reached':'On')+'</td><td>'+E(label(i))+'</td><td>'+A(go+
+    return '<tr><th scope="row">'+E(names[k])+'</th><td>'+E(i.unavailable?'Unknown':i.paused?'Off':i.remaining===0?'Limit reached':'On')+'</td><td style="white-space:normal;overflow-wrap:anywhere;min-width:13rem">'+E(label(i))+'</td><td>'+A(go+
      (f?B('rss40-'+k,'Reader & AI'):k==='sportradar'&&radar?B('sr40','Automatic checks'):k==='gemini'&&ai?B('gm40','News analysis'):'')+
      B('probe40-'+k,'Test',false,!!i.paused||i.unavailable))+'</td></tr>'
    }

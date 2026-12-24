@@ -284,11 +284,12 @@ def read(p,key,query,now):
             if not card or card['start']<=now:return
         elif cfg and int(key)<2**53:
             k=int(key)
-            witness=c.execute("""select f.status,f.received,x.seq,x.eligible,p.issued
+            witness=c.execute("""select f.status,f.received,x.seq,x.eligible,p.issued,json_extract(f.summary,'$.detail_receipt')
                  from major_fixtures f left join sm_cursor x on x.fixture=f.id
                  left join sm_publication p on p.seq=x.seq where f.id=?""",(k,)).fetchone()
             if not witness or witness[0] not in _PHASES or (witness[0]=='Completed' and not history):return
-            active=bool(active and cfg['last_live']>=witness[1]-2)
+            active=bool(active and not cfg.get('last_error') and (witness[0]!='Live' or
+                major_match.witnessed(cfg['last_live'],witness[1],witness[5] if witness[3] else None,now)))
             card=_shared((k,scope,forecasts,active,tuple(witness)),now,
                          lambda:_detail(c,k,witness[0],scores,forecasts,active,now,history),2)
             if not card:return

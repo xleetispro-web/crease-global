@@ -209,6 +209,29 @@ def brief(c,fixture_id):
 def cooldown(c,now):
     return c.execute('select max(retry) from major_calls where retry>?',(now,)).fetchone()[0]
 
+def next_start(c,now,deadline,period):
+    """Start a full sweep five minutes before kickoff, never ahead of quota pacing."""
+    row=c.execute("select min(start) from major_fixtures where status='Upcoming' and start>?",(now+300,)).fetchone()
+    if row and row[0]:return min(deadline,max(now+period,row[0]-300))
+    return deadline
+
+def cohort(c,key,now):
+    """Bundle only already-due, same UTC date, comparable cards. No extra pages or live repairs."""
+    first=c.execute("""select start,status from major_fixtures where id=?""",(key,)).fetchone()
+    if not first or first[1] not in ('Upcoming','Completed') or not first[0]:return
+    day=int(first[0]//86400)*86400
+    group=c.execute("""select f.id,f.status,f.start,w.due,w.failures,w.reason,f.detail is null
+        from major_fixtures f left join major_watch w using(id) where f.start>=? and f.start<?
+        order by f.id limit 7""",(day,day+86400)).fetchall()
+    if not 2<=len(group)<=6:return
+    ids=set()
+    for fid,status,start,due,failures,reason,thin in group:
+        if status!=first[1] or due is None or due>now or failures or reason=='Individual card pending':return
+        if status=='Upcoming' and not now+300<start<=now+3600:return
+        if status=='Completed' and (not thin or not now-32*86400<=start<now):return
+        ids.add(fid)
+    return day,ids,first[1]
+
 def pacing(c,now,pages=1):
     """Use a shared live poll and spaced auxiliary fetches. Provider cooldowns take precedence."""
     import collector34
@@ -241,7 +264,7 @@ def health(c,fixture_id,now):
     wait=cooldown(c,now) if live else None
     if live and delay and delay>now:wait=max(wait or 0,delay)
     if note and due:wait=max(wait or 0,due)
-    fresh=bool(live and on and now<min(net.STOP,until) and last and last>=at-2 and -2<=now-at<=mm.TTL)
+    fresh=bool(live and on and now<min(net.STOP,until) and mm.witnessed(last,at,slim.get('detail_receipt'),now))
     stale=live and (not fresh or bool(stamp and now-stamp>mm.TTL))
     view=research.latest(c,fixture_id,now) if fresh else {}
     eligible=bool(view.get('forecast') and not note and not stale and not wait)

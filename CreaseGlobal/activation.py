@@ -232,8 +232,6 @@ def process(q,health):
         check(set(q)-{'criteria'}=={'action','page','filter','fixture'})
         with core.db() as c:
             data=major_live.status(c,q['page'],q['filter'],q['fixture'],criteria=q.get('criteria'))
-            if not q['fixture'] and q['filter']=='Live' and not data['counts']['Live'] and not any((q.get('criteria') or {}).values()):
-                data['soon']=major_live.status(c,1,'Upcoming')['rows'][:3]
             return dict(major=data)
     if action in ("major","majorControl"):
         import major_live
