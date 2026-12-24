@@ -359,7 +359,7 @@ export async function open(view,ui){
     (reason?'<p class="alert40">'+E(reason)+'</p>':'')+
     (i.last_ok?N('Last success · '+at(i.last_ok)):i.last_attempt?N('Last attempt · '+at(i.last_attempt)):N('No successful request recorded.'))+
     '<div class="status50"><b>'+E(amount(i.used))+' / '+E(i.limit==null?'no daily cap':fmt(i.limit))+' today</b>'+
-    '<span>'+E(i.remaining==null?'Provider policy applies':fmt(i.remaining)+' left')+'</span></div>'+
+    '<span>'+E(i.remaining==null?'Provider policy applies':fmt(i.remaining)+(name==='sportradar'?' left under local daily cap':' left'))+'</span></div>'+
     (i.limit?'<progress max="'+E(i.limit)+'" value="'+E(Math.min(i.used,i.limit))+'" aria-label="Requests used today"></progress>':'')+
     N('Daily reset · '+at(i.reset)+' local time')+estimate
   }
@@ -395,6 +395,7 @@ export async function open(view,ui){
     const data=await read()
     if(!receipt.isConnected||token!==version)return
     data.providers.forEach(applyStatus)
+    if(!modal.open&&centre.isConnected)await switches40(data)
     receipt.textContent='Usage checked '+at(data.at)
    }catch{receipt.textContent='Usage update failed. Showing the last reading. Check the private service and retry.'}
    finally{if(receipt.isConnected&&token===version)timer=setTimeout(refresh,60000)}
@@ -406,7 +407,7 @@ export async function open(view,ui){
    const masked=i.key!=null||authorized
    const key=masked?inp('secret','API key','','password','autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="512" placeholder="'+
     (saved?'Saved · leave blank to keep':k==='openmeteo'?'Optional for free use':'Enter a key')+'"'):''
-   const cap=inp('daily','Daily limit',i.limit??'','number','inputmode="numeric" min="1" max="100000000" step="1" required')
+   const cap=inp('daily',k==='sportradar'?'Local daily safety cap · see Automatic checks for Cricket v2 usage':'Daily limit',i.limit??'','number','inputmode="numeric" min="1" max="100000000" step="1" required')
    const route=model?'#advanced34':rss||k==='gemini'||k==='openmeteo'?'/news-weather':'/api-setup'
    area.innerHTML='<div class="readings34">'+stats(i)+'</div>'+
     (model&&!authorized?N('Choose permitted tasks and model costs in Advanced before connecting this provider.'):'')+
@@ -513,15 +514,28 @@ export async function open(view,ui){
    const radar=await activation46({action:'radar19',op:'status'}).then(x=>x.radar).catch(()=>null)
    if(!centre.isConnected||generation40!==seq)return
    const feeds=new Map((setup?.rss||[]).map(f=>[f.id,f]))
-   const permit=radar?.allowance27,ai=setup?.ai
+   const permit=radar?.saved27||radar?.allowance27,ai=setup?.ai
+   const valid=permit&&!permit.reason
+   const quotaText=()=>!permit?'Cricket v2 usage not saved':permit.reason||
+     (permit.paused?'Field checks paused'+(permit.stopped_http?' after HTTP '+permit.stopped_http:''):
+       permit.sampleRoom<2?'Waiting for two requests after reserve':permit.retryAt?'Next field check from '+at(permit.retryAt):'Field checks enabled')+
+     ' · '+permit.balance+' estimated left of '+permit.limit+' / '+permit.period+' days · expires '+at(permit.accountExpiry)
    const label=i=>{
     const k=i.name,f=feeds.get(k)
     if(f)return (f.enabled?(setup.daily?'Scheduled':'Shared polling off'):'Reader off')+' · '+(f.ai?'AI approved · '+f.matched+' matched':'AI off')+' · '+f.state
-    if(k==='sportradar')return !radar?'Approval status unavailable':(permit?(permit.reason||'Field checks on'):'Field checks off')+' · Timeline '+radar.status
+    if(k==='sportradar')return !radar?'Approval status unavailable':quotaText()+' · '+receiptText()+' · Manual fixture approval '+radar.status
     if(k==='gemini'&&ai)return (ai.enabled?'Analysis on':'Analysis off')+' · '+(ai.major?'Match links on':'Match links off')+' · '+ai.status
     if(k==='openmeteo')return (setup?.weather?.test?.latest||'Unknown')+' setup test · '+(setup?.weather40?setup.weather40.grid+' / '+setup.weather40.accessible+' match forecasts current':'match data unavailable')
     if(k==='sportmonks')return i.detail?.active?'Collecting matches':i.reason||'Waiting for approval or a fresh response'
     return 'Read permissions unavailable'
+   }
+   const receiptText=()=>{
+    const t=radar?.last_trial
+    if(!t)return 'No field-check receipt yet'
+    const s=t.schedule,m=t.timeline
+    return (t.automatic?'Automatic':'Manual')+' · '+at(t.attempted)+' · '+
+      (s?'Schedule '+(s.http||'unavailable')+(s.fixtures!=null?' · '+s.fixtures+' fixtures':''):'Schedule skipped')+
+      ' · '+(m?'Timeline '+(m.http||'unavailable')+(m.delivery_events!=null?' · '+m.delivery_events+' deliveries':''):t.stop||s?.reason||'No timeline requested')
    }
    const row=i=>{
     const k=i.name,f=feeds.get(k)
@@ -572,17 +586,54 @@ export async function open(view,ui){
    },N(ai.model+' · '+(ai.prepaid?'Existing credits':'Free project')+' · '+ai.limit+' local daily limit. Pausing also stops glossary processing.')+
     tick('enabled','Enable automatic analysis for approved sources',ai.enabled)+tick('major','Include eligible Sportmonks matches',ai.major)+
     tick('consent','I confirm the existing project mode, approved inputs and budget',false),saved))
-   on('sr40',()=>confirmAction('Sportradar automatic field checks',(current,v)=>{
-    const enabled=!!v.enabled
-    if(enabled&&(!v.included||!v.expires||+v.remaining>+v.limit||+v.remaining<3))throw Error('Review the Marketplace terms, remaining included requests and expiry.')
-    return activation46({action:'radar19',op:enabled?'enable27':'stop27',ownerConfirmation:current,
-     ...(enabled?{limit:+v.limit,remaining:+v.remaining,period:+v.period,included:true,expires:new Date(v.expires).toISOString()}:{})})
-   },N('Only trial field counts. No grant for storage, publication or training. Clear the first checkbox to stop automatic checks.')+
-    tick('enabled','Automatic field checks',!!permit)+
-    '<label>Included period<select name="period"><option value="30">Rolling 30 days</option><option value="1">Confirmed daily</option></select></label>'+
-    inp('limit','Included calls per period','','number','min="3" max="1000000"')+inp('remaining','Unused calls allocated here','','number','min="3" max="1000000"')+
-    inp('expires','Trial expiry · server local time','','datetime-local')+
-    tick('included','I verified Cricket v2 trial limits, at least 1 QPS, aggregate count permission and no overage.',false),saved))
+   on('sr40',()=>{
+    const local=t=>{const d=new Date(t*1000);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16)}
+    const zone=Intl.DateTimeFormat().resolvedOptions().timeZone
+    const item=sources.find(i=>i.name==='sportradar')
+    confirmAction('Sportradar · shared Cricket v2 allowance',async(current,v)=>{
+     const send=args=>activation46({action:'radar19',ownerConfirmation:current,...args})
+     if(valid&&!v.refresh){
+      if(!!v.enabled===!permit.paused)return
+      return send({op:v.enabled?'resume27':'stop27',revision:permit.revision})
+     }
+     const remaining=v.entry==='used'?+v.limit-Number(v.count):Number(v.count)
+     if(!v.included)throw Error('Confirm the Cricket v2 field-count terms.')
+     return send({op:'enable27',period:+v.period,limit:+v.limit,remaining,included:true,
+       expires:new Date(v.expires).toISOString(),revision:permit?.revision??null,spent:permit?.spent??0})
+    },N(quotaText())+
+      N('One balance for schedule, timeline and paired checks. Pausing field checks keeps your reading. Other permissions stay separate.')+
+      N('Local daily cap · '+(item?.limit??'none')+' · '+(item?.used??0)+' used today. This cap cannot confirm a Marketplace balance.')+
+      tick('enabled','Automatic field checks',valid?!permit.paused:true)+
+      (valid?N('Last verified '+at(permit.revision)+' · '+permit.spent+' local attempts since then · '+permit.sampleRoom+' available for sampling before cooldown.')+
+        tick('refresh','Replace with a fresh Marketplace reading',false):'')+
+      '<fieldset id="reading41"><legend>Cricket v2 usage</legend>'+
+      '<a href="https://marketplace.sportradar.com/" target="_blank" rel="noopener noreferrer">Marketplace → Cricket v2 → Usage and subscription</a>'+
+      '<label>Quota period<select name="period"><option value="30">Rolling 30 days</option><option value="1" '+(valid&&permit.period===1?'selected':'')+'>Daily only if confirmed</option></select></label>'+
+      inp('limit','Included requests per period',valid?permit.limit:'','number','min="3" max="1000000" required')+
+      '<label>Account figure<select name="entry"><option value="used">Calls used this period</option><option value="left">Unused calls allocated to Crease</option></select></label>'+
+      inp('count','Calls used this period','','number','min="0" step="1" required')+
+      '<output id="balance41" aria-live="polite"></output>'+
+      inp('expires','Trial ends · '+zone,valid?local(permit.accountExpiry):'','datetime-local','required')+
+      tick('included','I verified Cricket v2 trial limits, at least 1 QPS, private aggregate count permission and no overage.',false)+
+      N('No permission for raw event storage, publishing or training is granted here.')+'</fieldset>',saved)
+    const f=modal.querySelector('#confirm40'),fields=f.elements,box=f.querySelector('#reading41')
+    const validate=()=>{
+     if(valid){fields.refresh.disabled=!fields.enabled.checked;if(!fields.enabled.checked)fields.refresh.checked=false}
+     box.hidden=box.disabled=!!valid&&!fields.refresh.checked
+     const used=fields.entry.value==='used',limit=fields.limit.valueAsNumber,n=fields.count.valueAsNumber
+     fields.count.parentElement.firstChild.textContent=used?'Calls used this period':'Unused calls allocated to Crease'
+     fields.count.max=String(Number.isInteger(limit)?limit:1000000)
+     const left=used?limit-n:n
+     const good=fields.count.validity.valid&&fields.limit.validity.valid
+     f.querySelector('#balance41').textContent=good?'Remaining allocation · '+left+' requests'+(left<2+Math.ceil(limit/10)?' · sampling requires two calls above the reserve':''):''
+     fields.expires.setCustomValidity(fields.expires.value&&new Date(fields.expires.value).getTime()<=Date.now()?'Choose the future end time shown in Marketplace.':'')
+     fields.included.required=true
+     fields.enabled.required=!valid
+    }
+    fields.entry.onchange=()=>{fields.count.value='';validate()}
+    f.addEventListener('input',validate)
+    validate()
+   })
    on('checks40',()=>confirmAction('Check permitted sources',async(current,v)=>{
     const report=[]
     for(const i of items){
@@ -620,7 +671,7 @@ export async function open(view,ui){
   }
   await switches40()
   receipt.textContent='Usage checked '+at(initial.at)
-  on('refreshAPI',async()=>{await refresh();await switches40(await read())})
+  on('refreshAPI',refresh)
   if(b)submit('budget50',q=>{
    const v=[+q.total,+q.ai,+q.alert],prior=[b.cap,b.gemini,b.alert,b.ceiling],raise=v.some((n,i)=>n>prior[i])
    if(v[1]>v[0]&&v[1]!==prior[1])throw Error('Gemini allowance cannot exceed the total.')

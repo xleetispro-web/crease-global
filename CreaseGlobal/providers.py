@@ -523,8 +523,12 @@ def quota(db, cfg, vendor, now):
     right = cfg["rights"][vendor]
     windows=[(3600,right.get("hourly_calls",1000)),(30*86400,right["max_calls"])]
     if vendor=='sportradar':
-        import policy29
-        if not policy29.active():windows.append((86400,500))
+        import policy29,radar27
+        shared=False
+        if radar27.path().exists():
+            try:shared=radar27.shared_gate(db,now)
+            except (ValueError,OSError,KeyError,TypeError) as exc:raise Reject('Cricket v2 account limit, expiry or cooldown') from exc
+        if not shared and not policy29.active():windows.append((86400,500))
         else:
             import trial31
             trial31.gate(db,now)

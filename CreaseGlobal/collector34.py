@@ -225,9 +225,9 @@ def summary(provider):
             detail['discovery']=False
             if provider=='sportradar':
                 import radar27
-                try:detail['trial']=bool(radar27.authority(now))
+                try:detail['trial']=bool(radar27.account(now))
                 except Exception:detail['trial']=False
-            if not detail.get('trial'):reason='Check schedule or live permissions for this account in Advanced.'
+            if not detail.get('trial'):reason='Save Cricket v2 usage in Automatic checks.' if provider=='sportradar' else 'Check schedule or live permissions for this account in Advanced.'
     out['reason']=reason
     return out
 
@@ -355,11 +355,11 @@ def test_schedule(provider):
                 return dict(http=200,count=len(rows))
         if provider=='sportradar':
             import radar19,radar27
-            a=radar27.authority(now)
+            a=radar27.account(now)
             if a:
                 limit=a['limit']
                 trial=dict(plan='trial',limit=limit*(30 if a['period']==1 else 1),
-                           hour=min(3600,limit) if worker.policy29.active() else 2,
+                           hour=min(3600,limit),
                            match='schedule',snapshot27=a)
                 with worker.CHANNELS[radar19.HOST]:
                     result,_=radar19._trial_get(trial,radar19._pin(),'schedule')

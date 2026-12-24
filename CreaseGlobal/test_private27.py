@@ -18,7 +18,8 @@ class Audit(unittest.TestCase):
         q=dict(action='radar19',op='enable27',limit=1000,remaining=998,period=30,expires=base.iso(86400*29),included=True)
         self.setup_request(q|dict(included=False),400)
         a=self.setup_request(q)['radar']['allowance27']
-        self.assertEqual(a['available'],33)
+        self.assertEqual(a['available'],998)
+        self.assertEqual(a['sampleRoom'],898)
         self.http.request.assert_not_called()
         p=base.payload();p['sport_event']['id']='sr:match:921'
         self.fake(self.schedule(),p)

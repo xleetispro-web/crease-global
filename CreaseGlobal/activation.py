@@ -162,7 +162,7 @@ def coverage20(health):
     summary=dict(major=m,budget=budget,last_weather_attempt=latest)
     try:
         radar=radar19.control({'action':'radar19','op':'status'})['radar']
-        summary['radar']={k:radar.get(k) for k in ('key','status','meter','plan','expires','last_trial','allowance27')}
+        summary['radar']={k:radar.get(k) for k in ('key','status','meter','plan','expires','last_trial','allowance27','saved27')}
     except Exception:summary['radar']=dict(status='Review permissions')
     try:
         data=news_weather.report()
@@ -310,7 +310,7 @@ def request(env,health):
                 label=action
             elif action in ('newsWeather','radar19') and q.get('op') in (
                     'weatherTest','geminiTest','rssTest','limits','geminiQueue','gemini','geminiRemove',
-                    'pause','rss','mapWeather','review','trial','enable27','stop27','approve','disable','probe'):
+                    'pause','rss','mapWeather','review','trial','enable27','stop27','resume27','approve','disable','probe'):
                 label=action+' '+q['op']
             if label:
                 import beta23

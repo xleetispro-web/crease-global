@@ -147,14 +147,14 @@ def _counts(db,cfg,now):
     next_at=max(old[0]+30,old[1]) if old else 0
     if latest:next_at=max(next_at,latest+1.05)
     left=max(0,min(limit-used-reserve,hour-hourly,TRIAL_ATTEMPTS-n if trial else limit))
-    if policy29.active():
+    if policy29.active() or cfg.get('snapshot27'):
         left=max(0,min(limit-used,hour-hourly))
         if old:next_at=max(old[1] or 0,(latest+1.05) if latest else 0)
     elif trial and fixtures>=TRIAL_SAMPLE and not included:left=0
     if cfg.get('snapshot27'):
         import radar27
         a=cfg['snapshot27']
-        check(radar27.authority(now)==a,'Trial permission changed.')
+        check(radar27.account(now)==a,'Trial permission changed.')
         cap=radar27.caps(db,a,now)
         left=max(0,min(cap['available'],hour-hourly))
         return dict(active31='study31' in cap,limit=cap['limit'],period=cap['period'],hour=hour,used=radar27.used(db,now-cap['period']*86400),
@@ -175,8 +175,14 @@ def _reserve(cfg,now,trial_step=None):
         meter,route=_counts(db,cfg,now)
         if not cfg.get('snapshot27'):
             import radar27
-            a=radar27.authority(now)
+            a=radar27.account(now)
             if a:check(radar27.caps(db,a,now)['available']>0,'Account reserve reached.')
+        if cfg.get('automated'):
+            import radar27
+            a=cfg['snapshot27']
+            check(radar27.authority(now)==a,'Field checks paused or changed.')
+            room=radar27.sampling_room(radar27.caps(db,a,now),a['limit'])
+            check(room>=(2 if trial_step=='schedule' else 1),'Live request reserve protected.')
         if trial_step:
             # A single owner action may read one schedule followed by one timeline.
             # Cooldown and QPS still bind. Never overlap a paired reader.
@@ -328,7 +334,7 @@ def _trial_get(cfg,pin,step):
             _pilot_check(pin)
             if cfg.get('snapshot27'):
                 import radar27
-                check(radar27.authority(time.time())==cfg['snapshot27'],'Trial permission changed.')
+                check(radar27.account(time.time())==cfg['snapshot27'],'Trial permission changed.')
             key=providers.credentials(core.DATA,(VENDOR,))[VENDOR]
             check(providers.bindings({VENDOR:key})[VENDOR]==pin)
             conn.request('GET',path,headers={'x-api-key':key,'Accept':'application/json','Accept-Encoding':'identity'})
@@ -383,30 +389,29 @@ def _trial_get(cfg,pin,step):
 def _trial(q):
     check(set(q)=={'action','op','limit','included','approved','secret'} and q['approved']is True and q['included']is True,
           'Confirm the free Cricket v2 trial, permission and quota first.')
+    import radar27,policy29
+    if radar27.path().exists() and src.read(radar27.path()):
+        check(not q['secret'],'Save a replacement key separately and verify its Cricket v2 allowance.')
+        a=radar27.account(time.time())
+        return _evaluate(_pin(),a['limit'],a)
     check(type(q['limit'])is int and 3<=q['limit']<=1000,'Set the usable 30-day trial cap from 3 to 1,000.')
     check(type(q['secret'])is str)
     if q['secret']:auth.credential(core.DATA,VENDOR,q['secret'])
     check(auth.key_state(core.DATA,VENDOR)=='Saved','Save the trial key first.')
-    import radar27,policy29
-    if policy29.active():
-        a=radar27.authority(time.time())
-        check(a,'Confirm the current provider quota and expiry first.')
-        if a:
-            check(q['limit']==a['limit'],'Use the confirmed account allocation.')
-            return _evaluate(_pin(),a['limit'],a)
+    check(not policy29.active(),'Save the Cricket v2 allowance once under APIs, then Automatic checks.')
     return _evaluate(_pin(),q['limit'])
 
-def _evaluate(pin,limit,allowance=None):
+def _evaluate(pin,limit,allowance=None,automatic=False):
     cfg=dict(plan='trial',limit=limit,hour=min(3600,limit) if worker.policy29.active() else 2,match='schedule')
     if allowance:
         import radar27,policy29
-        if policy29.active():cfg['hour']=min(3600,limit)
+        cfg['hour']=min(3600,limit)
         with closing(sqlite3.connect(_path())) as db,db:
             _tables(db)
-            cfg.update(snapshot27=allowance,seen_routes=radar27.unseen(db,time.time()))
+            cfg.update(snapshot27=allowance,automated=automatic,seen_routes=radar27.unseen(db,time.time()))
         if allowance['period']==1:cfg['limit']=30*limit
     result={'limit':cfg['limit'],'day':worker.day(),'attempted':time.time()}
-    if allowance:result['automatic']=True
+    if allowance:result['automatic']=automatic
     with worker.CHANNELS[HOST]:
         try:
             daily,match=_trial_get(cfg,pin,'schedule')
@@ -436,16 +441,25 @@ def control(q):
     if q.get('op')=='trial':return _trial(q)
     import radar27
     op=q.get('op')
-    if op in ('enable27','stop27'):
+    if op in ('enable27','stop27','resume27'):
         if op=='enable27':radar27.configure(q)
         else:
-            check(set(q)=={'action','op'})
-            with worker.CHANNELS[HOST]:src.commit(radar27.path(),{})
+            check(set(q) in ({'action','op'},{'action','op','revision'}))
+            radar27.pause_sampling(op=='stop27',q.get('revision'))
         op='status';q={'action':'radar19','op':'status'}
     check(op in ('status','approve','disable','probe') and set(q)=={'action','op'}|({'cfg'} if op=='approve' else {'confirm'} if op!='status' else set()))
     probe=None;path=core.DATA/CONFIG
     if op=='approve':
-        cfg=q['cfg'];_validated(cfg,time.time())
+        cfg=q['cfg']
+        if type(cfg) is dict and 'shared' in cfg:
+            a=radar27.account(time.time())
+            check(a and cfg.get('plan')=='trial' and cfg['shared']==a['at'] and not {'limit','hour'}&cfg.keys(),
+                  'The Cricket v2 allowance changed. Reload the fixture approval.')
+            cfg=dict(cfg)
+            cfg.pop('shared')
+            cfg.update(limit=min(1000,a['limit']*(30 if a['period']==1 else 1)),hour=min(2000,a['limit']))
+            check(providers.instant(cfg.get('expires'))<=a['expiry'],'This fixture permission extends past the Cricket v2 expiry.')
+        _validated(cfg,time.time())
         check(auth.key_state(core.DATA,VENDOR)=='Saved','Save the Sportradar key in API keys first.')
         for service in (*auth.NAMES,'gemini'):
             if auth.key_state(core.DATA,service)=='Saved':
@@ -464,7 +478,9 @@ def control(q):
     out=dict(key=auth.key_state(core.DATA,VENDOR),status='Off',offline=worker.offline(),probe=probe)
     import pair27
     out['alignment27']=pair27.report(core.DATA)
-    out['allowance27']=radar27.status()
+    balance=radar27.status()
+    out['allowance27']=None if balance and balance.get('paused') else balance
+    out['saved27']=balance
     if out['key']=='Saved' and _path().exists():
         try:out['last_trial']=receipt24(_pin(),time.time())
         except Exception:out['last_trial']=None

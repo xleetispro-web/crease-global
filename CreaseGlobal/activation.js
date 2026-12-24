@@ -69,8 +69,8 @@ export async function openSetup({esc,note,chip,panel,stat,title,table,guard,toas
   const controls='<div class="actions"><a class="primary" href="/admin/budget#sources40">All API switches &amp; permissions</a>'+btn('Budget controls','data-page="Laboratory"')+btn('Sportmonks controls','data-page="Major"')+btn('News & Weather Setup','data-screen="support"')+btn('Sportradar pilot','data-screen="radar"')+'</div>'
   const check=diagnostic?note('Last one-page test · HTTP '+(diagnostic.http??'Unknown')+' · '+diagnostic.ms+' ms · '+(diagnostic.count==null?'No usable fixture list':diagnostic.count+' fixtures · '+diagnostic.scorecards+' with both scorecards · '+diagnostic.with_score+' / '+diagnostic.deliveries+' delivery scores. Empty responses cannot establish competition rights.')):''
   const active=['Sportmonks Major',m.status,when(m.last_ok),m.requests_today+' trial calls today · '+(s.provider_mode?'provider quotas':m.hour_left+' local hourly calls left')]
-  const audit27=radar.allowance27
-  const lines=[active,['Sportradar',audit27?(audit27.reason?'Paused':'Trial sampling enabled'):radar.status,audit27?'Field counts only':'Manual only',audit27?(audit27.reason||audit27.day+' used in 24 h · '+audit27.available+' available before cooldown'):radar.meter?radar.meter.available+' pilot calls before time and shared limits':'Check timeline rights']]
+  const audit27=radar.saved27||radar.allowance27
+  const lines=[active,['Sportradar',audit27?(audit27.reason||audit27.paused?'Sampling paused':'Sampling enabled'):radar.status,audit27?'Field counts only':'Manual only',audit27?(audit27.reason||audit27.day+' used in 24 h · '+audit27.balance+' estimated left · expiry '+when(audit27.accountExpiry)):'Set up Cricket v2 usage in APIs → Automatic checks']]
   if(a)lines.push([a.model,(a.enabled?'Enabled':'Paused')+' · '+a.status,when(a.last),a.used+' / '+a.limit+' local today · '+(a.verified?'Prior probe passed':'Probe unverified')])
   if(w)lines.push(['Open-Meteo',w.latest+' · setup test',when(w.received),m.weather_today+' trial weather calls today · latest request '+when(coverage.last_weather_attempt)])
   for(const feed of rss||[])lines.push([feed.label,feed.enabled?feed.state:'Off',when(feed.success),feed.ai?'AI allowed · '+feed.matched+' matched':'AI off · use API switches → Reader & AI'])
@@ -109,7 +109,7 @@ export async function openSetup({esc,note,chip,panel,stat,title,table,guard,toas
      table(['Recognised delivery field','Present'],Object.entries(t.counts).map(([k,v])=>[k.replaceAll('_',' '),v+' / '+t.delivery_events]))+
      table(['Condition','Present'],Object.entries(t.fields).map(([k,v])=>[k.replaceAll('_',' '),v?'Yes':'No'])):'')+
     (trial.stop?note(trial.stop):'')+
-    stat('Evaluation attempts · rolling 30 days',trial.attempts+(trial.automatic?' · account limit applies':' / 6'))+
+    stat('Evaluation attempts · rolling 30 days',trial.attempts+(m.period?' · shared account limit':' / 6'))+
     stat('Local account calls · rolling '+(m.period||30)+' days',m.used+' / '+m.limit+' · '+m.reserve+' reserved')+
     note('Confirm other usage and the actual product limits in Marketplace. HTTP duration and event age cannot establish stadium delay. Single sample only. No paired verification, training or prediction weight.'),'shield')
  }
@@ -120,8 +120,15 @@ export async function openSetup({esc,note,chip,panel,stat,title,table,guard,toas
      const sm=k==='sportmonks'
      const field=`<input aria-label="${esc(name)} credential" name="secret" type="password" autocomplete="new-password" autocapitalize="off" spellcheck="false" required maxlength="512" placeholder="${s.keys[k]==='Missing'?'Enter credential':'Replace credential'}"${sm?' aria-describedby="sportmonks-hint"':''}>`
      const input=sm?'<div class="sm-field">'+field+'<small id="sportmonks-hint" role="status" data-token-status>Paste here with Ctrl+V or right-click → Paste.</small></div>':field
-     const test=sm?(s.keys[k]==='Saved'?btn('Test saved key once','data-major-probe'):'')+'<button type="submit" data-test-key>Save &amp; test once</button>':k==='sportradar'?'<button type="submit" data-trial>Save &amp; evaluate trial</button>'+(s.keys[k]==='Saved'?'<button type="submit" formnovalidate data-trial data-saved>Evaluate saved trial</button>':'')+btn('Check timeline','data-screen="radar"'):''
-     const trialLimit=k==='sportradar'?'<label>Usable trial cap · rolling 30 days<input type="number" min="3" max="1000" value="1000" name="trialCap"></label><small>Check <a href="https://marketplace.sportradar.com/" target="_blank" rel="noopener noreferrer">Marketplace usage</a> first. Lower this cap for other clients. Evaluation reads today’s UTC schedule and at most one timeline. No polling. Max 2 attempts per UTC day, 6 per rolling 30 days.</small>':''
+     const account=coverage?.radar?.saved27||coverage?.radar?.allowance27
+     const valid=account&&!account.reason
+     const legacy=!account&&!s.provider_mode
+     const trialButton=legacy?'<button type="submit" data-trial>Save &amp; evaluate trial</button>':''
+     const trialTest=(valid||legacy)&&s.keys[k]==='Saved'?'<button type="submit" formnovalidate data-trial data-saved>Evaluate saved trial</button>':''
+     const test=sm?(s.keys[k]==='Saved'?btn('Test saved key once','data-major-probe'):'')+'<button type="submit" data-test-key>Save &amp; test once</button>':k==='sportradar'?trialButton+trialTest+btn('Check timeline','data-screen="radar"'):''
+     const trialLimit=k==='sportradar'?'<a href="/admin/budget#sources40">Manage Cricket v2 usage in APIs</a>'+
+      (valid?note(account.balance+' estimated requests left · expiry '+when(account.accountExpiry)):
+       legacy?'<label>One-off pilot cap · rolling 30 days<input type="number" min="3" max="1000" name="trialCap"></label><small>For a shared balance, set up Automatic checks instead.</small>':note(account?.reason||'Save the trial allowance once under Automatic checks.')):''
      return `<form data-config="key" data-key="${k}" class="keyrow" autocomplete="off" method="post"><div><b>${esc(name)}</b> ${chip(s.keys[k])}${note(text[k])}</div>${k==='sportradar'?'<div>'+input+trialLimit+'</div>':input}<div class="actions">${sm?btn('Paste token','data-paste-token'):''}${submit('Save key')}${test}${s.keys[k]!=='Missing'?btn('Remove','data-remove="'+k+'"'):''}</div></form>`
     }).join(''),'shield')+
     panel(s.provider_mode?'Shared network access':'Daily network allowance',note('Zero pauses shared scheduled feeds. Telegram and the separately approved Sportmonks Major trial run independently. The trial has separate zero-rate cricket and stadium weather limits. Pause the Major trial on its own screen.')+
@@ -279,11 +286,12 @@ export async function openSetup({esc,note,chip,panel,stat,title,table,guard,toas
      const kind=f.dataset.key
      if(kind==='sportradar'&&e.submitter?.hasAttribute('data-trial')){
       const saved=e.submitter.hasAttribute('data-saved')
-      const limit=Number(f.elements.trialCap.value)
-      if(!Number.isInteger(limit)||limit<3||limit>1000)throw Error('Check usable trial cap.')
+      const a=coverage?.radar?.saved27||coverage?.radar?.allowance27
+      const limit=a?a.limit:Number(f.elements.trialCap?.value)
+      if(!Number.isInteger(limit)||limit<3||limit>(a?1000000:1000))throw Error('Review the Cricket v2 allowance in APIs.')
       if(saved&&f.elements.secret.value)throw Error('Clear the replacement field before evaluating the saved key.')
       if(!saved&&s.keys[kind]!=='Missing'&&!confirm('Replace the existing Sportradar key with this trial credential?'))return
-      if(!confirm('I verified active free Cricket v2 trial rights, at least 1 QPS, a usable rolling cap of '+limit+' and at least two included requests left without overages. I approve one private check of today’s schedule and up to one timeline under the separate trial limit. No production access or polling.'))return
+      if(!confirm(a?'Use up to two included requests from the saved Cricket v2 allowance to check today’s schedule and one timeline?':'I verified private field-count rights, at least 1 QPS and two included calls without overage. Check one schedule and up to one timeline under this pilot cap?'))return
       const secret=saved?'':f.elements.secret.value.trim()
       f.elements.secret.value=''
       if(!saved&&!secret)throw Error('Enter a trial key.')
