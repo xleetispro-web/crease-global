@@ -93,6 +93,11 @@ def status(lang='en'):
     now=time.time();sys=system()
     try:net=control39.report()
     except Exception:net={}
+    if (core.DATA/'server35.flag').exists():
+        import receipt48
+        remote=receipt48.remote()
+        # Private status only. Never source scores, promotions or rewards from an exchange message.
+        net=dict(net,master=remote.get('master',dict(stage='Waiting for laptop report')),workers=remote.get('workers',[]))
     with meta.db()as c:
         profiles={i:json.loads(b)for i,b in c.execute('select i,body from registry where rev=?',(meta.REV,))}
         controls=meta.prefs(c);scores=reward42.snapshot(c,now);tasks=jobs(c)

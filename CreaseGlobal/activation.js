@@ -84,7 +84,7 @@ export async function openSetup({esc,note,chip,panel,stat,title,table,guard,toas
     panel('Sportmonks coverage',check+
     note(m.counts.Live+' live · '+m.counts.Upcoming+' upcoming · '+m.counts.Completed+' completed. Latest livescore request '+(m.http_ms==null?'unavailable':m.http_ms+' ms')+'. Delivery latency unknown. Last reported endpoint allowance '+(m.remaining??'unknown')+' · reset '+when(m.reset)+'.')+
     note(s.provider_mode?'Sportmonks · 2,000 per endpoint per hour. Last reported balance '+(m.remaining??'unknown')+'.':'Local automatic headroom today · '+m.automatic_left+'. Manual checks left under separate read limits · '+Math.min(m.manual_left,m.hour_left,Math.max(0,s.daily-s.used))+'. Use the cached results first.')+
-    note('Major trial stops locally on '+m.trial_end+' IST. Renewal '+m.renewal+'.')+
+    note('Private access ends '+(m.access_end||m.trial_end)+'. Renewal '+m.renewal+'.')+
     (m.fields.length?table(['League / season','Group','Received','Attempts','Lineup entries','Data checks'],m.fields.map(f=>[f.competition+' / '+(f.season??'Unknown'),f.format+' · '+f.gender,when(f.received),f.deliveries,f.lineup,f.eligible?'Eligible':f.consistent?'Held':'Incomplete'])):note('No active detail available to inspect.'))+
     note('Up to 25 live fixtures shown. Counts describe received records. Eligibility still depends on the individual forecast checks.')+
     '<details><summary>Competition catalogue · '+m.coverage.length+' labels</summary>'+

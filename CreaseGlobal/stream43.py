@@ -193,7 +193,8 @@ class Hub:
                 # HTTP admission stays separate. Only low-cost guest change notifications,
                 # never the per-account stream, can use the free cohort listener allowance.
                 import members44,viewer_edge34
-                if p.get('fixtures') and members44.grant(p) and viewer_edge34.ticket(self.server.gateway,p):
+                import open_results40
+                if (p.get('fixtures') or open_results40.permit(p)) and members44.grant(p) and viewer_edge34.ticket(self.server.gateway,p):
                     limit=members44.CAP
             except Exception:return 0
         return max(0,min(MAX,limit))
@@ -257,7 +258,16 @@ class Hub:
         else:
             p=hosting44.read()['policy']
         valid(p and viewer_edge34.ticket(g,p) and hosting44.key(p)==hosting44.RUNNING
-              and not p['maintenance'] and p['fixtures'])
+              and not p['maintenance'] and p.get('guests') and p.get('online'))
+        if not p.get('fixtures'):
+            # Calendar viewers never observe a private fixture change, timing or ID.
+            import open_results40
+            valid(open_results40.permit(p))
+            if env is None:
+                with closing(read_db()) as c:
+                    if not c.execute("select 1 from sqlite_master where name='cg_ext_open43'").fetchone():return ('open',)
+                    return ('open',*c.execute("select max(v_end),count(*) from cg_ext_open43").fetchone())
+            return
         if env is None:
             with closing(read_db()) as c:
                 row=c.execute("select max(received),count(*) from major_fixtures where status='Live'").fetchone()
@@ -281,7 +291,7 @@ class Hub:
         finally:
             self.visitors.pop(w,None)
     async def pulse_guest(self,start):
-        if not self.visitors or start-self.last_probe<2:return
+        if not self.visitors or start-self.last_probe<.42:return
         self.last_probe=start
         try:
             valid(len(self.visitors)<=self.limit)

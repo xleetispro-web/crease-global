@@ -48,7 +48,7 @@ def _identity(f):
                 innings=f['innings'],batting=f['batting_team'],target=f['target'],gender=f['gender'],format=f['format'])
 def _gate(c,f,cut,now):
     pin=net.pin(core.DATA)
-    if not pin or worker.offline() or not (_clock(cut) and cut<=now<net.STOP):return ''
+    if not pin or worker.offline() or not (_clock(cut) and cut<=now<net.deadline()):return ''
     row=c.execute('select pin,enabled,until from major_ctl where k=1').fetchone()
     if not row or row[0]!=pin or not row[1] or row[2]<=now:return ''
     if c.execute('select paused from live_controls').fetchone()[0]:return ''

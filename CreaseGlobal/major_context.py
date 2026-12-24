@@ -92,7 +92,7 @@ def _identity(f):
 
 def _active(c,f,now,pin):
     """Recheck the current cache entry and permission, even after network return."""
-    net.exact(pin and not worker.offline() and net.pin(core.DATA)==pin and now<net.STOP)
+    net.exact(pin and not worker.offline() and net.pin(core.DATA)==pin and now<net.deadline())
     cfg = c.execute("select enabled,pin,until,last_live from major_ctl where k=1").fetchone()
     net.exact(cfg and cfg[0] and cfg[1]==pin and now<cfg[2] and cfg[3] and 0<=now-cfg[3]<90)
     current = c.execute("select detail,received from major_fixtures where id=? and status='Live'",(f['id'],)).fetchone()
@@ -106,7 +106,7 @@ def _active(c,f,now,pin):
 
 def _location(station,pin):
     loc = met._loc(station,worker.WEATHER)
-    return 'major-'+loc,conditions.digest(['major-private-weather-v1',pin,station,net.STOP])
+    return 'major-'+loc,conditions.digest(['major-private-weather-v1',pin,station,net.deadline()])
 
 
 def _fixture25(c,f,now,pin):
@@ -212,7 +212,7 @@ def _weather(c,f,now,pin):
     blocks = [report[k] for k in ('estimate','forecast') if report[k]]
     if not blocks:
         return ''
-    summary,_ = met._summary(dict(blocks=blocks),net.STOP)
+    summary,_ = met._summary(dict(blocks=blocks),net.deadline())
     return (summary+' · received '+_time(sample['received'])+
             '. Model grid near '+station['venue']+'. Ground dew and ball condition unknown.')
 

@@ -34,7 +34,7 @@
     'Selected fixtures adapted from Wikipedia contributors, <a href="https://en.wikipedia.org/wiki/2026%E2%80%9327_Big_Bash_League_season">Big Bash League</a> and <a href="https://en.wikipedia.org/wiki/Sri_Lankan_cricket_team_in_India_in_2026%E2%80%9327">India tour</a>, '+
     '<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Schedules and reported results adapted from the linked articles. Times normalised. The original calendar was reviewed on 24 Dec 2026. Check the organiser for changes.</div>';
   function pill(f) {
-    const label = f.status==='Scheduled' ? 'Scheduled' : f.status==='Completed' ? 'Final' : f.pause || (delayed(f) ? 'Feed delayed' : f.status);
+    const label = f.displayStatus ? f.displayStatus : f.status==='Scheduled' ? 'Scheduled' : f.status==='Completed' ? 'Final' : f.pause || (delayed(f) ? 'Feed delayed' : f.status);
     return '<span class="tag '+(f.pause || delayed(f) ? 'hold' : f.status)+'">'+escape(label)+'</span>';
   }
   function media(f) {
@@ -202,20 +202,44 @@
       (b?hint('Estimate for '+b.balls+' remaining legal balls, including extras.')+band(b):hint(escape(a?.reasons?.over||'Forecast paused.'))));
   }
   const choice=(group,key,label,selected)=>'<button type="button" data-choice="'+group+'" data-key="'+escape(key)+'" aria-pressed="'+(selected===key)+'">'+escape(label)+'</button>';
+  function chase48(f){
+    if(!f.revised)return '';
+    const eq=f.equation||{};
+    if(delayed(f)||f.pause||!Number.isFinite(eq.rate))return zone('runs','Revised conditions',
+      hint(escape(delayed(f)?'Last reported score. Waiting for a fresh update.':f.pause||eq.status||'Pending revised terms')));
+    return zone('runs','Revised chase',number(eq.rate,'required per over')+
+      hint(escape(eq.required)+' runs from '+escape(eq.remaining)+' legal balls. Official target '+escape(eq.target)+'.')+
+      hint('Current equation only. No estimated DLS target or win probability.'));
+  }
   function sixth47(f,a,why){
     const hi=language==='hi',ev=a?.basis,x=a?.windows?.[horizon];
     const r=prob(a?.wicket)?(hi?'Agli delivery par wicket ka chance ':'Wicket on the next attempt · ')+pct47(a.wicket):escape(why);
     const period=a?.unit===5?' sets':' overs';
     const span=x?(hi?'Agle '+horizon+period+' mein lagbhag '+decimal(x.runs)+' runs.':'Next '+horizon+period+' · about '+decimal(x.runs)+' runs.'):hi?'Is window ka estimate abhi available nahi hai.':'No supported estimate for this window.';
     const facts=[];
+    const recent=a?.pulse?.timeline?.at(-1);
+    if(!a){
+      const eq=f.equation;
+      const show=f.revised&&Number.isFinite(eq?.rate)&&!delayed(f)&&!f.pause;
+      return zone('sense','Sixth Sense',hint(escape(show&&hi?
+        'Target badla hai. Ab '+eq.required+' runs ke liye '+eq.remaining+' legal balls hain. Purana forecast rok diya hai.':why)),'sense47');
+    }
     if(ev&&Number.isFinite(ev.wickets)){
-      facts.push(hi?a.legal+' legal balls par '+ev.score+' runs, '+ev.wickets+' wicket.':ev.score+'/'+ev.wickets+' after '+a.legal+' legal balls.');
+      if(recent && recent.at===a.legal && Number.isInteger(recent.windowRuns)&&Number.isInteger(recent.windowWickets)){
+        facts.push(hi?'Pichhli window mein '+recent.windowRuns+' runs aur '+recent.windowWickets+' wicket.':
+          recent.windowRuns+' runs and '+recent.windowWickets+' wickets in the latest window.');
+      } else facts.push(hi?a.legal+' legal balls par '+ev.score+' runs, '+ev.wickets+' wicket.':ev.score+'/'+ev.wickets+' after '+a.legal+' legal balls.');
       if(ev.required!=null)facts.push(hi?ev.required+' runs chahiye, '+a.remaining+' balls baaki.':ev.required+' needed from '+a.remaining+' balls.');
       else if(a.over)facts.push(hi?'Is over mein '+a.over.banked+' runs ban chuke hain.':a.over.banked+' runs already scored this over.');
     }
+    const info=a?.pulse?.facts||[];
+    const extra=info.slice(0,2).map(x=>hint(escape(x))).join('');
+    const pace=Number.isFinite(ev?.required)&&a.remaining>0?ev.required*a.unit/a.remaining:null;
+    const rate=pace!=null?hint((hi?'Har '+a.unit+' balls par chahiye ':'Required per '+a.unit+' balls · ')+decimal(pace)):'';
     return zone('sense','Sixth Sense <button class="lang" data-lang="yes">'+(hi?'English':'Hinglish')+'</button>',
       [['Abhi','Now',r],['Aage','Ahead',span],['Kyun','Why',facts.join(' ')||escape(why)]].map(([h,en,t])=>'<div class="line"><b>'+(hi?h:en)+'</b><div>'+t+'</div></div>').join('')+
-      (a?explain('why','Model & evidence',hint('Local explanation of the checked score and model estimates. No extra numerical adjustment. Future bowlers and batting order are uncertain.')+
+      (a?explain('why',hi?'Kyun? · Why?':'Why? · Model & evidence',rate+extra+
+       hint(hi?'Probability model se hai. Form, pitch, news aur weather cards ka koi extra adjustment nahi. Aage ka bowler aur batting order badal sakte hain.':'Model probability. Supporting cards add no numerical adjustment. Future bowlers and batting order are uncertain.')+
        hint(join(ev?.model,ev?.method,ev?.review,ev?.trainingThrough?'Wicket training through '+ev.trainingThrough:''))+
        hint('Forecast '+escape(a.id?.slice(0,12))+' · Match state '+escape(ev?.snapshot?.slice(0,12)))+
        hint('Computed '+when(a.generated)+(a.published?' · Published '+when(a.published)+' · Event time unverified.':' · Recalculated from the archive.'))):''),'sense47');
@@ -264,17 +288,17 @@
     const live=f.status==='Live',paused=!!f.pause||f.revised,raw=f.forecast;
     const ok=replay?data.kind==='historical'&&data.point===point:live&&!paused&&!delayed(f)&&!disconnected&&raw&&raw.published<=now()&&raw.expires>now();
     const a=ok&&raw?.id&&raw.basis?.snapshot&&raw.innings===f.innings?raw:null;
-    const why=paused?'Play is interrupted or conditions changed.':live&&delayed(f)?'Feed delayed. Waiting for a fresh, confirmed delivery.':f.reason||'Waiting for a checked forecast.';
+    const why=paused?(f.reason||'Play is interrupted or conditions changed.'):live&&delayed(f)?'Feed delayed. Waiting for a fresh, confirmed delivery.':f.reason||'Waiting for a checked forecast.';
     const route='<div class="route"><a href="/">'+icon('back')+' Matches</a><a href="/?archive=1">Archive</a></div>';
     const selector=replay?'<div class="selector"><strong>Replay · first innings</strong><div class="choices">'+[18,33,57,90].map(n=>choice('stage',String(n),Math.floor(n/6)+'.'+n%6+' ov',String(point))).join('')+'</div></div>':'';
-    const result=replay?explain('actual'+point,'Reveal actual outcome',hint('Next delivery · '+escape(data.actual.runs)+' runs · '+(data.actual.wicket?'wicket':'no wicket')+'. Innings finished on '+escape(data.actual.innings)+'.')+'<a href="/guest/match/'+encodeURIComponent(f.id)+'">View full scorecard</a>'):'';
+    const result=replay?explain('actual'+point,'Reveal actual outcome',hint('Next delivery · '+escape(data.actual.runs)+(data.actual.runs===1?' run · ':' runs · ')+(data.actual.wicket?'wicket':'no wicket')+'. Innings finished on '+escape(data.actual.innings)+'.')+'<a href="/guest/match/'+encodeURIComponent(f.id)+'">View full scorecard</a>'):'';
     const watch=member&&!replay&&catalogue.includes(f.id.slice(1))?'<a class="cta" href="#replay">'+icon('play')+'Explore model replay</a>':'';
     const note=f.status==='Scheduled'?'Start time passed. Play and scores are unconfirmed.':f.status==='Upcoming'?f.scheduleOnly?'Schedule only · live coverage unconfirmed.':f.lineup?.length?'Playing XI received. Awaiting play.':'Awaiting confirmed toss and playing XI.':'';
     const profile=live||replay;
     return route+selector+scoreboard(f)+
       '<div class="columns"><div class="stack">'+
       (profile?(replay?hint('Historical replay · Cricsheet · no live accuracy claim.'):tag(a?'Experimental · single source':'Prediction paused',a?'':'hold'))+
-        numbers47(a,why)+over47(f,a)+sixth47(f,a,why)+ahead47(f,a)+result:
+        chase48(f)+sixth47(f,a,why)+(a?numbers47(a,why):'')+over47(f,a)+(a?ahead47(f,a):'')+result:
         (note?zone('calendar','Match status',hint(note)+(f.origin==='bbl'?'<a href="https://www.cricket.com.au/matches/series/CA%3A4691" target="_blank" rel="noreferrer">Cricket Australia ↗</a>':'')):'')+watch+
         (f.status==='Completed'?zone('news','Scorecard',players(f)||hint('No detailed scorecard in this source.')):'')+
         (f.origin&&f.origin!=='cricsheet'?hint('Wikipedia contributors · '+(f.sourceRevision?'Page revised '+when(f.sourceRevision):'Selected calendar')):''))+
@@ -393,7 +417,7 @@
         if (data?.match?.forecast) {disconnected=true;paint();}
         ++epoch;
         clearTimeout(timer);
-        timer=setTimeout(refresh,150+Math.random()*1750);
+        timer=setTimeout(refresh,45+Math.random()*520);
       };
       stream.onerror=()=>{
         stream?.close();stream=null;retryStream=Date.now()+120000+Math.random()*120000;
@@ -437,7 +461,7 @@
       syncAt=sent;
       disconnected=false;
       alertText();
-      events(data.stream && !data.unavailable && !data.openData);
+      events(!replay && !data.unavailable && ((data.stream && !data.openData) || data.calendarStream===true));
       paint();
     } catch {
       if(version!==epoch)return;

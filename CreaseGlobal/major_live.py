@@ -27,28 +27,28 @@ def authorize(c,enabled):
         c.execute('update major_ctl set enabled=0 where k=1')
         return
     now=time.time()
-    activation.check(not worker.offline() and now<h.STOP and activation.key_state(core.DATA,'sportmonks')=='Saved','Check stored token or trial expiry.')
+    activation.check(not worker.offline() and now<h.deadline() and activation.key_state(core.DATA,'sportmonks')=='Saved','Check stored token or trial expiry.')
     p=h.pin(core.DATA)
     old=c.execute('select pin from major_ctl where k=1').fetchone()
     if old and p!=old[0]:
         # Isolate permission scopes. Keep the old ledger but never inherit a research prefix.
         raise activation.Problem('The key has changed. Review the new account and reset trial data before resuming.')
     c.execute("""insert into major_ctl values(1,?,?,1,NULL,'',0,0,0,NULL,'Major scoped')
-      on conflict(k) do update set enabled=1,mode=excluded.mode,next_live=0,next_schedule=0,next_leagues=0,last_live=NULL,last_error=''""",(p,h.STOP))
+      on conflict(k) do update set enabled=1,mode=excluded.mode,next_live=0,next_schedule=0,next_leagues=0,last_live=NULL,last_error=''""",(p,h.deadline()))
     c.execute("delete from major_pages where kind='live'")
     c.execute("update major_poll set total=0,warning=''")
 def _ctl(c):
     r=c.execute('select * from major_ctl where k=1').fetchone()
     return dict(r) if r else {}
 def enabled(cfg,now):
-    return bool(cfg and cfg['enabled'] and now<min(h.STOP,cfg['until']) and not worker.offline() and h.pin(core.DATA)==cfg['pin'])
+    return bool(cfg and cfg['enabled'] and now<min(h.deadline(),cfg['until']) and not worker.offline() and h.pin(core.DATA)==cfg['pin'])
 def _active(c,now):
     return c.execute("select 1 from major_fixtures where status='Live' or (status='Upcoming' and start between ? and ?) limit 1",(now-1800,now+300)).fetchone() is not None
 def _view(c,now):
     cfg=_ctl(c)
     state=enabled(cfg,now)
     if not cfg:return 'Not activated',False
-    if now>=min(cfg['until'],h.STOP):return 'Trial stopped',False
+    if now>=min(cfg['until'],h.deadline()):return 'Trial stopped',False
     if not cfg['enabled']:return 'Paused',False
     if not state:return 'Offline or key changed',False
     if cfg['last_error'] or cache.schedule.cooldown(c,now):return 'Review feed',True
@@ -99,7 +99,7 @@ def status(c,page=1,filter='All',fixture=0,observe=None,criteria=None):
     feed=_feed(c,cfg,now,state,on)
     calls=c.execute('select count(*) from usage where host=? and day=?',(h.HOST,worker.day())).fetchone()[0]
     last=c.execute('select elapsed,remaining,reset from major_calls where finished is not null order by id desc limit 1').fetchone()
-    ready=cfg and cfg['pin']==h.pin(core.DATA) and now<min(cfg['until'],h.STOP)
+    ready=cfg and cfg['pin']==h.pin(core.DATA) and now<min(cfg['until'],h.deadline())
     counts=dict(Live=0,Upcoming=0,Completed=0)
     if ready:counts.update(dict(c.execute('select status,count(*) from major_fixtures group by status')))
     counts['All']=sum(counts.values())
@@ -231,7 +231,7 @@ def status(c,page=1,filter='All',fixture=0,observe=None,criteria=None):
     soon=[]
     if ready and filter=='Live' and not fixture and not n and not any((criteria or {}).values()):
         soon=[json.loads(x[0]) for x in c.execute("select summary from major_fixtures where status='Upcoming' and start>? order by start,id limit 3",(now,))]
-    return dict(build=VERSION,soon=soon,status=state,enabled=on,cost=cost,trial_end='2026-12-30',renewal='by default unless cancelled · account setting not checked',
+    return dict(build=VERSION,soon=soon,status=state,enabled=on,cost=cost,trial_end='2026-12-30',access_end=dt.datetime.fromtimestamp(h.deadline(c=c),IST).strftime('%Y-%m-%d %H:%M IST') if h.deadline(c=c) else 'Review required',renewal='Account renewal separate · local end must match current term',
       feed=feed,last_ok=feed['last_success'],last_error=feed['error'],requests_today=calls,
       remaining=last[1] if last else None,reset=last[2] if last else None,http_ms=feed['http_ms'],latency_ms=None,
       poll_seconds=feed['period_seconds'],counts=counts,

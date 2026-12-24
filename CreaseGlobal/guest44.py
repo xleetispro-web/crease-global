@@ -102,28 +102,51 @@ def permitted(p,now):
     return (all(p.get(k) is True for k in ('online','guests')) and p.get('maintenance') is False
             and type(p.get('until')) in (int,float) and now<p['until'])
 
+_STRIPES=tuple(threading.RLock() for _ in range(32))
 def _shared(key,now,load,ttl):
     with _LOCK:
         item=_CACHE.get(key)
         if item and item[0]<=now<item[1]:return item[2]
-        data=load()
+    # Single flight per stripe. Slow cold archive reads must not block all live snapshots.
+    with _STRIPES[hash(key)%len(_STRIPES)]:
+        with _LOCK:
+            item=_CACHE.get(key)
+            if item and item[0]<=now<item[1]:return item[2]
+        import health47
+        began=time.monotonic()
+        try:data=load()
+        finally:health47.cold(began)
         if data is not None:
-            _CACHE[key]=(now,now+ttl,data)
-            _CACHE.move_to_end(key)
-            if len(_CACHE)>128:_CACHE.popitem(last=False)
+            with _LOCK:
+                if key not in _CACHE or _CACHE[key][0]<=now:
+                    _CACHE[key]=(now,now+ttl,data)
+                    _CACHE.move_to_end(key)
+                if len(_CACHE)>128:_CACHE.popitem(last=False)
         return data
 
 def _source(c,now):
     cfg=major_live._ctl(c)
     # A stopped or re-keyed account cannot confer a new right to show an earlier cache.
     if (not cfg or not cfg.get('pin') or cfg['pin']!=major_http.pin(core.DATA)
-        or now>=min(cfg['until'],major_http.STOP)):return None
+        or now>=min(cfg['until'],major_http.deadline())):return None
     return cfg
+
+def _display_phase(f):
+    status=(f.get('provider_status') or '').casefold()
+    return {'postp.':'Postponed','postponed':'Postponed','cancl.':'Cancelled','cancl':'Cancelled',
+            'cancelled':'Cancelled','canceled':'Cancelled','nr':'No result','n/r':'No result',
+            'no result':'No result','no result.':'No result','no-result':'No result',
+            'abandoned':'Abandoned','aban.':'Abandoned','abandon':'Abandoned','tied':'Tie','tie':'Tie'}.get(status)
 
 def _card(f,scores):
     card=public20.fields(f,'title format league gender venue start status received')
     card.update(id=str(f['id']),teams=public20.lines(f.get('teams'))[:2])
     phase=(f.get('provider_status') or '').lower()
+    label=_display_phase(f)
+    if label and (scores or label in ('Cancelled','Postponed')):
+        card['displayStatus']=label
+    if label=='Postponed':card['status']='Upcoming'
+    if label=='Cancelled':card['status']='Completed'
     if phase in _PAUSES or re.fullmatch(r'(stumps?|lunch|tea|rain) day [1-6]',phase):
         card['pause']=phase.capitalize()
     if scores:
@@ -147,11 +170,12 @@ def _fixtures(c,cfg,scores,history,sources):
     cards={}
     seen=set()
     if cfg:
-        for key,status,raw in c.execute("select id,status,summary from major_fixtures where status in ('Live','Upcoming','Completed')"):
+        for key,status,raw in c.execute("select id,status,summary from major_fixtures where status in ('Live','Upcoming','Completed','Other')"):
             if status=='Completed' and not history:continue
             try:
                 f=json.loads(raw)
                 if f['id']!=key or f['status']!=status:continue
+                if status=='Other' and _display_phase(f) not in ('Cancelled','Postponed'):continue
                 item=_card(f,scores)
                 signature=_signature(item)
                 if signature:seen.add(signature)
@@ -209,7 +233,7 @@ def _detail(c,key,status,scores,forecasts,active,now,history=False):
     result=_card(f,scores)
     if scores and f.get('xi_confirmed') is True:
         result['lineup']=public20.rows([x for x in f.get('lineup',[]) if x.get('substitute') is False],'team player')[:22]
-    if status=='Upcoming':return result
+    if status in ('Upcoming','Other'):return result
     if scores:
         result['deliveries']=public20.delivery_lines(f)
         if f.get('consistent') and not f.get('changed') and result['deliveries']:
@@ -220,7 +244,12 @@ def _detail(c,key,status,scores,forecasts,active,now,history=False):
         state=situation_state.capture(dict(f,events=[],lineup=[]))
         result['equation']=public20.fields(state,'remaining required target lead')
         result['revised']=state['rules']['revised']
-        if state['rules']['revised'] and not f.get('rpc_overs'):result['equation']['remaining']=None
+        if result['revised']:
+            import chase48
+            result['equation']=chase48.read(f) or dict(status='Awaiting revised terms')
+            if not active or result.get('pause'):
+                result['equation'].pop('rate',None)
+                result['equation'].pop('windows',None)
     if status!='Live':return result
     if not forecasts:
         result['reason']='Live forecasts are unavailable for this fixture.'
@@ -229,7 +258,8 @@ def _detail(c,key,status,scores,forecasts,active,now,history=False):
     elif result.get('pause'):
         result['reason']='Play is paused. Forecasts will resume after the next confirmed delivery.'
     elif f.get('revised') or f.get('rpc_target') or f.get('rpc_overs') or f.get('super_over'):
-        result['reason']='The model does not cover revised playing conditions or a super over.'
+        result['reason']=('Super over probabilities are unavailable.' if f.get('super_over') else
+                          'Official revision. Probabilities await validation for interrupted chases.')
     elif f.get('format') not in ('T20','ODI','List A','Hundred'):
         result['reason']='No validated live forecasts for this format.'
     elif not f.get('events'):
@@ -248,6 +278,12 @@ def _detail(c,key,status,scores,forecasts,active,now,history=False):
 
 from contextlib import contextmanager
 _readers=threading.local()
+class _ReadHandle:
+    """Each public worker owns one handle. Release it when the worker exits."""
+    def __init__(self,c):self.db=c
+    def __del__(self):
+        try:self.db.close()
+        except Exception:pass
 @contextmanager
 def _reader():
     if not threading.current_thread().name.startswith('waitress'):
@@ -256,12 +292,13 @@ def _reader():
     # Only Waitress's fixed pool. Never leave a read transaction open across requests.
     path=core.DATA/'crease.db'
     st=path.stat();stamp=(path,st.st_dev,st.st_ino)
-    c=getattr(_readers,'db',None)
+    handle=getattr(_readers,'handle',None)
+    c=handle.db if handle else None
     if not c or stamp!=_readers.stamp:
         if c:c.close()
         c=sqlite3.connect(path.as_uri()+'?mode=ro',uri=True,timeout=.6)
         c.row_factory=sqlite3.Row
-        _readers.db=c;_readers.stamp=stamp
+        _readers.handle=_ReadHandle(c);_readers.stamp=stamp
     try:yield c
     finally:c.rollback()
 def scheduled_match46(p,calendar,now):
@@ -297,11 +334,12 @@ def read(p,key,query,now):
         import open_results40 as publication
         if publication.permit(p):
             request='' if query=='archive=1' else query.removeprefix('archive=1&')
-            # Share immutable public pages for one second. Keep session state,
+            # Keep fixture lists short-lived. Share archived detail for 15 seconds. Keep session state,
             # provider data and the final expiry/authority check out of the cache.
             if len(request)>512:raise ValueError()
-            bucket=('open44',str(core.DATA),key,request,int(now))
-            packet=_shared(bucket,now,lambda:publication.read(key,request,now),1)
+            ttl=15 if key and key.startswith('c') and not request else 1
+            bucket=('open44',str(core.DATA),key,request,int(now//ttl))
+            packet=_shared(bucket,now,lambda:publication.read(key,request,now),ttl)
             if packet:
                 if key and key.startswith('w') and not query and p.get('scores') is True:
                     try:
@@ -324,16 +362,23 @@ def read(p,key,query,now):
         active=bool(cfg and cfg['enabled'] and cfg['last_live'] and -2<=now-cfg['last_live']<90)
         scope=(str(core.DATA),scores,history,sources,(cfg or {}).get('pin'),p['until'])
         if not key or key.startswith('s'):
-            generation=(cfg or {}).get('last_live')
+            generation=((cfg or {}).get('last_live'), c.execute(
+                'select max(received),count(*) from major_fixtures').fetchone()[:]) if cfg else None
             cards=_shared(('list',scope,generation),now,lambda:_fixtures(c,cfg,scores,history,sources),3)
             if not key:return _select(cards,query,history,now)
             card=cards.get(key)
             if not card or card['start']<=now:return
         elif cfg and int(key)<2**53:
             k=int(key)
-            witness=c.execute("""select f.status,f.received,x.seq,x.eligible,p.issued,json_extract(f.summary,'$.detail_receipt')
+            witness=c.execute("""select f.status,f.received,x.seq,x.eligible,p.issued,json_extract(f.summary,'$.detail_receipt'),json_extract(f.summary,'$.rpc_target'),
+                 json_extract(f.summary,'$.rpc_overs'),json_extract(f.summary,'$.corrections'),
+                 json_extract(f.summary,'$.provider_status'),json_extract(f.summary,'$.score')
                  from major_fixtures f left join sm_cursor x on x.fixture=f.id
                  left join sm_publication p on p.seq=x.seq where f.id=?""",(k,)).fetchone()
+            if witness and witness[0]=='Other':
+                item=_fixtures(c,cfg,scores,history,sources).get(key)
+                if item and (history or item['status']!='Completed'):return dict(match=item)
+                return
             if not witness or witness[0] not in _PHASES or (witness[0]=='Completed' and not history):return
             active=bool(active and not cfg.get('last_error') and (witness[0]!='Live' or
                 major_match.witnessed(cfg['last_live'],witness[1],witness[5] if witness[3] else None,now)))
@@ -385,7 +430,8 @@ def page(env,respond):
         if p.get('fixtures') and p.get('domains'):
             import open_results40
             out['archiveAvailable']=open_results40.permit(p)
-    return respond('200 OK',dict(out,now=at,until=p['until'],stream=p.get('stream') is True and not out.get('openData')))
+    return respond('200 OK',dict(out,now=at,until=p['until'],stream=p.get('stream') is True and not out.get('openData'),
+       calendarStream=bool(not route[1] and not env.get('QUERY_STRING') and p.get('stream') is True and out.get('openData') and not p.get('fixtures'))))
 
 def render(content,respond,local,interactive=False,members=False):
     link='' if local else '<span>Free match centre</span>'

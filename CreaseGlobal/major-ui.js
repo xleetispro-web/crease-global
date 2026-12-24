@@ -36,7 +36,7 @@ export async function openMajor({esc,note,chip,panel,stat,title,table,guard,logi
  const link=(label,page)=>button(label,'page',page)
  const warning=s=>'<p class="majorWarning">'+esc(s)+'</p>'
  const fold=(id,label,body)=>'<details data-fold="'+id+'"><summary>'+esc(label)+'</summary>'+body+'</details>'
- const trial=d=>note('Owner-reported trial ends '+(d.trial_end||'2026-12-30')+' · €29/month after trial. Automatic renewal '+(d.renewal||'unconfirmed')+'. The trial worker stops at midnight IST as 30 December begins. Review renewal with Sportmonks. Pausing this feed leaves billing unchanged.')
+ const trial=d=>note('Private access ends '+(d.access_end||d.trial_end||'Review required')+' · €29/month after trial. Automatic renewal '+(d.renewal||'unconfirmed')+'. The trial worker stops at midnight IST as 30 December begins. Review renewal with Sportmonks. Pausing this feed leaves billing unchanged.')
  function controls(d){
   const s=d.study||{}
   const polling=d.enabled===true

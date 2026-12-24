@@ -518,12 +518,18 @@ def _revision(row, previous):
     if not previous or previous.get('id') != row['id']:
         return
     row['revision'] = row['corrections'] = _possible(previous.get('revision'),MAX_ID) or 0
+    # Official chase changes also supersede a forecast on scoreboard-only edits.
+    revision_changed=(row.get('innings')==previous.get('innings') and any(
+        str(row.get(k) or '')!=str(previous.get(k) or '') for k in ('rpc_target','rpc_overs','revised','super_over')))
     if not previous.get('events') or not row['events']:
+        if revision_changed:
+            row.update(changed=True,revision=row['revision']+1,corrections=row['corrections']+1)
+            row['diagnostics'].append('Changed target or innings limit. Awaiting confirmation')
         return
     old = previous['events']
     n = len(old)
     same_innings = row['innings'] == previous.get('innings')
-    corrected = any(row.get(k) != previous.get(k) for k in
+    corrected = revision_changed or any(row.get(k) != previous.get(k) for k in
                     ('start','format','gender','team_ids','venue_id','league_id','teams','league','venue'))
     if same_innings:
         corrected |= (previous.get('target') != row['target'] or previous.get('batting_team') != row['batting_team']

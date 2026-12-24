@@ -11,7 +11,7 @@ def is_major(key):
 def _enabled(c,key,now):
     p=net.pin(core.DATA)
     row=c.execute('select pin,enabled,until from major_ctl where k=1').fetchone()
-    if not (p and row and row[0]==p and row[1] and now<min(row[2],net.STOP)
+    if not (p and row and row[0]==p and row[1] and now<min(row[2],net.deadline())
             and not worker.offline() and not c.execute('select paused from live_controls').fetchone()[0]):
         return None
     # Same prior match allowlist, training and retention declaration as the paired study.

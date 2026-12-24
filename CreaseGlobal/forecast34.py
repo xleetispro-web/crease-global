@@ -136,6 +136,8 @@ def publication(c,f,now,history=False):
         doc=review17.deliver(saved,row[10],now,f['id'],frame['id'])
         if doc.get('review_status') not in ('WARNING','CHECKS PASSED') or doc.get('replay'):return
         out=targets(doc,row[4],history)
+        import hashlib
+        out['trace']=hashlib.sha256(repr((f['id'],frame['id'],row[10])).encode()).hexdigest()[:24]
         out['expires']=min(out['expires'],until,row[7])
         return out
     except major_research.INPUT_ERRORS+(sqlite3.Error,):

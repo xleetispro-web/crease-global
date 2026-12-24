@@ -42,9 +42,9 @@ def next_time(f,now):
     return min([t for t in dates if t>now]+[now+interval(f,now)])
 def access(c,now):
     cfg=c.execute('select enabled,pin,until from major_ctl where k=1').fetchone()
-    if (worker.offline() or not cfg or not cfg[0] or now>=min(net.STOP,cfg[2]) or not cfg[1]
+    if (worker.offline() or not cfg or not cfg[0] or now>=min(net.deadline(),cfg[2]) or not cfg[1]
         or cfg[1]!=net.pin(core.DATA) or c.execute('select paused from live_controls').fetchone()[0]):return
-    return cfg[1],min(net.STOP,cfg[2])
+    return cfg[1],min(net.deadline(),cfg[2])
 def weather(c,f,now,pin):
     site=ctx.site(f)
     if not site:return {'hold':'No exact stadium coordinates'}

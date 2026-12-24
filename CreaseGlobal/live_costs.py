@@ -31,16 +31,29 @@ def grants(data):
     if cfg.get('enabled') is not True:return {}
     return {k:check(r.get('total_inr'),0,100000000) for k,r in cfg['rights'].items()
             if k in SERVICES and r.get('free') is False}
-def limits(c):
+def saved_limits(c):
     if c.execute("select 1 from sqlite_master where type='table' and name='limits43'").fetchone():
         r=c.execute('select ceiling,gemini from limits43 where id=1').fetchone()
         if r:return check(r[0],0,100000000),check(r[1],0,100000000)
     return MAX_MONTH,AI_CAP
+def policy48(c):
+    # Keep the saved settings for audit. Only a fresh, reauthenticated budget
+    # decision may lift the agreed limits. Never raise an existing lower limit.
+    cap,ai=saved_limits(c)
+    if c.execute("select 1 from sqlite_master where type='table' and name='approval48'").fetchone():
+        row=c.execute('select total,ai,alert from approval48 order by seq desc limit 1').fetchone()
+        if row and tuple(row)[:2]==(cap,ai):
+            return cap,ai,check(row[2],1,100)
+    return min(MAX_MONTH,cap),min(AI_CAP,ai),80
+
+def limits(c):return policy48(c)[:2]
+
 def budget(c,data,now,period=None):
     current=month(now)
     date=period or current
     cap,alert,target,paused=c.execute('select cap,alert,target,paused from live_controls').fetchone()
-    ceiling,gemini=limits(c)
+    ceiling,gemini,alert_max=policy48(c)
+    alert=min(alert,alert_max)
     cap=min(cap,ceiling)
     cost={k:dict(key=k,label=v,committed=0,actual=None,per_thousand=0,calls=0,milli=0,floor=0)
           for k,v in SERVICES.items()}

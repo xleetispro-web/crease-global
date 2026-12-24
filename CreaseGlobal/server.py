@@ -132,12 +132,12 @@ def monitor():
             logging.exception('Feed check failed')
         time.sleep(3)
 
-@functools.lru_cache(maxsize=5)
+@functools.lru_cache(maxsize=24)
 def static(name):
     body=(ROOT/name).read_bytes()
     return body,'"'+hashlib.sha256(body).hexdigest()+'"'
 
-@functools.lru_cache(maxsize=4)
+@functools.lru_cache(maxsize=10)
 def compressed(name):
     return gzip.compress(static(name)[0],compresslevel=6)
 def app(env,start):
@@ -182,7 +182,7 @@ def kernel(env,start):
         if len(data)>1100 and kind not in ('image/jpeg','image/png') and not (isinstance(value,dict) and (value.get('token') or value.get('session') or cookies)):
             extra.append(('Vary','Accept-Encoding'))
             if 'gzip' in env.get('HTTP_ACCEPT_ENCODING',''):
-                data=compressed(path[1:]) if path in ('/customer41.js','/customer41.css','/Inter.ttf','/publicbase41.css') else gzip.compress(data,compresslevel=2)
+                data=compressed(path[1:]) if path in ('/customer41.js','/customer41.css','/Inter.ttf','/publicbase41.css','/view34.css','/view34.js') else gzip.compress(data,compresslevel=2)
                 extra.append(('Content-Encoding','gzip'))
         audience40.record(env,int(status[:3]))
         connect="connect-src 'self'" + (" http://127.0.0.1:8766" if not gateway.secure and not env.get('crease.private') else '')

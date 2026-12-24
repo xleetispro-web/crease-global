@@ -518,6 +518,8 @@ def storage(c,cfg,now,reply=False):
         meter=dict(free=shutil.disk_usage(ledger().parent).free,bytes=ledger().stat().st_size,pending=pending)
         meter.update(nonce=get(c,'nonce'),echo=peer.get('nonce',0),archived=int((get(c,'last_archive') or {}).get('at',0)))
         if role=='Laptop':
+            import receipt48
+            meter.update(receipt48.counters())
             file=wire.local()/'worker50.json'
             if file.is_file() and valid(file) and file.stat().st_size<1024:
                 sample=json.loads(file.read_bytes())
@@ -531,7 +533,10 @@ def storage(c,cfg,now,reply=False):
         record=wire.receive(remote,cfg)
         if not record:return
         meta,d=record
-        check({'free','bytes','pending','nonce','echo','archived'}<=set(d)<={'free','bytes','pending','nonce','echo','archived','check','fit','evaluation','fits'} and all(type(v)==int and 0<=v<2**121 for v in d.values()))
+        import receipt48
+        metrics={k:v for k,v in d.items() if k in receipt48.KEYS}
+        check(not metrics or (role=='Server' and receipt48.valid(metrics)))
+        check({'free','bytes','pending','nonce','echo','archived'}<=set(d)-set(metrics)<={'free','bytes','pending','nonce','echo','archived','check','fit','evaluation','fits'} and all(type(v)==int and 0<=v<2**121 for v in d.values()))
         if meta['stamp']>get(c,'peer',{}).get('at',0):
             with c:
                 if d['echo']==get(c,'nonce'):setmark(c,'roundtrip',meta['stamp'])

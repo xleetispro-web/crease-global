@@ -135,6 +135,8 @@ def run(gateway,env,start,serve_request):
         else:return unavailable(start,'403 Forbidden')
     env['crease.site']=settings
     host=gateway.beta_host
+    import health47
+    began=time.monotonic()
     with SLOTS38:
         def room():return ACTIVE.get(host,0)<min(ticket['limit'],settings['capacity'])
         busy=not room()
@@ -149,7 +151,17 @@ def run(gateway,env,start,serve_request):
                     queue.remove(item)
                     SLOTS38.notify_all()
         if not busy:ACTIVE[host]=ACTIVE.get(host,0)+1
-    if busy:return unavailable(start)
+        active=ACTIVE.get(host,0)
+        waiting=len(queue)
+    admitted=time.monotonic()
+    if busy:
+        health47.observed(began,admitted,active,waiting,503)
+        return unavailable(start)
+    status_code=500
+    def record(status,*args):
+        nonlocal status_code
+        status_code=int(status.split()[0])
+        return start(status,*args)
     try:
         if ticket['mode']=='viewer':
             # If an owner changed rights while a request waited, do not serve its old scope.
@@ -157,8 +169,9 @@ def run(gateway,env,start,serve_request):
                 return unavailable(start)
         env['crease.plan']=ticket['mode']
         env['crease.support']=ticket['contact']
-        return serve_request(env,start)
+        return serve_request(env,record)
     finally:
+        health47.observed(began,admitted,active,waiting,status_code)
         with SLOTS38:
             ACTIVE[host]-=1
             SLOTS38.notify_all()

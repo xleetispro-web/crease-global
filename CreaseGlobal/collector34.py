@@ -190,7 +190,7 @@ def summary(provider):
         import major_http as h,major_live
         with core.db() as c:
             row=major_live._ctl(c)
-            detail['until']=min(row['until'],h.STOP) if row else None
+            detail['until']=min(row['until'],h.deadline()) if row else None
             detail['active']=major_live.enabled(row,now) and not ch.paused('major') and not reason
             if not reason:
                 if not row:reason='Confirm private Major access to start automatic collection.'
@@ -285,7 +285,7 @@ def save(provider,secret,daily,mode=None):
                     activation.check(restoring,'This Major account has saved records. Use the original key to preserve its access scope.')
             if mode=='major' and not row:
                 activation.check(not worker.offline(),'Offline mode is active. No key or limit was saved.')
-                activation.check(time.time()<major_http.STOP,'Confirm current Major subscription dates first.')
+                activation.check(time.time()<major_http.deadline(),'Confirm current Major subscription dates first.')
         if provider=='gemini' and mode:
             import news_weather as nw
             nw.control(dict(action='newsWeather',op='gemini',args=dict(secret=secret if changed else '',

@@ -112,7 +112,7 @@ function profile(w,dict,data,rank,level){
  const reward=arr(data.reviews).find(r=>/reward|72/i.test(r.label))
  const facts=pairs([['Worker ID',w.i],['Responsibility',w.modules],['Current objective',w.objective],['Research assignment',w.assignment,'No current assignment'],['Assigned engines',w.engines,'No assignments recorded'],['Collaborators',people(dict,w.partners),'None recorded']])
  const quality=pairs([['Global rank',rank,'Insufficient evidence'],['Reward points',count(w.points)],['Promotion level',level],['Latest assessment',time(w.last)],['Previous score',prior==null?'Insufficient evidence':decimal(prior,2)],['Performance trend',trend,'No comparable scores'],['Successfully evaluated experiments',w.successes],['Failed or held experiments',w.failures],['Latest promotion',time(w.promoted)],['Next reward review',time(w.next_review||reward?.next)]])
- const training=pairs([['Observed',count(w.received)],['Processed',count(w.processed)+' '+txt(w.units,'records')],['Nonzero fit cells',count(w.training)],['Training fields',w.fields,'No active fields reported'],['Historical Brier change',effect],['Latest successful run',time(w.last_ok)],['Next check',time(w.due)],['Queue / retries',count(w.pending)+' / '+count(w.retries)],['Latest acknowledgement',time(w.ack)],['Rejected',count(w.rejected)],['Missing evidence',w.missing,'None reported'],['Last error',w.error,'None reported']])
+ const training=pairs([['Last cycle input',count(w.new)],['Observed',count(w.received)],['Processed',count(w.processed)+' '+txt(w.units,'records')],['Nonzero fit cells',count(w.training)],['Training fields',w.fields,'No active fields reported'],['Historical Brier change',effect],['Latest successful run',time(w.last_ok)],['Next check',time(w.due)],['Queue / retries',count(w.pending)+' / '+count(w.retries)],['Latest acknowledgement',time(w.ack)],['Rejected',count(w.rejected)],['Missing evidence',w.missing,'None reported'],['Last error',w.error,'None reported']])
  const assign=num(w.allocation)?count(w.allocation)+' of 3 credits per cycle':'No allocation reported'
  return '<div class="a42profile"><h4>Permanent mission</h4>'+p(w.mission||'Mission unavailable.')+facts+
   '<h4>Reward assessment</h4>'+p(w.reason||'Independent assessment is pending.')+quality+
@@ -233,7 +233,7 @@ function hero(data,when){
  const top='<div class="a42hero"><div class="a42between"><div><div class="a42brand">'+icon('cup')+' CREASE META INTELLIGENCE</div><h2>AI Performance Arena</h2>'+
   '<p>Autonomous Cricket Intelligence &amp; Performance Optimization System</p></div>'+
   '<div class="a42supervisor"><small>Master Supervisor</small><b>'+e(state)+'</b><small>Last heartbeat · '+time(supervisor.at)+'</small></div></div></div>'
- const blocks=metric('Worker scores',n+' / '+all.length,n?'With evidence':'Insufficient evidence',meter(n,all.length))+
+ const blocks=metric('Workers with history',all.filter(w=>w.processed>0).length+' / '+all.length,supervisor.received?'Laptop report · '+time(supervisor.received):'No credit for idle checks')+metric('Independent scores',n+' / '+all.length,n?'With evidence':'Insufficient evidence',meter(n,all.length))+
    metric('Independent live matches',live?count(data.verified)+' / '+count(data.target):'—',live?'Verified progress':'No verified count',live?meter(data.verified,data.target):'')+
    metric('Research assignments',count(jobs.filter(j=>!j.slice).length),'In this snapshot')+
    metric('Advisor suggestions',count(arr(data.suggestions).length),'In this snapshot')

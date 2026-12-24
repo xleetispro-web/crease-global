@@ -264,7 +264,7 @@ def health(c,fixture_id,now):
     wait=cooldown(c,now) if live else None
     if live and delay and delay>now:wait=max(wait or 0,delay)
     if note and due:wait=max(wait or 0,due)
-    fresh=bool(live and on and now<min(net.STOP,until) and mm.witnessed(last,at,slim.get('detail_receipt'),now))
+    fresh=bool(live and on and now<min(net.deadline(),until) and mm.witnessed(last,at,slim.get('detail_receipt'),now))
     stale=live and (not fresh or bool(stamp and now-stamp>mm.TTL))
     view=research.latest(c,fixture_id,now) if fresh else {}
     eligible=bool(view.get('forecast') and not note and not stale and not wait)

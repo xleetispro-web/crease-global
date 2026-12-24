@@ -128,6 +128,9 @@ def overview34(c):
         result['site']=None
     try:
         relay=relay38.report()
+        import receipt48
+        remote=receipt48.projection(relay.get('peer'),now)
+        result['workers48']=remote.get('master')
         result['link']=dict(paired=relay['paired'],peer=(relay.get('peer') or {}).get('at'),
                             roundtrip=relay.get('roundtrip'),last_sync=relay.get('last_sync'),
                             pending=relay.get('pending'),overdue=relay.get('overdue'),role=relay.get('role'))
@@ -184,7 +187,8 @@ def provider34(c,q):
                 row.update(project=('prepaid' if ai['prepaid'] else 'free') if cfg else None,
                            verified=bool(ai['verified']),enabled=bool(ai['enabled']),gemini_status=ai['status'])
             if name=='sportmonks':
-                row['major']=bool(c.execute('select 1 from major_ctl where k=1').fetchone())
+                term=c.execute('select until from major_ctl where k=1').fetchone()
+                row.update(major=bool(term),termEnd=term[0] if term else None)
         except (KeyError,ValueError,OSError,TypeError,sqlite3.Error):
             row['unavailable']=True
         return row
@@ -194,7 +198,10 @@ def provider34(c,q):
     action=q.get('action')
     fields={'op','action','provider','current','confirm'}
     check(name in names and q.get('confirm') is True)
-    check(action in ('save','remove','pause','resume','test'))
+    check(action in ('save','remove','pause','resume','test','term48'))
+    if action=='term48':
+        check(name=='sportmonks')
+        fields.update(('verified','reference','expiry','previous'))
     if action=='test':check(name in ('sportradar','opencricket'))
     if action=='save':
         fields.update(('secret','daily'))
@@ -210,6 +217,12 @@ def provider34(c,q):
     try:acct.reauth(c,q['current'])
     except ValueError:raise PairField('Owner verification failed. Check your current password. After repeated attempts wait a minute.') from None
     try:
+        if action=='term48':
+            import major_http
+            with c:
+                major_http.record_term(c,q)
+                a.edit(c,'Updated Sportmonks private access window')
+            return dict(provider=snapshot(name))
         # Collector serializes key updates with legacy activation and reserves each call separately.
         if action=='test':
             report=collector34.test_schedule(name)

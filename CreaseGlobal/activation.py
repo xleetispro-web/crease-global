@@ -157,7 +157,7 @@ def coverage20(health):
                         deliveries=len(row['events']),lineup=len(row.get('lineup',[])),consistent=row.get('consistent') is True))
                 except (TypeError,KeyError,ValueError):continue
     m={k:major[k] for k in ('status','enabled','trial_end','renewal','last_ok','http_ms','counts','coverage','missing','requests_today','remaining','reset','study')}
-    m.update(fields=fields,hour_left=max(0,major_http.MAX_HOUR-used),manual_left=max(0,80-major['requests_today']),
+    m.update(access_end=major.get("access_end"),fields=fields,hour_left=max(0,major_http.MAX_HOUR-used),manual_left=max(0,80-major['requests_today']),
         automatic_left=max(0,major_http.WINDOW-major['requests_today']),weather_today=major['cost']['weather'])
     summary=dict(major=m,budget=budget,last_weather_attempt=latest)
     try:

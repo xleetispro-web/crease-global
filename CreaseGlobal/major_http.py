@@ -33,6 +33,45 @@ def init(c):
 def pin(data):
     path=activation.keypath(data,'sportmonks')
     return hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else ''
+def deadline(data=None,c=None):
+    """A verified local validity window is scoped to this encrypted credential.
+    Original accounts retain the earlier trial stop until the owner records a term.
+    This is never a display, storage, transfer or training grant.
+    """
+    data=core.DATA if data is None else data
+    try:
+        if c is None:
+            import sqlite3
+            file=data/'crease.db'
+            if not file.is_file():return STOP
+            with closing(sqlite3.connect(file.as_uri()+'?mode=ro',uri=True,timeout=.3)) as db:
+                return deadline(data,db)
+        if not c.execute("select 1 from sqlite_master where type='table' and name='major_term48'").fetchone():return STOP
+        row=c.execute('select token,expiry from major_term48 order by id desc limit 1').fetchone()
+        if not row:return STOP
+        return row[1] if row[0] and row[0]==pin(data) else 0
+    except Exception:
+        return 0
+
+def record_term(c,q):
+    """Called only after owner reauthentication. Never implicitly resume a stopped feed."""
+    now=time.time()
+    old=c.execute('select pin,until from major_ctl where k=1').fetchone()
+    activation.check(old and old[0] and old[0]==pin(core.DATA) and old[1]==q['previous'],
+                     'Access changed. Refresh the Sportmonks settings.')
+    activation.check(q['verified'] is True and type(q['reference']) is str and
+                     re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9 ._/-]{3,79}',q['reference']) and
+                     type(q['expiry']) is str and re.fullmatch(r'20[0-9]{2}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}',q['expiry']),
+                     'Use an existing order reference and confirmed expiry in IST.')
+    try:until=datetime.fromisoformat(q['expiry']).replace(tzinfo=live_costs.IST).timestamp()
+    except ValueError:raise activation.Problem('Use a valid end date and time in IST.') from None
+    activation.check(now<until<=now+367*DAY,'Confirm the current term end within the next year.')
+    c.execute("create table if not exists major_term48(id integer primary key,token text,reference text,expiry real,entered real)")
+    activation.check(c.execute("update major_ctl set until=?,last_live=null,next_live=0 where k=1 and pin=? and until=?",
+                      (until,old[0],old[1])).rowcount==1,'Access changed. Refresh and retry.')
+    c.execute("insert into major_term48(token,reference,expiry,entered)values(?,?,?,?)",
+              (old[0],q['reference'],until,now))
+
 def path_for(route,include='',page=1,dates=None):
     exact(type(route)==str and re.fullmatch(r'(?:fixtures|players|teams|venues|leagues|seasons)(?:/[1-9]\d{0,14})?|livescores|scores|team-rankings',route))
     exact(type(page)==int and 1<=page<=100)
@@ -79,7 +118,7 @@ def track(c,host,now,manual=False):
     if not manual and scoped(c):
         c.execute("insert into major_quota values(?,?,1) on conflict(day,host) do update set n=n+1",(day,host))
 def check(c,now,p,manual,resource=None):
-    exact(p and not worker.offline() and now<STOP,'Offline, missing key or trial stop reached')
+    exact(p and not worker.offline() and now<deadline(c=c),'Offline, missing key or trial stop reached')
     if not manual:
         cfg=c.execute('select pin,enabled,until from major_ctl where k=1').fetchone()
         exact(cfg and cfg[0]==p and cfg[1] and now<cfg[2],'Trial paused')
@@ -149,7 +188,7 @@ def fetch(route,include='',page=1,dates=None,*,expected,manual=False,source=None
     path=path_for(route,include,page,dates)
     data=source if manual and source is not None else core.DATA
     def permitted():
-        exact(expected and pin(data)==expected and time.time()<STOP and not worker.offline(),'Access changed')
+        exact(expected and pin(data)==expected and time.time()<deadline(data) and not worker.offline(),'Access changed')
         exact(not channels44.paused('api_sportmonks') and not channels44.settings().get('pauseCalls'),'Connection paused')
         if not manual:
             with core.db() as c:
@@ -204,7 +243,7 @@ def _fetch(route,include='',page=1,dates=None,*,expected,manual=False,source=Non
                     if not manual:
                         cfg=c.execute('select pin,enabled,until from major_ctl where k=1').fetchone()
                         exact(cfg and cfg[0]==expected and cfg[1] and time.time()<cfg[2])
-                exact(not worker.offline() and pin(data)==expected and time.time()<STOP)
+                exact(not worker.offline() and pin(data)==expected and time.time()<deadline(data))
                 conn.request('GET',path+'api_token='+key,headers={'Accept':'application/json','Accept-Encoding':'identity'})
                 with conn.getresponse() as res:
                     result['http']=res.status

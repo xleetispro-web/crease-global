@@ -101,6 +101,9 @@ def ceiling(c,q):
     check(gem<=total or gem==old['gemini']['cap'])
     if total>old['cap'] or gem>old['gemini']['cap'] or alert>old['alert']:
         check(q.get('raiseApproved')is True)
+    c.execute("create table if not exists approval48(seq integer primary key,at real,total integer,ai integer,alert integer,previous integer,prior_ai integer)")
+    c.execute('insert into approval48(at,total,ai,alert,previous,prior_ai) values(?,?,?,?,?,?)',
+              (time.time(),total,gem,alert,*costs.saved_limits(c)))
     c.execute('insert or replace into limits43 values(1,?,?)',(total,gem))
     c.execute('update live_controls set cap=?,alert=? where id=1',(total,alert))
     audit(c,'limits',dict(previous=q['prior'],total=total,gemini=gem,alert=alert))
@@ -150,7 +153,7 @@ def status():
         now=time.time()
         b=costs.budget(c,core.DATA,now)
         us=dict(month=b['month'],cap=b['cap'],ceiling=b['ceiling'],estimated=b['estimated'],alert=b['alert'],
-                threshold=b['alert_inr'],gemini=b['gemini']['cap'],geminiUsed=b['gemini']['estimated'],
+                threshold=b['alert_inr'],saved48=costs.saved_limits(c),gemini=b['gemini']['cap'],geminiUsed=b['gemini']['estimated'],
                 remaining=b['uncommitted'],level=b['level'])
         recent=[dict(r)for r in c.execute("""select started,provider,model,task,kind,status,ms,milli,tin,tout
                   from request43 order by id desc limit 12""")]

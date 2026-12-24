@@ -296,7 +296,7 @@ export async function open(view,ui){
    clearTimeout(timer)
    try{
     if(document.hidden||modal.open)return
-    const {site,resources,feed,link:peer,at:now}=await desk({op:'overview34'})
+    const {site,resources,feed,link:peer,at:now,workers48}=await desk({op:'overview34'})
     if(!box.isConnected)return
     const cards=[],issues=[]
     const add=(title,value,detail,path,label,problem=false)=>{
@@ -313,6 +313,10 @@ export async function open(view,ui){
      'Owner scope · '+(site.forecasts?'Forecasts enabled':'No public forecast')+' · HTTP limit '+site.capacity+' · Check the public response separately.','/hosting','Review access')
     if(resources)add('Server resources',resources.rss+' MiB in use',
       'Sampled peak '+resources.peak+' MiB · '+resources.points+' samples over '+resources.seconds+'s · host CPU '+(resources.host??'pending')+'% · app CPU '+(resources.app??'pending')+'% · '+at(resources.at),'/feeds','Matches')
+    const traffic=resources?.traffic
+    if(traffic?.samples)add('Public HTTP · last 35 min',fmt(traffic.samples)+' requests',
+      'Server p95 '+traffic.server95+' ms · admission p95 '+traffic.admission95+' ms · peak in use '+traffic.peak+' · peak queue '+traffic.queue+
+      ' · cold read p95 '+(traffic.read95??'—')+' ms · peak app '+resources.peakWindow+' MiB · 5xx '+traffic.errors+' · 429 '+traffic.rejected+' · minimum free RAM '+(resources.low??'unknown')+' MiB · Client load test separate.','/hosting','Hosting')
     const running=feed?.current
     const state=feed?.state||'Status unavailable'
     const reason=feed?.issue||({
@@ -335,6 +339,9 @@ export async function open(view,ui){
      !peer?'Open Laptop & Learning to retry.':!peer.paired?'Set up a connection for transfers and learning.':
      (connected?'Last two-way check '+at(peer.roundtrip):'Check the paired machine and shared folder. Local forecasting can continue.')+
      ' · '+peer.pending+' pending transfers.','/training#connector50','Laptop & Learning',!connected||peer?.overdue>0)
+    if(peer?.role==='Server')add('Laptop research',workers48?(workers48.stale?'Report overdue':workers48.stage):'Awaiting laptop report',
+      workers48?'Last check '+at(workers48.at)+' · '+fmt(workers48.reviews)+' historical studies · '+workers48.decision+' · '+at(workers48.reviewAt):'A connection check alone cannot prove training. Both devices need the current update.',
+      '/engines','View workers',!!workers48?.stale)
     add('Needs attention',issues.length?issues.length+' to review':'No current alerts',issues.length?issues.join(' · '):'Hosting, live feed and connection checks are current.','/account/security','Settings')
     box.innerHTML='<div class="status50">'+N('Checked '+at(now))+B('refresh34','Refresh')+'</div><div class="overview50">'+cards.join('')+'</div>'
    }catch(e){box.innerHTML=N('Overview could not refresh. '+e.message+' Sign in again if the session expired.')+B('refresh34','Retry')}
@@ -372,6 +379,7 @@ export async function open(view,ui){
   render('APIs','<div class="status50"><output id="receipt34" role="status"></output>'+B('refreshAPI','Refresh usage')+'</div>'+
    '<section id="sources40" aria-label="API switches"></section>'+list(ordered)+more('Other providers',list(rows.filter(i=>!featured(i))))+
    '<details id="advanced34" class="fold40"><summary>Advanced · budget and permissions</summary>'+
+   (b?.saved48&&(b.saved48[0]>b.ceiling||b.saved48[1]>b.gemini)?N('A higher saved budget is on hold. The limits below apply until the owner explicitly changes them. Provider invoices are separate.'):'')+
    (b?N('Estimated this month ₹'+b.estimated+' of ₹'+b.cap+' · '+b.level+'. Your provider invoice determines the actual charge.'):'')+
    budget+links(['Schedule and cricket rights','/api-setup'],['News and weather permissions','/news-weather'],
     ['Shared collection controls','/validation'],['Service costs','/validation#budget'])+
@@ -448,6 +456,7 @@ export async function open(view,ui){
    const cap=inp('daily',k==='sportradar'?'Local daily safety cap · see Automatic checks for Cricket v2 usage':'Daily limit',i.limit??'','number','inputmode="numeric" min="1" max="100000000" step="1" required')
    const route=model?'#advanced34':rss||k==='gemini'||k==='openmeteo'?'/news-weather':'/api-setup'
    area.innerHTML='<div class="readings34">'+stats(i)+'</div>'+
+    (k==='sportmonks'&&i.major?N('Private collection ends '+new Date(i.termEnd*1000).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST. Renewal, public coverage and learning are separate.')+B('term48','Record existing term'):'')+
     (model&&!authorized?N('Choose permitted tasks and model costs in Advanced before connecting this provider.'):'')+
     form('connect-'+k,'<div class="apiFields34">'+key+cap+'</div>'+
      '<div class="actions wrap">'+(masked&&saved?B('edit-'+k,'Edit'):'')+
@@ -487,7 +496,7 @@ export async function open(view,ui){
     const permission=gemini?'<label>Existing Gemini project<select name="mode" required><option value="">Choose project mode</option>'+
      '<option value="free">Free only</option><option value="prepaid">Authorized existing credits</option></select></label>'+
      N('Authorize approved, de-identified news cues and synthetic tests until disabled. Existing credits may incur charges. Free requests may be used to improve Google services. Test the saved connection before processing.'):
-     major?N('Confirm private Sportmonks Major access through the trial ending 30 December 2026 IST. This authorizes private collection only.'):
+     major?N('Confirm existing private Sportmonks Major access. Use Record existing term for a verified current subscription. Private collection only.'):
      authorized?N('Preserve the approved tasks for '+p.model+'. A replacement key requires another capability check.'):
      N('Existing permissions and subscription restrictions still apply.')
     confirmAction('Save '+name,async(current,q)=>{
@@ -508,6 +517,12 @@ export async function open(view,ui){
     if(keyEl?.value||limit.value!==limit.defaultValue){feedback.textContent='Save your edits first or clear them to use the saved settings.';return}
     fn()
    }
+   if(k==='sportmonks'&&i.major)on('term48',withCleanForm(()=>confirmAction('Existing Sportmonks access',
+    (current,q)=>action('term48',current,{previous:i.termEnd,reference:q.reference,expiry:q.expiry,verified:q.confirmedTerm==='on'}),
+    N('Use the confirmed end of your existing Cricket term. This does not buy, renew, publish, resume a paused connection or grant training rights.')+
+    inp('reference','Order reference only · no API keys','','text','required minlength="4" maxlength="80"')+
+    inp('expiry','Access stops at this time in India','','datetime-local','required')+
+    tick('confirmedTerm','I verified this active subscription and the expiry in IST.',false),done('Private access window updated.'))))
    on('hold-'+k,withCleanForm(()=>{
     const verb=i.paused?'resume':'pause'
     confirmAction((i.paused?'Resume ':'Pause ')+name,current=>action(verb,current),
