@@ -67,6 +67,75 @@ def status(state):
            'The Exchange folder accepts only encrypted packages from a verified pair.']
     write(HOME/'Status.txt',('\r\n'.join(lines)+'\r\n').encode())
 
+def open_daily(app):
+    """A paired PC owns the public, no-key download. All provider polling remains on the server."""
+    import core,worker,channels44 as ch,updates,sync35,archive_intake43
+    import io,ssl,socket,http.client,zipfile
+    check(app==core.ROOT and core.DATA==app/'private')
+    if worker.offline() or (core.DATA/'server35.flag').exists():return 'Off'
+    manager=core.DATA/'manager35'
+    if not (manager/'pair.dpapi').is_file():return archive_intake43.refresh()
+    if not (manager/'auto').is_file() or (manager/'pause').exists():return 'Paused'
+    check(sync35.config()['role']=='Laptop')
+    key='api_cricsheet'
+    cfg=ch.settings()
+    if cfg.get('pauseCalls') or ch.paused(key):return 'Network paused'
+    if any(key in cfg.get(k,{}) for k in ('limits','allowances')):return 'Explicit shared limits require central dispatch'
+    with core.db() as c:
+        if not worker.setting(c) and c.execute("select 1 from beta_events where event in ('configure limit','newsWeather limits') limit 1").fetchone():
+            return 'Owner disabled downloads'
+    with closing(ch.ledger()) as ledger:
+        no_dispatch=not ledger.execute('select 1 from meter where name=?',(key,)).fetchone()
+        held=ledger.execute('select retry,hold from transport34 where name=?',(key,)).fetchone()
+        if held and (held[0]>time.time() or held[1]):return 'Archive connection held'
+    library=core.DATA/'library.db'
+    check(library.is_file() and not library.is_symlink() and library.stat().st_nlink==1)
+    url=updates.RECENT
+    check(url=='https://cricsheet.org/downloads/recently_added_30_json.zip')
+    u=worker.endpoint(url)
+    with closing(sqlite3.connect(core.DATA/'memory37.db',timeout=4)) as db:
+        db.execute('pragma trusted_schema=off')
+        db.execute("create table if not exists fetch43(at real primary key,status text,receipt text)")
+        now=time.time()
+        with db:
+            db.execute('begin immediate')
+            old=db.execute('select at,status,receipt from fetch43 order by at desc limit 1').fetchone()
+            # A paired 20.43 legacy attempt blocked before dispatch has neither a meter nor a receipt.
+            denied=old and old[1]=='Cricsheet held · ValueError' and old[2]=='{}' and no_dispatch
+            if old and now-old[0]<86400 and not denied:return old[1]
+            db.execute("insert into fetch43 values(?,'Open ZIP interrupted',null)",(now,))
+        receipt=dict(source=url,requests=0)
+        try:
+            # Fixed host and path, checked public address, normal certificate validation.
+            # No redirects, cookies, proxy, credentials, subscription or fallback hosts.
+            ip=worker.addresses(u.hostname)[0]
+            ctx=ssl.create_default_context()
+            with closing(http.client.HTTPSConnection(u.hostname,timeout=12,context=ctx)) as conn:
+                with socket.create_connection((ip,443),timeout=12) as raw:
+                    conn.sock=ctx.wrap_socket(raw,server_hostname=u.hostname)
+                    check(not worker.offline() and not ch.paused(key) and not ch.settings().get('pauseCalls'))
+                    receipt['requests']=1
+                    conn.request('GET',u.path,headers={'Accept':'application/zip','User-Agent':'CreaseGlobal/20.43 (https://github.com/xleetispro-web/crease-global)'})
+                    with conn.getresponse() as res:
+                        receipt['http']=res.status
+                        size=res.getheader('Content-Length')
+                        framing=res.getheader('Transfer-Encoding')
+                        check(res.status==200 and res.getheader('Content-Encoding','identity')=='identity')
+                        check(framing is None or (size is None and framing.lower()=='chunked'))
+                        check(size is None or size.isdigit() and 0<int(size)<=24000000)
+                        data=res.read(24000001)
+                        check(0<len(data)<=24000000 and (size is None or int(size)==len(data)))
+            with zipfile.ZipFile(io.BytesIO(data)) as src:
+                check(src.getinfo('LICENSE.txt').file_size<=150000 and b'ODC Attribution License (ODC-By)' in src.read('LICENSE.txt'))
+            check(not worker.offline() and not ch.paused(key) and not ch.settings().get('pauseCalls'))
+            check(not (manager/'pause').exists() and (manager/'auto').is_file())
+            receipt.update(updates.apply(core.DATA,data))
+            status='Cricsheet ODC-By | {added} new games, {unchanged} duplicates, {revisions} revisions'.format(**receipt)
+        except Exception as exc:
+            status='Open ZIP held | '+type(exc).__name__+' | HTTP '+str(receipt.get('http','not received'))
+        with db:db.execute('update fetch43 set status=?,receipt=? where at=?',(status,json.dumps(receipt),now))
+        return status
+
 def cycle(state):
     state['study_checked']=False
     import bootstrap
@@ -76,8 +145,7 @@ def cycle(state):
     import manager35 as m,core,auto37,relay38,sync35
     try:
         if not auto37.disabled() and shutil.disk_usage(HOME).free>4*1024**3:
-            import archive_intake43
-            with m.guard():state['open43']=archive_intake43.refresh()
+            with m.guard():state['open43']=open_daily(APP)
     except Exception as exc:state['open43']='Open intake held · '+type(exc).__name__
     finally:os.environ['CREASE_OFFLINE']='1'
     check(core.ROOT==APP and core.DATA==APP/'private')
@@ -154,7 +222,7 @@ def cycle(state):
                 state['last_fit']=relay_status.stamp(t) if t else 'None'
                 collision=db.execute("select count(*) from pending where reason='Role collision'").fetchone()[0]
                 state['eligibility']=str(collision)+' identity conflicts held. '+('Review source grants in Training Manager.' if cfg else 'No paired live source.')
-                state['next']='Resolve player roles and check eligible changes' if state['pending'] else 'Await eligible new evidence'
+                state['next']='Resume checkpoint at next task' if state.get('resume43') else 'Check held identities separately' if state['pending'] else 'Await eligible new evidence'
         if steps>1 and not auto37.disabled() and channels44.training_ready() and not (p/'pause').exists():
             try:
                 import matchup50
