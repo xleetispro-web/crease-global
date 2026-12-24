@@ -24,11 +24,11 @@ const cost=n=>Number.isFinite(n)&&n>0?'₹'+n.toLocaleString('en-IN'):'—'
 const headers={'X-Crease-Client':'web','Content-Type':'application/json'}
 const pref=(key,value)=>{try{if(value!==undefined)localStorage.setItem(key,value);return localStorage.getItem(key)}catch{return null}}
 const reportError=(op,e)=>{
- if(e?.status===429)return 'Please wait a minute before trying again.'
+ if(e?.status===429)return e.wait?'Please wait '+e.wait+' seconds before trying again.':'Please wait a minute before trying again.'
  if(!e?.status||e.status>=500)return 'The service is temporarily unavailable. Please try again.'
  return ({
   login:'Sign-in failed. Please check your email and password.',
-  signup:'Check your details and code, then try again.',
+  signup:'Check your name, email and password. If you registered before, sign in with your original password.',
   reset:'Check your email, recovery code and new password.',
   change:'Check your current password and choose a different new password.',
   rename:'Please use a name between 2 and 60 letters.',
@@ -40,7 +40,10 @@ const reportError=(op,e)=>{
 async function request(q,path='/api/beta'){
  const r=await fetch(path,{method:'POST',credentials:'same-origin',cache:'no-store',redirect:'error',
    signal:AbortSignal.timeout(15000),headers,body:JSON.stringify(q)})
- if(!r.ok)throw Object.assign(Error(),{status:r.status})
+ if(!r.ok){
+  const info=r.status===429?await r.json().catch(()=>null):null
+  throw Object.assign(Error(),{status:r.status,wait:Number.isSafeInteger(info?.retry_after)?info.retry_after:0})
+ }
  return r.json()
 }
 const text=(v,limit=240)=>typeof v==='string'?v.trim().slice(0,limit):''
@@ -77,11 +80,11 @@ const fields={
 }
 const form=(op,body,b)=>'<form data-form="'+op+'" class="vertical" method="post">'+body+
  '<button class="primary" type="submit">'+esc(b)+'</button><output role="status"></output></form>'
-function gate(mode,mail,msg,s,registration=false){
+function gate(mode,mail,msg,s,registration=false,instant=false){
  const signup=mode==='signup',reset=mode==='reset',login=mode==='login'
  const heading=signup?'Create an account':reset?'Reset password':'Sign in'
  const label=signup?'Sign up':reset?'Save new password':'Sign in'
- const intro=signup?mail?'Verify your email to start following matches.':'New registrations are reviewed before access is available.':
+ const intro=signup?mail?'Verify your email to start following matches.':instant?'Create your free account and start exploring matches.':'Create a free account with your name and email.':
   reset?mail?'Request a one-time code sent to your registered email.':'Email recovery is currently unavailable. You can still use a valid recovery code.':
   'Welcome back to Crease Global.'
  const code=mail||reset?'<label>'+(mail?'Email verification code':'Recovery code')+'<input type="password" name="code" autocomplete="one-time-code" maxlength="128" required></label>':''
@@ -180,15 +183,16 @@ async function entry(mode='login',msg=''){
  track(mode==='signup'?'Sign up':'Sign in')
  const root=$('#main')
  root.innerHTML=loading
- let mail=false,registration=false
+ let mail=false,registration=false,instant=false
  try{
   const policy=await request({op:'policy35'})
   mail=mode!=='login'&&policy.mail35===true
   registration=policy.registration===true
+  instant=policy.instant===true
  }catch{if(mode!=='login'){if(rev===revision)entry('login','Account access is temporarily unavailable. Please try again.');return}}
  if(mode==='signup'&&!registration)return entry('login','Registration is closed.')
  if(rev!==revision)return
- root.innerHTML=gate(mode,mail,msg,site,registration)
+ root.innerHTML=gate(mode,mail,msg,site,registration,instant)
  if(mode==='signup'&&!mail)root.querySelector('form').dataset.review='yes'
 }
 function failed(){
@@ -215,20 +219,38 @@ async function go(page,deep=false){
   }
   if(state.members44){
    const link='<a class="jump40" href="/">Open the match centre →</a>'
-   root.innerHTML='<section class="member40">'+panel('Match centre',note('View the available fixtures and results. Live forecasts appear only with verified coverage.')+link)+
-     panel('Your access',note(state.tier+' · '+state.remaining+' free match unlocks remaining. Replays are free.'))+'<div id="sample44"></div></section>'
-   try{
-    const {sample:x}=await request({action:'replay44'},'/api/matches')
-    if(id!==revision||!x||x.kind!=='historical')return
-    const chance=(100*x.prob).toFixed(2)+'%'
-    $('#sample44').outerHTML=panel('Archive replay · '+esc(x.teams.join(' vs ')),
-     note(x.date+' · '+x.batting+' '+x.runs+'/'+x.lost+' after 6 overs · '+x.attempts+' deliveries including extras')+
-     '<div class="row"><strong>Next delivery · wicket</strong><b>'+esc(chance)+'</b></div>'+
-     note('First innings projection at that point · '+x.projection.toFixed(1)+' runs')+
-     '<details><summary>Show actual outcome</summary>'+note('Next delivery · '+x.actualRuns+' runs, '+(x.actualWicket?'wicket':'no wicket')+'. First innings · '+x.total+' runs.')+'</details>'+
-     note('Calculated now on the first six overs. This is not a live prediction or an accuracy estimate.')+
-     '<a href="/guest/match/'+encodeURIComponent(x.fixture)+'">Full scorecard · Cricsheet</a>')
-   }catch{if(id===revision)$('#sample44').innerHTML=note('Archive example unavailable.')}
+   root.innerHTML='<section class="member40">'+panel('Match centre',link+
+     note(state.tier+' · '+state.remaining+' free match unlocks remaining. Replays are free.'))+'<div class="member40" id="sample44"></div></section>'
+   const sample=$('#sample44')
+   let ticket=0
+   async function loadStage(overs){
+    const current=++ticket
+    sample.innerHTML=loading
+    try{
+     const {sample:x}=await request({action:'replay44',overs},'/api/matches')
+     if(id!==revision||current!==ticket)return
+     if(!x||x.kind!=='historical'||x.overs!==overs)throw Error()
+     const chance=(100*x.prob).toFixed(2)+'%'
+     const stages=[3,6,10,15].map(n=>'<button type="button" data-over="'+n+'" aria-pressed="'+(n===overs)+'" '+(n===overs?'class="primary" disabled':'')+'>'+n+' overs</button>').join('')
+     const row=(label,value)=>'<div class="row"><span>'+esc(label)+'</span><strong>'+esc(value)+'</strong></div>'
+     const windowLabel=w=>w.overs===1?'Over '+(overs+1):'Next '+w.overs+' overs'
+     sample.innerHTML=panel('Archive replay · '+esc(x.teams.join(' vs ')),
+      note('Cricsheet · '+x.date+' · Choose a point in the first innings.')+'<div class="actions replay45">'+stages+'</div>'+
+      '<h3>'+esc(x.batting)+' '+x.runs+'/'+x.lost+' after '+overs+' overs</h3>'+
+      note('Forecasts use the first '+x.attempts+' deliveries, including extras. These are historical estimates.')+
+      row('Next delivery · wicket',chance)+x.windows.map(w=>row(windowLabel(w),w.mean.toFixed(1)+' runs')).join('')+
+      row('First innings projection',x.projection.toFixed(1)+' runs')+
+      '<details><summary>Show actual outcome</summary>'+note('Next delivery · '+x.actualRuns+(x.actualRuns===1?' run':' runs')+', '+(x.actualWicket?'wicket':'no wicket')+'.')+
+      x.windows.map(w=>row(windowLabel(w),w.actual+' runs')).join('')+row('First innings',x.total+' runs')+'</details>'+
+      '<a href="/guest/match/'+encodeURIComponent(x.fixture)+'">Full scorecard · Cricsheet</a>')
+     for(const step of sample.querySelectorAll('[data-over]'))step.onclick=()=>loadStage(Number(step.dataset.over))
+    }catch(e){
+     if(id!==revision||current!==ticket)return
+     if(e.status===401)return entry('login','Please sign in to continue.')
+     sample.innerHTML=note('Archive example unavailable.')+button('retry','Try again')
+    }
+   }
+   await loadStage(6)
    return
   }
   const mod=await import('/publicmatch41.js')
@@ -270,11 +292,11 @@ async function submit(f){
  try{
   if(op==='signup'&&!values.code)values.code=''
   if(values.code)values.code=values.code.trim()
-  await request({op,...values})
+  const response=await request({op,...values})
   f.reset()
   if(!f.isConnected)return
-  if(op==='login')return start()
-  if(op==='signup')return entry('login',f.dataset.review?'Registration submitted. Access follows account review.':'Email verified. Sign in to continue.')
+  if(op==='login'||(op==='signup'&&response.signedIn===true))return start()
+  if(op==='signup')return entry('login',f.dataset.review?'Registration received. Sign in once your account is active.':'Email verified. Sign in to continue.')
   if(op==='change'||op==='reset')return entry('login','Password updated. Sign in again.')
   if(op==='delete')return entry('login','Your deletion request has been submitted.')
   return go(account)

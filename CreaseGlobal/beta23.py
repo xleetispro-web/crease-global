@@ -105,9 +105,11 @@ def member(c,q,r,mail=None,env=None):
         fields(dict(signup='name email password code',login='email password',reset='email password code')[op])
         e=email(q['email'])
         u=c.execute('select * from beta_accounts where email=?',(e,)).fetchone()
+        cohort=env.get('crease.members44')
+        instant=bool(cohort and cohort['mode']=='instant' and cohort['registration']
+                     and env.get('crease.external') and not mail)
         if op=='signup':
             import members44
-            cohort=env.get('crease.members44')
             limit=mail['seats'] if mail else (members44.CAP if cohort else 100)
             if cohort:
                 check(not q['code'] or mail)
@@ -116,7 +118,10 @@ def member(c,q,r,mail=None,env=None):
             n=name(q['name'])
             salt,h=hashpw(q['password'])
             state='Pending'
-            if mail:
+            if instant:
+                check(not u)
+                state='Approved'
+            elif mail:
                 take(c,e,'mail-signup',q['code'])
                 state='Approved'
             elif q['code']:
@@ -127,9 +132,30 @@ def member(c,q,r,mail=None,env=None):
                 accounts40.registered(c,i,bool(mail),env)
                 env['crease.registered']=True
                 log(c,i,state)
+                if instant:
+                    env['crease.account']=i
+                    c.execute('update beta_accounts set last=? where id=?',(time.time(),i))
+                    accounts40.login(c,env,i,'Login')
+                    log(c,i,'Instant free signup')
+                    return dict(signedIn=True),key(c.execute('select * from beta_accounts where id=?',(i,)).fetchone())
             return {},None
         if op=='login':
-            check(right(u,q['password']) and u['state']=='Approved')
+            check(right(u,q['password']))
+            if u['state']=='Pending' and instant:
+                # A correct password is mandatory. No verification or paid access is granted.
+                import members44
+                since=cohort.get('pending_since')
+                i=u['id']
+                check(since and 0<since<=u['joined']<=cohort['at'])
+                check(not accounts40.verified(c,i) and not accounts40.endrow(c,i,time.time()))
+                check(not c.execute('select 1 from orders40 where account=?',(i,)).fetchone())
+                check(c.execute("select count(*) from beta_accounts where state='Approved'").fetchone()[0]<members44.CAP)
+                check(c.execute("update beta_accounts set state='Approved',generation=generation+1 where id=? and generation=? and state='Pending'",
+                                (i,u['generation'])).rowcount==1)
+                c.execute('delete from beta_codes where email=?',(e,))
+                log(c,i,'First free sign-in')
+                u=c.execute('select * from beta_accounts where id=?',(i,)).fetchone()
+            check(u['state']=='Approved')
             c.execute('update beta_accounts set last=? where id=?',(time.time(),u['id']))
             accounts40.login(c,env,u['id'],'Login')
             accounts40.touch(c,u['id'])
@@ -203,7 +229,7 @@ def handle(server,env,respond,cookies):
                         if not (p.get('scores') and p.get('forecasts') and p.get('fixtures')):return respond('403 Forbidden',{})
                         view=members44.answer(c,r,dict(action='matchCentre',fixture=q.get('fixture')),p) if r else None
                         if not view or not (view['match'].get('locked') or view['access']['allowed']):return respond('403 Forbidden',{})
-                if op=='policy35':return respond('200 OK',dict(mail35=bool(cfg),
+                if op=='policy35':return respond('200 OK',dict(mail35=bool(cfg),instant=bool(cohort and cohort['mode']=='instant'),
                     registration=bool(env.get('crease.site',{}).get('registration'))))
                 if op in ('signup','login','reset','mail35') and cfg:
                     peer=accounts40.peer(env)
@@ -387,5 +413,6 @@ def handle(server,env,respond,cookies):
                 result=accounts40.checkout(c,purchase,server.gateway)
         return respond('200 OK',result)
     except (ValueError,KeyError,TypeError,UnicodeError,OverflowError,RecursionError,AttributeError):
+        if env.get('crease.members44'):return respond('400 Bad Request',dict(error='Check the details and try again.'))
         return respond('400 Bad Request',dict(error='Check your details, approval, code expiry and beta capacity.'))
     except Exception:return respond('503 Service Unavailable',dict(error='Temporarily unavailable.'))

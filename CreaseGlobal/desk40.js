@@ -69,8 +69,8 @@ export async function open(view,ui){
    (p.online&&p.guests&&!p.fixtures&&p.domains[p.primary]?.viewer34?P('Open cricket results',N('Separate from supplier permissions. Publish the verified local Cricsheet archive with attribution and a selection of dated fixtures from Wikipedia. No live scores, private data, research, customer accounts or payments.')+
      metrics({'Open results':d.open40?'Published':'Off','Host':p.primary,'Until':at(p.until)})+
      A(B('open40',d.open40?'Withdraw open results':'Publish open results',!d.open40))):'')+
-   (p.online&&p.guests&&p.domains[p.primary]?.viewer34?P('Customer access',metrics({'Sign in':d.members44?.mode?'On':'Off','New accounts':d.members44?.registration?'Open':'Closed','Approval':d.members44?.mode==='mail'?'Verified email':'Individual review'})+
-    N('Free access only. Up to 500 accounts, subject to mailbox capacity. Allows up to 500 shared change listeners when scores are authorized. This is a ceiling, not a capacity guarantee. This does not enable supplier data, automatic approvals, purchases or paid checkout. Changing coverage closes this access until reviewed again.')+
+   (p.online&&p.guests&&p.domains[p.primary]?.viewer34?P('Customer access',metrics({'Sign in':d.members44?.mode?'On':'Off','New accounts':d.members44?.registration?'Open':'Closed','Access':({mail:'Verified email',instant:'Instant free access',review:'Individual review'})[d.members44?.mode]||'Closed'})+
+    N('Free access only. Up to 500 accounts, subject to mailbox capacity. Allows up to 500 shared change listeners when scores are authorized. This is a ceiling, not a capacity guarantee. Supplier permissions and payment settings are unchanged. Changing coverage closes this access until reviewed again.')+
     A(B('members44',d.members44?.mode?'Manage customer access':'Open customer access',true)+(d.members44?.mode?B('close44','Close customer access'):'')+(d.members44?.mode?'<a class="jump40" target="_blank" rel="noopener" href="https://'+E(p.primary)+'/account">Customer sign-in</a>':''))):'')+
    P('Domains',N('Custom domains need A and TXT checks. The generated sslip.io name uses a direct public interface, exact DNS and an ACME certificate instead. Keep the name pointed to this server for automatic renewal.')+
     A(B('addHost','Add domain',true)+B('refreshHost','Refresh')+B('closeHost','Stop public access',false,!p.online)+B('restartHost','Restart public hosting',false,!p.online)+B('backupHost','Back up settings')+B('rollbackHost','Restore previous settings',false,!d.backup))+rows)+
@@ -84,9 +84,11 @@ export async function open(view,ui){
    ...(action==='add'?{host:v.hostname.trim().toLowerCase()}:action==='edit'?{new:v.hostname.trim().toLowerCase()}:{})}),extra)
   on('measure40',()=>location.reload())
   const cohort={op:'hosting44',action:'members44',host:p.primary,scope:p.domains[p.primary]?.viewer34?.digest,revision:d.members44?.at||0,confirm:true}
-  on('members44',()=>confirmAction('Free customer access on '+p.primary,(current,v)=>request({...cohort,current,enabled:true,registration:!!v.registration,reviewed:!!v.reviewed}),
-    N('This opens /account and the customer-only API until '+at(p.until)+'. Existing approved members can sign in. With no verified email service each signup waits for individual review. Verify ownership before granting access or recovery. The sample uses an archived match. No automatic live feed or merchant access.')+
-    tick('registration','Accept new customer registrations',d.members44?.registration??true)+tick('reviewed','I approve the free cohort, customer privacy notice, recovery and moderation on this host.',false)))
+  on('members44',()=>confirmAction('Free customer access on '+p.primary,(current,v)=>request({...cohort,current,enabled:true,registration:!!v.registration,instant:!!v.instant,reviewed:!!v.reviewed}),
+    N('This opens /account and the customer-only API until '+at(p.until)+'. Instant access opens a free session after signup. Pending free accounts from this registration window can sign in with their original password. Email remains unverified. Bans, payment settings and data permissions stay in force.')+
+    tick('registration','Accept new customer registrations',d.members44?.registration??true)+
+    (d.members44?.mode==='mail'?N('Email verification stays enabled.'):tick('instant','Instant free access · sign in on signup and accept eligible pending sign-ins',d.members44?.mode==='instant'))+
+    tick('reviewed','I approve the free cohort, customer privacy notice, recovery and moderation on this host.',false)))
   on('close44',()=>confirmAction('Close customer access',current=>request({...cohort,current,enabled:false}),N('Keep guest access and all account records.')))
   on('scope43',()=>confirmAction('Sportmonks on '+p.primary,(current,v)=>request({op:'hosting44',action:'scope43',scope:p.domains[p.primary].viewer34.digest,host:p.primary,confirm:true,current,
     fixtures:!!v.fixtures,scores:!!v.scores,forecasts:!!v.forecasts,history:!!v.history,reference:v.ref43.trim(),rights:!!v.rights,until:Date.parse(v.until)/1000}),
@@ -129,21 +131,31 @@ export async function open(view,ui){
    const d=await request({op:'users40',...q}),p=d.policy
    if(q.id){
     const x=d.users[0];if(!x)throw Error('Account unavailable')
-    const actions={reveal:'Show IP details',approve:'Approve',decline:'Decline',block:'Block account',suspend:'Suspend',restore:'Restore or unblock',revoke:'Revoke sessions',recover:'Send password reset',grant:'Grant access',cancel:'Cancel grant',erase:'Delete account'}
+    const actions={reveal:'Show IP details',approve:'Approve',decline:'Decline',block:'Ban user',suspend:'Suspend',restore:x.state==='Blocked'?'Unban user':'Restore access',revoke:'Revoke sessions',recover:'Send password reset',grant:'Grant access',cancel:'Cancel grant',erase:'Delete account'}
     function detail(x){
-     render(username(x),A(B('back','All users'))+P(x.email,metrics({'Account':x.state,'Verified':x.verified?'Yes':'No','Joined':at(x.joined),'Last active':at(x.activity),'Free used':x.used,'Remaining':x.remaining,'Plan':x.premium?'Premium':'Free','Expires':at(x.expires),'Registration IP':x.registration_ip,'Login IP':x.login_ip,'Browser':x.browser,'OS':x.os,'Device':x.device})+A(Object.entries(actions).filter(([k])=>k!=='recover'||d.mail&&x.verified).map(([k,t])=>B(k,t)).join(''))+N('Network address blocks are managed separately in Visitor Analytics. Deletion requires a held account. Paid history is retained separately.'))+P('Recent access',loginLogs(x.logins||[])))
+     const held=['Blocked','Suspended','Declined'].includes(x.state)
+     const visible=k=>{
+      if(k==='recover')return d.mail&&x.verified&&x.state==='Approved'
+      if(k==='restore')return held
+      if(k==='block')return !['Blocked','Delete requested'].includes(x.state)
+      if(k==='approve'||k==='decline')return x.state==='Pending'
+      if(k==='erase')return held||x.state==='Delete requested'
+      if(['grant','suspend','revoke'].includes(k))return x.state==='Approved'
+      return true
+     }
+     render(username(x),A(B('back','All users'))+P(x.email,metrics({'Account':x.state,'Verified':x.verified?'Yes':'No','Joined':at(x.joined),'Last sign-in':at(x.last),'Last active':at(x.activity),'Free used':x.used,'Remaining':x.remaining,'Plan':x.premium?'Premium':'Free','Expires':at(x.expires),'Registration IP':x.registration_ip,'Login IP':x.login_ip,'Browser':x.browser,'OS':x.os,'Device':x.device})+A(Object.entries(actions).filter(([k])=>visible(k)).map(([k,t])=>B(k,t)).join(''))+N('Network address blocks are managed separately in Visitor Analytics. Deletion requires a held account. Paid history is retained separately.'))+P('Recent access',loginLogs(x.logins||[])))
      on('back',()=>users())
      for(const [action,label] of Object.entries(actions))on(action,()=>confirmAction(label+' · '+username(x),
        (current,v)=>request({op:'manage40',id:x.id,action,current,confirm:true,...(action==='grant'?{until:v.until}:{})}),
-       action==='grant'?inp('until','Complimentary through (UTC)','','date','required'):action==='erase'?N('This permanently removes the customer profile. Cannot be undone.'):'',
-       y=>action==='reveal'?detail(y.user):users()))
+       action==='block'?N('This stops sign-in and invalidates all current sessions. Registration details remain on file.'):action==='restore'?N('The user will need to sign in again. This does not verify their email.'):action==='grant'?inp('until','Complimentary through (UTC)','','date','required'):action==='erase'?N('This permanently removes the customer profile. Cannot be undone.'):'',
+       y=>action==='reveal'?detail(y.user):action==='erase'?users():users({id:x.id})))
     }
     return detail(x)
    }
-   render('Users & subscriptions',counts(d.counts)+P('Find a customer',form('find40',inp('search','Name or email',q.search,'search')+'<label>Status<select name="state">'+['','Approved','Pending','Suspended','Blocked','Delete requested','Declined','Premium','Free'].map(s=>'<option value="'+s+'" '+(s===q.state?'selected':'')+'>'+(s||'All accounts')+'</option>').join('')+'</select></label>','Search')+
-    (d.users.length?d.users.map(x=>'<div class="user40"><div><b>'+E(username(x))+'</b>'+N(x.email+' · '+(x.verified?'Verified':'Unverified')+' · '+x.state)+'</div>'+N((x.premium?'Premium':'Free')+' · '+x.remaining+' free left')+B('user'+x.id,'View details')+'</div>').join(''):N('No matching accounts.'))+
+   render('Users & access',counts(d.counts)+N('Select View details to check activity, ban a user or restore access. Public signup is managed in Domains.')+link('Customer access settings','/hosting')+P('Find a customer',form('find40',inp('search','Name, email or account ID',q.search,'search')+'<label>Status<select name="state">'+['','Approved','Pending','Suspended','Blocked','Delete requested','Declined','Premium','Free'].map(s=>'<option value="'+s+'" '+(s===q.state?'selected':'')+'>'+(s||'All accounts')+'</option>').join('')+'</select></label>','Search')+
+    (d.users.length?d.users.map(x=>'<div class="user40"><div><b>'+E(username(x))+'</b>'+N(x.email+' · '+(x.verified?'Verified':'Unverified')+' · '+x.state)+N('Joined '+at(x.joined)+' · Last sign-in '+at(x.last))+'</div>'+N((x.premium?'Premium':'Free')+' · '+x.remaining+' free left')+B('user'+x.id,'View details')+'</div>').join(''):N('No matching accounts.'))+
     A(B('prev','Previous',false,d.page<=1)+chip(d.total+' users · page '+d.page)+B('next','Next',false,d.page>=d.pages)))+
-    more('Registration & display permissions',N(d.mail?'Verified email signup configured.':'Private approval mode. Verified email delivery is required for public signup.')+form('access40',inp('capacity','Private seats',p.capacity,'number','min="1" max="25"')+tick('auto','Approve an invited email when there is a seat',p.auto)+tick('live','I have permission for shared fixtures and analytics',p.live)+tick('weather','I have weather redistribution permission',p.weather)+tick('experimental','Allow labelled experimental results',p.experimental),'Review permissions')+form('invite40',inp('email','Private invitation','','email','required'),'Create invitation')+link('Legacy account keys','/accounts'))+more('Administrative history',audit(d.audit)))
+    more('Registration & display permissions',N(d.mail?'Verified email signup configured.':'Private invitation settings are separate. Use Domains for public free access.')+form('access40',inp('capacity','Private seats',p.capacity,'number','min="1" max="25"')+tick('auto','Approve an invited email when there is a seat',p.auto)+tick('live','I have permission for shared fixtures and analytics',p.live)+tick('weather','I have weather redistribution permission',p.weather)+tick('experimental','Allow labelled experimental results',p.experimental),'Review permissions')+form('invite40',inp('email','Private invitation','','email','required'),'Create invitation')+link('Legacy account keys','/accounts'))+more('Administrative history',audit(d.audit)))
    submit('find40',v=>users({...v,page:1}))
    for(const x of d.users)on('user'+x.id,()=>users({id:x.id}))
    on('prev',()=>users({...q,page:d.page-1}));on('next',()=>users({...q,page:d.page+1}))
@@ -162,10 +174,10 @@ export async function open(view,ui){
     P('Recent owner logins',loginLogs(s.logins))+more('Administrative audit',audit(s.events))):
     N('Could not read your session history. Sign in again before managing passwords or sessions.')
   render('Settings','<div class="settings34">'+links(['Laptop & Learning','/training'],['Domains','/hosting'],
-    ['Security','#securitySlot50'],['Software Updates','/updates'],['Backups','/operations#backups'],
+    ['Users & access','/users'],['Security','#securitySlot50'],['Software Updates','/updates'],['Backups','/operations#backups'],
     ['Technical diagnostics','/operations#workers46'])+'</div>'+
     '<div id="securitySlot50"></div>'+account+
-    more('Advanced',links(['Users and subscriptions','/users'],['Viewer access','/accounts'],['Visitor analytics and search','/analytics'],
+    more('Advanced',links(['Viewer access','/accounts'],['Visitor analytics and search','/analytics'],
      ['Engines and workers','/engines'],['Cricket intelligence','/intelligence'],['Research assistant','/assistant'],
      ['Historical records','/archive'],['Independent validation','/validation'])))
   on('end',()=>confirmAction('Revoke other sessions',current=>request({op:'sessions',end:true,current})))

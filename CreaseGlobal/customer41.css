@@ -81,3 +81,13 @@ output:empty{display:none}
  .gateway35 .actions{gap:4px}
  .gateway35 .login button,.pass40 button{font-size:13px}
 }
+
+#sample44{margin:18px auto}
+#sample44 .replay45{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem;margin:1rem 0 1.25rem}
+#sample44 .replay45 button{padding:.5rem .2rem;white-space:normal;line-height:1.3}
+#sample44 button[aria-pressed="true"]{opacity:1}
+#sample44 .row{padding:.65rem 0;gap:.5rem;flex-wrap:wrap;border-top:1px solid var(--line)}
+#sample44 strong{font-variant-numeric:tabular-nums}
+#sample44 details{margin:.6rem 0 .75rem}
+#sample44 summary{cursor:pointer}
+@media(max-width:430px){#sample44 .replay45{grid-template-columns:repeat(2,minmax(0,1fr))}}

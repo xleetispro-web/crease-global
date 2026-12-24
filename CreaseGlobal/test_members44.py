@@ -40,7 +40,7 @@ class Cohort(unittest.TestCase):
         raw=b''.join(server.app(env,start))
         if 'Set-Cookie' in headers:
             value=headers['Set-Cookie']
-            if (q or {}).get('op')=='login':
+            if (q or {}).get('op') in ('login','signup'):
                 for word in ('Secure','HttpOnly','SameSite=Strict'):self.assertIn(word,value)
             self.cookie=value.split(';')[0]
         return json.loads(raw) if raw and headers.get('Content-Type','').startswith('application/json') else raw
@@ -118,3 +118,92 @@ class Cohort(unittest.TestCase):
         self.assertFalse(self.call(dict(op='policy35'))['registration'])
         self.call(self.signup,403)
         self.call(dict(op='policy35'),403,HTTP_ORIGIN='https://wrong.example')
+
+    def instant(self):
+        self.opts.update(instant=True)
+        policy=self.activate()
+        self.assertTrue(self.call(dict(op='policy35'))['instant'])
+        return policy
+    def test_instant_signup_block_restore(self):
+        self.instant()
+        self.call(dict(self.signup,password="too short"),400)
+        self.call(self.signup,403,HTTP_SEC_FETCH_SITE='cross-site')
+        self.call(dict(self.signup,instant=True),400)
+        self.assertTrue(self.call(self.signup)['signedIn'])
+        first=self.cookie
+        self.assertTrue(first)
+        self.assertEqual(self.call(dict(op='home'),path='/api')['tier'],'Free')
+        self.assertFalse(self.call(dict(op='profile'))['verified'])
+        self.call(dict(op='users40'),403)
+        self.call(dict(op='manage40',action='restore',id=1),403)
+        self.call(dict(op='checkout40'),403)
+        self.call(dict(op='logout'),path='/api')
+        self.call(dict(self.signup,password=secrets.token_urlsafe(26)),400)
+        self.call(dict(self.login,email=self.login['email'].upper()))
+        saved=self.cookie
+        self.assertNotEqual(saved,first)
+        with core.db() as c:
+            details=accounts40.users(c,dict(op='users40',search='Member'),self.g)
+            self.assertEqual(details['total'],1)
+            self.assertEqual(details['users'][0]['email'],self.login['email'])
+            self.assertTrue(details['users'][0]['last'])
+            self.assertFalse(any(v in json.dumps(details) for v in ['verifier','salt',self.login['password']]))
+            beta23.manage(c,dict(op='block',id=1),self.g)
+        self.call(dict(op='home'),401,'/api')
+        self.call(dict(op='profile'),403)
+        self.call(self.login,400)
+        self.call(self.signup,400)
+        with core.db() as c:beta23.manage(c,dict(op='restore',id=1),self.g)
+        self.call(dict(op='home'),401,'/api')
+        self.call(self.login)
+        self.assertNotEqual(self.cookie,saved)
+
+    def test_existing_registration_recovery(self):
+        old=self.activate()
+        self.call(self.signup)
+        self.call(self.login,400)
+        self.opts.update(revision=members44.grant(old)['at'])
+        self.instant()
+        self.call(dict(self.login,password=secrets.token_urlsafe(26)),400)
+        with core.db() as c:self.assertEqual(c.execute('select state from beta_accounts').fetchone()[0],'Pending')
+        self.call(self.login)
+        self.assertFalse(self.call(dict(op='profile'))['verified'])
+        self.assertEqual(self.call(dict(op='home'),path='/api')['tier'],'Free')
+        with core.db() as c:self.assertEqual(c.execute('select count(*) from beta_accounts').fetchone()[0],1)
+
+    def test_held_accounts_and_registration_limit(self):
+        old=self.activate()
+        self.call(self.signup)
+        self.opts.update(revision=members44.grant(old)['at'])
+        self.instant()
+        with core.db() as c:c.execute('update beta_accounts set joined=10')
+        self.call(self.login,400)
+        with core.db() as c:c.execute('update beta_accounts set joined=?',(members44.grant(old)['at'],))
+        for state in ('Blocked','Suspended','Declined','Delete requested'):
+            with core.db() as c:c.execute('update beta_accounts set state=?',(state,))
+            with core.db() as c:
+                with self.assertRaises(ValueError):
+                    beta23.member(c,self.login,None,env={'crease.external':True,'crease.members44':members44.grant(self.p)})
+                self.assertEqual(c.execute('select state from beta_accounts').fetchone()[0],state)
+        with core.db() as c:c.execute("update beta_accounts set state='Pending'")
+        with patch.object(members44,'CAP',1):
+            self.call(dict(self.signup,email='other@example.invalid'),400)
+
+    def test_replay_stages(self):
+        h.manage(self.g,dict(action='publishOpen40',confirm=True))
+        self.instant()
+        self.call(self.signup)
+        for n in (False,1,6.0,20,'10'):
+            self.call(dict(action='replay44',overs=n),403,'/api/matches')
+        scores=[]
+        for n in (3,6,10,15):
+            x=self.call(dict(action='replay44',overs=n),200,'/api/matches')['sample']
+            self.assertEqual(x['legal'],6*n)
+            self.assertEqual(x['total'],167)
+            self.assertEqual([w['overs'] for w in x['windows']],[1,2,3,5])
+            self.assertTrue(0<=x['prob']<=1)
+            scores.append(x)
+        self.assertEqual(len({x['prefix'] for x in scores}),4)
+        self.assertEqual(len({x['projection'] for x in scores}),4)
+        self.assertEqual(scores[0]['runs']+scores[0]['windows'][2]['actual'],scores[1]['runs'])
+        self.assertEqual(scores[3]['runs']+scores[3]['windows'][3]['actual'],167)

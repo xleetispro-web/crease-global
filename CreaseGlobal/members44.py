@@ -1,4 +1,4 @@
-"""An optional owner-approved, moderated free cohort for one verified viewer.
+"""An optional owner-approved, free customer cohort for one verified viewer.
 Never a commercial launch ticket, a data grant or an email-verification waiver.
 """
 from functools import lru_cache
@@ -16,7 +16,7 @@ def grant(p):
     b=a.get('members44') or {}
     if (b.get('host')==p.get('primary') and b.get('scope')==a.get('digest') and a.get('digest')
         and b.get('version')==1 and b.get('until')==p['until'] and 0<b.get('at',0)<=time.time()<p['until']
-        and b.get('mode') in ('review','mail') and type(b.get('registration')) is bool):
+        and b.get('mode') in ('review','mail','instant') and type(b.get('registration')) is bool):
         return b
     return {}
 
@@ -34,8 +34,18 @@ def update(g,p,q):
         h.check(mail or not (core.DATA/'mail35.dpapi').exists())
         with core.db() as c:
             h.check(accounts40.configured(c) and beta23.policy(c))
-        a['members44']=dict(version=1,at=time.time(),until=p['until'],scope=a['digest'],host=p['primary'],
-                            mode='mail' if mail else 'review',registration=q['registration'])
+        previous=grant(p)
+        instant=q.get('instant',False)
+        h.check(type(instant) is bool and not (instant and mail))
+        entry=dict(version=1,at=time.time(),until=p['until'],scope=a['digest'],host=p['primary'],
+                   mode='mail' if mail else 'instant' if instant else 'review',registration=q['registration'])
+        if instant and previous:
+            # Only registrations from this viewer window. No blanket state migration.
+            if previous['mode']=='review':entry['pending_since']=previous.get('pending_since',previous['at'])
+            elif previous['mode']=='instant' and 'pending_since' in previous:entry['pending_since']=previous['pending_since']
+        if not instant and not mail and previous.get('mode')=='review':
+            entry['pending_since']=previous.get('pending_since',previous['at'])
+        a['members44']=entry
         h.check(grant(p))
     h.preflight(g,p)
 
@@ -60,14 +70,16 @@ def seats(gateway):
         p=h.read()['policy']
         if grant(p) and valid(p) and viewer_edge34.ticket(gateway,p):return CAP
 
-def replay(p):
-    import open_results40
-    if not open_results40.permit(p):return
-    with LOCK:
-        return sample(*open_results40.files())
+STAGES=(3,6,10,15)
 
-@lru_cache(1)
-def sample(index,data):
+def replay(p,overs=6):
+    import open_results40
+    if type(overs) is not int or overs not in STAGES or not open_results40.permit(p):return
+    with LOCK:
+        return sample(*open_results40.files(),overs)
+
+@lru_cache(len(STAGES))
+def sample(index,data,overs=6):
     """One pinned archive example. No live credentials, customer input, writes or online learning."""
     import history,make_data,inference42,integrity
     k='1565673'
@@ -80,22 +92,35 @@ def sample(index,data):
     for row in balls:
         prefix.append(row)
         n+=int(row['legal'])
-        if n==36:break
-    if n!=36 or len(prefix)>=len(balls):return
+        if n==overs*6:break
+    if n!=overs*6 or len(prefix)>=len(balls):return
     result=inference42.forecast(prefix,m['format'],m['target'],trials=1000,prospective=True,
         **{name:m[name] for name in ('date','gender','competition','venue','team')})
     if not result.get('verified') or not integrity.valid(result,m,prefix) or not result.get('training_events'):return
-    next_ball=balls[len(prefix)]
+    # Compare only after inference. Count wides and no-balls without advancing the over.
+    rest=balls[len(prefix):]
+    next_ball=rest[0]
+    actual={}
+    runs=legal=0
+    for delivery in rest:
+        runs+=delivery['runs']
+        legal+=int(delivery['legal'])
+        if delivery['legal'] and not legal%6:actual[legal//6]=runs
+    windows=[]
+    for length in (1,2,3,5):
+        estimate=result['over'] if length==1 else result['increments'].get(str(length))
+        if estimate and length in actual:
+            windows.append(dict(overs=length,mean=estimate['mean'],actual=actual[length]))
     return dict(kind='historical',fixture='c'+k,date=m['date'],teams=game['info']['teams'],batting=m['team'],
-        attempts=len(prefix),legal=n,runs=sum(x['runs']for x in prefix),lost=sum(x['wicket']for x in prefix),
+        overs=overs,windows=windows,attempts=len(prefix),legal=n,runs=sum(x['runs']for x in prefix),lost=sum(x['wicket']for x in prefix),
         method=result['wicket_method'],prob=result['probs']['wicket'],projection=result['innings']['mean'],
         actualWicket=bool(next_ball['wicket']),actualRuns=next_ball['runs'],total=sum(x['runs'] for x in balls),
         prefix=hashlib.sha256(core.dump(prefix).encode()).hexdigest(),source='Cricsheet',computed=time.time())
 
 def answer(c,person,q,p):
     import accounts40,guest44
-    if q=={'action':'replay44'}:
-        example=replay(p)
+    if q.get('action')=='replay44' and set(q)<={'action','overs'}:
+        example=replay(p,q.get('overs',6))
         return dict(sample=example) if example else None
     if q.get('action')!='matchCentre' or set(q)!={'action','fixture'}:return
     fid=q['fixture']
