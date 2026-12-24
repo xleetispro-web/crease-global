@@ -1,7 +1,7 @@
 // Private page. Every read uses the local cache. No provider calls, keys or cross-session state here.
 const filters=['All','Live','Upcoming','Completed']
 const list=a=>Array.isArray(a)?a:[]
-const clock=t=>Number.isFinite(t)&&t>0?new Date(t*1000).toLocaleString('en-GB',{timeZone:'Asia/Kolkata'})+' IST':'Unavailable'
+const clock=t=>Number.isFinite(t)&&t>0?(globalThis.CG50?.time?.(t)||new Date(t*1000).toLocaleString()):'—'
 const show=v=>v==null||v===''?'—':v
 const ms=v=>Number.isFinite(v)&&v>=0?v.toFixed(1)+' ms':'Unavailable'
 const stale=t=>!Number.isFinite(t)||Date.now()/1000-t>90||Date.now()/1000-t< -2
@@ -423,8 +423,8 @@ export async function openMajor({esc,note,chip,panel,stat,title,table,guard,logi
 const sections40={Home:'Match centre',Live:'Live matches',Upcoming:'Upcoming',Results:'Results',Replay:'Historical replay'}
 const field40='<svg class="mx-field" aria-hidden="true" viewBox="0 0 520 400" fill="none" stroke="currentColor"><g transform="rotate(26 260 200)"><ellipse cx="260" cy="200" rx="234" ry="190" stroke-width="22" opacity=".24"/><ellipse cx="260" cy="200" rx="215" ry="174" stroke-width="2"/><ellipse cx="260" cy="200" rx="194" ry="154" stroke-dasharray="3 5"/><rect x="163" y="64" width="194" height="272" rx="97" stroke-width="2" stroke-dasharray="8 6"/><path d="M232 121h56v158h-56zM220 136h80M220 264h80M244 124h32M244 276h32" stroke-width="3"/><path d="M260 263 85 206M260 263 269 47M260 263 408 95M260 263 328 340M260 263 180 298" opacity=".66"/><g fill="currentColor"><circle cx="85" cy="206" r="5"/><circle cx="269" cy="47" r="5"/><circle cx="408" cy="95" r="5"/><circle cx="328" cy="340" r="5"/><circle cx="180" cy="298" r="5"/><circle cx="260" cy="263" r="7"/></g></g></svg>'
 const now40=()=>Date.now()/1000
-const start40=n=>Number.isFinite(n)&&n>0?new Date(n*1000).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit',hour12:true,timeZone:'Asia/Kolkata'})+' IST':'Start time pending'
-const stamp40=n=>Number.isFinite(n)&&n>0?new Date(n*1000).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit',timeZone:'Asia/Kolkata'})+' IST':'time unavailable'
+const start40=n=>Number.isFinite(n)&&n>0?(globalThis.CG50?.time?.(n)||new Date(n*1000).toLocaleString()):'—'
+const stamp40=n=>Number.isFinite(n)&&n>0?(globalThis.CG50?.time?.(n)||new Date(n*1000).toLocaleString()):'—'
 const initials40=s=>String(s).split(/\s+/).filter(w=>w&&!['women','men','the','of','and'].includes(w.toLowerCase())).slice(0,3).map(w=>w[0]).join('').toUpperCase()||'·'
 const delayed40=f=>f.status==='Live'&&(stale(f.received)||stale(f.stamp)||f.paused)
 const state40=f=>delayed40(f)?'Delayed':f.status==='Completed'?'Result':f.status

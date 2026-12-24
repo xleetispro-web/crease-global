@@ -323,6 +323,13 @@ def publish(c,id):
             where fixture=? and seq=? and eligible=1)""",
         (row[0],now,proof,fid,row[0])).rowcount
     if changed:
+        try:
+            import style50,review17
+            data=_valid(row)
+            if data.get('review_packet'):
+                doc=review17.deliver(data,now,now,fid,data['state_id'])
+                style50.witness(c,doc)
+        except Exception:pass
         m = json.loads(row[14])
         m['forecasts'] += 1
         c.execute("update sm_cursor set metrics=? where fixture=? and seq=?",(_json(m),fid,row[0]))
@@ -625,6 +632,9 @@ def observe(c,fixture,now):
         except INPUT_ERRORS as exc:
             record['execution'].setdefault('error',type(exc).__name__)
             record['forecast'] = {}
+        if record['execution'].get('review_error'):
+            import style50
+            style50.failure(c,'ReviewRejected')
         record['calculation_ms'] = round((time.perf_counter()-t0)*1000,3)
         if record.get('forecast'):
             record['segments42']=dict(format=m.get('format'),competition=timing42.group_id(m.get('competition')),

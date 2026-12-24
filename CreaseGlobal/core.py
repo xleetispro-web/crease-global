@@ -62,7 +62,8 @@ def init():
         require(c.execute('pragma user_version').fetchone()[0] in (0,2),'Extract this release to a fresh folder')
         require(c.execute('pragma journal_mode=DELETE').fetchone()[0]=='delete','Check journal mode')
         c.executescript((ROOT/'schema.sql').read_text())
-        import sports_news
+        import sports_news,style50
+        style50.init(c)
         sports_news.init(c)
         import condition_ledger,conditions
         conditions.init(c)

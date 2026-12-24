@@ -1,5 +1,8 @@
 (() => {
   'use strict';
+  // The score feed remains readable when an appearance asset cannot load.
+  const CG50=window.CG50||{zone:'UTC',settings:{favorites:[],language:'en',saveData:true},active:false,
+    icon:()=>'',adorn:()=>{},observe:()=>{},spark:()=>''};
   const el = id => document.getElementById(id);
   const board = el('board'), filters = el('filters'), notice = el('notice');
   const id = location.pathname === '/' ? '' : location.pathname.split('/').at(-1);
@@ -13,7 +16,7 @@
   const date = new Intl.DateTimeFormat(undefined, {weekday:'short',day:'numeric',month:'short',year:'numeric',
     hour:'numeric',minute:'2-digit',timeZoneName:'short'});
   const when = (stamp,short=false) => stamp ? '<time datetime="'+new Date(stamp*1000).toISOString()+'">'+
-    escape((short ? clock : date).format(stamp*1000))+'</time>' : 'Time to be confirmed';
+    escape(window.CG50?.time(stamp,short)||(short ? clock : date).format(stamp*1000))+'</time>' : 'Time to be confirmed';
   const stages = {Live:'Live matches',Upcoming:'Upcoming matches',Completed:'Recent results'};
   const empty = {Live:'No live matches right now.',Upcoming:'No upcoming fixtures to show.',Completed:'No recent results yet.'};
   const query = new URLSearchParams(location.search);
@@ -38,7 +41,7 @@
     return '<span class="tag '+(f.pause || delayed(f) ? 'hold' : f.status)+'">'+escape(label)+'</span>';
   }
   function media(f) {
-    return join(f.format, f.gender==='female' ? 'Women' : f.gender==='male' ? 'Men' : '', f.league);
+    return icon('ball')+' '+join(f.format, f.gender==='female' ? 'Women' : f.gender==='male' ? 'Men' : '', f.league);
   }
   const icons={
     ball:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M6 4q10 4 14 14M4 6q10 4 14 14',
@@ -55,7 +58,7 @@
     stadium:'M2 10q10 7 20 0l-3 8q-7 4-14 0ZM2 10q10-6 20 0M12 7V2l5 1-5 2',
     play:'M8 5v14l11-7Z',radio:'M2 12h5l3-8 4 16 3-8h5',calendar:'M3 5h18v16H3ZM3 10h18M8 3v4m8-4v4'
   };
-  const icon=k=>'<svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="'+icons[k]+'"/></svg>';
+  const icon=k=>window.CG50?.icon(k)||'<svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="'+icons[k]+'"/></svg>';
   const title=(k,t)=>'<h2>'+icon(k)+t+'</h2>';
   const hint=s=>'<p class="hint">'+s+'</p>';
   const tag=(s,c='')=>'<span class="tag '+c+'">'+escape(s)+'</span>';
@@ -77,7 +80,7 @@
   }
   function card(f){
     return '<a class="fixture" href="/guest/match/'+encodeURIComponent(f.id)+'"><div class="pair"><small>'+media(f)+'</small>'+pill(f)+'</div><div class="teams">'+score(f)+'</div>'+
-      '<div class="bottom"><b>'+(f.result?escape(f.result):f.status==='Live'?('Last update · '+when(f.received,true)):matchDate(f))+'</b>'+
+      '<div class="bottom"><b>'+(f.result?escape(f.result):f.status==='Live'?('Last update · '+when(f.received,true)):stage50(f)+matchDate(f))+'</b>'+
       '<div>'+escape(f.venue||'Venue pending')+'</div>'+icon('next')+'</div></a>';
   }
   function filters47(){
@@ -111,16 +114,35 @@
     history.replaceState(null,'','/'+(archiveView?'?archive=1'+(query.size?'&'+query:''):query.size?'?'+query:'')+(active==='Completed'?'#Results':active==='Upcoming'?'#Upcoming':''));
     ++epoch;refresh();
   }
+  let day50='',kind50='All on page',jump50='';
+  const dayOf=x=>new Intl.DateTimeFormat('sv-SE',{timeZone:CG50.zone}).format(1000*x);
+  function stage50(f){
+    if(f.dateOnly||!f.start)return '';
+    const days=Math.round((Date.parse(dayOf(f.start))-Date.parse(dayOf(now())))/86400000);
+    return days===0?'Today · ':days===1?'Tomorrow · ':'';
+  }
+  board.addEventListener('change',e=>{
+    if(!['day50','kind50'].includes(e.target.id))return;
+    if(e.target.id==='day50')day50=e.target.value;else kind50=e.target.value;
+    paint();el(e.target.id)?.focus({preventScroll:true})
+  });
   function section(name,s,limit){
     if(!s)return '';
     const move=(label,n)=>'<button data-group="'+name+'" data-step="'+n+'" aria-label="'+label+' '+stages[name]+'">'+label+'</button>';
     const pages=!limit&&s.pages>1?'<div class="pages">'+(s.page>1?move('Previous',s.page-1):'')+
       '<span>'+s.page+' / '+s.pages+'</span>'+(s.page<s.pages?move('Next',s.page+1):'')+'</div>':'';
+    const list=s.items.filter(f=>{
+      if(day50&&(f.dateOnly||f.start&&dayOf(f.start))!==day50)return false;
+      if(kind50==='Favourites')return f.teams?.some(t=>CG50.settings.favorites.some(x=>x.toLowerCase()===t.toLowerCase()));
+      if(kind50==='All on page')return true;
+      const type=f.scope50||(/international|world cup|international cricket|tour of |T20I/i.test(f.league)?'International':/Big Bash|\bIPL\b|Premier League|Ranji|County|Sheffield|Vijay Hazare|Mushtaq|PSL/i.test(f.league)?'Domestic':'Unknown');
+      return type===kind50
+    });
     const archive=name==='Completed'&&active==='Archive';
     const heading=archive?'Cricsheet archive':name==='Reported'?'Reported results':name==='Scheduled'?'Scheduled now':stages[name];
     return '<section><div class="heading"><h2 id="'+name+'" tabindex="-1">'+heading+' <small>'+s.count+'</small></h2>'+pages+
        (limit&&s.count>limit?'<button data-tab="'+(name==='Reported'?'Completed':name)+'" class="text">View all '+icon('next')+'</button>':'')+'</div>'+
-       (s.count?'<div class="grid">'+s.items.slice(0,limit||12).map(card).join('')+'</div>':hint('No published matches for this selection.'))+'</section>';
+       (list.length?'<div class="grid">'+list.slice(0,limit||12).map(card).join('')+'</div>':hint('No published matches for this selection.'))+'</section>';
   }
   const art=()=>'<svg class="art" viewBox="0 0 580 250" aria-hidden="true"><defs><linearGradient id="b47" x2="0.8" y2="1"><stop stop-color="#f1ffb4"/><stop offset=".45" stop-color="#c0f156"/><stop offset=".85" stop-color="#89bc35"/><stop offset="1" stop-color="#50732d"/></linearGradient><pattern id="crowd" width="13" height="14" patternUnits="userSpaceOnUse"><path stroke="#6683a9" opacity=".6" d="M0 2h4m3 7h2"/></pattern></defs>'+
     '<g transform="rotate(-13 290 120)" fill="none"><ellipse cx="352" cy="185" rx="284" ry="139" stroke="url(#crowd)" stroke-width="70"/>'+
@@ -134,7 +156,7 @@
   function home47(){
     const s=data.sections,live=s.Live?.count||0,up=s.Upcoming,reported=data.openData?itemList(data.reported):s.Completed;
     const tabs=[['Live','Live',live],['Upcoming','Upcoming',up?.count],['Completed','Results',reported?.count]];
-    const nav='<div class="tabs" role="group" aria-label="Match status">'+tabs.map(([k,label,n])=>'<button data-tab="'+k+'" aria-pressed="'+(active===k)+'">'+label+(n!=null?' <small>'+n+'</small>':'')+'</button>').join('')+'</div>';
+    const nav='<div class="tabs" role="group" aria-label="Match status">'+tabs.map(([k,label,n])=>'<button data-tab="'+k+'" aria-pressed="'+(active===k)+'">'+icon(k==='Live'?'live':k==='Upcoming'?'calendar':'cup')+label+(n!=null?' <small>'+n+'</small>':'')+'</button>').join('')+'</div>';
     const heading=active==='Archive'?'Match archive':'Match centre';
     let hero='<div class="hero">'+art()+'<div class="heroCopy"><div class="eyebrow">'+icon('stadium')+(active==='Archive'?'Historical scorecards':data.openData?'Open calendar':'Cricket worldwide')+'</div><h1>'+heading+'</h1>'+
       '<div class="lede">'+(active==='Archive'?'Explore past matches and verified scorecards.':data.openData?'Selected fixtures and reported results. Live scores are currently unavailable.':'Follow the score and explore forecasts on supported matches.')+'</div>'+
@@ -149,7 +171,7 @@
       content+=section('Upcoming',up,3);
       if(reported?.count)content+=section(data.openData?'Reported':'Completed',reported,3);
     }
-    return hero+(active==='Archive'?'<a class="back" href="/">← Back to matches</a>':nav)+'<div id="filterSpace"></div>'+content+
+    return hero+'<div class="local50">'+icon('clock')+'<span data-zone50>'+escape(CG50.zone)+'</span><label>'+icon('calendar')+'<input aria-label="Date on this page" type="date" id="day50" value="'+day50+'"></label><select id="kind50" aria-label="Competition scope on this page">'+['All on page','International','Domestic','Favourites'].map(v=>'<option '+(v===kind50?'selected':'')+'>'+v+'</option>').join('')+'</select></div>'+(active==='Archive'?'<a class="back" href="/">← Back to matches</a>':nav)+'<div id="filterSpace"></div>'+content+
       hint('Times in your time zone. Dates without times are local to the ground.'+(data.openData?' Calendar entries do not confirm play.':''));
   }
 
@@ -172,7 +194,7 @@
   let slot49=0,start49;
   function weather49(f,prior){
     const g=f.weather49;
-    const panel=body=>zone('weather','Match Weather',body,'sky49');
+    const panel=body=>zone('weather','Match Weather'+(g&&!CG50.settings.saveData&&!navigator.connection?.saveData?'<img class="mini50" loading="lazy" alt="" width="64" height="64" src="/guest/ui50/icon-weather-128.webp">':''),body,'sky49');
     if(!g||replay||f.status==='Completed'||g.start!==f.start||now()>=g.until||!g.hours?.length){
       const message=f.status==='Completed'||replay?'No archived match-hour forecast.':!f.start||f.dateOnly?'Awaiting a confirmed start time.':
         f.start>now()+172800?'Forecasts open within 48 hours of play, where available.':g?'Forecast out of date. Waiting for the next update.':'No fresh stadium forecast yet.';
@@ -191,12 +213,12 @@
     const val=(n,u)=>Number.isFinite(n)?decimal(n)+u:'—';
     const label=s.rain>0?'Rain':s.cloud>=75?'Cloudy':s.cloud>=35?'Partly cloudy':Number.isFinite(s.cloud)?(s.day?'Clear':'Clear night'):'Forecast';
     const glyph=s.rain>0?'☂':s.cloud>=35?'☁':!Number.isFinite(s.cloud)?'◇':s.day?'☀':'☾';
-    const block=(k,v)=>'<div><small>'+k+'</small><b>'+v+'</b></div>';
+    const block=(k,v)=>'<div><small>'+icon(({'Humidity':'humidity','Wind':'wind','Rain chance':'rain','Dew point':'dew'})[k]||'weather')+k+'</small><b>'+v+'</b></div>';
     const hours=g.hours.map(h=>'<button type="button" data-hour49="'+h.slot+'" aria-pressed="'+(h.slot===s.slot)+'" aria-label="'+
        (h.slot?'Plus '+h.slot+' hours':'Match start')+' · forecast valid '+full(h.valid)+'"><b>'+(h.slot?'+'+h.slot+'h':'Start')+'</b><span>'+time(h.valid)+'</span></button>').join('');
     return panel('<div class="skyPlace49">'+escape(f.venue)+'<span>Start · '+full(g.start)+'</span></div>'+
       '<div class="skyScroll49" role="group" aria-label="Forecast hours at the ground">'+hours+'</div>'+
-      '<div class="skyRead49" aria-live="polite"><span aria-hidden="true">'+glyph+'</span><strong>'+val(s.air,'°C')+'</strong><div><b>'+label+'</b><small>Forecast · '+full(s.valid)+'</small></div></div>'+
+      '<div class="skyRead49" aria-live="polite"><span aria-hidden="true">'+CG50.icon(s.rain>0?'rain':s.cloud>=35?'cloud':!Number.isFinite(s.cloud)?'weather':s.day?'sun':'night',32)+'</span><strong>'+val(s.air,'°C')+'</strong><div><b>'+label+'</b><small>Forecast · '+full(s.valid)+'</small></div></div>'+
       '<div class="skyCells49">'+block('Humidity',val(s.humidity,'%'))+block('Wind',val(s.wind,' km/h'))+block('Rain chance',val(s.chance,'%'))+'</div>'+
       '<div class="skyDew49"><span>Dew risk · estimate</span><b>'+escape(s.dew)+'</b></div>'+
       hint(escape(s.why)+'. '+(Number.isFinite(s.chance)?'':'Rain chance unavailable. ')+(Number.isFinite(s.rain)?'Forecast rain '+val(s.rain,' mm')+' over the next hour.':''))+
@@ -252,6 +274,10 @@
       hint(escape(eq.required)+' runs from '+escape(eq.remaining)+' legal balls. Official target '+escape(eq.target)+'.')+
       hint('Current equation only. No estimated DLS target or win probability.'));
   }
+  function joinSafe50(c,hi){
+    const [low,high]=c.limits;
+    return (hi?low+' aur '+high+' mein ':low+' and '+high+' differ by ')+(c.spread*100).toFixed(2)+(hi?' percentage points ka farq hai. Agla bowler badal sakta hai.':' percentage points. The next bowler may change.');
+  }
   function sixth47(f,a,why){
     const hi=language==='hi',ev=a?.basis,x=a?.windows?.[horizon];
     const r=prob(a?.wicket)?(hi?'Agli delivery par wicket ka chance ':'Wicket on the next attempt · ')+pct47(a.wicket):escape(why);
@@ -277,8 +303,17 @@
     const extra=info.slice(0,2).map(x=>hint(escape(x))).join('');
     const pace=Number.isFinite(ev?.required)&&a.remaining>0?ev.required*a.unit/a.remaining:null;
     const rate=pace!=null?hint((hi?'Har '+a.unit+' balls par chahiye ':'Required per '+a.unit+' balls · ')+decimal(pace)):'';
-    return zone('sense','Sixth Sense <button class="lang" data-lang="yes">'+(hi?'English':'Hinglish')+'</button>',
-      [['Abhi','Now',r],['Aage','Ahead',span],['Kyun','Why',facts.join(' ')||escape(why)]].map(([h,en,t])=>'<div class="line"><b>'+(hi?h:en)+'</b><div>'+t+'</div></div>').join('')+
+    const check=a?.insight50,verified=!!(CG50.active&&check&&check.role==='Reviewer'&&check.forecast===a.id&&check.count===5&&check.weight===0);
+    const review=verified?'<section class="panel review50">'+CG50.spark('Sixth Sense · Reviewer',42,true,replay?0:a.expires)+
+      '<div><h2>Sixth Sense Insight</h2><small>Reviewer · '+(replay?'Historical replay':'Single source')+' · '+when(check.asOf,true)+'</small>'+
+      '<p>'+escape(facts[0]||'')+'</p><p>'+escape(joinSafe50(check,hi))+'</p>'+
+      explain('sense-proof','Review evidence',CG50.spark('Sixth Sense · Reviewer',68)+
+      hint(join(check.version,check.status,check.ms+' ms',check.count+' engines'))+
+      hint('No probability override. '+(replay?'Recalculation time, not match time.':'Live publication · '+when(a.published)))+
+      hint('Score, wickets and legal deliveries checked. No verified numerical adjustment from news or weather.'))+'</div></section>':
+      zone('sense','Sixth Sense',hint(CG50.active?'No eligible review for this forecast.':'Review display paused by owner.'));
+    return review+zone('pulse','MatchPulse <button class="lang" data-lang="yes">'+(hi?'English':'Hinglish')+'</button>',
+      [['Abhi','Now',recent&&recent.at===a.legal?escape(recent.windowRuns+' runs · '+recent.windowWickets+' wickets'):escape(ev.score+'/'+ev.wickets+' · '+a.legal+' legal balls')],['Aage','Ahead',r+'<small>'+span+'</small>'],['Kyun','Why',facts.join(' ')||escape(why)]].map(([h,en,t])=>'<div class="line"><b>'+(hi?h:en)+'</b><div>'+t+'</div></div>').join('')+
       (a?explain('why',hi?'Kyun? · Why?':'Why? · Model & evidence',rate+extra+
        hint(hi?'Probability model se hai. Form, pitch, news aur weather cards ka koi extra adjustment nahi. Aage ka bowler aur batting order badal sakte hain.':'Model probability. Supporting cards add no numerical adjustment. Future bowlers and batting order are uncertain.')+
        hint(join(ev?.model,ev?.method,ev?.review,ev?.trainingThrough?'Wicket training through '+ev.trainingThrough:''))+
@@ -323,7 +358,7 @@
      weather49(f,met)+
      (x?zone('people','Match pattern',evidence47(x)):'')+
      (log||players(f)?zone('news','Scorecard',log+players(f)):'')+
-     zone('news','Team news',news||official||hint('No cleared, match-specific report for this snapshot. No news adjustment applied.'));
+     zone('news','Team news · Last 48h',((f.news50||[]).filter(u=>u.published<=u.seen&&u.seen<=now()&&now()-u.published<172800&&/^https:\/\//.test(u.url)).map(u=>'<p><a rel="noreferrer" href="'+escape(u.url)+'">'+join(u.category,u.source)+'</a> · '+escape(u.status)+' · '+when(u.published)+' · seen '+when(u.seen)+'</p>').join('')||hint('No verified new reports in the last 48h.'))+hint('Display only · no model adjustment.')+((news||official)?explain('history50','Background',news+official):''));
   }
   function detail(f){
     const live=f.status==='Live',paused=!!f.pause||f.revised,raw=f.forecast;
@@ -336,7 +371,10 @@
     const watch=member&&!replay&&catalogue.includes(f.id.slice(1))?'<a class="cta" href="#replay">'+icon('play')+'Explore model replay</a>':'';
     const note=f.status==='Scheduled'?'Start time passed. Play and scores are unconfirmed.':f.status==='Upcoming'?f.scheduleOnly?'Schedule only · live coverage unconfirmed.':f.lineup?.length?'Playing XI received. Awaiting play.':'Awaiting confirmed toss and playing XI.':'';
     const profile=live||replay;
+    const links=[['pulse','MatchPulse'],['forecast','Forecast'],['score','Scorecard'],['timeline','Timeline'],['players','Players'],['conditions','Conditions'],['stories','News']];
     return route+selector+scoreboard(f)+
+      (f.awaiting50?hint('Result awaiting verification. Estimates are frozen.'):f.status==='Completed'?hint('Match ended · Live predictions closed.'):f.status==='Upcoming'&&f.start?hint(stage50(f)+when(f.start)+' · <span data-start50="'+Number(f.start)+'"></span>'):'')+
+      '<nav class="jump50" aria-label="Match sections">'+links.map(([k,l])=>'<button data-jump="'+k+'">'+l+'</button>').join('')+'</nav>'+
       '<div class="columns"><div class="stack">'+
       (profile?(replay?hint('Historical replay · Cricsheet · no live accuracy claim.'):tag(a?'Experimental · single source':'Prediction paused',a?'':'hold'))+
         chase48(f)+sixth47(f,a,why)+(a?numbers47(a,why):'')+over47(f,a)+(a?ahead47(f,a):'')+result:
@@ -347,7 +385,7 @@
   }
   board.addEventListener('click',e=>{
     const t=e.target.closest('button');if(!t)return;
-    const c=t.dataset;
+    const c=t.dataset;if(c.retry50){refresh();return}
     if(c.hour49!=null){
       const left=t.closest('.skyScroll49').scrollLeft;
       slot49=Number(c.hour49);paint();
@@ -363,6 +401,11 @@
     if(c.choice==='rolling')horizon=c.key;
     if(c.choice==='at')mark=c.key;
     if(c.choice==='stage'&&point!==Number(c.key)){point=Number(c.key);++epoch;data=null;board.innerHTML=last=hint('Loading the selected replay…');refresh();return}
+    if(c.jump){
+      const dest=el('target-'+c.jump);
+      if(dest){if(dest.tagName==='DETAILS')dest.open=true;dest.focus({preventScroll:true});dest.scrollIntoView({block:'start'})}
+      return
+    }
     if(c.lang)language=language==='hi'?'en':'hi';
     paint();
   });
@@ -429,7 +472,7 @@
     }
     if (data.openData || replay)html+=rights40();
     else if (data.archiveAvailable && !id)html+='<p class="scope40"><a href="/?archive=1">Open calendar and historical archive</a></p>';
-    if (last===html) return;
+    if (last===html){countdown50();return}
     const skyLeft=board.querySelector('.skyScroll49')?.scrollLeft;
     const focused=document.activeElement;
     const to=focused.closest('section')?.querySelector('h2')?.id;
@@ -440,6 +483,13 @@
     const inFilters=filters.contains(focused);
     const sel=inFilters&&focused.tagName==='INPUT'?[focused.selectionStart,focused.selectionEnd]:null;
     board.innerHTML=last=html;
+    if(id){
+      const panels=[...board.querySelectorAll('.panel')];
+      const find=r=>panels.find(el=>r.test(el.querySelector('h2')?.textContent||''));
+      const targets={pulse:find(/MatchPulse/),forecast:find(/Next (?:ball|delivery)|Forecast|Next attempt/i),score:find(/Scorecard/),timeline:board.querySelector('[data-keep="balls"]'),players:board.querySelector('.players')||find(/Match pattern/),conditions:find(/Match Weather/),stories:find(/Team news/)};
+      board.querySelectorAll('[data-jump]').forEach(b=>{const t=targets[b.dataset.jump];if(!t){b.remove();return}t.id='target-'+b.dataset.jump;t.tabIndex=-1;t.style.scrollMarginTop='225px'})
+    }
+    CG50.adorn(board);CG50.observe();countdown50();
     const skyBar=board.querySelector('.skyScroll49');
     if(skyBar&&skyLeft)skyBar.scrollLeft=skyLeft;
     if(!id&&el('filterSpace')){
@@ -457,6 +507,13 @@
       (same||link||el(to)||el('matches'))?.focus({preventScroll:true});
     }
   }
+  function countdown50(){
+    const label=board.querySelector('[data-start50]');if(!label||!data)return;
+    const n=Number(label.dataset.start50)-now();
+    label.textContent=n<=0?'Awaiting provider confirmation':Math.floor(n/3600)+'h '+Math.floor(n%3600/60)+'m to scheduled start';
+    if(Math.abs(Date.now()/1000-now())>120)label.textContent+=' · Device clock differs from server'
+  }
+  document.addEventListener('appearance50',()=>{language=CG50.settings.language;paint()});
   let retryStream=0;
   function events(enabled) {
     if (!enabled || document.hidden) {
@@ -473,6 +530,30 @@
       stream.onerror=()=>{
         stream?.close();stream=null;retryStream=Date.now()+120000+Math.random()*120000;
       };
+    }
+  }
+  function signal50(previous,next){
+    if(!previous||replay||document.hidden||disconnected)return;
+    const flash=(selector,event)=>{
+      const node=board.querySelector(selector);
+      if(!node||document.documentElement.dataset.motion==='off')return;
+      node.dataset.fx50=event;node.classList.add('fx50');
+      setTimeout(()=>{if(node.dataset.fx50===event){node.classList.remove('fx50');delete node.dataset.fx50}},700)
+    };
+    if(previous.sections?.Live?.count!==next.sections?.Live?.count)flash('.tabs','status');
+    const f=next.match,p=previous.match;
+    if(!f||p?.id!==f.id||delayed(f))return;
+    if(p.status!==f.status||p.pause!==f.pause)flash('.scoreboard','status');
+    if(f.weather49?.checked> (p.weather49?.checked||0))flash('.sky49','weather');
+    if(f.news50?.[0]?.published>(p.news50?.[0]?.published||0))flash('#target-stories','news');
+    if(f.status!=='Live'||f.pause||f.revised||p.innings!==f.innings||f.received<=p.received)return;
+    const e=f.event50,b=p.event50;
+    if(!e||!b||e.n!==b.n+1||e.prefix!==b.id||e.id===b.id)return;
+    flash('.scoreboard',e.kind==='boundary'?(e.bat===6?'six':e.bat===4?'four':'delivery'):e.kind);
+    if(f.forecast&&p.forecast&&f.forecast.id!==p.forecast.id&&f.forecast.expires>now()){
+      if(prob(f.forecast.wicket)&&f.forecast.wicket!==p.forecast.wicket)flash('#target-forecast','probability');
+      if(f.forecast.pulse&&JSON.stringify(f.forecast.pulse.timeline?.at(-1))!==JSON.stringify(p.forecast.pulse?.timeline?.at(-1)))flash('.sense47','pattern');
+      if(f.forecast.insight50)flash('.review50','review')
     }
   }
   async function refresh(){
@@ -495,6 +576,7 @@
           '<a class="cta" href="/account">My account</a><a class="back" href="/">Back to matches</a></section>';return
       }
       if (res.status===404 || res.status===403 || res.status===503) {
+        document.dispatchEvent(new Event('scores50'));
         data=null;
         filters.hidden=true;
         events(false);
@@ -507,19 +589,20 @@
       const update=await res.json();
       if (version!==epoch) return;
       if(replay && (update.kind!=='historical'||update.point!==point||update.match?.id!==id))throw Error();
-      data=update;
+      const previous=disconnected?null:data;data=update;
       // Count network transit against the validity window, independent of the visitor's wall clock.
       syncAt=sent;
       disconnected=false;
       alertText();
       events(!replay && !data.unavailable && ((data.stream && !data.openData) || data.calendarStream===true));
-      paint();
+      paint();signal50(previous,update);document.dispatchEvent(new Event('scores50'));
     } catch {
       if(version!==epoch)return;
+      document.dispatchEvent(new Event('scores50'));
       disconnected=true;
       alertText(data ? 'Connection lost. Showing the last received update while we reconnect.' :
         'Scores are unavailable right now. Retrying automatically.');
-      if (!data) board.innerHTML=last='<a href="/">Return to the match centre</a>';
+      if (!data) board.innerHTML=last='<section class="panel">'+title('radio','Score service unavailable')+hint('Your preferences are safe. Reconnecting automatically.')+'<button data-retry50="yes">Retry now</button> <a href="/">Match centre</a></section>';
       else paint();
     } finally {
       clearTimeout(deadline);

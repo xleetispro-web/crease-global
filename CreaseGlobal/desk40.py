@@ -254,6 +254,9 @@ def provider34(c,q):
 
 def dispatch(c,q,env,gateway):
     op=q['op']
+    if op in ('appearance50','branding50','publish50','undo50','diagnose50','poster50','citation50','media50'):
+        import style50
+        return style50.owner(c,q)
     if op=='provider34':return provider34(c,q)
     if q=={'op':'overview34'}:return overview34(c)
     if op=='summary':
@@ -312,7 +315,8 @@ def dispatch(c,q,env,gateway):
     return analytics(c,gateway,op=='reveal')
 def handle(env,respond,gateway):
     try:
-        raw=env['wsgi.input'].read(8193);check(len(raw)<=8192)
+        raw=env['wsgi.input'].read(419841);check(len(raw)<=419840)
+        if len(raw)>8192:check(raw.startswith(b'{"op":"poster50",'))
         q=json.loads(raw,object_pairs_hook=membership.no_duplicates);check(type(q)is dict)
         with core.db()as c:data=dispatch(c,q,env,gateway)
         return respond('200 OK',data)

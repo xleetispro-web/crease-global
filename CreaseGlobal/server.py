@@ -170,6 +170,10 @@ def kernel(env,start):
     web=env.get('HTTP_X_CREASE_CLIENT')=='web'
     def respond(status,value,kind='application/json'):
         data=value if isinstance(value,bytes) else json.dumps(value,allow_nan=False,separators=(',',':'),ensure_ascii=False).encode()
+        if kind=='text/html' and status=='200 OK' and b'<head>' in data:
+            import style50
+            role='owner' if env.get('crease.private') and b'/app.js' in data else 'signin' if env.get('crease.private') else 'account' if b'/customer41.js' in data else 'visitor'
+            data=style50.page(data,role)
         cache='no-store'
         extra=cookies+[('X-Frame-Options','DENY'),('Cross-Origin-Opener-Policy','same-origin'),('Permissions-Policy','camera=(), microphone=(), geolocation=()'),('Cross-Origin-Resource-Policy','same-origin')]
         if gateway.secure:extra.append(('Strict-Transport-Security','max-age=86400'))
@@ -202,6 +206,9 @@ def kernel(env,start):
         return accounts40.notify(env,respond)
     if not private and env.get('HTTP_AUTHORIZATION'):return respond('403 Forbidden',{})
     if env['REQUEST_METHOD']=='GET':
+        if path.startswith('/guest/ui50/') or path=='/favicon.ico':
+            import style50
+            return style50.asset(env,start)
         return surface41.page(sys.modules[__name__],env,respond)
     if env['REQUEST_METHOD']!='POST':return respond('404 Not Found',{})
     if path not in ('/api/beta','/api','/api/matches','/api/visit'):
@@ -279,6 +286,14 @@ def kernel(env,start):
             flags=beta23.policy(c)
         try:
             q=json.loads(env['wsgi.input'].read(4097),object_pairs_hook=membership.no_duplicates)
+            if path=='/api' and isinstance(q,dict) and q.get('op')=='appearance50':
+                if env.get('crease.members44'):
+                    import members44
+                    if not members44.valid(env['crease.site']):return respond('403 Forbidden',{})
+                import style50
+                with core.db() as c:
+                    if not beta23.who(c,identity):return respond('401 Unauthorized',{})
+                    return respond('200 OK',style50.personal(c,'member-'+str(person['id']),q))
             if path=='/api' and q=={'op':'logout'}:
                 with lock:
                     sessions.pop(sid,None);per_session.pop(sid,None);active_until.pop(sid,None)

@@ -19,7 +19,7 @@ const icon=k=>'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" strok
 const note=s=>'<p class="note">'+esc(s)+'</p>'
 const panel=(title,body)=>'<article><h2>'+esc(title)+'</h2>'+body+'</article>'
 const button=(k,t,style='')=>'<button type="button" data-action="'+k+'" class="'+style+'">'+esc(t)+'</button>'
-const when=n=>Number.isFinite(n)&&n>0?new Date(n*1000).toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit',hour12:true,timeZone:'Asia/Kolkata'})+' IST':'—'
+const when=n=>Number.isFinite(n)&&n>0?(window.CG50?.time(n)||new Date(n*1000).toLocaleString()):'—'
 const cost=n=>Number.isFinite(n)&&n>0?'₹'+n.toLocaleString('en-IN'):'—'
 const headers={'X-Crease-Client':'web','Content-Type':'application/json'}
 const pref=(key,value)=>{try{if(value!==undefined)localStorage.setItem(key,value);return localStorage.getItem(key)}catch{return null}}
@@ -151,13 +151,13 @@ function chrome(){
  $('nav').hidden=!state
  document.body.classList.toggle('member',!!state)
  $('nav').innerHTML=state?site.nav.map(name=>'<button type="button" data-page="'+name+'"'+(name===screen?' aria-current="page"':'')+'>'+icon(name)+'<span>'+name+'</span></button>').join(''):''
- $('.tools').innerHTML='<button type="button" class="round" data-action="appearance" aria-label="Switch theme">'+icon(mode)+'</button>'+
+ $('.tools').innerHTML='<button type="button" class="round" data-action="appearance" aria-label="Appearance / Theme">'+icon(mode)+'</button>'+
   (state?'<button type="button" class="avatar" data-page="My Account" aria-label="Account">'+esc(state.account?.[0]?.toUpperCase()||'•')+'</button>':'')
 }
 function applySite(){
  const el=document.documentElement
  const preference=pref('appearance')
- el.dataset.mode=['light','dark'].includes(preference)?preference:site.theme
+ if(!window.CG50)el.dataset.mode=['light','dark'].includes(preference)?preference:site.theme
  el.dataset.layout=site.layout
  el.style.setProperty('--family',site.font)
  if(site.accent)el.style.setProperty('--accent',site.accent)
@@ -178,6 +178,7 @@ function transition(page){
  return id
 }
 async function entry(mode='login',msg=''){
+ window.CG50?.logout()
  state=null
  const rev=transition(mode)
  track(mode==='signup'?'Sign up':'Sign in')
@@ -271,7 +272,7 @@ async function go(page,deep=false){
 async function start(){
  const id=++revision
  try{
-  const x=await request({op:'home'},'/api')
+  const x=await request({op:'home'},'/api');window.CG50?.sync()
   if(id!==revision)return
   if(!x||typeof x.account!=='string'||typeof x.live!=='boolean')return entry()
   state=x
@@ -307,12 +308,8 @@ async function submit(f){
 }
 async function action(b){
  const k=b.dataset.action
- if(k==='appearance'){
-  const el=document.documentElement
-  el.dataset.mode=el.dataset.mode==='light'?'dark':'light'
-  pref('appearance',el.dataset.mode)
-  chrome();$('.round').focus({preventScroll:true});return
- }
+ if(k==='appearance'){return window.CG50?.open()}
+
  if(['signup','reset','login'].includes(k))return entry(k)
  if(k==='retry')return state?go(screen):start()
  if(k==='send'){
@@ -335,7 +332,7 @@ async function action(b){
  }
  if(k==='logout'){
   b.disabled=true
-  try{await request({op:'logout'},'/api');entry()}
+  try{await request({op:'logout'},'/api');window.CG50?.logout();entry()}
   catch(e){if([401,403].includes(e.status))entry();else{b.disabled=false;b.textContent='Retry sign out'}}
  }
 }

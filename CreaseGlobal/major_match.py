@@ -16,7 +16,7 @@ LIMIT = 420
 MAX_ID = (1 << 53) - 1
 PLAY = {'1st innings':1, '2nd innings':2, '3rd innings':3, '4th innings':4}
 FINISHED = {'finished', 'completed', 'result', 'abandoned', 'aban.', 'no result', 'draw', 'drawn', 'tied', 'tie', 'no-result', 'no result.', 'nr', 'n/r', 'abandon'}
-PAUSED = {'innings break', 'tea', 'tea break', 'lunch', 'lunch break', 'rain', 'rain delay',
+PAUSED = {'rain_interrupted','rain interrupted','innings_break','innings break', 'tea', 'tea break', 'lunch', 'lunch break', 'rain', 'rain delay',
           'dinner', 'int.', 'stumps', 'stump', 'interrupted', 'drinks', 'break', 'suspended',
           'delayed', 'live', 'rain interruption', 'bad light', 'end of day', 'innings interval', 'super over', 'super-over', *(f'stump day {n}' for n in range(1,5))}
 
@@ -100,13 +100,13 @@ def _format(value):
 
 
 def _status(raw, live):
-    if raw in FINISHED:
+    if raw in FINISHED or raw=='no_result':
         return 'Completed'
-    if raw in ('ns', 'not started', 'scheduled'):
+    if raw in ('ns', 'not started', 'scheduled','pre_match','pre-match','toss','toss completed'):
         return 'Upcoming'
     if raw in ('postp.', 'postponed', 'cancl.', 'cancl', 'cancelled', 'canceled'):
         return 'Other'
-    if raw in PLAY or raw in PAUSED or live or re.fullmatch(r'(?:stumps?|lunch|tea|rain) day [1-6]',raw):
+    if raw in PLAY or raw in PAUSED or raw in ('in_play','in play','rain_interrupted','innings_break','suspended','rain interrupted') or live or re.fullmatch(r'(?:stumps?|lunch|tea|rain) day [1-6]',raw):
         return 'Live'
     return 'Other'
 

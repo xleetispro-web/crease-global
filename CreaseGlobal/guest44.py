@@ -96,7 +96,7 @@ _LOCK=threading.RLock()
 _ID=r'(?:[1-9][0-9]{0,15}|s[a-f0-9]{20}|c(?:[1-9][0-9]{0,14}|wi_[0-9]{6})|w[a-f0-9]{12})'
 _PAGE=12
 _PHASES=('Live','Upcoming','Completed')
-_PAUSES={'innings break','innings interval','tea','tea break','lunch','lunch break','rain','rain delay','interrupted',
+_PAUSES={'innings_break','rain interrupted','rain_interrupted','innings break','innings interval','tea','tea break','lunch','lunch break','rain','rain delay','interrupted',
          'stumps','drinks','dinner','break','suspended','delayed','bad light','rain interruption'}
 def permitted(p,now):
     return (all(p.get(k) is True for k in ('online','guests')) and p.get('maintenance') is False
@@ -134,7 +134,7 @@ def _source(c,now):
 def _display_phase(f):
     status=(f.get('provider_status') or '').casefold()
     return {'postp.':'Postponed','postponed':'Postponed','cancl.':'Cancelled','cancl':'Cancelled',
-            'cancelled':'Cancelled','canceled':'Cancelled','nr':'No result','n/r':'No result',
+            'cancelled':'Cancelled','canceled':'Cancelled','nr':'No result','n/r':'No result','no_result':'No result',
             'no result':'No result','no result.':'No result','no-result':'No result',
             'abandoned':'Abandoned','aban.':'Abandoned','abandon':'Abandoned','tied':'Tie','tie':'Tie'}.get(status)
 
@@ -151,10 +151,13 @@ def _card(f,scores):
         card['pause']=phase.capitalize()
     if scores:
         card.update(public20.fields(f,'toss'))
+        if card['status']=='Completed' and (f.get('changed') or f.get('gaps') or not (label or f.get('result')) or (f.get('consistent') is False and not label)):
+            card['awaiting50']=True
+            card['displayStatus']='Result awaiting verification'
         if f['status']!='Upcoming':
             card.update(public20.fields(f,'innings batting_team stamp'))
             card['periods']=public20.rows(f.get('periods'),'innings team runs wickets overs')[:4]
-            if f['status']=='Completed':card.update(public20.fields(f,'result'))
+            if f['status']=='Completed' and not card.get('awaiting50'):card.update(public20.fields(f,'result'))
     return card
 
 def _signature(f):
@@ -239,6 +242,12 @@ def _detail(c,key,status,scores,forecasts,active,now,history=False):
         result['deliveries']=public20.delivery_lines(f)
         if f.get('consistent') and not f.get('changed') and result['deliveries']:
             result['lastOver']=forecast34.current_attempts(f['events'],f.get('legal'),6)
+            if status=='Live' and active and not (result.get('pause') or f.get('gaps') or f.get('super_over') or f.get('revised')) and f.get('delivery_ids') and len(f['events'])==len(f['delivery_ids']):
+                event=f['events'][-1]
+                ids=f['delivery_ids']
+                code=lambda group:hashlib.sha256(json.dumps(group,separators=(',',':')).encode()).hexdigest()[:20]
+                seq=lambda n:code([f['id'],f.get('innings'),ids[:n],[[b.get(k) for k in ('bat','runs','wicket','legal')] for b in f['events'][:n]]])
+                result['event50']=dict(prefix=seq(-1),id=seq(len(ids)),n=len(ids),kind='wicket' if event.get('wicket') else 'boundary' if event.get('bat') in (4,6) else 'delivery',bat=event.get('bat'))
         result['batting']=public20.rows(f.get('batting'),'innings team player runs balls fours sixes')[:48]
         result['bowling']=public20.rows(f.get('bowling'),'innings team player overs runs wickets')[:48]
         # A scoreboard can be more recent than an incomplete or corrected delivery prefix.
@@ -388,6 +397,10 @@ def read(p,key,query,now):
             if not card:return
         else:return
         card=card.copy()
+        if scores and key and key.isdigit() and card.get('status') in ('Upcoming','Live'):
+            import style50
+            try:card['news50']=style50.reports(c,key,now)
+            except (sqlite3.Error,TypeError,KeyError,ValueError):pass
         if card.get('status')=='Live' and scores:
             card['freshUntil']=min(cfg['last_live']+90,card['received']+90) if active else 0
             if active and cfg.get('next_live') and now<cfg['next_live']:
@@ -431,6 +444,12 @@ def page(env,respond):
         if p.get('fixtures') and p.get('domains'):
             import open_results40
             out['archiveAvailable']=open_results40.permit(p)
+    import style50
+    if (out.get('match') or {}).get('forecast'):
+        with _reader() as c:
+            if not style50.policy(c)['reviewer']:
+                card=out['match']
+                out=dict(out,match=dict(card,forecast=dict(card['forecast'],insight50=None)))
     return respond('200 OK',dict(out,now=at,until=p['until'],stream=p.get('stream') is True and not out.get('openData'),
        calendarStream=bool(not route[1] and not env.get('QUERY_STRING') and p.get('stream') is True and out.get('openData') and not p.get('fixtures'))))
 
@@ -446,9 +465,7 @@ def render(content,respond,local,interactive=False,members=False):
 <link rel="stylesheet" href="/publicbase41.css"><link rel="stylesheet" href="/view34.css">'''+script+'''</head>
 <body><a class="skip" href="#matches">Skip to matches</a>
 <header><div class="wrap top"><a class="brand" href="/">
-<svg width="32" height="32" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="17" fill="#d5fb82"/>
-<path d="M7 5Q25 14 27 33M10 3Q28 12 30 30" stroke="#073e34" stroke-width="2" fill="none" stroke-dasharray="3 1"/></svg>
-<strong>Crease</strong><span>Global</span></a><div class="links47"><a href="/">Matches</a><a href="/?archive=1">Archive</a></div><a class="home" href="/">Match centre</a></div></header>
+<svg viewBox="0 0 48 44" width="37" height="40" aria-hidden="true"><path d="M15 3H47L42 12H20L9 32L3 22Z M19 17H38L33 26H14Z M12 31H30L40 31L35 40H7Z" fill="currentColor"/></svg><strong>CREASE</strong><span>GLOBAL</span></a><div class="links47"><a href="/">Matches</a><a href="/?archive=1">Archive</a></div><a class="home" href="/">Match centre</a></div></header>
 <main id="matches" class="wrap" tabindex="-1">
 <div id="notice" role="status" hidden></div><div id="filters" hidden></div>
 <div id="board">'''+body+'''</div></main>

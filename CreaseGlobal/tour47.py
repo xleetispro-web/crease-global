@@ -13,7 +13,14 @@ def replay(p,q):
     k=q['game'];n=q['balls']
     if type(k)!=str or k not in GAMES or type(n)!=int or n not in POINTS:return
     with _lock:
-        try:return sample(*archive.files(),k,n)
+        try:
+            import core,style50
+            data=sample(*archive.files(),k,n)
+            with core.db() as c:
+                if data and not style50.policy(c)['reviewer']:
+                    card=data['match']
+                    return dict(data,match=dict(card,forecast=dict(card['forecast'],insight50=None)))
+            return data
         except (LookupError,OSError,ValueError,TypeError,ArithmeticError,sqlite3.Error):return
 
 @lru_cache(16)

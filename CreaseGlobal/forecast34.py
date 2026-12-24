@@ -103,6 +103,11 @@ def targets(doc,attempts,history=False):
         review=doc.get('version'),method=selection.get('method'),score=score,wickets=s.get('wickets'),
         trainingThrough=model.get('through'),reviewed=doc.get('review_status')=='CHECKS PASSED')
     if number(s.get('required')):out['basis']['required']=s['required']
+    import style50
+    try:
+        review=style50.evidence(doc)
+        if review:out['insight50']=review
+    except (ValueError,KeyError,TypeError,IndexError):pass
     return out
 
 def current_attempts(events,legal,unit):

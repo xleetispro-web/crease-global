@@ -3,7 +3,7 @@ const $=s=>document.querySelector(s), root=$('#main'), modal=$('#modal')
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c]))
 const num=(n,d=1)=>n==null?'—':Number(n).toFixed(d), pct=(p,d=1)=>p==null?'—':num(100*p,d)+'%', fmt=n=>Number(n).toLocaleString('en-US')
 const divName=g=>g==='male'?'Men':g==='female'?'Women':'Unspecified', date=d=>d?new Date(d+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}):'—'
-const when=t=>new Date(t*1000).toLocaleString('en-GB'), sum=(arr,f)=>arr.reduce((s,v)=>s+Number(f(v)),0)
+const when=t=>window.CG50?.time(t)||new Date(t*1000).toLocaleString('en-GB'), sum=(arr,f)=>arr.reduce((s,v)=>s+Number(f(v)),0)
 const unit=m=>m.format==='Hundred'?5:6, overs=(n,u)=>Math.floor(n/u)+'.'+n%u
 const short=s=>s==='Royal Challengers Bengaluru'?'RCB':s?.trim().split(/\s+/).length>1?s.split(/\s+/).map(x=>x[0]).join('').toUpperCase().slice(0,4):s?.slice(0,3).toUpperCase()
 const paths={sun:'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5 M17 12a5 5 0 1 0-10 0a5 5 0 1 0 10 0',
@@ -17,7 +17,7 @@ const table=(cols,rows)=>`<div class="scroll"><table><thead><tr>${cols.map(x=>'<
 const panel=(title,body,ic='',right='',cls='')=>`<article class="${cls}"><div class="row"><h3>${ic?icon(ic):''}${esc(title)}</h3>${right}</div>${body}</article>`
 const empty=s=>'<div class="empty">'+esc(s)+'</div>', chip=(s,cls='')=>`<span class="chip ${cls}">${esc(s)}</span>`,note=s=>'<p class="note">'+esc(s)+'</p>'
 const stat=(k,v)=>`<div class="stat"><span>${esc(k)}</span><b>${esc(v)}</b></div>`, title=(t,b='')=>`<div class="row heading"><h1>${esc(t)}</h1>${b}</div>`
-let state,view='Match centre',tab='Forecasts',filter={},page=0,listing,scope='Archive',report,coverage,card,accountKey='',busy=false,timer,mode=localStorage.appearance||'light'
+let state,view='Match centre',tab='Forecasts',filter={},page=0,listing,scope='Archive',report,coverage,card,accountKey='',busy=false,timer,mode=document.documentElement.dataset.mode||'dark'
 const adminPath=location.pathname.replace(/\/$/,'')
 const adminSite=adminPath==='/admin'||adminPath.startsWith('/admin/')
 const destinations={
@@ -38,6 +38,7 @@ function sidebar(){
  ['Admin','Overview','grid'],['Major','Matches','wave'],['Budget','APIs','swap'],['Security','Settings','shield']]
  const section=({Admin:'Admin',Major:'Major',Matches:'Major',Laboratory:'Major',Activation:'Budget',Budget:'Budget',NewsWeather:'Budget'})[destination]||'Security'
  y.innerHTML='<div class="adminBadge">CREASE / ADMIN</div>'+menu.map(([key,label,glyph,hash=''])=>'<a href="/admin'+destinations[key][0]+hash+'"'+(section===key?' aria-current="page"':'')+'>'+icon(glyph,16)+E40(label)+'</a>').join('')
+ if(window.CG50)y.insertAdjacentHTML('beforeend','<button type="button" data-owner50="brand">'+window.CG50.icon('paint',16)+' Branding &amp; Experience</button><button type="button" data-owner50="review">'+window.CG50.spark('Sixth Sense · Reviewer',18)+' Sixth Sense</button>')
  function E40(v){return esc(v)}
 }
 // Do not replace an edited form on a background refresh or a failed request.
@@ -183,7 +184,7 @@ function nav(){
    document.body.classList.add('customer40')
    $('nav').innerHTML=sections40.map((n,i)=>'<button data-page="'+n+'" '+(view===n?'class="active" aria-current="page"':'')+'>'+icon(['grid','wave','clock','bars','shield','user'][i])+'<span>'+n+'</span></button>').join('')
  }
- $('.tools').innerHTML=`<button data-do="mode" class="round" aria-label="Switch theme">${icon(mode==='dark'?'sun':'moon')}</button><button data-do="account" class="avatar" aria-label="Account">${esc(state.account[0].toUpperCase())}</button>`
+ $('.tools').innerHTML=`<button data-do="mode" class="round" aria-label="Appearance / Theme">${window.CG50?.icon('paint',18)||'◐'}</button><button data-do="account" class="avatar" aria-label="Account">${esc(state.account[0].toUpperCase())}</button>`
 }
 function team(name,i){return `<div class="team"><span class="shield c${i}">${esc(short(name))}</span><strong>${esc(name)}</strong></div>`}
 function dots(balls,n=8){
@@ -811,7 +812,7 @@ document.addEventListener('click',e=>guard(async()=>{
  case 'passwordChange':case 'passwordReset':
    if(!adminSite||!state.owner||view!=='Admin')return
    return show(k==='passwordReset'?'Set or reset password':'Change password',passwordFields(k==='passwordReset'?'reset':'change'))
- case 'mode':mode=mode==='light'?'dark':'light';document.documentElement.dataset.mode=mode;localStorage.appearance=mode;return nav()
+ case 'mode':return window.CG50?.open()
  case 'logout':await api({op:k});signoutChannel?.postMessage('end');modal.close();view='Match centre';tab='Forecasts';return login()
  case 'export':{
     let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({mode:'Virtual research',balance:state.lab[0],entries:state.lab[1],note:'Retrospective outcomes. Probabilities are uncertain.'},null,2)],{type:'application/json'}));a.download='crease-scenarios.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);return}
