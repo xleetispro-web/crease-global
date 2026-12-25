@@ -130,7 +130,12 @@ def plan(c,row,old,detailed,now):
             # Staggered checks for the toss and confirmed teams. Back off delayed starts.
             due=start-3600
             if detailed and due<=now:
-                due=now+(600 if start-now>1800 else 180 if now<=start+1800 else 1800)
+                if row.get('toss') and row.get('xi_confirmed'):
+                    # The bulk feed remains authoritative. Re-check a delayed start,
+                    # without repeatedly fetching a full unchanged confirmed XI.
+                    due=max(start+180,now+(900 if now<=start+1800 else 1800))
+                else:
+                    due=now+(600 if start-now>1800 else 180 if now<=start+1800 else 1800)
             if now>start+86400:due=None
             c.execute('update major_watch set due=? where id=?',(due,key))
             if detailed:
@@ -159,8 +164,11 @@ def defer(c,key,now,reason,failure=False):
 def prepare_one(c,now):
     """Bound local work to one due fixture per pass. These are descriptive priors only."""
     item=c.execute("""select w.id,coalesce(f.detail,f.summary) from major_watch w join major_fixtures f using(id)
-        where w.prepare is not null and (w.prepare<=? or (w.brief is null and f.start<=? and w.prepare=f.start-86400))
-        and f.status='Upcoming' order by f.start,w.id limit 1""",(now,now+30*86400)).fetchone()
+        where f.status='Upcoming' and (
+          (w.prepare is not null and (w.prepare<=? or (w.brief is null and f.start<=? and w.prepare=f.start-86400)))
+          or (w.prepare is null and w.brief is not null and
+             case when json_valid(w.brief) then json_extract(w.brief,'$.scopeVersion') else null end is not 53))
+        order by w.prepare is null,f.start,w.id limit 1""",(now,now+30*86400)).fetchone()
     if not item:return False
     key,source=item
     try:
@@ -170,6 +178,7 @@ def prepare_one(c,now):
         teams={}
         players={}
         result=dict(ground=quality_venues.summary(f),teams=teams,players=players,provisional=True,
+                    scopeVersion=53,division=world.division53(f),
                     at=now,start=f['start'],xi_confirmed=bool(f.get('xi_confirmed')),
                     note='Prior archive appearances only. No implied lineup, batting order or current players.')
         if not result['ground'].get('n'):
@@ -180,10 +189,10 @@ def prepare_one(c,now):
             with world.database() as db:
                 for t in f['teams']:
                     label=major_history.archive_team(f,t)
-                    games=world.previous(db,f,"(team1=? or team2=?) and reason=''",(label,label),10)
+                    games=world.scoped53(db,f,"(team1=? or team2=?) and reason=''",(label,label),10)
                     teams[t]=['W' if g['result']==label else 'L' if g['result'] in (g['team1'],g['team2']) else '-' for g in games]
                 pair=[major_history.archive_team(f,t) for t in f['teams']]
-                head=world.previous(db,f,"((team1=? and team2=?) or (team1=? and team2=?)) and reason=''",(*pair,*reversed(pair)),10)
+                head=world.scoped53(db,f,"((team1=? and team2=?) or (team1=? and team2=?)) and reason=''",(*pair,*reversed(pair)),10)
                 result['priorMeetings']={'games':len(head),'wins':[sum(g['result']==t for g in head) for t in pair]}
                 resolved=quality_players.roster(f)
                 if resolved:
@@ -208,7 +217,10 @@ def prepare_one(c,now):
 def brief(c,fixture_id):
     r=c.execute("""select brief from major_watch join major_fixtures using(id)
                     where id=? and status='Upcoming'""",(fixture_id,)).fetchone()
-    return json.loads(r[0]) if r and r[0] else {}
+    if not r or not r[0]:return {}
+    try:value=json.loads(r[0])
+    except (TypeError,ValueError):return {}
+    return value if isinstance(value,dict) and value.get('scopeVersion')==53 else {}
 
 def cooldown(c,now):
     return c.execute('select max(retry) from major_calls where retry>?',(now,)).fetchone()[0]
@@ -236,50 +248,86 @@ def cohort(c,key,now):
         ids.add(fid)
     return day,ids,first[1]
 
-def calendar_plan(c,state,now,pages=1):
-    """Budget once for the union of playing windows. This never sets a match status."""
-    import collector34
-    uniform,other=collector34.pace(state,now,pages)
+def rolling(c,state,now,pages=1):
+    """Allocation only. The transport and owner gates are checked atomically on each request.
+    Windows are estimates, never fixture status. Co-occurring matches share a bulk page.
+    """
+    import collector34,gateway52
+    pages=max(1,min(100,int(pages)))
     end=state['reset']
+    term=c.execute('select until from major_ctl where k=1 and enabled=1').fetchone()
+    if term and term[0] and term[0]>now:end=min(end,term[0])
+    seconds=max(1,end-now)
     left=state['remaining']
-    if left is None or left<=0:return uniform,other,max(120,uniform),None
-    # Even a full catalogue backlog must not burst through spare calls near
-    # midnight. Urgent live repairs are selected separately by the scheduler.
-    other=max(900,other)
+    settings=gateway52.policy(c)
+    floor=max(settings['floor'],collector34.pace(dict(state,remaining=None),now,pages)[0])
+    uniform,other=collector34.pace(state,now,pages)
+    # Apply any observed, dated endpoint limit as an additional bound only.
+    # A header with no known period isn't a daily allowance or a clock.
+    available,until=net.available(c,'livescores',now)
+    if available is not None:
+        floor=max(floor,math.ceil((until-now)*pages/max(1,available)))
+    live=upcoming=0
     periods=[]
     for start,status,raw in c.execute("""select start,status,summary from major_fixtures
             where (status='Live' or (status='Upcoming' and start between ? and ?))
             order by start limit 2049""",(now-5*86400,end+300)):
-        if not start or not raw:continue
-        try:fmt=str(json.loads(raw).get('format','')).lower()
-        except (TypeError,ValueError,AttributeError):continue
-        # Planning horizons only, never substitutes for the official innings limit.
+        if status=='Live':live+=1
+        try:fmt=str(json.loads(raw or '{}').get('format','')).lower()
+        except (TypeError,ValueError,AttributeError):fmt=''
+        # Scheduling estimates, never inputs to a model or an innings limit.
         hours={'t10':2,'t20':4,'t20i':4,'hundred':3,'odi':9,'list a':9}.get(fmt,10)
         sessions=5 if fmt in ('test','fc','first-class','first class') else 1
-        for j in range(sessions):
-            a=start+j*86400
-            lo=max(a-300,now);hi=min(end,a+3600*hours)
-            if lo<hi:periods.append((lo,hi))
-        if status=='Live' and not (start<=now<start+hours*3600):
+        within=False
+        if start:
+            for j in range(sessions):
+                a=start+j*86400
+                lo=max(a-300,now);hi=min(end,a+3600*hours)
+                if lo<hi:
+                    periods.append((lo,hi))
+                    within |= lo==now
+                    if status=='Upcoming':upcoming+=1
+        if status=='Live' and not within:
             periods.append((now,min(end,now+3600)))
-    if not periods:
-        # An empty/absent calendar may be an uninitialized collector. Only
-        # slow discovery on a recent populated schedule with no play due.
-        checked=c.execute("""select 1 from major_fixtures where status='Upcoming'
-            and start>? and received between ? and ? limit 1""",(end,now-21600,now)).fetchone()
-        return uniform,other,max(900 if checked else 120,uniform),None
     span=0;cursor=now
     for lo,hi in sorted(periods):
         span+=max(0,hi-max(cursor,lo));cursor=max(cursor,hi)
-    floor=collector34.pace(dict(state,remaining=None),now,pages)[0]
-    # Keep 8% for schedules / reconciliation. Outside known windows use at
-    # most one fourth of bulk calls, reserving discovery even on a sparse day.
-    bulk=max(1,int(left*.92)//pages)
-    idle=max(0,end-now-span)
-    quota=min(math.ceil(idle/900),max(0,bulk//4))
-    period=max(floor,math.ceil(span/max(1,bulk-quota)))
-    quiet=max(900,period,math.ceil(idle/max(1,quota)))
-    return period,other,quiet,round(span)
+    # A sparse calendar has no basis for assuming the whole day will be live.
+    populated=bool(periods) or bool(c.execute("""select 1 from major_fixtures where status='Upcoming'
+        and start>? and received between ? and ? limit 1""",(end,now-21600,now)).fetchone())
+    idle=max(0,seconds-span)
+    correction=calendar=watch=0
+    if left is None:
+        interval=floor
+        quiet=max(floor,settings['quiet'])
+    elif left<=0:
+        interval=quiet=other=max(floor,math.ceil(seconds))
+    else:
+        # Spend the overhead pool on repairs first, then the current calendar.
+        # Avoid rounding a small remaining balance down to zero full sweeps.
+        aux=min(max(0,left-pages),math.ceil(.08*left))
+        correction=min(aux,max(1,math.ceil(.03*left))) if periods else 0
+        calendar=aux-correction
+        other=max(60,math.ceil(seconds/max(1,calendar)))
+        sweeps=max(1,(left-aux)//pages)
+        if span:
+            watch=min(math.ceil(idle/600),max(0,sweeps//4))
+            interval=max(floor,math.ceil(span/max(1,sweeps-watch)))
+            quiet=max(settings['quiet'],interval,math.ceil(idle/max(1,watch)))
+        else:
+            interval=max(floor,uniform)
+            quiet=max(interval,settings['quiet'],600 if populated else 120)
+    due=math.ceil(span/interval)*pages if interval else 0
+    return dict(planUntil=end,activeSeconds=interval,otherSeconds=other,quietSeconds=quiet,windowSeconds=round(span) or None,
+        pages=pages,liveFixtures=live,scheduledWindows=upcoming,repairReserve=correction,calendarReserve=calendar,
+        idlePolls=watch,projectedActiveCalls=due,remaining=left,headerWindowRemaining=available,
+        headerReset=until,minimumSeconds=floor,completeSweepPossible=(
+            (left is None or left>=pages) and (available is None or available>=pages)),
+        nearStart=bool(periods and min(x[0] for x in periods)<=now+900))
+
+def calendar_plan(c,state,now,pages=1):
+    v=rolling(c,state,now,pages)
+    return v['activeSeconds'],v['otherSeconds'],v['quietSeconds'],v['windowSeconds']
 
 def trace_reset(c,now,*,complete=False):
     """At most three writes per capped UTC day. No provider payload or traffic."""

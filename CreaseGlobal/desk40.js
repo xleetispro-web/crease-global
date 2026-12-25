@@ -226,7 +226,7 @@ export async function open(view,ui){
   const retry=u.status==='Blocked before deployment'
   const pending=['Requested','Switching','Verifying'].includes(u.status)
   if(!pending&&!retry&&!g.busy&&!g.schedule&&!u.approval&&(!g.checked||Date.now()/1000-g.checked>900)&&!g.progress.startsWith('Stopped')){
-   g=await remote('check').catch(()=>g)
+   g={...g,...await remote('check').catch(()=>({}))}
   }
   const target={tag:g.latest,digest:g.digest}
   const blocked=pending||!g.configured||g.latest==='v'+g.version||g.busy||!g.compatible||!!g.schedule||!u.ok||!!u.approval
@@ -243,7 +243,34 @@ export async function open(view,ui){
     (g.configured?plan+A(B('auto44',g.auto?'Disable daily checks':'Enable daily checks')):'')+
     table(['Time','Update activity'],g.events.slice().reverse().map(x=>[at(x.at),x.message])))+
    P('Local recovery',(u.approval?N(u.available)+N(u.notes)+B('install','Install approved local package',true):'')+A(B('rollback','Rollback',false,!u.rollback)+B('refresh','Refresh status'))+N('Only signed, compatible packages may be applied. Training stays separate. Recovery runs if startup checks fail.'))+
+   P('Release history',N('Installation dates require a local receipt. Publisher metadata alone cannot authorize an update.')+
+   '<div class="actions wrap"><label>Search <input id="find53" type="search" placeholder="Version or change"></label><label><input type="checkbox" id="local53"> Local attempts</label></div>'+
+   '<div class="historyRow53 head53"><b>Version</b><b>Released</b><b>Machine · Installed</b><b>Changes</b><b>Status</b></div><div id="rows53"></div><div class="actions"><button id="prev53">Previous</button><output id="page53"></output><button id="next53">Next</button></div>')+
    more('Previous releases',table(['Version','Time','Status','Backup'],u.history.map(x=>[x.version,at(x.at),x.status,x.backup]))))
+  const receipt53=()=>{
+   const all=g.history53||[],label=t=>typeof t==='string'?new Date(t).toLocaleDateString():at(t)
+   let page=0
+   const draw=()=>{
+    const query=root.querySelector('#find53').value.trim().toLowerCase(),only=root.querySelector('#local53').checked
+    const rows=all.filter(v=>(!only||v.at)&&[v.tag,v.status,v.summary,v.machine,v.target].join(' ').toLowerCase().includes(query))
+    const last=Math.max(0,Math.ceil(rows.length/8)-1)
+    page=Math.min(page,last)
+    root.querySelector('#rows53').innerHTML=rows.slice(page*8,page*8+8).map(v=>{
+     const when=v.installed?label(v.installed):'—'
+     const lines=[['Published',label(v.published)],['Installed',when],['Local event',at(v.at)],['Manifest',v.target||'Unavailable'],['Update SHA-256',v.digest||'Unavailable'],['Action',v.direction||'—'],['Changed modules',v.modules?.join(', ')||'Unavailable'],['Migration',v.migration?.join(', ')||'No recorded table change'],['Backup',v.backup?'Recorded':'No receipt here'],['Checks',v.verified]]
+     return '<article class="historyRow53"><b>'+E(v.tag)+'</b><span>'+E(label(v.published))+'</span><span>'+E(v.machine)+'<br>'+E(when)+'</span><span>'+E((v.summary||'Change summary unavailable').slice(0,180))+'</span><span>'+E(v.status)+'<br><small>'+E(v.verified)+'</small></span>'+more('Details',table(['Evidence','Result'],lines))+'</article>'
+    }).join('')||N('No matching release records.')
+    root.querySelector('#page53').textContent=rows.length+' records · '+(page+1)+' / '+(last+1)
+    root.querySelector('#prev53').disabled=page===0
+    root.querySelector('#next53').disabled=page===last
+   }
+   root.querySelector('#prev53').onclick=()=>{page--;draw()}
+   root.querySelector('#next53').onclick=()=>{page++;draw()}
+   for(const el of root.querySelectorAll('#find53,#local53'))el.oninput=()=>{page=0;draw()}
+   draw()
+  }
+  receipt53()
+
   on('install',()=>act(u.approval,'Install approved update'));on('rollback',()=>act(u.rollback,'Restore previous software'));on('refresh',()=>location.reload())
   on('check44',async()=>{await remote('check');location.reload()})
   on('auto44',()=>change('configure','Change daily checks',{auto:!g.auto}))
@@ -578,7 +605,38 @@ export async function open(view,ui){
   const centre=root.querySelector('#sources40')
   const keys40=['sportmonks','sportradar','gemini','openmeteo','metnorway','cricinfo','akashvani','hindustan','bbc']
   const newsCall=(op,args={},ownerConfirmation)=>activation46({action:'newsWeather',op,args,ownerConfirmation})
-  let generation40=0
+  let generation40=0,timer53
+  function weather53(settings){
+   const wx53=(settings.stadiums53||[]).map(({stadium,forecast:g})=>{
+    const rows=[g.current53,...g.hours].filter(Boolean)
+    const stamp=t=>new Intl.DateTimeFormat('en-GB',{timeZone:g.zone,day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(t*1000)
+    const pct=x=>Number.isFinite(x)?Math.round(x)+'%':'—'
+    const detail=rows.map(r=>[r.slot===-1?'Now':r.slot?'+'+r.slot+'h':'Start',stamp(r.valid),Number.isFinite(r.air)?r.air+' °C':'—',pct(r.chance),pct(r.humidity),Number.isFinite(r.wind)?r.wind+' km/h':'—',Number.isFinite(r.point)?r.point+' °C':'—',r.dew==='Low'?'Low · estimate':r.dew==='Not enough evidence'?'Unknown':r.dew]).map(v=>'<tr>'+v.map(x=>'<td>'+E(String(x))+'</td>').join('')+'</tr>').join('')
+    const sig=g.signal53
+    const signal=sig?.elevated?' · Moderate or high dew risk in '+sig.elevated+'/'+sig.total+' match hours ('+pct(100*sig.elevated/sig.total)+' of hours)':''
+    return '<details><summary>'+E(stadium)+' · '+stamp(g.start)+' · '+E(g.zone)+'</summary>'+N('Checked '+stamp(g.checked)+signal+' · Hourly checks during play. Dew risk is an estimate. Ground wetness has no independent measurement.')+
+      '<div style="overflow:auto"><table><thead><tr><th>Hour</th><th>Ground time</th><th>🌡️ Temp</th><th>🌧️ Rain</th><th>💧 Humidity</th><th>💨 Wind</th><th>🌡️ Dew point</th><th>🌿 Dew risk</th></tr></thead><tbody>'+detail+'</tbody></table></div></details>'
+   }).join('')
+   return wx53?P('🌤️ Stadium weather · private',wx53+N('Forecast by Open-Meteo · CC BY 4.0 · https://open-meteo.com/ · Derived grid estimates. Rain is precipitation for the following clock hour. No model adjustment.')):N('🌦️ Stadium weather · awaiting a fresh, permitted grid near an identified ground.')
+  }
+  function later53(settings,seq){
+   clearTimeout(timer53)
+   const place=centre.querySelector('#stadium53')
+   if(!place||!place.isConnected||seq!==generation40)return
+   const expires=(settings.stadiums53||[]).flatMap(x=>[x.forecast.until,x.forecast.current53?.end]).filter(Number.isFinite)
+   const seconds=Math.min(180,...expires.map(t=>Math.max(10,t-settings.at)))
+   timer53=setTimeout(async()=>{
+    if(!place.isConnected||seq!==generation40)return
+    const open=Array.from(place.querySelectorAll('details[open] summary'),el=>el.textContent)
+    try{
+     const local=await read()
+     if(!place.isConnected||seq!==generation40)return
+     place.innerHTML=weather53(local)
+     place.querySelectorAll('details').forEach(el=>{el.open=open.includes(el.querySelector('summary')?.textContent)})
+     later53(local,seq)
+    }catch{if(place.isConnected)place.textContent='Weather check unavailable. Refresh after verifying your session.'}
+   },seconds*1000)
+  }
   async function switches40(settings=initial){
    const seq=++generation40
    const sources=settings.providers
@@ -620,7 +678,7 @@ export async function open(view,ui){
      (k==='metnorway'?'':B('probe40-'+k,'Test',false,!!i.paused||i.unavailable)))+'</td></tr>'
    }
    const items=keys40.map(k=>sources.find(i=>i.name===k)).filter(Boolean)
-   centre.innerHTML=P('API switches & permissions',N('Requests control each connection. Automatic collection and Gemini use have separate permissions. Turning a source off keeps its saved key. '+
+   centre.innerHTML='<div id="stadium53">'+weather53(settings)+'</div>'+P('API switches & permissions',N('Requests control each connection. Automatic collection and Gemini use have separate permissions. Turning a source off keeps its saved key. '+
       (!setup?'News settings unavailable. Refresh to retry.':setup.offline?'Offline mode is on.':setup.daily?'Shared scheduling is on.':'Shared scheduling is off.'))+
      '<div style="overflow:auto"><table><thead><tr><th>Source</th><th>Requests</th><th>Processing</th><th>Controls</th></tr></thead><tbody>'+items.map(row).join('')+'</tbody></table></div>'+
      A(B('checks40','Check permitted sources',true)+B('reload40','Refresh switches')+(setup?B('poll40','Shared polling'):''))
@@ -633,6 +691,7 @@ export async function open(view,ui){
     const result=centre.querySelector('#result40');if(result)result.textContent=msg
    }
    const saved=()=>done40('Saved · settings reloaded from the server.')
+   later53(settings,seq)
    on('reload40',async()=>switches40(await read()))
    on('poll40',()=>confirmAction('Shared scheduling',(current,v)=>newsCall('limits',{month:setup.budget.month,daily:+v.daily,cap:setup.budget.cap,alert:setup.budget.alert,confirm:true,higher:false},current),
     inp('daily','Shared daily limit · 0 pauses scheduled requests',setup.daily,'number','min="0" max="10000000" required')+

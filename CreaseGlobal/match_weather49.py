@@ -12,6 +12,8 @@ PREFIX='sky49:'
 # Exact ground names in the public fixture ledger. Coordinates from the named
 # stadium pages, rounded to four decimals as required by Locationforecast.
 GROUNDS={
+ 'Junction Oval, Melbourne':(-37.8558,144.9800,'Australia/Melbourne'),
+ 'Windsor Park, Roseau, Dominica':(15.3019,-61.3842,'America/Dominica'),
  'Barabati Stadium, Cuttack':(20.4811,85.8686,'Asia/Kolkata'),
  'Maharashtra Cricket Association Stadium, Pune':(18.6744,73.7067,'Asia/Kolkata'),
  'Sydney Cricket Ground, Sydney':(-33.8917,151.2247,'Australia/Sydney'),
@@ -96,6 +98,7 @@ def dew(r):
     if gap<0:return 'Not enough evidence','Inconsistent dew point'
     if (r.get('rain') or 0)>0 or (r.get('recentRain') or 0)>0:
         return 'Not enough evidence','Forecast rain can also cause wetness'
+    if 'rain' not in r:return 'Not enough evidence','No precipitation estimate for this hour'
     if gap>=5 or r['wind']>=25:return 'Low','Large temperature gap or strong mixing'
     if gap<=2 and r['wind']<=12 and (not r['day'] or r.get('dawn')) and r['cloud']<=65:
         return 'High','Near saturation, light wind and limited sunlight'
@@ -106,7 +109,8 @@ def span(f):
     return {'T10':3,'T20':5,'T20I':5,'Hundred':5,'ODI':10,'List A':10,'Test':10}.get(f.get('format'),6)
 
 def interval(start,now,live=False):
-    return 1200 if live or now>=start else 3600 if start-now<=21600 else 21600
+    # One hourly check per ground in the match window. Expires and retry floors still win.
+    return 3600 if live or start-now<=21600 else 21600
 
 def usable(f,now):
     return f.get('status') in ('Live','Upcoming','Scheduled') and not f.get('dateOnly') and (
@@ -139,8 +143,10 @@ def project(doc,f,site,now):
             if all(v is not None for v in rain):row['recentRain']=round(sum(rain),2)
             row['dew'],row['why']=dew(row)
             slots.append(row);break
-    if slots:return dict(zone=zone,source='MET Norway',start=start,until=until,checked=latest,
-                         weight=0,observations=[],hours=slots)
+    import stadium53
+    current=stadium53.current_met(frames,now,lat,lon) if f['status']=='Live' or start-21600<=now else None
+    if slots or current:return dict(zone=zone,source='MET Norway',start=start,until=until,checked=latest,
+                         weight=0,observations=[],hours=slots,current53=current,signal53=stadium53.signal(slots,span(f)),checkInterval=interval(start,now,f['status']=='Live'))
 
 def attach(c,card,now,identity=None):
     if not usable(card,now):return card
@@ -202,7 +208,7 @@ def update(site,fixtures,now):
         c.execute('begin immediate')
         diary.init(c)
         doc=diary.get(c,k,now)
-        if doc.get('marker')!=marker:period=min(1800,period)
+        if doc.get('marker')!=marker:period=min(3600,period)
         if now<max(doc.get('floor',0),doc.get('retry',0),doc.get('checked',0)+period):return False
         if not permit(c,now):return False
         doc.update(attempt=now,retry=now+1800)

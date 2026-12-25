@@ -17,7 +17,7 @@ import news_labels
 import rss_live as rss
 import worker
 
-INTERVAL = 900
+INTERVAL = 3600
 DAY_MAX = 96
 LOCK = threading.Lock()
 # Wikidata Q1354676, 15°18'6.8"N, 61°23'3.1"W. Fixed venue, never city geocoding.
@@ -44,6 +44,24 @@ ALIASES = {
 ERRORS = (sqlite3.Error,OSError,HTTPException,KeyError,ValueError,TypeError,IndexError,OverflowError,AttributeError)
 
 
+def _venue_record(name,city,cid):
+    record=None
+    location=' '.join(city.split())
+    if cid==98 and name=='Junction Oval' and location in ('Melbourne','Melbourne, Victoria','St Kilda','St Kilda, Melbourne','St Kilda, Victoria','St Kilda, Melbourne, Victoria','St. Kilda, Melbourne, Victoria','St. Kilda, Victoria'):
+        record=(dict(venue='Junction Oval, Melbourne',lat=-37.85583,lon=144.98,
+            source='https://en.wikipedia.org/wiki/Junction_Oval'),('Australia',))
+    if cid==98 and name=='Sydney Cricket Ground' and location in ('Sydney','Sydney, New South Wales','Moore Park, Sydney, New South Wales'):
+        record=(dict(venue='Sydney Cricket Ground',lat=-33.89167,lon=151.22472,
+            source='https://en.wikipedia.org/wiki/Sydney_Cricket_Ground'),('Australia',))
+    if cid==153732 and name=='Barabati Stadium' and city in ('Cuttack','Cuttack, Orissa','Cuttack, Odisha'):
+        record=(dict(venue='Barabati Stadium, Cuttack',lat=20.48111,lon=85.86861,
+            source='https://en.wikipedia.org/wiki/Barabati_Stadium'),('India',))
+    if cid==98 and name in ('Simonds Stadium','GMHBA Stadium','Kardinia Park') and city in ('Geelong','Geelong, Victoria','South Geelong, Victoria'):
+        record=(dict(venue='Kardinia Park, Geelong',lat=-38.15806,lon=144.35472,
+            source='https://en.wikipedia.org/wiki/Kardinia_Park_(stadium)'),('Australia',))
+    return record
+
+
 def site(f):
     """Return an independently fixed stadium only on an unambiguous provider identity."""
     vid,cid = f.get('venue_id'),f.get('country_id')
@@ -52,19 +70,7 @@ def site(f):
         return None
     record = ALIASES.get((vid,name,city,cid))
     if not record and vid>0 and not any(key[0]==vid for key in ALIASES):
-        location=' '.join(city.split())
-        if cid==98 and name=='Junction Oval' and location in ('Melbourne','Melbourne, Victoria','St Kilda','St Kilda, Melbourne','St Kilda, Victoria','St Kilda, Melbourne, Victoria','St. Kilda, Melbourne, Victoria','St. Kilda, Victoria'):
-            record=(dict(venue='Junction Oval, Melbourne',lat=-37.85583,lon=144.98,
-                source='https://en.wikipedia.org/wiki/Junction_Oval'),('Australia',))
-        if cid==98 and name=='Sydney Cricket Ground' and location in ('Sydney','Sydney, New South Wales','Moore Park, Sydney, New South Wales'):
-            record=(dict(venue='Sydney Cricket Ground',lat=-33.89167,lon=151.22472,
-                source='https://en.wikipedia.org/wiki/Sydney_Cricket_Ground'),('Australia',))
-        if cid==153732 and name=='Barabati Stadium' and city in ('Cuttack','Cuttack, Orissa','Cuttack, Odisha'):
-            record=(dict(venue='Barabati Stadium, Cuttack',lat=20.48111,lon=85.86861,
-                source='https://en.wikipedia.org/wiki/Barabati_Stadium'),('India',))
-        if cid==98 and name in ('Simonds Stadium','GMHBA Stadium','Kardinia Park') and city in ('Geelong','Geelong, Victoria','South Geelong, Victoria'):
-            record=(dict(venue='Kardinia Park, Geelong',lat=-38.15806,lon=144.35472,
-                source='https://en.wikipedia.org/wiki/Kardinia_Park_(stadium)'),('Australia',))
+        record=_venue_record(name,city,cid)
     if not record or (f.get('country') and f['country'] not in record[1]):
         return None
     return dict(record[0])
@@ -140,20 +146,36 @@ def upcoming25(c,now):
     return c.execute("select summary from major_fixtures where status='Upcoming' and start>? and start<=? and received between ? and ? order by start",
                      (now,now+(172800 if intel38.enabled(c) else 21600),now-86400,now)).fetchall()
 
-def _reserve(f,station,pin):
+def _validate_weather(c,f,now,pin,calendar):
+    if not calendar:return _fixture25(c,f,now,pin)
+    import stadium53
+    _weather_scope(c,now,pin)
+    net.exact(f in stadium53.calendar(c,now))
+
+def _reserve(f,station,pin,calendar=False):
     with core.db() as c:
         c.execute('begin immediate')
         now = time.time()
         _weather_scope(c,now,pin)
-        _fixture25(c,f,now,pin)
+        _validate_weather(c,f,now,pin,calendar)
         b = live_costs.budget(c,core.DATA,now)
         net.exact(not any(s['per_thousand'] for s in b['services'] if s['key']=='openmeteo'))
         count = c.execute('select count(*) from usage where day=? and host=?',(worker.day(),worker.WEATHER)).fetchone()[0]
         net.exact(worker.policy29.active() or count<DAY_MAX)
         # Coordinate with the existing weather worker; segregate the cache by permission.
-        import intel38
-        import context39
-        wait=context39.grid_interval(c,f,now,intel38.interval(f,now))
+        wait=INTERVAL
+        if not calendar:
+            import context39
+            # Drain satisfied requests without overriding the hourly limit.
+            context39.grid_interval(c,f,now,INTERVAL)
+        # Inspect local state only. Short backoff after an unsuccessful call can recover missing grids.
+        # Even a changed toss or another match here must not refetch a fresh grid.
+        key,scope=_location(station,pin)
+        last,sample,error=met._stored(c,key,scope)
+        if last and sample and not error and last<=sample.get('received',0)<=now:
+            if now-last<INTERVAL:return None
+        if not last or error or not sample or now-last>=INTERVAL+300:
+            wait=min(wait,900)
         if not conditions.due(c,'weather:'+met._loc(station,worker.WEATHER),wait,now):
             return None
         live_costs.reserve(c,core.DATA,worker.WEATHER,now)
@@ -175,35 +197,67 @@ def refresh():
                 and detail is not null and received between ? and ? order by received desc limit 64""",
                 (now-90,now)).fetchall()
             rows.extend(upcoming25(c,now))
-        for raw, in rows:
-            if stats['requests']>=4:break
+            import stadium53
+            jobs=[(raw,None) for raw, in rows]
+            try:jobs.extend((None,f) for f in stadium53.calendar(c,now))
+            except ERRORS:stats['blocked']+=1
+        queued=set();due=[]
+        for raw,f in jobs:
+            if len(due)>=4:break
             try:
-                f = json.loads(raw)
-                station = site(f)
-                if not station or (f.get('status')!='Upcoming' and not _recent(f,now)):
-                    continue
+                calendar=raw is None
+                if calendar:station=stadium53.open_station(f)
+                else:
+                    f = json.loads(raw)
+                    station = site(f)
+                    if f.get('status')!='Upcoming' and not _recent(f,now):continue
+                if not station:continue
                 key,scope = _location(station,pin)
-                attempted = _reserve(f,station,pin)
+                if key in queued:continue
+                attempted = _reserve(f,station,pin,calendar)
+                queued.add(key)
                 if attempted is None:
                     continue
-                stats['requests'] += 1
-                def check():
-                    with core.db() as c:
-                        _fixture25(c,f,time.time(),pin)
-                        b = live_costs.budget(c,core.DATA,time.time())
-                        net.exact(b['level'] not in ('Review','Stop') and
-                                  not any(s['per_thousand'] for s in b['services'] if s['key']=='openmeteo'))
-                check()
-                # Only the fixed public Open-Meteo grid coordinates leave the host.
-                # _get rechecks permission both before dispatch and on response.
-                sample = met._get(station,check,strict=True)
-                check()
-                met._remember(key,scope,attempted,sample,'')
-                import situation
-                if f['status']=='Live':situation.refresh(f['id'])
-                stats['fresh'] += 1
+                due.append((f,station,key,scope,attempted,calendar))
             except ERRORS:
-                stats['blocked'] += 1
+                stats['blocked']+=1
+        if due:
+            def check_one(item):
+                fixture,_,_,_,_,is_open=item
+                with core.db() as c:
+                    _validate_weather(c,fixture,time.time(),pin,is_open)
+                    b=live_costs.budget(c,core.DATA,time.time())
+                    net.exact(b['level'] not in ('Review','Stop') and
+                              not any(s['per_thousand'] for s in b['services'] if s['key']=='openmeteo'))
+            group=[]
+            for item in due:
+                try:check_one(item);group.append(item)
+                except ERRORS:stats['blocked']+=1
+            if not group:return stats
+            def check():
+                for item in group:check_one(item)
+            # Each site still consumes its own quota reservation. Never debit a multi-grid
+            # request as one provider unit or retry the whole batch as individual requests.
+            stats['requests']=1
+            try:
+                if len(group)==1:samples=[met._get(group[0][1],check,strict=True)]
+                else:
+                    stats['locationsReserved']=len(due)
+                    samples=met._batch([item[1] for item in group],check)
+            except ERRORS:
+                stats['blocked']+=len(group)
+                return stats
+            for item,sample in zip(group,samples,strict=True):
+                try:
+                    f,station,key,scope,attempted,calendar=item
+                    net.exact(bool(sample))
+                    check_one(item)
+                    met._remember(key,scope,attempted,sample,'')
+                    stats['fresh']+=1
+                    if not calendar and f['status']=='Live':
+                        import situation
+                        situation.refresh(f['id'])
+                except ERRORS:stats['blocked']+=1
     except ERRORS:
         stats['blocked'] += 1
     finally:
@@ -219,7 +273,7 @@ def _weather(c,f,now,pin):
     if not c.execute("select 1 from sqlite_master where type='table' and name='weather_location'").fetchone():
         return ''
     attempt,sample,error = met._stored(c,key,scope)
-    if not attempt or error or not attempt<=sample.get('received',0)<=now<attempt+INTERVAL*2:
+    if not attempt or error or not attempt<=sample.get('received',0)<=now<attempt+INTERVAL+300:
         return ''
     report = met._reading(station,attempt,sample,error,now)
     # Do not imply that a future hourly forecast is a current station reading.
@@ -227,7 +281,9 @@ def _weather(c,f,now,pin):
     if not blocks:
         return ''
     summary,_ = met._summary(dict(blocks=blocks),net.deadline())
-    return (summary+' · received '+_time(sample['received'])+
+    import stadium53
+    line=stadium53.brief(stadium53.meteo(sample,station,now))
+    return (summary+(' · '+line if line else '')+' · received '+_time(sample['received'])+
             '. Model grid near '+station['venue']+'. Ground dew and ball condition unknown.')
 
 

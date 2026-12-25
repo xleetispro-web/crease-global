@@ -96,6 +96,32 @@ def _get(station,check,token=None,strict=False):
     return sample
 
 
+def _batch(stations,check):
+    """One free, private HTTP envelope. The caller reserves every location before dispatch."""
+    g.require(2<=len(stations)<=4)
+    lat,lon=(','.join(str(s[name]) for s in stations) for name in ('lat','lon'))
+    check()
+    payload=evidence.fetch('https://'+worker.WEATHER+'/v1/forecast?'+_args(lat,lon),authorize=check)
+    received=evidence.now();instant=time.time()
+    check()
+    # Reuse the application's strict duplicate-key and non-finite-value rejection on an array.
+    envelope=providers.loads(b'{"locations":'+payload.encode('utf8')+b'}')
+    packets=envelope['locations']
+    g.require(len(envelope)==1 and type(packets)is list and len(packets)==len(stations))
+    results=[]
+    for i,(obj,station) in enumerate(zip(packets,stations,strict=True)):
+        try:
+            # The first grid may omit its zero index. Reject ambiguous/reordered neighbours.
+            g.require(type(obj)is dict)
+            slot=obj.get('location_id',None if i else 0)
+            g.require(type(slot)is int and slot==i)
+            sample=_parse(obj,station,received,strict=True)
+            if 0<=instant-received.timestamp()<1:sample['received']=instant
+        except (KeyError,ValueError,TypeError,AttributeError,IndexError,OverflowError):
+            sample=None
+        results.append(sample)
+    return results
+
 def _cache(c):
     c.execute("""create table if not exists weather_location(
          location text primary key, scope text, attempted real, sample text, proof text, error text)""")

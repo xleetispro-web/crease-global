@@ -286,6 +286,23 @@ def evidence_floor(c,g,prev):
     need=5
     if shutil.disk_usage(core.DATA).free<3*1024**3:need=10
     return need,floor
+def trigger_evidence(c,g,prev,parts=None):
+    # Count changed feature signatures separately from genuinely new match IDs.
+    # Neither count is a receipt of a successful fit or an independent outcome.
+    games,attempts=evidence_floor(c,g,prev)
+    new=[];arrivals=0
+    if parts is not None:
+        known=dict(c.execute('select game,sig from usage37 where run=?',(prev['id'],)))
+        new=[z for part in parts for z in part if known.get(z[0])!=z[4]]
+        arrivals=sum(z[0] not in known for z in new)
+    return dict(games=games,attempts=attempts,days=3,found=len(new),n=sum(z[5] for z in new),
+        dates=len({z[1] for z in new}),newIDs=arrivals,changed=len(new)-arrivals,previous=prev['id'][:16])
+
+def remember_threshold(c,g,d):
+    key='threshold39/'+g
+    if m.state(c,key)!=d:
+        with c:m.store(c,key,d)
+
 def perform(c,g,items,base,stop,one=False):
     if not items:return 'No eligible positions'
     broken=split(items)
@@ -295,15 +312,14 @@ def perform(c,g,items,base,stop,one=False):
     last=c.execute("select * from runs where id=?",(job,)).fetchone()
     if last and last['phase']=='complete':
         check(ar.digest(last['model'])==last['hash'],'Model digest')
+        remember_threshold(c,g,trigger_evidence(c,g,last))
         return 'Unchanged'
     if not last:
         prev=c.execute("select *from runs where g=? and phase='complete'order by updated desc limit 1",(g,)).fetchone()
         if prev:
-            known={v[0]for v in c.execute('select sig from usage37 where run=?',(prev['id'],))}
-            new=[z for part in parts for z in part if z[4]not in known]
-            games,attempts=evidence_floor(c,g,prev)
-            with c:m.store(c,'threshold39/'+g,dict(games=games,attempts=attempts,days=3,found=len(new),n=sum(z[5]for z in new)))
-            if len(new)<games or sum(z[5]for z in new)<attempts or len({r[1]for r in new})<3:return 'Accumulating new games'
+            d=trigger_evidence(c,g,prev,parts)
+            remember_threshold(c,g,d)
+            if d['found']<d['games'] or d['n']<d['attempts'] or d['dates']<d['days']:return 'Accumulating new games'
         with c:
             trigger=dict(revision=c.execute('select max(id) from revisions').fetchone()[0],facts=c.execute('select count(*)from facts').fetchone()[0],
               cause='Eligible memory changed',pid=__import__('os').getpid(),games=len(items))
@@ -325,5 +341,7 @@ def perform(c,g,items,base,stop,one=False):
         if one:return 'Frozen'
     if stop():return 'Paused'
     validation(c,job,parts)
+    finished=c.execute("select id from runs where id=? and phase='complete'",(job,)).fetchone()
+    if finished:remember_threshold(c,g,trigger_evidence(c,g,finished))
     return 'Evaluated'
 

@@ -50,14 +50,16 @@ def weather(c,f,now,pin):
     if not site:return {'hold':'No exact stadium coordinates'}
     key,scope=ctx._location(site,pin)
     attempt,s,e=met._stored(c,key,scope)
-    if not attempt or e or not attempt<=s.get('received',0)<=now<attempt+interval(f,now)+300:
+    import stadium53
+    expires=attempt+ctx.INTERVAL+300 if attempt else 0
+    if not attempt or e or not attempt<=s.get('received',0)<=now<expires:
         return {'hold':'Grid unavailable or stale'}
     anchor=max(now,f['start']);hours=s.get('matchHours',s.get('atmos25',{}).get('rows',[]))
     rows=[v for v in hours if anchor-3600<v['valid']<=anchor+3600*(9 if f.get('format')!='T20' else 5)]
     if not rows:return {'hold':'No forecast in match hours'}
     units=dict(met.UNITS,air_c='°C',dew_c='°C',spread='°C',rain_interval_min='min')
     return dict(source='Open-Meteo',station=site,received=s['received'],issued=None,valid=rows[0]['valid'],
-        expires=attempt+interval(f,now)+300,hours=rows,grid=s['grid'],units={k:units[k] for k in rows[0] if k in units},
+        expires=expires,current53=stadium53.meteo(s,site,now),hours=rows,grid=s['grid'],units={k:units[k] for k in rows[0] if k in units},
         kind='model grid; surface and dew unconfirmed')
 def venue_time(f,ts):
     # UTC and IST are always available; do not guess a city's offset.

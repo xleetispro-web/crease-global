@@ -40,11 +40,11 @@ def archive_team(m,name):
         if title==name:return WOMEN.get((tid,title),name)
     return name
 @lru_cache(maxsize=64)
-def _prior(team,fmt,gender,date):
+def _prior(team,fmt,gender,date,scope):
     # Limit raw lookups to the team's recent archive. Exact spellings only. No initial expansion.
     with world.database() as db:
-        g=dict(format=fmt,gender=gender,date=date)
-        rows=world.previous(db,g,"(team1=? or team2=?) and reason=''",(team,team),20)
+        g=dict(format=fmt,gender=gender,date=date,scope=scope)
+        rows=world.scoped53(db,g,"(team1=? or team2=?) and reason=''",(team,team),20)
     people=defaultdict(Counter)
     results=[]
     for game in rows:
@@ -60,12 +60,15 @@ def display(f,m,data):
     if f.get('gender') not in ('male','female') or not f.get('date') or not f.get('events'):return {}
     from major_research import _pair
     out={}
+    scope=world.division53(m)
+    if not scope:return {}
+    m=dict(m,scope=scope)
     candidates={}
     roles=(('bat','Batting','scorer_batter'),('bowl','Bowling','scorer_bowler'))
     if f['status']!='Live':return {}
     for side in f['teams']:
         name=archive_team(f,side)
-        results,people=_prior(name,m['format'],m['gender'],m['date'])
+        results,people=_prior(name,m['format'],m['gender'],m['date'],scope)
         if results:data.setdefault('teams',{})[side]=results
         for role,key,field in roles:
             player=f.get(field)

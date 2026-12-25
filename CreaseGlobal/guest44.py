@@ -256,7 +256,7 @@ def _detail(c,key,status,scores,forecasts,active,now,history=False):
     if scores:
         result['deliveries']=public20.delivery_lines(f)
         if f.get('consistent') and not f.get('changed') and result['deliveries']:
-            result['lastOver']=forecast34.current_attempts(f['events'],f.get('legal'),6)
+            result['lastOver']=forecast34.current_attempts(f['events'],f.get('legal'),5 if str(f.get('format','')).lower()=='hundred' else 6)
             if status=='Live' and active and not (result.get('pause') or f.get('gaps') or f.get('super_over') or f.get('revised')) and f.get('delivery_ids') and len(f['events'])==len(f['delivery_ids']):
                 event=f['events'][-1]
                 ids=f['delivery_ids']
@@ -421,8 +421,21 @@ def read(p,key,query,now):
             if not witness or witness[0] not in _PHASES or (witness[0]=='Completed' and not history):return
             active=bool(active and not cfg.get('last_error') and (witness[0]!='Live' or
                 major_match.witnessed(cfg['last_live'],witness[1],witness[5] if witness[3] else None,now)))
-            card=_shared((k,scope,forecasts,active,tuple(witness)),now,
-                         lambda:_detail(c,k,witness[0],scores,forecasts,active,now,history),settings["ttl"])
+            version=until=None
+            if history and forecasts and active:
+                import transfer53
+                try:version,until=transfer53.generation(now)
+                except Exception:version='unavailable'
+            ttl=min(settings['ttl'],max(0,until-now)) if until else settings['ttl']
+            card=_shared((k,scope,forecasts,active,tuple(witness),version),now,
+                         lambda:_detail(c,k,witness[0],scores,forecasts,active,now,history),ttl)
+            if card and (card.get('forecast') or {}).get('pulse') and card['forecast']['pulse'].get('matrix53'):
+                try:allowed=bool(version and version!='unavailable' and version==transfer53.generation(time.time())[0])
+                except Exception:allowed=False
+                if not allowed:
+                    forecast=card['forecast'];pulse=forecast['pulse'].copy()
+                    pulse.pop('matrix53',None)
+                    card=dict(card,forecast=dict(forecast,pulse=pulse))
             if not card:return
         else:return
         card=card.copy()
@@ -442,12 +455,33 @@ def read(p,key,query,now):
             card['reason']='Feed delayed. Waiting for a new delivery.'
         return dict(match=card)
 
+def guest_index(env,respond,p,path):
+    # Guest permission never implies fixture indexing or publishing customer/private paths.
+    import portal40
+    host=p.get('primary','')
+    allowed=False
+    if host and host==env.get('HTTP_HOST') and re.fullmatch('[a-z0-9.-]+',host):
+        with _reader() as c:
+            seo=portal40.get(c,'seo',portal40.DEFAULT)
+            allowed=seo.get('index') is True and seo.get('canonical')=='https://'+host
+    env['crease.index']=allowed
+    if path=='/':return
+    if path=='/robots.txt':
+        text='User-agent: *\nDisallow: /\n'
+        if allowed:text+='Allow: /$\nSitemap: https://'+host+'/sitemap.xml\n'
+        return respond('200 OK',text.encode(),'text/plain')
+    entry='<url><loc>https://'+host+'/</loc></url>' if allowed else ''
+    return respond('200 OK',('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+entry+'</urlset>').encode(),'application/xml')
+
 def page(env,respond):
     import health47
     health47.sample()
     p=env['crease.site']
     now=time.time()
     if not permitted(p,now):return respond('503 Service Unavailable',{})
+    if env['PATH_INFO'] in ('/','/robots.txt','/sitemap.xml') and env.get('crease.external'):
+        result=guest_index(env,respond,p,env['PATH_INFO'])
+        if env['PATH_INFO']!='/':return result
     if 'sources34' not in p:return legacy(env,respond)
     path=env['PATH_INFO']
     if path=='/' or re.fullmatch(r'/guest/(?:live|match)/'+_ID,path):

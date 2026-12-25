@@ -25,7 +25,7 @@ import world
 LIFE = 90
 VALID = 'Single-source research'
 VERSION = 'major-shadow-1'
-WINDOWS = {'current', 'current_total', 'next', '2', '3', '5', '6', '10', '12', '15', 'innings', 'chase'}
+WINDOWS = {'current', 'current_total', 'next', '2', '3', '5', '6', '10', '12', '15', '20', 'innings', 'chase'}
 FLAGS = ('method', 'super_over', 'interrupted', 'revised', 'declared', 'reason')
 INPUT_ERRORS = (ValueError, TypeError, ArithmeticError, KeyError, AttributeError, IndexError, OSError)
 
@@ -190,7 +190,7 @@ def _predict(fid, m, balls, trace=None, labels=None, links=None, frame=None):
                phase=p['analysis'].get('Phase'), training_events=p['training_events'])
     for block in (p['expanded'],supplement):
         for k,row in block['horizons'].items():
-            if k not in WINDOWS|{'ball'}:
+            if k not in WINDOWS|{'ball'} or (k=='20' and m['format'] not in ('ODI','List A')):
                 continue
             # inspect() already validated the primary rows and can withdraw a
             # subgroup interval while retaining its reviewed point estimate.
@@ -217,6 +217,12 @@ def _predict(fid, m, balls, trace=None, labels=None, links=None, frame=None):
                     low=None if z['low'] is None else score+z['low'],
                     high=None if z['high'] is None else score+z['high'],
                     source='Score plus approved '+k+'-over estimate')
+    try:
+        import session53
+        trace['session53']=session53.review(m,mapped,p,out['horizons'],frame=frame)
+        session53.attach(out['horizons'],trace['session53'])
+    except Exception as exc:
+        trace['session53']=dict(status='Withheld',reason=type(exc).__name__)
     match = p.get('match') or {}
     if match.get('status')=='Enabled':
         out['horizons']['match'] = dict(value=match['win1'],win2=match['win2'],tie=match['tie'],
@@ -249,7 +255,7 @@ def _predict(fid, m, balls, trace=None, labels=None, links=None, frame=None):
             if m['format'] in ('T20','ODI'):
                 try:
                     import pulse_runtime38
-                    trace['pulse38']=pulse_runtime38.safe_build(m,mapped,packet,trace.get('six29'),frame,trace.pop('pulse_xi',()))
+                    trace['pulse38']=pulse_runtime38.safe_build(m,mapped,packet,trace.get('six29'),dict(frame,matrixXi53=trace.pop('matrixXi53',{})) if frame else frame,trace.pop('pulse_xi',()))
                 except Exception as err:trace['pulse38']=dict(held=type(err).__name__)
             if 'innings' in out['horizons']:
                 import residual30
@@ -623,6 +629,10 @@ def observe(c,fixture,now):
                 try:
                     import pulse_runtime38
                     record['execution']['pulse_xi']=pulse_runtime38.lineup(fixture,participants)
+                    import matrix53
+                    record['execution']['matrixXi53']=matrix53.lineups(fixture,participants)
+                    import transfer53
+                    transfer53.request(record['execution']['matrixXi53'])
                 except Exception:pass
             # A reviewed venue alias is eligible for the shadow alone. Do not change the fixed champion labels.
             if ground29.get('status')=='matched':record['execution']['ground29']=ground29['venue']
@@ -671,14 +681,16 @@ def observe(c,fixture,now):
 
 def _pair(db,m,bat,bowl):
     """Use reviewed archive IDs only. Same-name provider text is insufficient."""
-    if not bat or not bowl or bat==bowl:
+    if not bat or not bowl or bat==bowl or m.get('scope') not in ('Domestic','International'):
         return None
     matches = db.execute("""select g.id from games g join stats s using(id) join stats t using(id)
-        where s.pid=? and t.pid=? and s.b>0 and t.attempts>0 and g.format=? and g.gender=? and g.end<?
-        order by g.end desc,g.id desc limit 20""",(bat,bowl,m['format'],m['gender'],m['date'])).fetchall()
+        where s.pid=? and t.pid=? and s.b>0 and t.attempts>0 and g.format=? and g.gender=? and g.end<? and g.scope=? and g.reason=''
+        order by g.end desc,g.id desc limit 20""",(bat,bowl,m['format'],m['gender'],m['date'],m['scope'])).fetchall()
     events = runs = 0
     for row in matches:
         obj = world.raw(row[0])
+        created=obj.get('meta',{}).get('created')
+        if not isinstance(created,str) or created>=m['date']:continue
         registry = obj['info']['registry']['people']
         for inn in obj['innings']:
             if inn.get('super_over'):
@@ -692,15 +704,18 @@ def _pair(db,m,bat,bowl):
 
 
 def _history(key,m,balls):
+    scope=world.division53(m)
+    if not scope:return {}
+    m=dict(m,scope=scope)
     data = world.insights(m,balls,key)
     with world.database() as db:
         vids = db.execute("""select distinct vid from games where venue=? and gender=? and format=?
             and end<? and reason='' limit 2""",(m['venue'],m['gender'],m['format'],m['date'])).fetchall()
         if len(vids)==1:
-            venues = world.previous(db,m,"vid=? and reason=''",(vids[0][0],),500)
+            venues = world.scoped53(db,m,"vid=? and reason=''",(vids[0][0],),500)
             scores = [json.loads(a['innings']) for a in venues]
             data.update(n=len(venues),chases=sum(z[1][1]>z[0][1] for z in scores))
-        comp = world.previous(db,m,"competition=? and reason=''",(m['competition'],),100)
+        comp = world.scoped53(db,m,"competition=? and reason=''",(m['competition'],),100)
         if comp:
             data.update(competition=len(comp),compMean=sum(json.loads(a['innings'])[0][1] for a in comp)/len(comp))
         if balls:
@@ -825,6 +840,7 @@ def _explain_windows(forecast,body):
     n=body['clock']['legal'];u=body['unit'];left=body['limit']-n
     windows={'current':u-n%u,'current_total':u-n%u,'next':2*u-n%u,
              **{str(i):i*u for i in (2,3,5,6,10,12,15)},'innings':1,'ball':1}
+    if body['limit']>20*u:windows['20']=20*u
     windows['chase' if body.get('target') else 'match']=1
     for k,needed in windows.items():
         if k in forecast['horizons'] or (k=='ball' and forecast.get('ball')):continue

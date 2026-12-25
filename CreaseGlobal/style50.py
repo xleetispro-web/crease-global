@@ -101,6 +101,12 @@ def overview(c):
     return dict(media=len(cache),citations=[dict(number=r[0],label=str(r[1])+' · '+str(r[2])+' · '+str(r[3]),approved=bool(get(c,'citation:'+str(r[0])))) for r in c.execute("select number,match,category,subject from news where published>? order by published desc limit 12",(time.time()-172800,))],site=policy(c),undo=bool(get(c,'undo')),test=get(c,'diagnostic'),live=get(c,'live'),
         history=[dict(at=t,actor=a,**json.loads(b)) for t,a,b in c.execute("select stamp,user,detail from audit where action='Branding & Experience' order by rowid desc limit 5")])
 
+def reasons53(doc):
+    reasons=[str(x)[:180] for x in doc.get('limitations',[]) if x]
+    for key,value in doc.get('rows',{}).items():
+        if value.get('warning'):reasons.append(str(key)+' · '+str(value['warning'])[:180])
+    return reasons[:22]
+
 def evidence(doc):
     """Only called following seal validation or an in-process historical calculation."""
     if doc.get('review_status') not in ('WARNING','CHECKS PASSED'):return
@@ -125,7 +131,7 @@ def witness(c,doc):
     try:
         d=evidence(doc)
         if not d:return failure(c,"IncompleteReview")
-        put(c,'live',dict(last=d['asOf'],attempt=time.time(),version=d['version'],ms=d['ms'],inputs=5,status=d['status'],schema='review17',error=None))
+        put(c,'live',dict(last=d['asOf'],attempt=time.time(),version=d['version'],ms=d['ms'],inputs=5,status=d['status'],schema='review17',error=None,reasons53=reasons53(doc)))
     except (LookupError,ValueError,TypeError,sqlite3.Error) as exc:failure(c,type(exc).__name__)
 
 def diagnostic(c):
@@ -140,7 +146,7 @@ def diagnostic(c):
         doc=d['review']
         item=evidence(doc)
         check(item and len(d['engines'])==5 and all(x['status']=='PASS' for x in d['engines']))
-        result.update(status='Passed',last=time.time(),version=doc['version'],inputs=item['count'],spread=item['spread'],
+        result.update(status='Passed',reviewStatus=doc['review_status'],reasons53=reasons53(doc),last=time.time(),version=doc['version'],inputs=item['count'],spread=item['spread'],
             ms=doc['review_ms'],modules=len(d['modules']),wicket=doc['proof']['selected']['wicket'],
             engines=[{k:r.get(k) for k in ('value','name','weight','us')} for r in d['engines']],
             candidate={k:d.get('sixth',{}).get(k) for k in ('status','version','value','weight','through')})

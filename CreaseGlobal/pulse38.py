@@ -63,7 +63,10 @@ def population(m):
     if not scope and m.get('competition') in ('International','Domestic'):scope=m['competition']
     if scope not in ('International','Domestic'):
         scope=resolve(m['competition'],m['format'],m['gender'],m['date'],tuple(sorted(m.get('teams',()))))
-    if scope in ('International','Domestic'):return reference(m['format'],m['gender'],scope)
+    if scope in ('International','Domestic'):
+        expected='/'.join((m['format'],m['gender'],scope))
+        ref=reference(m['format'],m['gender'],scope)
+        if ref and ref.get('group',expected)==expected:return dict(ref,group=expected)
 @lru_cache(128)
 def resolve(competition,fmt,gender,date,teams):
     if not competition:return

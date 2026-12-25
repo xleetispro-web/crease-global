@@ -43,7 +43,7 @@ def report():
             data=dict(data,compatible=False)
         return dict(version=VERSION, configured=True, reader=bool(data.get('app')), busy=BUSY,
                     progress=PROGRESS, digest=(data.get("asset") or [None])[-1], **{k:data.get(k) for k in
-                    ('auto','schedule','events','latest','notes','checked','compatible')})
+                    ('auto','schedule','events','latest','notes','checked','compatible','published53')})
 
 
 def event(message):
@@ -100,7 +100,7 @@ def latest(token):
     label=ASSET if not rows else match[0] if len(match)==1 else None
     assets = [a for a in release['assets'] if label and a['name']==label]
     candidate = tuple(map(int,tag[1:].split('.'))) > tuple(map(int,VERSION.split('.')))
-    result = dict(latest=tag, notes=(release.get('body') or '')[:4000],
+    result = dict(latest=tag, published53=release.get('published_at'), notes=(release.get('body') or '')[:4000],
                   compatible=False, checked=time.time(), asset=None)
     if candidate and len(assets)==1:
         asset = assets[0]
@@ -205,10 +205,14 @@ def run(approved):
             rel.require(len(raw)==size and hashlib.sha256(raw).hexdigest()==digest)
             with rel.LOCK:
                 rel.require(rel.state(ROOT).get('status') not in ('Requested','Switching','Verifying','Approved'))
+                import history53
+                history53.capture(ROOT)
                 stage(ROOT,raw,info['latest'],automatic_retry=True)
+                history53.capture(ROOT)
                 result = rel.report(ROOT)
                 rel.require(result.get('compatible') and result.get('approval'))
                 rel.request(ROOT,result['approval'])
+                history53.capture(ROOT)
                 event('Verified '+info['latest']+' and requested installation')
             PROGRESS = 'Waiting for supervisor backup and restart'
         else:
@@ -302,6 +306,8 @@ def installation_token(app):
 
 
 def before_workers():
+    import history53
+    history53.capture(ROOT)
     global PROGRESS
     message = retry51.resume(ROOT,PIN)
     if message:
@@ -328,6 +334,8 @@ def verify_startup():
 
 
 def monitor():
+    import history53
+    history53.capture(ROOT)
     while True:
         time.sleep(30)
         try:

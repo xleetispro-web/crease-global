@@ -71,6 +71,9 @@ def page(s,env,respond):
             role=s.page_access(env)
             if role!=200:return respond('403 Forbidden' if role==403 else '401 Unauthorized',{})
     else:
+        if env['crease.external'] and env.get('crease.site',{}).get('guests') and p in ('/','/robots.txt','/sitemap.xml'):
+            import guest44
+            return guest44.page(env,respond)
         if env['crease.external'] and (p=='/' or p.startswith('/guest/')):
             import guest44
             if env.get('crease.site',{}).get('guests'):return guest44.page(env,respond)

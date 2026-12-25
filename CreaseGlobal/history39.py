@@ -85,13 +85,16 @@ def compact(db,f,roster,vid=None):
     """Read already indexed per-game summaries only. No event scan on the RDP."""
     cut=f['date'];out={}
     if not f.get('gender') in ('male','female'):return out
+    import world
+    scope=world.division53(f)
+    if not scope:return out
     has_revisions=bool(db.execute("select 1 from sqlite_master where name='revisions'").fetchone())
     for label,pid,side in list(roster.values())[:60]:
         query="""select s.*,g.date,g.venue,g.vid,g.competition,g.team1,g.team2 from stats s join games g using(id)
-           where s.pid=? and g.format=? and g.gender=? and g.end<? and g.date<? and g.reason=''
+           where s.pid=? and g.format=? and g.gender=? and g.end<? and g.date<? and g.scope=? and g.reason=''
            and not exists (select 1 from revisions where revisions.id=g.id) order by g.date desc,g.id desc"""
         if not has_revisions:query=query.replace("and not exists (select 1 from revisions where revisions.id=g.id)","")
-        items=db.execute(query,(pid,f['format'],f['gender'],cut,cut)).fetchall()
+        items=db.execute(query,(pid,f['format'],f['gender'],cut,cut,scope)).fetchall()
         card=dict(label=label,team=side,source='Indexed match summaries, date-exclusive')
         for key,den,metric,w in [('bat','b','r','outs'),('bowl','attempts','conceded','wkts')]:
             seq=[dict(match=x['id'],day=x['date'],teams=[x['team1'],x['team2']],venue=x['vid'],league=x['competition'],
@@ -112,7 +115,7 @@ def prior_sides(f):
             m=dict(f,gender=gender);roster={};games=[]
             for t in f['teams']:
                 label=major_history.archive_team(m,t)
-                games0=world.previous(db,m,"(team1=? or team2=?) and reason=''"+clean,(label,label),4)
+                games0=world.scoped53(db,m,"(team1=? or team2=?) and reason=''"+clean,(label,label),4)
                 for g in games0:
                     doc=world.raw(g['id'])
                     if doc['meta']['created']>=f['date']:continue

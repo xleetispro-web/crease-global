@@ -203,7 +203,11 @@ def provider34(c,q):
             row['unavailable']=True
         return row
     if q=={'op':'provider34','action':'status'}:
-        return dict(providers=[snapshot(k) for k in names],venues=list(meteo_live.CATALOG),at=time.time())
+        try:
+            import stadium53
+            cards=stadium53.owner(c,time.time())
+        except Exception:cards=[]
+        return dict(providers=[snapshot(k) for k in names],venues=list(meteo_live.CATALOG),at=time.time(),stadiums53=cards)
     name=q.get('provider')
     action=q.get('action')
     fields={'op','action','provider','current','confirm'}
@@ -254,7 +258,7 @@ def provider34(c,q):
 
 def dispatch(c,q,env,gateway):
     op=q['op']
-    if op in ('efficiency52','set52','undo52'):
+    if op in ('efficiency52','set52','undo52','profiles53'):
         import gateway52
         return gateway52.owner(c,q)
     if op in ('appearance50','branding50','publish50','undo50','diagnose50','poster50','citation50','media50'):

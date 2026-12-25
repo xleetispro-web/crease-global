@@ -44,6 +44,20 @@ class Cohort(unittest.TestCase):
                 for word in ('Secure','HttpOnly','SameSite=Strict'):self.assertIn(word,value)
             self.cookie=value.split(';')[0]
         return json.loads(raw) if raw and headers.get('Content-Type','').startswith('application/json') else raw
+    def test_anonymous_index_before_and_after_opt_in(self):
+        import portal40
+        self.assertIn(b'Disallow: /',self.call(path='/robots.txt'))
+        self.assertNotIn(b'<loc>',self.call(path='/sitemap.xml'))
+        with core.db() as c:
+            portal40.settings(c,dict(portal40.DEFAULT,index=True,canonical='https://'+self.host),self.host)
+        self.assertIn(b'Allow: /$',self.call(path='/robots.txt'))
+        data=self.call(path='/sitemap.xml')
+        self.assertEqual(data.count(b'<loc>'),1)
+        self.assertIn(('https://'+self.host+'/').encode(),data)
+        self.assertNotIn(b'api/',data)
+        self.call(status=403,path='/admin')
+        self.call(status=403,path='/sitemap.xml/other')
+
     def test_flow(self):
         self.call(status=403,path='/account')
         self.activate()

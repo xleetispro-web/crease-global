@@ -132,6 +132,12 @@ def report():
          cycles=[],active=[list(x)for x in c.execute('select g,substr(id,1,12) from champions')],weight=0)
         response['recent']=[list(v)for v in c.execute("select stamp,kind,substr(job,1,14) from journal order by seq desc limit 12")]
         response['windows']=mem.state(c,'window_count',0)
+        current=(response.get('heartbeat') or {}).get('checks',{})
+        response['trigger']={}
+        for group,status in current.items():
+            if status not in ('Unchanged','Accumulating new games','Evaluated'):continue
+            detail=mem.state(c,'threshold39/'+group,{})
+            if detail.get('previous'):response['trigger'][group]=detail
         response['archive']=list(c.execute('select count(*),sum(n),max(end) from current37 a cross join books b on b.id=a.id').fetchone())
         for v in c.execute("select id,g,updated,phase,decision,report from runs order by updated desc limit 24"):
             info=json.loads(v['report'])if v['report']else {}

@@ -75,7 +75,7 @@ def config():
     if not p.exists():return {}
     return json.loads(vault.read(p))
 def channel(kind):
-    return kind in ('closed','research','pinned','memory','disk38-Server','disk38-Laptop') or bool(re.fullmatch(r'(?:move|ack)38-(?:sm|sr|weather|words|eval)',kind))
+    return kind in ('closed','research','pinned','memory','disk38-Server','disk38-Laptop','roster53','profiles53','receipt53') or bool(re.fullmatch(r'(?:move|ack)38-(?:sm|sr|weather|words|eval)',kind))
 def exchange_path(cfg,kind):
     root=Path(cfg['folder'])
     check(channel(kind) and root.is_absolute() and root.is_dir() and '..' not in root.parts)
@@ -100,7 +100,7 @@ def release(kind,payload,cfg,until,scope=None):
     manifest=dict(kind=kind,protocol=35,features=features.REV,sha=sha(blob),stamp=time.time(),expires=until,
                   app=sha((core.ROOT/'FILES.sha256').read_bytes()))
     if scope:
-        check(kind in ('closed','memory') and re.fullmatch(r'[a-f0-9]{64}',scope))
+        check(kind in ('closed','memory','roster53','profiles53','receipt53') and re.fullmatch(r'[a-f0-9]{64}',scope))
         manifest['scope']=scope
     signature=hmac.digest(hmac.digest(key,b'manifest','sha256'),enc(manifest),'sha256')
     save(exchange_path(cfg,kind),seal(enc(manifest)+b'\n'+signature+blob,key))

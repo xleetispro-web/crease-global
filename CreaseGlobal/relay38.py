@@ -591,6 +591,11 @@ def run(c,cfg,now,enabled):
             import evaluation34
             result['evaluation34']=evaluation34.refresh(c,time.time())
         except Exception as exc:result['held']['evaluation34']=type(exc).__name__
+    try:
+        import transfer53
+        result['profiles53']=transfer53.tick(cfg,now,enabled)
+    except Exception as exc:
+        result['profiles53']={'state':'Held · '+type(exc).__name__}
     if result['held']:result['status']='Partial'
     with c:setmark(c,'last',result)
     return result

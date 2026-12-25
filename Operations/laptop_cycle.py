@@ -48,6 +48,7 @@ def status(state):
            'Last archive     '+stamp(state.get('archived')),
            'Input check      '+stamp(state.get('last_training')),
            'MatchPulse       '+state.get('pulse38','Await local study'),
+           'Profile exchange '+str(state.get('profiles53',{}).get('state','No receipt')),
            'Memory fits      '+str(state.get('fits','Not checked'))+' completed | last '+state.get('last_fit','Unverified'),
            'Training inputs  '+state.get('eligibility','Not checked'),
            'Next action      '+state.get('next','Check worker state'),
@@ -159,7 +160,7 @@ def cycle(state):
                 import watch46
                 watch46.tick(state,HOME)
             except Exception as exc:state['website46']='Held '+type(exc).__name__
-            with m.guard():state['open43']=open_daily(APP)
+            with m.guard(wait_seconds=18):state['open43']=open_daily(APP)
     except Exception as exc:state['open43']='Open intake held · '+type(exc).__name__
     finally:os.environ['CREASE_OFFLINE']='1'
     check(core.ROOT==APP and core.DATA==APP/'private')
@@ -194,7 +195,7 @@ def cycle(state):
             primary_ok=bool(result.get('status') in ('Checked','Partial') and 'sm' in result.get('channels',{})
                      and 'sm' not in report.get('damaged',()) and not any(k.startswith('sm') for k in result.get('held',{})))
         except Exception as e:state['relay']='Held '+type(e).__name__
-        try:state['sync']=m.sync_tick().get('status','Pending')
+        try:state['sync']=m.sync_tick(wait_seconds=18).get('status','Pending')
         except Exception as e:state['sync']='Held '+type(e).__name__
     else:
         if cfg:state['relay']='Transfer disabled'
@@ -202,7 +203,11 @@ def cycle(state):
     import channels44
     if auto37.disabled() or not channels44.training_ready() or shutil.disk_usage(HOME).free<4*1024**3:
         state['worker']='Paused by resource or training policy';return
-    with m.guard():
+    with m.guard(wait_seconds=18):
+        try:
+            import transfer53
+            state['profiles53']=transfer53.prepare_step(cfg)
+        except Exception as exc:state['profiles53']={'state':'Held '+type(exc).__name__}
         try:
             import relay_learning
             state['primary44']=relay_learning.primary(core.DATA,state.get('primary44',{}),state.get('model_hash',''),primary_ok)
@@ -284,7 +289,9 @@ def main():
         if not state.get('worker','').startswith(('Paused','Held')):
             state['last_success']=relay_status.stamp(time.time())
     except Exception as exc:
-        state['worker']='Held '+type(exc).__name__;status(state)
+        import manager35
+        state['worker']='Held · manager busy, automatic retry next cycle' if isinstance(exc,manager35.Busy) else 'Held '+type(exc).__name__
+        status(state)
         if sys.stdout:print('Held',type(exc).__name__)
         return 1
     status(state)

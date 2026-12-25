@@ -24,6 +24,7 @@ def init(c):
     c.execute('create index if not exists major_calls_started on major_calls(started)')
     c.execute('create index if not exists major_call_route on major_calls(kind,resource,id)')
     c.execute('create index if not exists major_call_retry on major_calls(retry) where retry is not null')
+    # Keep the v20.52 schema during signed upgrades. available() reads newest rowids first.
     c.execute("""create table if not exists major_ctl (k integer primary key check(k=1),pin text,until real,enabled integer,
         last_ok real, last_error text, next_live real, next_schedule real, next_leagues real, last_live real, mode text)""")
     c.execute("""create table if not exists major_fixtures (id integer primary key,start real,status text,league text,received real,summary text,detail text)""")
@@ -117,11 +118,22 @@ def track(c,host,now,manual=False):
     c.execute('insert into usage values(?,?,?,?)',(day,host,0,now))
     if not manual and scoped(c):
         c.execute("insert into major_quota values(?,?,1) on conflict(day,host) do update set n=n+1",(day,host))
+def available(c,resource,now):
+    """Only a dated supplier counter can bound a known window. Later attempts
+    still consume capacity when a response omits quota fields or fails.
+    """
+    row=c.execute("""select id,remaining,reset from major_calls where resource=? and remaining is not null
+        and finished<=? and reset>? order by id desc limit 1""",(resource,now,now)).fetchone()
+    if not row:return None,None
+    later=c.execute("select count(*) from major_calls where resource=? and id>?",(resource,row[0])).fetchone()[0]
+    return max(0,row[1]-later),row[2]
+
 def check(c,now,p,manual,resource=None):
     exact(p and not worker.offline() and now<deadline(c=c),'Offline, missing key or trial stop reached')
     if not manual:
         cfg=c.execute('select pin,enabled,until from major_ctl where k=1').fetchone()
         exact(cfg and cfg[0]==p and cfg[1] and now<cfg[2],'Trial paused')
+    if resource:exact(available(c,resource,now)[0]!=0,'Provider cooldown')
     mode=worker.policy29.active()
     if mode and resource:
         exact(c.execute('select count(*) from major_calls where resource=? and started>?',(resource,now-3600)).fetchone()[0]<2000,'Hourly allowance exhausted')
@@ -144,13 +156,14 @@ def reserve(resource,kind,p,manual):
         live_costs.reserve(c,core.DATA,HOST,now)
         track(c,HOST,now,manual)
         return c.execute("insert into major_calls(kind,resource,started,reason) values(?,?,?,'pending')",(kind,resource,now)).lastrowid
-def parse_response(res,key):
+def parse_response(res,key,receipt=None):
     length=res.getheader('Content-Length')
     transfer=res.getheader('Transfer-Encoding')
     exact(res.getheader('Content-Encoding','identity')=='identity')
     exact(not transfer or (length is None and transfer.lower()=='chunked'))
     exact(length is None or 0<(number(length) or 0)<=MAX)
     raw=res.read(MAX+1)
+    if receipt is not None:receipt["bytes"]=len(raw)
     import collector34
     collector34.measured('sportmonks',size=len(raw))
     exact(0<len(raw)<=MAX and (length is None or len(raw)==number(length)))
@@ -159,7 +172,9 @@ def parse_response(res,key):
     import membership
     t=time.perf_counter()
     data=json.loads(raw,object_pairs_hook=membership.no_duplicates,parse_constant=lambda x:exact(False))
-    collector34.measured('sportmonks',parse=time.perf_counter()-t)
+    elapsed=time.perf_counter()-t
+    if receipt is not None:receipt['parseMs']=round(elapsed*1000,3)
+    collector34.measured('sportmonks',parse=elapsed)
     exact(type(data)==dict)
     # Never retain pagination URLs (they can contain the token).
     items=data.get('data')
@@ -207,10 +222,19 @@ def fetch(route,include='',page=1,dates=None,*,expected,manual=False,source=None
         if v[0] is None:return False
         if not future:return True
         return type(v[0])==list and all(isinstance(f,dict) and f.get('status')=='NS' and not any(f.get(k) for k in ('live','runs','balls','result_info')) for f in v[0])
-    result=collector34.shared('sportmonks',[str(data),expected,canonical,manual],
-        lambda:_fetch(route,include,page,dates,expected=expected,manual=manual,source=source),ttl,
-        valid=reusable)
+    # A manual probe must bypass a stable cache. Uncached live reads may join
+    # an identical authorized in-flight request, with permission rechecked per caller.
+    separate=bool(manual) if route!='livescores' else False
+    dispatched=False
+    def request():
+        nonlocal dispatched
+        dispatched=True
+        return _fetch(route,include,page,dates,expected=expected,manual=manual,source=source)
+    result=collector34.shared('sportmonks',[str(data),expected,canonical,separate],request,ttl,valid=reusable)
     permitted()
+    if not dispatched:
+        import efficiency53
+        efficiency53.reused(route,manual)
     return tuple(result)
 
 def _fetch(route,include='',page=1,dates=None,*,expected,manual=False,source=None):
@@ -232,6 +256,8 @@ def _fetch(route,include='',page=1,dates=None,*,expected,manual=False,source=Non
         exact(channels44.due('api_sportmonks',preview=True),'Connection paused or owner limit reached')
         uid=reserve(resource,'probe' if manual else 'sync',expected,manual)
         result=dict(http=None,ms=None,remaining=None,reset=None,retry=None,reason='Connection failed',count=0,pages=page)
+        import efficiency53
+        receipt=efficiency53.ticket(route,manual,page,uid)
         start=time.monotonic()
         items=None
         try:
@@ -248,7 +274,7 @@ def _fetch(route,include='',page=1,dates=None,*,expected,manual=False,source=Non
                 with conn.getresponse() as res:
                     result['http']=res.status
                     result['reason']={400:'Request rejected',401:'Check token',403:'Access denied',404:'Unavailable',422:'Unsupported request',429:'Rate limited',200:'Unexpected schema'}.get(res.status,'Provider error')
-                    try:packet=parse_response(res,key)
+                    try:packet=parse_response(res,key,receipt)
                     except Exception:
                         if res.status==200:raise
                         packet={}
@@ -260,9 +286,9 @@ def _fetch(route,include='',page=1,dates=None,*,expected,manual=False,source=Non
                         result['pages']=pagination(packet,page)
                         items=packet['data']
                         result.update(count=len(items) if type(items)==list else 1,reason='OK')
-            if result['http']==429 and not result['retry']:result['retry']=time.time()+3600
         except Exception:items=None
         finally:
+            if result['http']==429 and not result['retry']:result['retry']=time.time()+3600
             del key
             worker.NEXT_REQUEST[HOST]=time.monotonic()+1
             finish=time.time()
@@ -273,6 +299,7 @@ def _fetch(route,include='',page=1,dates=None,*,expected,manual=False,source=Non
                     intel38.put(c,'limits49',dict(at=finish,raw=result.get('header_retry')),finish+86400)
                 c.execute("""update major_calls set finished=?,http=?,elapsed=?,remaining=?,reset=?,retry=?,n=?,reason=? where id=?""",
                       (finish,result['http'],result['ms'],result['remaining'],result['reset'],result['retry'],result['count'],result['reason'],uid))
+                efficiency53.wire(c,receipt,result,finish)
     if items is not None:
         if not manual:
             try:

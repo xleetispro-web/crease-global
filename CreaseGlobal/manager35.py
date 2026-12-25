@@ -7,12 +7,20 @@ from sync35 import check,enc,sha,local,save
 COLUMNS='match,date,format,gender,innings,attempt,batter,bowler,runs,wicket,legal'.split(',')
 MB=1024**2
 class Paused(Exception):pass
+class Busy(ValueError):pass
 @contextmanager
-def guard():
+def guard(wait_seconds=0):
     with (local()/'lock').open('a+b') as f:
         f.seek(0)
-        try:msvcrt.locking(f.fileno(),msvcrt.LK_NBLCK,1)
-        except OSError:raise ValueError('Training manager already busy') from None
+        until=time.monotonic()+min(30,max(0,wait_seconds))
+        while True:
+            try:
+                msvcrt.locking(f.fileno(),msvcrt.LK_NBLCK,1)
+                break
+            except OSError as exc:
+                if exc.errno not in (11,13,36):raise
+                if time.monotonic()>=until:raise Busy('Training manager already busy') from None
+                time.sleep(.2)
         try:yield
         finally:f.seek(0);msvcrt.locking(f.fileno(),msvcrt.LK_UNLCK,1)
 def status():
@@ -253,6 +261,8 @@ def history():
         out.append(f'Permanent memory: {games:,} games / {balls:,} attempts through {day}.')
         out.append('Source facts '+str(mem['facts'])+'   Holds '+str(mem['held']))
         out.append('Background checks: '+str(mem['heartbeat']))
+        for group,d in mem.get('trigger',{}).items():
+            out.append(f"{group} since {d['previous']} | new match IDs {d['newIDs']}, revised inputs {d['changed']} | changed profiles {d['found']}/{d['games']}, attempts {d['n']}/{d['attempts']}, dates {d['dates']}/{d['days']}")
         for cycle in mem['cycles']:
             out.append(cycle['group']+' '+cycle['id']+' '+cycle['phase']+' '+str(cycle['decision']))
             for name,line in zip((*f.NAMES,'Combined'),cycle['scores']):
@@ -507,13 +517,13 @@ if __name__=='__main__':
     except Exception as exc:
         print(json.dumps('Unavailable. '+('Wait for the active operation.' if str(exc)=='Training manager already busy' else type(exc).__name__)))
 
-def sync_tick():
+def sync_tick(wait_seconds=0):
     # Service-side sync continues when the GUI is closed. Heavy local work has its own scheduler.
     if not (core.DATA/'manager35'/'pair.dpapi').exists():return {'status':'Unpaired'}
     if not (core.DATA/'manager35'/'auto').exists():return {'status':'Manual'}
     with core.db()as c:
         if c.execute('select paused from live_controls').fetchone()[0]:return {'status':'Paused'}
-    with guard():
+    with guard(wait_seconds):
         if (local()/'pause').exists():return {'status':'Paused'}
         last=local()/'last-sync'
         if last.exists() and last.stat().st_mtime>time.time()-3600:return {'status':'Waiting'}

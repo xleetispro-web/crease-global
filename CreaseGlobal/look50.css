@@ -161,3 +161,35 @@ body>.intro50.cinema51{pointer-events:auto;cursor:pointer}
 @media(max-width:520px){.heroCopy [data-film51]{margin:8px 0 0 4px;font-size:12px;vertical-align:baseline;padding:6px 9px}}
 @keyframes film51{from{opacity:0;transform:translate(-50%,-48%) scale(.98)}}
 @keyframes light51{from{transform:translateX(-110%)}to{transform:translateX(110%)}}
+
+/* The emerald identity stays fixed across palettes. All motion is optional. */
+:root[data-crease-theme] .brand>.emblem53{flex:none;filter:drop-shadow(0 2px 2px #001b1544);transform-origin:center;animation:emblem53 1.1s ease-out both}
+.emblem53 .goldRay53{animation:cut53 1.1s .16s ease-out both}
+.brand:is(:hover,:focus-visible) .goldRay53{animation-name:recut53}
+@keyframes emblem53{from{transform:perspective(120px) rotateY(-26deg) rotateX(9deg)}to{transform:perspective(120px) rotateY(0) rotateX(0)}}
+@keyframes cut53{to{transform:translateX(78px)}}
+@keyframes recut53{to{transform:translateX(78px)}}
+#board>p[role=status]::before,#main>.empty:first-child::before{content:"";display:inline-block;vertical-align:middle;width:26px;height:24px;background:url('/guest/ui50/mark.svg') center/contain no-repeat;margin-right:10px;animation:emblem53 1s ease-out}
+:root[data-motion=off] .goldRay53{display:none}
+@media(prefers-reduced-motion:reduce){.goldRay53{display:none}}
+/* Keep auto playback independent of score re-renders. Never float over live data. */
+#matches:has(>.inline53){display:grid;grid-template-columns:minmax(0,1fr);align-content:start}
+#matches:has(>.inline53)>#board{grid-area:3/1}
+#matches>.inline53{grid-area:3/1;align-self:start;justify-self:end;position:relative;top:auto;right:auto;bottom:auto;z-index:2;max-width:40%;width:284px;margin:10px 14px 0 0;box-shadow:none;border-color:var(--line);background:var(--bg);border-radius:12px}
+#matches>.inline53[data-vertical=true]{width:92px}
+#matches>.inline53:not(.dock51),#matches:not(:has(.hero))>.inline53{visibility:hidden}
+#matches:has(>.inline53) .hero{min-height:182px}
+#matches:has(>.inline53) .heroCopy{max-width:56%}
+#matches:has(>.inline53) .art{opacity:.12}
+.inline53 button{right:4px;bottom:4px;padding:3px 8px;font-size:12px;min-height:35px}
+header>.owner53{position:relative;inset:auto;margin:4px auto;width:200px;max-height:120px;aspect-ratio:16/9;box-shadow:none}
+body>.intro50.cinema51{pointer-events:none}
+body>.intro50.cinema51 button{pointer-events:auto;cursor:pointer}
+@media(max-width:760px){#matches>.inline53{margin:10px 8px 0 0;width:36%}#matches:has(>.inline53) .heroCopy{max-width:61%}}
+@media(max-width:600px){#matches>.inline53[data-vertical=true]{width:min(23vw,92px)}#matches:has(>.inline53) .heroCopy{max-width:73%;padding:14px}#matches:has(>.inline53) .lede{max-width:100%}#matches:has(>.inline53) h1{font-size:26px}}
+
+.historyRow53{display:grid;grid-template-columns:minmax(6em,1fr) 1fr 1.1fr 2.5fr 1.3fr;gap:12px;padding:14px 2px;border-top:1px solid color-mix(in srgb,currentColor 18%,transparent);line-height:1.5;overflow-wrap:anywhere}
+.historyRow53 details{grid-column:1/-1;min-width:0}
+.historyRow53 summary{cursor:pointer}
+.historyRow53 small{opacity:.82}
+@media(max-width:1000px){.historyRow53{grid-template-columns:1fr 1fr}.historyRow53 span:nth-child(4){grid-column:1/-1}.historyRow53.head53{display:none}.historyRow53 span:nth-child(2)::before{content:'Released '}.historyRow53 span:nth-child(3)::before{content:'Installed · '}}

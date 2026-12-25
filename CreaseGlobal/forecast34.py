@@ -73,7 +73,7 @@ def targets(doc,attempts,history=False):
         if m.get('status')=='Enabled' and probs and {m.get('team1'),m.get('team2')}==set(s['teams']):
             out['win']=dict(probs,team1=m['team1'],team2=m['team2'])
         else:held('win','match')
-    if s.get('format') in ('T20','ODI'):
+    if s.get('format') in ('T20','ODI','List A'):
         out['id']=doc.get('forecast_id')
         out['marks']={}
         for k,r in (doc.get('checkpoints') or {}).items():
@@ -81,9 +81,12 @@ def targets(doc,attempts,history=False):
             kind=r.get('kind')
             if kind in ('actual','reviewed') and number(r.get('value')):
                 out['marks'][k]=dict(kind=kind,value=r['value'])
+                if kind=='reviewed' and number(r.get('low')) and number(r.get('high')) and r['low']<=r['value']<=r['high']:
+                    out['marks'][k].update(low=r['low'],high=r['high'])
             else:out['marks'][k]=dict(kind='held')
         out['windows']={}
-        for key in ('next','2','3','5','6','10','12','15'):
+        for key in ('next','2','3','5','6','10','12','15','20'):
+            if key=='20' and s['format'] not in ('ODI','List A'):continue
             valid=left>=unit+unit-legal%unit if key=='next' else left>=int(key)*unit
             row=estimate(rows,key) if valid else None
             if row:

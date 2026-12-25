@@ -74,7 +74,7 @@ def preview(c,k,cfg,now):
     if not card['received']-2<=now<due:return
     return dict(card,freshUntil=due,refreshAfter=5)
 
-def stage(c,unique,scope,now,ms,bulk=True):
+def stage(c,unique,scope,now,ms,bulk=True,*,receipt=None):
     import major_cache
     prepared={};updates={};totals=collections.Counter()
     settings=policy(c)
@@ -85,12 +85,18 @@ def stage(c,unique,scope,now,ms,bulk=True):
             prepared[k]=value
             if not value:continue
             row,_,prior,_=value
+            if settings['metrics']:
+                import efficiency53
+                totals.update(efficiency53.field_counts(raw))
             changed=not prior or revision(row)!=revision(prior)
-            previous=set((prior or {}).get('delivery_ids',[])) if (prior or {}).get('innings')==row.get('innings') else set()
-            ids=set(row['delivery_ids']) if row['consistent'] else set()
-            totals.update(usable=len(ids),bulkUnique=len(ids-previous) if bulk else 0,unique=len(ids-previous),repeat=len(ids&previous)+row['duplicates'],
-                          corrections=int(bool(row.get('changed'))),gaps=int(bool(row['gaps'])),
-                          same=int(not changed),normalized=1)
+            if settings['metrics']:
+                if prior and not prior.get('consistent'):
+                    import recovery21
+                    prior=recovery21.before(c,k,prior)
+                delta=efficiency53.attempts(row,prior)
+                totals.update(usable=delta['usable'],bulkUnique=delta['new'] if bulk else 0,unique=delta['new'],repeat=delta['repeated'],
+                    corrections=delta['corrections'],editedAttempts53=delta['edits'],gaps=delta['gaps'],same=int(not changed),normalized=1)
+                if receipt and receipt.get('id'):receipt.setdefault('_stage',{})[k]=delta
             if settings['fast'] and changed:
                 item=emit(row,scope)
                 if item:updates[k]=item
@@ -102,12 +108,16 @@ def stage(c,unique,scope,now,ms,bulk=True):
         c.execute("delete from cg_ext_style50 where id glob 'fast52:*' and v_stamp<?",(now-90,))
         for k,value in updates.items():style50.put(c,'fast52:'+str(k),value)
         if settings['metrics']:
-            totals.update(bulkPages=int(bulk),detailPages=int(not bulk))
+            totals.update(bulkPages=int(bulk),detailPages=int(not bulk),
+                emptyPages53=int(bulk and not unique),noChange53=int(bulk and bool(unique) and totals['same']==len(unique)))
             totals.update(style50.get(c,'counts52') or {})
             style50.put(c,'counts52',dict(totals))
         if updates:style50.put(c,'wake52',now)
         c.commit()
-        if settings['metrics']:sample('receive to score commit',1000*(time.time()-now))
+        if settings['metrics']:
+            elapsed=1000*(time.time()-now)
+            sample('receive to score commit',elapsed)
+            if updates and receipt and receipt.get('id'):receipt['scoreCommitMs']=round(elapsed,3)
     return prepared
 
 def consume(run,scope,*args):
@@ -118,7 +128,9 @@ def consume(run,scope,*args):
             cfg=major_live._ctl(db)
             if not major_live.enabled(cfg,time.time()) or cfg['pin']!=scope:return
             return run(db,*args)
-    return _POOL.submit(work).result()
+    t=time.perf_counter()
+    try:return _POOL.submit(work).result()
+    finally:sample('ordered worker wait incl inference',(time.perf_counter()-t)*1000)
 
 def finish(c,k):
     if c.execute("select 1 from sqlite_master where name='cg_ext_style50'").fetchone():
@@ -166,7 +178,7 @@ def report(c):
         try:
             z=collector34.summary(name)
             sources[name]={k:z.get(k) for k in ('used','remaining','limit','reset','paused','reason')}
-            sources[name].update({k:z['detail'].get(k) for k in ('http','cache_hits','merged','observed','tokens')})
+            sources[name].update({k:z['detail'].get(k) for k in ('http','cache_hits','merged','observed','tokens','pages_today','header_retry','retry','windows','gap','earliest','until','vendor','recovery','hold')})
         except (ValueError,KeyError,OSError,sqlite3.Error,TypeError):sources[name]=None
     rights={}
     try:
@@ -182,7 +194,12 @@ def report(c):
         if item and 0<=now-item[0]<300:
             verified={k:item[1].get(k) for k in ('completed','eligible','calibration','metrics')}
     settings=policy(c)
-    return dict(settings=settings,stamp=digest(settings),undo=bool(style50.get(c,'undo52')),
+    import efficiency53
+    detail=efficiency53.explain(c,now,sources,feed,settings)
+    detail['learning']=efficiency53.learning(core.DATA,now)
+    import transfer53
+    detail['profiles']=transfer53.options()
+    return dict(efficiency53=detail,settings=settings,stamp=digest(settings),undo=bool(style50.get(c,'undo52')),
         change=[r[0] for r in c.execute("select stamp from audit where action='Feed efficiency' order by rowid desc limit 5")],
         at=now,calls=dict(zip(('last30d','hour','day','429','5xx','bulk','perBulk','first'),calls)),
         endpoint='livescores · '+major_http.FULL,collector=sources,counts=style50.get(c,'counts52') or {},
@@ -194,11 +211,17 @@ def owner(c,q):
     import accounts40
     check=style50.check
     if q=={'op':'efficiency52'}:return report(c)
-    check(q['op'] in ('set52','undo52') and q.get('confirm') is True)
+    check(q['op'] in ('set52','undo52','profiles53') and q.get('confirm') is True)
     accounts40.reauth(c,q.get('current'))
     c.execute('begin immediate')
     old=policy(c)
     check(q.get('stamp')==digest(old))
+    if q['op']=='profiles53':
+        import transfer53
+        result=transfer53.configure(q)
+        style50.audit(c,'Derived profile exchange',result)
+        c.commit()
+        return result
     v=q.get('settings') if q['op']=='set52' else style50.get(c,'undo52')
     check(type(v)==dict and set(v)==set(DEFAULT))
     for k,(lo,hi) in dict(floor=(15,120),quiet=(120,1800),fresh=(15,90),ttl=(1,3),capacity=(1,12000)).items():

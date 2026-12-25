@@ -57,6 +57,26 @@ class Memory(unittest.TestCase):
         self.assertEqual(learn.perform(self.c,'Test/male',items,'base',lambda:True),'Queued')
         self.assertEqual(learn.perform(self.c,'Test/male',items,'base',lambda:True),'Resuming features')
         self.assertEqual(self.c.execute('select count(*)from runs').fetchone()[0],1)
+    def test_gate_after_rejection_and_revision(self):
+        items=[[str(i),f'2026-01-{i:02d}',f'2026-01-{i:02d}',i,str(i),460]for i in range(1,27)]
+        c=self.c;g='Test/male'
+        self.assertEqual(learn.perform(c,g,items,'base',lambda:True),'Queued')
+        job=c.execute("select id from runs").fetchone()[0]
+        with c:
+            c.execute("update runs set phase='complete',model=?,hash=?,decision='Reject replacement'",(b'test',ar.digest(b'test')))
+            c.executemany('insert into usage37 values(?,?,?,?,?)',[(job,r[0],r[4],0,460) for r in items])
+        self.assertEqual(learn.perform(c,g,items,'base',lambda:True),'Unchanged')
+        entries=c.total_changes
+        self.assertEqual(learn.perform(c,g,items,'base',lambda:True),'Unchanged')
+        self.assertEqual(entries,c.total_changes)
+        items[0][4]='changed'
+        items.append(['27','2026-01-27','2026-01-27',27,'27',460])
+        self.assertEqual(learn.perform(c,g,items,'base',lambda:True),'Accumulating new games')
+        d=m.state(c,'threshold39/'+g)
+        self.assertEqual([d[k]for k in ('newIDs','changed','found','dates','n')],[1,1,2,2,920])
+        self.assertEqual(c.execute('select count(*)from runs').fetchone()[0],1)
+        with c:m.store(c,'heartbeat',dict(checks={g:'Accumulating new games'}))
+        self.assertEqual(auto37.report()['trigger'][g],d)
     def test_pause_server(self):
         self.assertTrue(auto37.disabled())
         manager35.main('auto',dict(value=True));self.assertFalse(auto37.disabled())

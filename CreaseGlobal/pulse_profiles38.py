@@ -7,10 +7,13 @@ from pulse_archive38 import RULE,digest,clean,summarize,phase
 
 WINDOW=12
 def subject(m,identifier,role):
-    return (m['format'],m['gender'],m['date'],str(m.get('match_id','')),role,identifier)
+    key=(m['format'],m['gender'],m['date'],str(m.get('match_id','')),role,identifier)
+    # Live and customer contexts carry this additional cache dimension.
+    return key+(m['_profile_scope'],) if m.get('_profile_scope') else key
 def prior(m,rows):
     return sorted((x for x in rows if x['available']<m['date'] and x['end']<m['date'] and x['fmt']==m['format']
-                 and x['gender']==m['gender'] and x['id']!=str(m.get('match_id',''))),
+                 and x['gender']==m['gender'] and x['id']!=str(m.get('match_id',''))
+                 and (not m.get('_profile_scope') or x.get('scope')==m['_profile_scope'])),
                  key=lambda x:(x['available'],x['id']),reverse=True)
 def summarize_rate(x,n,base,k):
     q=(x+base*k)/(n+k)
@@ -132,13 +135,14 @@ def packet(game,db,raw):
     sha,obj=archive29.source(db,raw,game)
     checked,_=clean(g,obj)
     if not checked:return
-    value=summarize(g,obj,checked,sha)
+    value=summarize(g,obj,checked,sha,matchups=True)
     with _packet_lock:
         if len(_packets)>=200:_packets.pop(next(iter(_packets)))
         _packets[game]=value
     return value
 def fetch(key):
-    fmt,gender,day,exclude,kind,identifier=key
+    fmt,gender,day,exclude,kind,identifier,*scope=key
+    if scope and scope not in (['Domestic'],['International']):return []
     with world.database() as db:
         if kind in ('person','pair'):
             ids=[r[0] for r in (db.execute('select id from stats where pid=? intersect select id from stats where pid=?',identifier)
@@ -147,6 +151,7 @@ def fetch(key):
             clause='id in ('+','.join('?'*len(ids))+')';limit=64 if kind=='pair' else 32
         else:
             clause='(team1=? or team2=?)';ids=[identifier,identifier];limit=48
+        if scope:clause='scope=? and '+clause;ids=[scope[0],*ids]
         games=db.execute("select id from games where reason='' and format=? and gender=? and end<? and id<>? and "+clause+
                        ' order by end desc,id desc limit ?',(fmt,gender,day,exclude,*ids,limit)).fetchall()
     result=[]
@@ -154,7 +159,7 @@ def fetch(key):
         for row in games:
             try:
                 x=packet(row[0],db,raw)
-                if x and x['available']<day:result.append(x)
+                if x and x['available']<day and (not scope or scope[0]==x['scope']):result.append(x)
             except (KeyError,ValueError,IndexError,TypeError):continue
             if threading.current_thread().name=='pulse-priors':time.sleep(.012)
     return result

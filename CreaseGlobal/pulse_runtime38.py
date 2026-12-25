@@ -43,6 +43,10 @@ def build(m,b,doc,six,frame=None,get=pf.warm,xi=()):
         frame['rules'].get('revised') or frame.get('id')!=doc['state']['id']):return {'held':'Incomplete or revised state'}
     ref=pulse38.population(m)
     if not ref:return {'held':'No prior format and competition baseline'}
+    scope=ref['group'].split('/')[-1]
+    if scope not in ('Domestic','International'):return {'held':'Unverified competition scope'}
+    if get in (pf.warm,pf.fetch):
+        m=dict(m,_profile_scope=scope)
     s=pulse38.prefix(m,b,ref);state=doc['state']
     if any(s[k]!=state[t] for k,t in [('n','legal'),('score','score'),('w','wickets'),('target','target'),('team','batting')]):
         raise ValueError('Prefix mismatch')
@@ -63,6 +67,11 @@ def build(m,b,doc,six,frame=None,get=pf.warm,xi=()):
         observation=s,profiles=profiles,features=row,weight=0,independent=False,
         conditions='Pitch, humidity and dew unverified for this estimate',reason='No local validated challenger. Champion retained.',
         roles={k:(frame or {}).get(k) for k in ['striker','non_striker','bowler']})
+    try:
+        import matrix53
+        stage['matrix53']=matrix53.live(m,s,frame,xi,b)
+    except Exception as exc:
+        stage['matrix53']=dict(status='Withheld',weight=0,reason=type(exc).__name__)
     if not frame:
         stage['roles']=dict(zip(('striker','non_striker','bowler'),core_roles(b,s)))
     try:
@@ -149,7 +158,18 @@ def visitor(v,history):
         roles=v['roles'],tags=[pulse38.LABELS[int(x[1:])-1] for x in s['tags']],facts=s['facts'],timeline=s['history'],
         quota=s['quota'],required=s['required'],source=v['source'],cutoff=v['cutoff'],mode=v['mode'])
     if history:
+        if v.get('matrix53'):
+            import matrix53
+            clean=matrix53.public(v['matrix53'],s)
+            if clean:out['matrix53']=clean
+            elif v.get('source')=='Sportmonks':
+                out['matrixHold']='Waiting for current pair or approved historical profile'
+        if (s.get('target') and s.get('left',0)>0 and s['score']<s['target'] and 0<=s['w']<10):
+            required=s['target']-s['score'];total=s['left']+s['n']
+            out['chase53']=dict(need=required,left=s['left'],lost=s['w'],
+                rate=round(required*6/s['left'],3),opening=round(s['target']*6/total,3))
         out['ref']=s['reference']
+        out['division']=s['reference'].get('group','').split('/')[-1]
         out['comparables']=v['profiles'].get('analogs')
         out['before']=v['profiles']['cutoff']
         out['profiles']=[]

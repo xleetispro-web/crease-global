@@ -5,7 +5,7 @@ cache row, model receipt, configuration object or source record to this UI.
 """
 import time
 
-WINDOWS = frozenset('ball current current_total next 2 3 5 6 10 12 15 innings chase match'.split())
+WINDOWS = frozenset('ball current current_total next 2 3 5 6 10 12 15 20 innings chase match'.split())
 BINS = '0 1 2 3 4 6 other'
 CARDS = 'id title score format gender league venue start status result received provider_status stamp scorer_batter scorer_bowler'
 MODULES = frozenset('Match History Batting Bowling Matchup Ground Pitch Weather News Experts Teams Toss Tournament Phase'.split())

@@ -124,10 +124,22 @@ def scorecard(key,num):
 def previous(db,g,clause,params,limit=150):
     return [dict(r) for r in db.execute('select * from games where format=? and gender=? and end<? and '+clause+
         ' order by end desc,id desc limit ?',(g['format'],g['gender'],g['date'],*params,limit))]
+def division53(g):
+    g=dict(g)
+    if g.get('scope') in ('International','Domestic'):return g['scope']
+    import pulse38
+    competition=g.get('competition') or g.get('league')
+    if competition in ('Domestic','International'):return competition
+    return pulse38.resolve(competition,g.get('format'),g.get('gender'),g.get('date'),tuple(sorted(g.get('teams') or ())))
+
+def scoped53(db,g,clause,params,limit=150):
+    """Descriptive team and venue context. Apply the scope before the limit."""
+    if not (scope:=division53(g)):return []
+    return previous(db,g,'scope=? and ('+clause+')',(scope,*params),limit)
 def form(db,g,pid,role):
-    if not pid:return []
+    if not pid or not (scope:=division53(g)):return []
     field='s.b>0 or s.outs>0' if role=='bat' else 's.attempts>0'
-    rows=db.execute('select s.*,g.vid from stats s join games g using(id) where s.pid=? and g.format=? and g.gender=? and g.end<? and ('+field+') order by g.end desc,g.id desc limit 50',(pid,g['format'],g['gender'],g['date'])).fetchall()
+    rows=db.execute('select s.*,g.vid from stats s join games g using(id) where s.pid=? and g.format=? and g.gender=? and g.end<? and g.scope=? and g.reason=\'\' and ('+field+') order by g.end desc,g.id desc limit 50',(pid,g['format'],g['gender'],g['date'],scope)).fetchall()
     out=[]
     for n in (5,10,20,50):
         if out and len(rows)<=out[-1]['n']:break
@@ -142,11 +154,12 @@ def profiles(key,a,b):
     with database() as db:
         bat=form(db,g,a,'bat');bowl=form(db,g,b,'bowl')
         both=db.execute("""select g.id from games g join stats s using(id) join stats t using(id)
-           where s.pid=? and t.pid=? and s.b>0 and t.attempts>0 and g.format=? and g.gender=? and g.end<?
-           order by g.end desc,g.id desc limit 20""",(a,b,g['format'],g['gender'],g['date'])).fetchall()
+           where s.pid=? and t.pid=? and s.b>0 and t.attempts>0 and g.format=? and g.gender=? and g.end<? and g.scope=? and g.reason=''
+           order by g.end desc,g.id desc limit 20""",(a,b,g['format'],g['gender'],g['date'],g['scope'])).fetchall()
     events=runs=outs=0
     for row in both:
         obj=raw(row[0]);p=obj['info']['registry']['people']
+        if (obj.get('meta',{}).get('created') or '9999')>=g['date']:continue
         for inn in obj['innings']:
             if inn.get('super_over'):continue
             for o in inn.get('overs',[]):
@@ -163,7 +176,7 @@ def context(key):
         prev=previous(db,g,"vid=? and reason=''",(g['vid'],),5 if compact else 500) if g['venue']!='Unknown' else []
         teams={}
         for team in [g['team1'],g['team2']]:
-            rows=previous(db,g,'(team1=? or team2=?)',(team,team),10)
+            rows=scoped53(db,g,'(team1=? or team2=?)',(team,team),10)
             teams[team]=[('W' if r['result']==team else 'L' if r['result'] in [r['team1'],r['team2']] else '–') for r in rows]
         comp=[] if compact else previous(db,g,"competition=? and reason=''",(g['competition'],),100)
     if compact:
@@ -221,7 +234,7 @@ def insights(m,balls,key=''):
         data={'teams':{}}
         with database() as db:
             for name in m['name'].split(' vs '):
-                rows=previous(db,g,'(team1=? or team2=?)',(name,name),10)
+                rows=scoped53(db,g,'(team1=? or team2=?)',(name,name),10)
                 data['teams'][name]=[('W' if r['result']==name else 'L' if r['result'] in [r['team1'],r['team2']] else '–') for r in rows]
             if balls:
                 a,b=balls[-1].get('batter_id'),balls[-1].get('bowler_id')

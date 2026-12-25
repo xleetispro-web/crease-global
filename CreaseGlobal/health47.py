@@ -56,7 +56,7 @@ def report():
     start=recent[0];dt=last[0]-start[0];total=last[2]-start[2]
     return dict(free=last[6],low=min((r[6] for r in series if r[6] is not None),default=None),
         peakWindow=round(max(r[5] for r in series)/1048576,1),traffic=traffic(),
-        at=last[1],points=len(recent),seconds=round(dt),rss=round(last[5]/1048576,1),
+        at=last[1],points=len(recent),retained=len(series),seconds=round(dt),rss=round(last[5]/1048576,1),
         peak=round(max(r[5] for r in recent)/1048576,1),
         host=round(100*(1-(last[3]-start[3])/total),1) if total>0 else None,
         app=round(100*(last[4]-start[4])/dt/max(1,os.cpu_count() or 1),1) if dt>0 else None)

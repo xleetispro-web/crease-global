@@ -27,6 +27,7 @@ class Viewer(unittest.TestCase):
         for path in [b'/admin',b'/account',b'/api/payments',b'/api/desk',b'/health']:self.assertNotIn(path,t)
         self.assertIn(b'/guest/events',t)
         self.assertIn(b'308',t)
+        self.assertIn(b'/robots.txt /sitemap.xml',t)
         with patch.object(h,'RUNNING',h.key(p)):
             def try_path(path,method='GET'):
                 env=dict(HTTP_HOST=self.g.beta_host,PATH_INFO=path,REQUEST_METHOD=method,HTTP_X_CREASE_PEER='127.0.0.1',HTTP_COOKIE='fixture')
@@ -37,7 +38,7 @@ class Viewer(unittest.TestCase):
             for path in ['/admin','/owner','/api/desk','/api','/account','/guest/../admin','/guest/%2E%2E/admin','/health']:
                 self.assertEqual(try_path(path),['403 Forbidden'])
             self.assertEqual(try_path('/','POST'),['403 Forbidden'])
-            for path in ['/','/guest/feed','/view34.js','/guest/match/111','/guest/feed/s'+'a'*20]:self.assertEqual(try_path(path),['ok'])
+            for path in ['/','/robots.txt','/sitemap.xml','/guest/feed','/view34.js','/guest/match/111','/guest/feed/s'+'a'*20]:self.assertEqual(try_path(path),['ok'])
         p['scores']=True
         self.assertFalse(v.ticket(self.g,p))
 

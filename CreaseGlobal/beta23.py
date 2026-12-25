@@ -338,6 +338,9 @@ def handle(server,env,respond,cookies):
                     import github44
                     if q.get('action')=='status':
                         result=github44.report()
+                        import history53
+                        try:result['history53']=history53.rows(core.ROOT,result)
+                        except (ValueError,OSError,KeyError,TypeError):result['history53']=[]
                     elif q.get('action')=='check':
                         check(set(q)=={'op','action'})
                         result=github44.command(q)

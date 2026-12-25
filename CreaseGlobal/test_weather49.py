@@ -49,7 +49,7 @@ class Card(unittest.TestCase):
         self.assertEqual(m.project(d,dict(f,start=f['start']+3600),GROUND,TS)['hours'][0]['valid'],slots[1]['valid'])
         self.assertEqual(m.project(d,fixture(TS-1200),GROUND,TS)['hours'][0]['slot'],1)
         self.assertEqual(m.project(d,fixture(TS+4*3600),GROUND,TS)['observations'],[])
-        self.assertEqual([m.interval(TS+i*3600,TS) for i in (48,6,0)], [21600,3600,1200])
+        self.assertEqual([m.interval(TS+i*3600,TS) for i in (48,6,0)], [21600,3600,3600])
     def test_dst_grid(self):
         site='Sydney Cricket Ground, Sydney'
         for date in ('2026-10-03','2026-04-04'):

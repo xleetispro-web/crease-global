@@ -36,12 +36,13 @@ def clean(g,obj):
             x['non_boundary']=not x['boundary']
     return (parts,sig,missing),''
 
-def summarize(g,obj,checked,sha):
+def summarize(g,obj,checked,sha,*,matchups=False):
     parts,sig,missing=checked
     fmt=g['format'];L,p,d,cap=RULE[fmt]
     info=obj['info'];meta=obj['meta']
     available=max(g['end'],date.fromisoformat(meta['created']).isoformat())
     teams=[t[0] for t,_,_ in parts]
+    duels=defaultdict(Counter)
     total,reply=[t[1] for t,_,_ in parts]
     players=defaultdict(Counter);names={};stages=[];pairs=defaultdict(Counter)
     for i,(end,bs,_) in enumerate(parts):
@@ -76,12 +77,17 @@ def summarize(g,obj,checked,sha):
             if a and b:
                 row=pairs[a+':'+b];row['attempts']+=1;row['dismissals']+=credit;row['runs']+=bat
                 row['legal']+=legal;row['boundaries']+=int(x['boundary']);row['dots']+=int(legal and x['runs']==0)
+                if matchups:
+                    duel=duels[a+':'+b+':'+state]
+                    duel.update(attempts=1,runs=bat,legal=legal,balls=int(not x['wide']),
+                             dots=int(legal and x['runs']==0),boundaries=int(x['boundary']),
+                             dismissals=credit,cost=bat+x['wide']+x['noball'])
             n+=legal;r+=x['runs'];w+=x['wicket']
             if legal and n%6==0:checkpoints.append([r,w])
         stages.append(dict(series=checkpoints,top=top,late=late,end=[r,w,n]))
     return dict(id=g['id'],fmt=fmt,gender=g['gender'],day=g['date'],end=g['end'],available=available,
         scope=g['scope'],venue=g['vid'],competition=g['competition'],teams=teams,players=players,
-        stages=stages,pairs=pairs,names=names,missing=missing,rows=g['attempts'],sha=sha,
+        stages=stages,pairs=pairs,**({'duels':dict(duels)} if matchups else {}),names=names,missing=missing,rows=g['attempts'],sha=sha,
         revision=meta.get('revision'),sig=sig,regulation='chase' if reply>total else 'tie' if reply==total else 'defense')
 
 def tables(db):

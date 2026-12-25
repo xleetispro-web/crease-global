@@ -81,8 +81,12 @@ class Conditions(unittest.TestCase):
         self.tick(899)
         self.assertFalse(ctx.refresh()['requests'])
         self.tick(900)
+        self.assertFalse(ctx.refresh()['requests'])
+        self.tick(3599)
+        self.assertFalse(ctx.refresh()['requests'])
+        self.tick(3600)
         self.assertEqual(ctx.refresh()['fresh'],1)
-        self.tick(2701)
+        self.tick(7501)
         self.assertNotIn('Weather',self.view())
         with core.db() as c:
             self.assertEqual(worker.setting(c),0)

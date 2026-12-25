@@ -3,7 +3,7 @@ import hashlib, ipaddress, json, os, re, socket, time
 import core, tls_settings as tls, beta_edge
 from version44 import VERSION
 
-ROUTES=re.compile(r'/(?:|view34\.(?:js|css)|favicon\.ico|Inter\.ttf|publicbase41\.css|guest/(?:ui50/[a-zA-Z0-9_.-]{1,64}|(?:match|live)/(?:[1-9]\d{0,15}|s[a-f0-9]{20}|c(?:[1-9][0-9]{0,14}|wi_[0-9]{6})|w[a-f0-9]{12})|feed(?:/(?:[1-9]\d{0,15}|s[a-f0-9]{20}|c(?:[1-9][0-9]{0,14}|wi_[0-9]{6})|w[a-f0-9]{12}))?))',re.ASCII)
+ROUTES=re.compile(r'/(?:|robots\.txt|sitemap\.xml|view34\.(?:js|css)|favicon\.ico|Inter\.ttf|publicbase41\.css|guest/(?:ui50/[a-zA-Z0-9_.-]{1,64}|(?:match|live)/(?:[1-9]\d{0,15}|s[a-f0-9]{20}|c(?:[1-9][0-9]{0,14}|wi_[0-9]{6})|w[a-f0-9]{12})|feed(?:/(?:[1-9]\d{0,15}|s[a-f0-9]{20}|c(?:[1-9][0-9]{0,14}|wi_[0-9]{6})|w[a-f0-9]{12}))?))',re.ASCII)
 def sources(p):
     return ['sportmonks','sportradar','opencricket'] if p['domains'][p['primary']]['viewer34'].get('secondary') is True else ['sportmonks']
 def allowed(env):
@@ -204,7 +204,7 @@ https://{h} {{
  }}
 {members} @pages {{
   method GET
-  path / /guest/* /view34.js /view34.css /favicon.ico /Inter.ttf /publicbase41.css
+  path / /robots.txt /sitemap.xml /guest/* /view34.js /view34.css /favicon.ico /Inter.ttf /publicbase41.css
  }}
  handle @pages {{
   {upstream(port)}

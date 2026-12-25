@@ -2,7 +2,7 @@
 // Loopback only. No API, real fixture, credentials, public socket, proxy or TLS.
 const {fork}=require('node:child_process'),net=require('node:net'),http=require('node:http'),os=require('node:os');
 const [role,num,idx]=process.argv.slice(2), sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const ip='127.0.0.1',chunk=5000;
+const ip='127.0.0.1',chunk=5000, rounds=process.env.CREASE_SSE_SOAK==='1'?45:6;
 function point(){return {rss:Math.ceil(process.memoryUsage.rss()/1048576),cpu:Math.round((process.cpuUsage().user+process.cpuUsage().system)/1000)}}
 function guard(){process.on('disconnect',()=>process.exit());process.on('uncaughtException',e=>{process.send({fatal:e.message});process.exitCode=1})}
 if(role==='edge'){
@@ -42,7 +42,7 @@ if(role==='edge'){
            if(x.cursor!==prior+1)miss++;
            const delta=Date.now()-Math.round(x.now*1000);
            lat.push(delta);if(delta>2000)stale++;
-           if(x.cursor===8)done++
+           if(x.cursor===rounds+2)done++
          }
          prior=x.cursor
        }
@@ -108,11 +108,12 @@ if(role==='edge'){
   function tick(){seq++;for(const [w,k] of peers)w.write(packet(k,seq))}
   tick();await waitFor('ready');const begin=Date.now();
   const before=await Promise.all(edges.map(c=>get(c,'edge',{})));
-  for(let i=0;i<6;i++){await sleep(2000);tick()}
+  for(let i=0;i<rounds;i++){await sleep(2000);tick()}
   await waitFor('done');const seconds=(Date.now()-begin)/1000;
   const after=await Promise.all(edges.map(c=>get(c,'edge',{}))),cl=await Promise.all(clients.map(c=>get(c,'final',{finish:true})));
   const sum=(arr,k)=>arr.reduce((a,b)=>a+b[k],0),lat=cl.flatMap(x=>x.lat).sort((a,b)=>a-b);
-  const result={count,lab:'loopback TCP SSE • two synthetic matches • no TLS or API • 6 updates',shards,seconds,ramp_ms:begin-t,
+  if(sum(cl,'connected')!==count||lat.length!==count*rounds)halt('incomplete fan-out');
+  const result={count,lab:'loopback TCP SSE • two synthetic matches • no TLS or API',updates:rounds,shards,seconds,ramp_ms:begin-t,
     upstream,active:sum(cl,'connected'),observed:lat.length,latency_ms:[.5,.95,.99].map(p=>lat[Math.ceil(lat.length*p)-1]),
     miss:sum(cl,'miss'),reorder:sum(cl,'reorder'),over_2s:sum(cl,'stale'),dropped:sum(after,'dropped'),errors:sum(cl,'errors'),
     edge_mib:sum(after,'rss'),clients_mib:sum(cl,'rss'),edge_cpu_cores:(sum(after,'cpu')-sum(before,'cpu'))/(1000*seconds),

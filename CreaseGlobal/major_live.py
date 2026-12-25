@@ -70,7 +70,8 @@ def _feed(c,cfg,now,state,on):
     if ready:
         planned,delay=c.execute('select period,delay from major_pacing where id=1').fetchone()
         if success:period=planned
-    wait=max(delay or 0,cache.schedule.cooldown(c,now) or 0)
+    left,deadline=h.available(c,'livescores',now)
+    wait=max(delay or 0,cache.schedule.cooldown(c,now) or 0,deadline if left==0 else 0)
     issue=cfg.get('last_error') or ''
     if wait>now and not issue:issue='Provider cooldown'
     pending=bool(ready and c.execute("select 1 from major_pages where kind='live'").fetchone())
@@ -268,19 +269,45 @@ def due(c,cfg,now):
     """One HTTP page per pass. Live sweeps preempt catalogues and near-term card work."""
     other,delay=c.execute('select other,delay from major_pacing where id=1').fetchone()
     if delay>now or cache.schedule.cooldown(c,now):return '',None
-    if cfg['next_live']<=now:return 'live',None
     import collector34
     state=collector34.snapshot('sportmonks',now)
+    if state['remaining']==0 or (state.get('detail',{}).get('retry') or 0)>now:return '',None
+    if cfg['next_live']<=now:
+        if h.available(c,'livescores',now)[0]==0:return '',None
+        return 'live',None
     pages=c.execute("select v_pages from cg_ext_collection35 where id='1'").fetchone()[0]
     if state['remaining'] is not None and state['remaining']<=pages:return '',None
     # Repairs take precedence over background catalogue work, but never
     # preempt a live sweep or consume its last reserved page. recovery21.reserve
     # still enforces rolling per-fixture and global backfill limits.
-    if cfg['next_live']-now>=5 and (state['remaining'] is None or state['remaining']>pages+4):
+    if cfg['next_live']-now>=5 and (state['remaining'] is None or state['remaining']>pages):
         gap=c.execute("""select f.id from major_watch w join major_fixtures f using(id)
             where f.status='Live' and w.due<=? and w.reason<>'' order by w.due limit 1""",(now,)).fetchone()
         if gap:return 'detail',gap[0]
+    # Urgent near-start detail has a separate small cadence, using the same
+    # budget and reserve as other work. Do not defer the toss until a league refresh.
+    left=state['remaining']
+    spare=left is None or left>pages+max(4,math.ceil(left*.03))
+    if not spare:return '',None
+    if cfg['next_live']-now>=5:
+        toss=c.execute("""select f.id from major_watch w join major_fixtures f using(id)
+            where f.status='Upcoming' and f.start between ? and ? and w.due<=?
+            order by f.start,w.due limit 1""",(now-1800,now+2700,now)).fetchone()
+        if toss and not c.execute("""select 1 from major_calls where resource='fixtures' and started>? limit 1""",
+            (now-60,)).fetchone():return 'detail',toss[0]
+    # An empty live endpoint must not keep an imminent game hidden behind
+    # old result downloads. One current-day query, no repeated page-1 burst.
+    if (cfg['next_schedule']-now>180 and cfg['next_live']-now>=5 and
+            c.execute("select 1 from major_windows where first=-1 and due<=?",(now,)).fetchone() and
+            c.execute("select 1 from major_poll where k=1 and n=0 and success between ? and ?",(now-180,now)).fetchone() and
+            c.execute("select 1 from major_fixtures where status='Upcoming' and start between ? and ? limit 1",
+                (now-3600,now+2700)).fetchone() and not c.execute(
+                "select 1 from major_calls where resource='fixtures' and started>? limit 1",(now-60,)).fetchone() and
+            not c.execute("select 1 from major_pages where kind='window:-1'").fetchone()):
+        return 'window',(-1,1)
     if other>now:return '',None
+    if c.execute("select 1 from major_pages p join major_windows w on w.first=-1 where p.kind='window:-1' and w.due<=?",(now,)).fetchone():
+        return 'window',(-1,1)
     if cfg['next_schedule']<=now and not c.execute(
             "select 1 from major_pages where kind='schedule'").fetchone():return 'schedule',(-14,28)
     # Merge owner cache misses and automatic refreshes. Retries wait behind healthy jobs.
@@ -296,10 +323,9 @@ def due(c,cfg,now):
         (now,now-180,now-1800,now+3600)).fetchone()
     if task:return 'detail',task[0]
     if cfg['next_schedule']<=now:return 'schedule',(-14,28)
-    # Only spare slots can cross-check a missing live list. A small allowance goes to
-    # live pages, repair and the main schedule first. A resumed page retains its dates.
+    # Without a known imminent start, optional discovery draws only on slack.
     if (cfg['next_schedule']-now>180 and cfg['next_live']-now>25 and
-        (state['remaining'] is None or state['remaining']>math.ceil(pages*(state['reset']-now)/15/.92)) and
+        (left is None or left>math.ceil(pages*(state['reset']-now)/15/.92)) and
         c.execute("select 1 from major_windows where first=-1 and due<=?",(now,)).fetchone() and
         c.execute("select 1 from major_poll where k=1 and n=0 and success between ? and ?",(now-180,now)).fetchone()):
         return 'window',(-1,1)
@@ -366,15 +392,25 @@ def _page(c,cfg,action,params):
 
 def task_run(c,cfg,action,params):
     if action=='detail' and not recovery21.reserve(c,params,time.time()):return
+    import efficiency53
+    with efficiency53.observe(c,action,params) as receipt:
+        return _run_page(c,cfg,action,params,receipt)
+
+def _run_page(c,cfg,action,params,receipt):
     kind,page,more,start,dates,errors,rows,ms=_page(c,cfg,action,params)
     now=time.time()
     current=_ctl(c)
-    if not enabled(current,now) or current['pin']!=cfg['pin']:return
-    period,spacing=cache.schedule.pacing(c,now,page+int(more) if action=='live' else 1)
+    if not enabled(current,now) or current['pin']!=cfg['pin']:
+        receipt['incomplete']=True
+        return
     import gateway52
     settings=gateway52.policy(c)
-    period=max(period,settings['floor'])
-    args=(action,params,now,period,spacing,kind,page,more,start,dates,errors,rows,ms,settings)
+    # Pace a completed live sweep once using its committed calendar.
+    if action=='live' and not more:period,spacing=settings['floor'],0
+    else:
+        period,spacing=cache.schedule.pacing(c,now,page+int(more) if action=='live' else 1)
+        period=max(period,settings['floor'])
+    args=(action,params,now,period,spacing,kind,page,more,start,dates,errors,rows,ms,settings,receipt)
     if action=='leagues':
         import field_watch44
         field_watch44.primary(rows,action,now)
@@ -383,7 +419,10 @@ def task_run(c,cfg,action,params):
             if not isinstance(item,dict) or type(item.get('id'))!=int or not 0<item['id']<2**53 or not mm._text(item.get('name')):
                 errors+=1
                 continue
+            if receipt.get('id') and not c.execute("select 1 from major_leagues where id=? and name=?",(item['id'],mm._text(item['name']))).fetchone():
+                receipt['leagues']=receipt.get('leagues',0)+1
             c.execute('insert or replace into major_leagues values(?,?,?)',(item['id'],mm._text(item['name']),now))
+        if errors:receipt['incomplete']=True
         if not more:
             if not errors and rows:c.execute('delete from major_leagues where received<?',(start,))
             c.execute('update major_ctl set next_leagues=?',(now+86400,))
@@ -401,28 +440,35 @@ def task_run(c,cfg,action,params):
         ages=dict(c.execute("select id,received from major_fixtures where status='Live'")) if action=='live' else {}
         prepared={}
         if action in ('live','detail'):
-            prepared=gateway52.stage(c,unique,cfg['pin'],now,ms,action=='live')
+            prepared=gateway52.stage(c,unique,cfg['pin'],now,ms,action=='live',receipt=receipt)
             c.commit()
             return gateway52.consume(_accept,cfg['pin'],args,unique,ages,prepared,errors)
         return _accept(c,args,unique,ages,prepared,errors)
     _end(c,action,period,spacing,errors,now,more,kind,page,start,dates)
 
 def _accept(c,args,unique,ages,prepared,errors):
-    action,params,now,period,spacing,kind,page,more,start,dates,_,rows,ms,settings=args
+    action,params,now,period,spacing,kind,page,more,start,dates,_,rows,ms,settings,receipt=args
     import field_watch44
     field_watch44.primary(rows,action,now)
     for k in sorted(unique,key=lambda key:ages.get(key,0)):
         raw=unique[k]
         if raw is None:
             errors+=1
+            receipt['invalid']=receipt.get('invalid',0)+1
             if action=='live':
                 if k not in ages:cache.store(c,dict(id=k,live=True,status='Live'),now,False,ms)
                 cache.schedule.defer(c,k,now,'Conflicting duplicate fixture',True)
                 c.commit()
             continue
         try:
+            import efficiency53
+            prior=prepared.get(k,cache._UNSET)
+            if receipt.get('id') and prior is cache._UNSET and action not in ('live','detail'):
+                prior=cache.prepare(c,raw,now,False,ms)
             x=cache.store(c,raw,now,action in ('live','detail'),ms,
-                prepared=prepared.get(k,cache._UNSET),exact_fixture=params if action=='detail' and len(rows)==1 and not errors else None)
+                prepared=prior,exact_fixture=params if action=='detail' and len(rows)==1 and not errors else None)
+            if receipt.get('id'):
+                efficiency53.accept(c,receipt,k,x,prior,raw,now)
             if x is not None and action=='detail':
                 issue=x.get('repair_reason')
                 recovery21.finish(c,k,issue or ('Reconciled' if x.get('consistent') else 'Card received · checks pending'))
@@ -435,6 +481,7 @@ def _accept(c,args,unique,ages,prepared,errors):
         except Exception as exc:
             c.rollback()
             errors+=1
+            receipt['invalid']=receipt.get('invalid',0)+1
             if action in ('live','detail'):
                 # Keep a newly discovered ID visible without accepting malformed score facts.
                 if action=='live' and not c.execute('select 1 from major_fixtures where id=?',(k,)).fetchone():
@@ -442,6 +489,7 @@ def _accept(c,args,unique,ages,prepared,errors):
                 if action=='detail':recovery21.finish(c,k,'Snapshot rejected')
                 cache.schedule.defer(c,k,now,'Snapshot rejected: '+type(exc).__name__,True)
                 c.commit()
+    if errors:receipt['incomplete']=True
     if action=='live':
         if not more:
             previous=0 if page==1 else c.execute('select total from major_poll where k=1').fetchone()[0]
@@ -455,16 +503,36 @@ def _accept(c,args,unique,ages,prepared,errors):
             for k, in c.execute("select id from major_fixtures where status='Live' and received<?",(start,)).fetchall():
                 cache.schedule.defer(c,k,now,'Absent from live sweep. Awaiting reconciliation.')
         active=bool(rows or _active(c,now) or page>1)
+        if not more:
+            # The first confirmed match may not have appeared in the previous calendar.
+            # Include the just-accepted state now, not one poll later.
+            period=max(settings['floor'],cache.schedule.pacing(c,now,page)[0])
         interval=period if active else max(period,settings['quiet'])
         if not active and not more:
             import collector34
             meter=collector34.snapshot('sportmonks',now)
             interval=max(interval,cache.schedule.calendar_plan(c,meter,now,page)[2])
+            if not errors and page==1:
+                import efficiency53
+                interval=efficiency53.empty_floor(c,now,interval,meter.get('remaining'),active)
         if not more:
             c.execute("update cg_ext_collection35 set v_pages=? where id='1'",(page,))
             if rows and page==1 and all(isinstance(v,dict) and
                     re.search(r'rain|interrupted|innings break|lunch|tea break|stumps',str(v.get('status','')),re.I)
                     for v in rows):interval=max(interval,45)
+        # A delayed toss or broadcast is not proof of play. Keep checking a
+        # confirmed start window without consuming every active slot while empty.
+        if not rows and not more and page==1 and not errors and active:
+            if not c.execute("select 1 from major_fixtures where status='Live' limit 1").fetchone():
+                interval=max(interval,30)
+        # Do not slow a growing prefix or a mixed page because one fixture is quiet.
+        # A wholly unchanged, already stale page can idle until the next short check.
+        if (not more and page==1 and prepared and not errors and len(prepared)==len(unique)
+            and all(value and value[2] and value[0].get('stamp') and
+                value[0]['stamp']==value[2].get('stamp') and now-value[0]['stamp']>mm.TTL
+                and not value[0].get('repair_reason') and not value[0]['changed']
+                and value[0]['delivery_ids']==value[2].get('delivery_ids') for value in prepared.values())):
+            interval=max(interval,45)
         if not more and interval>=120:
             # Spread quiet reconnects without shortening the quota-safe interval.
             interval+=int(now*1000)%4
@@ -484,7 +552,10 @@ def _accept(c,args,unique,ages,prepared,errors):
                 try:cache.schedule.trace_reset(c,now,complete=True)
                 except (ValueError,TypeError,KeyError,sqlite3.Error):pass
     elif action=='schedule' and not more:
-        c.execute('update major_ctl set next_schedule=?',(now+1800,))
+        # Do not re-download a 28-day calendar every half-hour when several
+        # pages were needed. Keep the smaller current-day checks separate.
+        refresh=min(10800,max(1800,900*page))
+        c.execute('update major_ctl set next_schedule=?',(now+refresh,))
         if not errors:c.execute('update major_windows set due=max(due,?) where first=-1 and not exists(select 1 from major_pages where kind=?)',(now+900,'window:-1'))
         c.execute("delete from major_fixtures where start<? and status!='Live'",(now-32*86400,))
         c.execute('delete from major_audit where received<?',(now-30*86400,))
@@ -564,7 +635,8 @@ def tick(startup=False):
             # Probe promptly after a worker restart without bypassing any quota,
             # a recent request, a deferred retry or multi-page work.
             if (startup and not cfg['last_error'] and (not cfg['last_live'] or now-cfg['last_live']>=LIVE_SECONDS)
-                    and now<cfg['next_live']<=now+QUIET_SECONDS and not c.execute(
+                    # The quiet cadence includes up to three seconds of deterministic spread.
+                    and now<cfg['next_live']<=now+QUIET_SECONDS+3 and not c.execute(
                         "select 1 from major_pages where kind='live'").fetchone()):
                 latest=c.execute("select max(started) from major_calls where kind='sync' and resource='livescores'").fetchone()[0]
                 if not latest or now-latest>=LIVE_SECONDS:cfg['next_live']=now

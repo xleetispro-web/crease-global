@@ -108,7 +108,7 @@ def _vote_rows(p,extra,m,balls):
     for g in (p['expanded'],extra):
         used=[]
         for k,r in g['horizons'].items():
-            if k=='20' or r['status']!='Enabled':continue
+            if r['status']!='Enabled' or (k=='20' and rules.canonical(m['format']) not in ('ODI','List A')):continue
             prior=r.get('prior_weight',0.)
             used.append(k)
             rows[k]=dict(source=g['version'],review=r.get('reason'),matches=r.get('n'),prior=prior,
@@ -214,7 +214,8 @@ def build(m,balls,p,extra,execution,probe,frame=None,live=False):
     rows={}
     for g in [p['expanded'],extra]:
         for k,r in g['horizons'].items():
-            if k=='20':continue
+            # In 50-over matches the next 20 is distinct from the full innings.
+            if k=='20' and rules.canonical(m['format']) not in ('ODI','List A'):continue
             rows[k]={a:r.get(a) for a in ('value','low','high','reason','warning','status')}
     withheld={k:(v.get('reason') or 'No eligible model for this cohort.') for k,v in rows.items() if v['status']!='Enabled'}
     rows={k:v for k,v in rows.items() if v['status']=='Enabled'}

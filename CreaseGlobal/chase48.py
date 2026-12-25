@@ -45,7 +45,8 @@ def read(f):
     # Standalone scoreboard calculation. It does not assert a complete delivery prefix.
     periods={'over':unit-(used%unit),'next':unit,'2':2*unit,'3':3*unit,'5':5*unit,
              '6':6*unit,'10':10*unit,'12':12*unit,'15':15*unit}
-    available={k:v for k,v in periods.items() if v+(unit-used%unit if k=='next' and used%unit else 0)<=left}
+    # At a boundary the current over still consumes one full unit before the next one.
+    available={k:v for k,v in periods.items() if v+(unit-used%unit if k=='next' else 0)<=left}
     rev=json.dumps([f.get('id'),fmt,phase,f.get('revision'),target,maximum,used,runs,lost,
                     len(balls),f.get('stamp')],separators=(',',':'),allow_nan=False)
     out.update(status='Revised chase',rate=need*unit/left,windows=available,

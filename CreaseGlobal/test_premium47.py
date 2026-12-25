@@ -74,4 +74,7 @@ class Experience(unittest.TestCase):
         x=health47.report()
         self.assertGreater(x['rss'],0)
         for _ in range(50):health47.sample()
-        self.assertLessEqual(len(health47.samples),x['points']+1)
+        # Compare all retained points to the same window. 'points' only covers the last two minutes.
+        self.assertLessEqual(len(health47.samples),x['retained']+1)
+        self.assertLessEqual(health47.report()['points'],x['points']+1)
+        self.assertLessEqual(x['points'],x['retained'])
