@@ -66,7 +66,7 @@ def checked_examples(data,games,cfg,words,clocks,grants,now,technical=False):
                 if len(mapped)!=1:continue
                 notes=join(x,attempts,mapped[0],cfg['observations26']['registry'],clocks,words,grants,now,technical)
                 if not notes:continue
-                priors=inc.ip.profiles({k:v for k,v in past.items() if v['changed']<x['start']})
+                priors=inc.ip.profiles({k:v for k,v in past.items() if max(v['changed'],v.get('available',0))<x['start']})
                 version,model,_,_=current
                 state=inc.f.State(x['format'],n,x['target'])
                 site=inc.sx.context(x['venue'],x['league'],x['batting_team'],n)
@@ -94,6 +94,70 @@ def relay_mapping(data,now):
     except Exception:
         return {}
 
+def stable_cards(data,sm,now):
+    """Only verified records from BOTH local archives, never an unacknowledged transfer.
+    A completion references the already handed-off attempts. No second raw scorebook.
+    A newer withdrawal, revision or incomplete correction blocks the old study.
+    """
+    if not sm.get('transfer') or (data/'server35.flag').exists() or not sm['start']<=now<sm['end']:return {}
+    bank=inc.buffer(data,{},sm,now) if (data/'research31.db').exists() else {}
+    if not (data.parent/'LicensedArchive50').is_dir():return inc.authorized(bank,sm,now)
+    frames={};withdrawn={}
+    for item in relay38.as_of('sm',now,'withdrawn'):
+        if item['scope']==sm['token']:withdrawn[item['key'][0]]=item['received']
+    for item in relay38.as_of('sm',now,'order'):
+        fid,inning=item['key']
+        if item['scope']==sm['token'] and fid in sm['ids']:
+            frames.setdefault(fid,{})[inning]=item
+    ready={}
+    for fid in set(frames)|set(withdrawn):
+        orders=frames.get(fid,{})
+        latest=max((x['received'] for x in orders.values()),default=0)
+        if fid in bank and bank[fid]['changed']>max(latest,withdrawn.get(fid,0)):continue
+        bank.pop(fid,None)
+        if not latest or withdrawn.get(fid,0)>=latest:continue
+        refs={n:v for n,v in orders.items() if v['received']==latest}
+        if latest>now-48*3600:continue
+        if all(v['data'].get('status')=='Completed' and v['data'].get('closed54',{}).get('innings')==sorted(refs)
+               for v in refs.values()):ready[fid]=refs
+    if not ready:return inc.authorized(bank,sm,now)
+    # The mirrored archive is the only store. Keep only relevant latest revisions
+    # in this short-lived laptop evaluation, never a second database on RDP.
+    records=defaultdict(dict);revised=set()
+    for item in relay38.as_of('sm',now,'delivery'):
+        fid,n,did=item['key']
+        if fid not in ready or item['scope']!=sm['token']:continue
+        if n not in ready[fid]:
+            if item['received']>next(iter(ready[fid].values()))['received']:revised.add(fid)
+            continue
+        if item['received']>ready[fid][n]['received']:revised.add(fid)
+        records[fid,n][did]=item
+    for fid,orders in ready.items():
+        if fid in revised:continue
+        innings={};latest=available=0
+        for n,order in orders.items():
+            header=order['data'];stamp=header['closed54'];x=dict(stamp['context'])
+            ids=header['ids']
+            if not ids or len(set(ids))!=len(ids) or x['id']!=fid or x['innings']!=n:break
+            if any(k not in records[fid,n] for k in ids):break
+            proofs=[];events=[];balls=[]
+            for j,k in enumerate(ids,1):
+                record=records[fid,n][k];b=record['data']
+                if b['attempt']!=j or b['runs']!=b['bat']+b['extras']:break
+                proofs.append(relay38.sha(relay38.enc([k,b])))
+                balls.append((k,*(b[q] for q in ('batter','bowler','bat','runs','legal','wicket','wide','nb'))))
+                events.append(dict(bat=b['bat'],runs=b['runs'],wicket=b['wicket'],legal=b['legal'],
+                                   extras=b['extras'],wide=b['wide_runs'],noball=b['nb_runs']))
+                available=max(available,record['available'])
+            if len(events)!=len(ids) or relay38.sha(relay38.enc(proofs))!=stamp['digest']:break
+            x['events']=events
+            innings[n]=(x,balls)
+            latest=max(latest,order['received'])
+            available=max(available,order['available'])
+        if len(innings)==len(orders):
+            bank[fid]=dict(rows=innings,changed=latest,time=latest,available=available,status='Completed')
+    return inc.authorized(bank,sm,now)
+
 def primary(data,last,model_version='',receive=True):
     # The primary feed has its own lease, receipts and evaluation. It must not
     # depend on permission for commentary, a second vendor or external clocks.
@@ -103,27 +167,33 @@ def primary(data,last,model_version='',receive=True):
     if not sm.get('transfer'):
         return dict(state='Hold: scoped retention, private transfer and internal training required')
     if not receive:return dict(state='Waiting for a healthy primary relay')
-    if not (data/'research31.db').exists():return dict(state='Awaiting settled cards',games=0,rows=0)
-    bank=inc.authorized(inc.buffer(data,{},sm,now),sm,now)
+    bank=stable_cards(data,sm,now)
     if not bank:return dict(state='Awaiting 48h-stable closed cards',games=0,rows=0)
     key=hashlib.sha256(json.dumps(['primary-v1',sm['token'],inc.signature(bank,sm,now),model_version]).encode()).hexdigest()
     if key==last.get('input') and now<last.get('until',0):return last
+    if not (data/'six29.db').exists():
+        return dict(state='Awaiting eligible local model archive',games=len(bank),
+                    rows=sum(len(seq) for game in bank.values() for _,seq in game['rows'].values()),evaluated_at=None)
     result=inc.rebuild(data,bank,sm,now,{})
     if time.time()>=sm['end'] or sm!=inc.rights(data,time.time()):return dict(state='Scope changed')
-    again=inc.authorized(inc.buffer(data,{},sm,time.time()),sm,time.time())
+    again=stable_cards(data,sm,time.time())
     if inc.signature(bank,sm,now)!=inc.signature(again,sm,time.time()):return dict(state='Correction pending')
     groups=[item for item in result['groups'] if item['provider']=='Sportmonks']
     n=sum(len(seq) for game in bank.values() for _,seq in game['rows'].values())
     fitted=any(item.get('trained',0)>0 and item.get('test',0)>0 for item in groups)
-    return dict(state='Shadow evaluated' if fitted else 'Collecting eligible chronological folds',
+    return dict(state='Shadow evaluated' if fitted else
+                ('Collecting eligible chronological folds' if groups else 'Awaiting pre-match model coverage'),
         until=sm['end'],input=key,games=len(bank),rows=n,groups=groups,checked=time.time(),
+        featureRows=sum(q.get('eligible',0) for q in groups),
+        fitRows=sum(q.get('trained',0) for q in groups),blendRows=sum(q.get('blend',0) for q in groups),
+        testRows=sum(q.get('test',0) for q in groups),
         evaluated_at=time.time() if fitted else None)
 
 def run(data,last,model_version='',receive=True,technical=False):
     now=time.time()
     sm=inc.rights(data,now)
     cfg=relay_mapping(data,now)
-    grants=field32.grants(data,now)
+    grants=field32.grants(data,now,inbox=True)
     scopes=licensed_window.limits(sm if sm.get('transfer') else {},cfg,grants,inc,now)
     if not scopes or not receive:
         licensed_window.window(data,scopes,now)
@@ -137,7 +207,7 @@ def run(data,last,model_version='',receive=True,technical=False):
                   last_receipt=max((r['available'] for r in words+clocks),default=None))
     if technical and not clocks:return dict(state='Awaiting aligned advanced observations',**receipts)
     if not technical and (not words or not clocks):return dict(state='Awaiting eligible commentary and event clocks',**receipts)
-    games=inc.authorized(inc.buffer(data,{},sm,now),sm,now)
+    games=stable_cards(data,sm,now)
     if not games:return dict(state='Awaiting settled matches',**receipts)
     # A replacement, revocation or expiry changes the digest. Only counts are retained.
     key=hashlib.sha256(json.dumps([technical,model_version,inc.signature(games,sm,now),sorted(r['proof'] for r in words+clocks)]).encode()).hexdigest()
@@ -151,8 +221,9 @@ def run(data,last,model_version='',receive=True,technical=False):
         result.append(dict(group=g,trained=metrics.get('trained',0),blend=metrics.get('blend',0),
                            **{k:metrics[k]for k in ('eligible','used','test','games','decision','engines')}))
     if time.time()>=until:return dict(state='Expired')
-    if inc.rights(data,time.time())!=sm or relay_mapping(data,time.time())!=cfg:return dict(state='Permission changed')
-    if inc.signature(inc.buffer(data,{},sm,time.time()),sm,time.time())!=inc.signature(games,sm,now):return dict(state='Correction pending')
+    if (inc.rights(data,time.time())!=sm or relay_mapping(data,time.time())!=cfg or
+            (not technical and field32.grants(data,time.time(),inbox=True)!=grants)):return dict(state='Permission changed')
+    if inc.signature(stable_cards(data,sm,time.time()),sm,time.time())!=inc.signature(games,sm,now):return dict(state='Correction pending')
     evaluated=any(row['trained'] and row['test'] and row['engines'] for row in result)
     return dict(state='Retrospective only' if evaluated else
                 ('Collecting aligned examples' if any(row['eligible'] for row in result) else 'No eligible historical alignment'),

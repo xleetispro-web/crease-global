@@ -1,14 +1,14 @@
-"""72-hour, licence-bound handoff. The transport ledger contains no account or model tables.
+"""48-hour, licence-bound handoff. The transport ledger contains no account or model tables.
 No API calls. The existing profile pairing key authenticates both data and acknowledgments.
 Both receiving and sending machines independently check their grants on every tick.
 """
-import json,secrets,time,sqlite3,threading,shutil,zlib,datetime as dt,msvcrt,hmac
+import re,json,secrets,time,sqlite3,threading,shutil,zlib,datetime as dt,msvcrt,hmac
 from pathlib import Path
 from contextlib import closing,contextmanager
 import core,incremental31 as inc,intake31 as intake,observation26 as obs,field32,policy29
 import vault,sync35 as wire
 from sync35 import check,sha,enc
-AGE=72*3600
+AGE=48*3600
 BATCH=512
 MAX=4*1024**2
 HEADROOM=512*1024**2
@@ -37,6 +37,11 @@ def connect(ro=False):
     return c
 def setmark(c,key,value):
     c.execute("insert or replace into mark values(?,?)",(key,enc(value)))
+def count54(c,src,metric,n=1):
+    key='transport54:'+src
+    totals=get(c,key,{})
+    totals[metric]=totals.get(metric,0)+n
+    setmark(c,key,totals)
 def get(c,key,default=None):
     row=c.execute("select v from mark where k=?",(key,)).fetchone()
     return json.loads(row[0]) if row else default
@@ -61,8 +66,10 @@ def rights(now):
         providers.approved_credentials(core.DATA,sr)
         if sr['observations26'].get('private_transfer') is True:grants['sr']={obs.digest(sr):end}
     except Exception:pass
-    words=field32.grants(core.DATA,now)
-    if words:grants['words']={r['scope']:r['end'] for r in words.values()}
+    words=field32.grants(core.DATA,now,inbox=not (core.DATA/'server35.flag').exists())
+    # Local extraction is separate from exporting derived records between devices.
+    transferable={r['scope']:r['end'] for r in words.values() if r.get('transfer') is True}
+    if transferable:grants['words']=transferable
     if policy29.active():grants['weather']={'Open-Meteo-private-CC-BY-4':None}
     import evaluation34
     policy=evaluation34.approval(now)
@@ -81,33 +88,40 @@ def view(path):
 def sport(sm,now):
     with intake.LOCK:games=intake.BOX['fixtures'].copy()
     for fid,g in games.items():
-        if fid not in sm['ids'] or not max(sm['start'],now-AGE)<=g['time']<=now:continue
-        for n,(x,items) in g['rows'].items():
+        if fid not in sm['ids'] or not sm['start']<=g['changed']<=g['time']<=now or g['changed']<=now-AGE:continue
+        # Arrival and corrections can be handed off now. A closed card seal references
+        # the already exported attempts. The 48-hour stability check stays on the laptop.
+        for n,(x,items) in sorted(g['rows'].items()):
             if x['start']<sm['start']:continue
             keep='venue_id date format gender start team_ids league_id target batting_team'.split()
             base={k:x.get(k)for k in keep}
+            proofs=[]
             for j,row in enumerate(items):
                 def at(field):
                     dates=x.get(field) or []
                     return dates[j] if j<len(dates) else None
-                yield doc(sm['token'],'delivery',g['time'],[fid,n,row[0]],
-                    dict(base,attempt=j+1,event=at('event_times'),updated=at('update_times'),
-                        batter=row[1],bowler=row[2],bat=row[3],runs=row[4],legal=row[5],wicket=row[6],wide=row[7],nb=row[8]))
+                event=x['events'][j]
+                # The ordinary team wicket flag alone cannot credit a bowler.
+                credit=event.get('credited_wicket') if row[6] else False
+                value=dict(base,attempt=j+1,event=at('event_times'),updated=at('update_times'),
+                        batter=row[1],bowler=row[2],bat=row[3],runs=row[4],legal=row[5],wicket=row[6],wide=row[7],nb=row[8],
+                        extras=event['extras'],wide_runs=event.get('wide',0),nb_runs=event.get('noball',0),
+                        credited_wicket=credit if type(credit)==bool else None)
+                if g['status']=='Completed':proofs.append(sha(enc([row[0],value])))
+                yield doc(sm['token'],'delivery',g['time'],[fid,n,row[0]],value)
             # Send the observed toss and confirmed player IDs once per innings, not on every ball.
             # No wire payload or names. This snapshot is descriptive, never backdated as a feature.
             # A complete ordered identity list records a withdrawal or reorder without adding totals.
             frame=dict(status=g['status'],changed=g['changed'],ids=[b[0] for b in items])
+            if g['status']=='Completed':
+                frame['closed54']=dict(innings=sorted(g['rows']),digest=sha(enc(proofs)),
+                    context={k:x.get(k) for k in ('id','innings','venue','league','venue_id','league_id','date',
+                    'format','gender','start','team_ids','target','batting_team','revised','follow_on','super_over','gaps')})
             profile=intake.context44(x)
             if profile:frame['selection']=profile
             yield doc(sm['token'],'order',g['time'],[fid,n],frame)
         if not g['rows']:yield doc(sm['token'],'withdrawn',g['time'],[fid],dict(changed=g['changed']))
-    # Same normalized, consistency-checked closed cards as the established temporary provider study.
-    if (core.DATA/'research31.db').is_file():
-        for fid,g in inc.buffer(core.DATA,{},sm,now).items():
-            current=games.get(fid)
-            if current and current['changed']!=g['changed']:continue
-            if fid in inc.authorized({fid:g},sm,now):
-                yield doc(sm['token'],'settled',g['time'],[fid],dict(g,rows={str(n):v for n,v in g['rows'].items()}))
+    # No post-deadline re-export of older server research snapshots.
     if not (core.DATA/'crease.db').exists():return
     import major_research as mr
     with closing(view(core.DATA/'crease.db'))as db:
@@ -180,12 +194,12 @@ def space(c):
             c.execute('pragma page_count').fetchone()[0]*c.execute('pragma page_size').fetchone()[0]<LIMIT-MAX)
 def collect(c,src,rules,rows,now):
     if not space(c):return 'Storage hold'
-    n=size=0
+    n=size=revised=deliveries=0
     damaged=get(c,'damaged:'+src)
     with c:
         for item in rows:
             token=item['scope'];at=item['received']
-            if token not in rules[src] or not 0<at<=now:continue
+            if not now-AGE<at<=now or token not in rules[src] or not allowed(rules,src,token,rules[src][token],now):continue
             version=sha(enc(item['data']))
             key='seen:'+sha(enc([token,item['kind'],item['key']]))
             prev=get(c,key)
@@ -193,7 +207,9 @@ def collect(c,src,rules,rows,now):
                 # A fresh copy can repair a damaged local row only if it reproduces
                 # every byte of the exact earlier observation including both clocks.
                 original=dict(item,received=prev[1])
-                if sha(enc(original))!=damaged:original['change_received']=prev[1]
+                if sha(enc(original))!=damaged:
+                    original['change_received']=prev[1]
+                    if len(prev)>3 and prev[3]:original['replaces']=prev[3]
                 raw=enc(original)
                 if sha(raw)==damaged:
                     c.execute("update queue set payload=? where id=? and side='out' and verified is null",
@@ -201,16 +217,23 @@ def collect(c,src,rules,rows,now):
                     setmark(c,'damaged:'+src,None);damaged=None
                     setmark(c,'repaired',get(c,'repaired',0)+1)
             if prev and (prev[0]==version or prev[1]>=at):continue
-            if at<=now-AGE:continue
-            if prev:item['change_received']=at
+            if prev:item=dict(item,change_received=at,replaces=prev[2])
             raw=enc(item)
             check(len(raw)<MAX)
             k=sha(raw);body=vault.transform(zlib.compress(raw),True)
-            c.execute("insert or ignore into queue values(?,'out',?,?,?,?,?,?,null)",
-               (k,src,token,item['kind'],at,rules[src][token],body))
-            setmark(c,key,[version,at,k])
+            added=c.execute("insert or ignore into queue values(?,'out',?,?,?,?,?,?,null)",
+               (k,src,token,item['kind'],at,rules[src][token],body)).rowcount
+            if not added:continue
+            if item['kind']=='delivery':
+                deliveries+=1
+                revised+=int(bool(prev))
+            setmark(c,key,[version,at,k,prev[2] if prev else None])
             n+=1;size+=len(body)
             if n>=BATCH*2 or size>=MAX:break
+        if n:count54(c,src,'queuedRecords',n)
+        if deliveries:
+            count54(c,src,'newAttempts',deliveries-revised)
+            count54(c,src,'revisedAttempts',revised)
     return n
 def unpack(k,body):
     item=wire.unpack(vault.transform(body,False))
@@ -223,12 +246,18 @@ def prune(c,rules,now):
                 lost=c.execute("select count(*) from queue where src=? and scope=? and verified is null",(src,token)).fetchone()[0]
                 if lost:
                     setmark(c,'unacknowledged_purged',get(c,'unacknowledged_purged',0)+lost)
-                    setmark(c,'last_purge',dict(at=now,source=src,unacknowledged=lost))
+                    setmark(c,'last_purge',dict(at=now,source=src,unacknowledged=lost,reason='Grant expired or withdrawn'))
+                    setmark(c,'expired:'+src,get(c,'expired:'+src,0)+lost)
                 n=c.execute("delete from queue where src=? and scope=?",(src,token)).rowcount
                 setmark(c,'rights_purged',get(c,'rights_purged',0)+n)
-        # An overdue record with no receipt stays pending until a verified ACK or licence expiry.
-        c.execute("delete from queue where side='out' and verified is not null and at<=?",(now-AGE,))
-        c.execute("delete from queue where side='in' and verified<=?",(now-AGE,))
+        # A transport lease is never extended by a retry, missing ACK or laptop outage.
+        # The two separately licensed archive copies use their own grant deadlines.
+        for src,count in c.execute("select src,count(*) from queue where at<=? and verified is null group by src",(now-AGE,)).fetchall():
+            setmark(c,'unacknowledged_purged',get(c,'unacknowledged_purged',0)+count)
+            setmark(c,'last_purge',dict(at=now,source=src,unacknowledged=count,reason='48h transport expiry'))
+            setmark(c,'expired:'+src,get(c,'expired:'+src,0)+count)
+        removed=c.execute("delete from queue where at<=?",(now-AGE,)).rowcount
+        if removed:setmark(c,'ttl_purged',get(c,'ttl_purged',0)+removed)
         c.execute("""delete from mark where k like 'seen:%' and json_extract(cast(v as text),'$[1]')<=?
                   and not exists (select 1 from queue where id=json_extract(cast(mark.v as text),'$[2]') and verified is null)""",
                   (now-AGE,))
@@ -269,6 +298,7 @@ def dispatch(c,cfg,src,now):
                     check(removed==rows)
                     c.execute('insert or replace into receipts50 values(?,?,?,?,?,?)',
                               (tx['batch'],src,rows,reply[1]['archive'],now,removed))
+                    count54(c,src,'archiveAcknowledged',removed)
                     setmark(c,'last_backup_ack',dict(at=now,batch=tx['batch'],rows=removed))
                     setmark(c,move,None)
                     setmark(c,'last_sync',now);setmark(c,'acknowledged',get(c,'acknowledged',0)+rows)
@@ -288,6 +318,8 @@ def dispatch(c,cfg,src,now):
             raise
         size+=len(enc(item))+128
         if packet and size>MAX:break
+        # Old persisted rows and failed writes have the same original deadline.
+        end=min(end,item['received']+AGE)
         if expiry is not None:end=min(end,expiry)
         packet.append([k,expiry,item])
     if not packet:
@@ -364,7 +396,17 @@ def history_db(p,ro=False):
         """)
     return db
 
+def clear_restore54():
+    # Only the fixed uncommitted scratch name, never the original or the mirror.
+    scratch=copies50()[0].with_name('history50.pending54')
+    for tail in ('-journal','-wal','-shm',''):
+        temp=Path(str(scratch)+tail)
+        check(valid(temp))
+        if temp.exists():temp.unlink()
+    return scratch
+
 def expire50(rules,now):
+    clear_restore54()
     for p in copies50():
         if not p.exists():continue
         with closing(history_db(p)) as db,db:
@@ -421,14 +463,19 @@ def restore50():
         for k,body in b.execute('select id,payload from records'):unpack(k,body)
         for origin,batch,keys,digest in b.execute('select src,batch,ids,digest from manifest'):
             verify50(b,origin,batch,json.loads(keys),digest)
-        import tempfile
-        with tempfile.TemporaryDirectory(dir=dst.parent) as tmp:
-            candidate=Path(tmp)/'history.sqlite'
-            with closing(sqlite3.connect(candidate)) as a:
-                b.backup(a)
-                check(a.execute('pragma integrity_check').fetchone()==('ok',))
-            check(not dst.exists())
-            candidate.rename(dst)
+        with exclusive():
+            candidate=clear_restore54()
+            try:
+                with closing(sqlite3.connect(candidate)) as a:
+                    b.backup(a)
+                    check(a.execute('pragma integrity_check').fetchone()==('ok',))
+                now=time.time()
+                rules,_=rights(now)
+                for origin,token,end in b.execute('select distinct src,scope,expires from records'):
+                    check(allowed(rules,origin,token,end,now))
+                check(not dst.exists())
+                candidate.rename(dst)
+            finally:clear_restore54()
 
 def receive(c,cfg,src,rules,sm,now):
     move='move38-'+src;ack='ack38-'+src
@@ -445,7 +492,8 @@ def receive(c,cfg,src,rules,sm,now):
     with c:
         for k,expiry,item in rows:
             check(k==sha(enc(item)) and allowed(rules,src,item['scope'],expiry,time.time()))
-            check(0<item['received']<=now+60 and (expiry is None or head['expires']<=expiry))
+            check(0<item['received']<=now+60 and time.time()<head['expires']<=item['received']+AGE
+                  and (expiry is None or head['expires']<=expiry))
             # Refresh only an unfinished checkpoint from the reauthenticated frame.
             # A crash or damaged staging page never qualifies a record for an ACK.
             c.execute("""insert into queue values(?,'in',?,?,?,?,?,?,null)
@@ -466,6 +514,7 @@ def receive(c,cfg,src,rules,sm,now):
         check(verified<head['expires'])
         with c:
             c.executemany("update queue set verified=? where side='in' and verified is null and id=?",[(verified,k)for k in ids])
+            count54(c,src,'dualCopyVerified',fresh)
             setmark(c,'received',get(c,'received',0)+fresh);setmark(c,'last_sync',verified)
     check(time.time()<head['expires'])
     with c:
@@ -558,12 +607,51 @@ def probe50():
         if get(c,'peer',{}).get('at',0)>time.time()-1800:return 'Peer message verified. Waiting for the return check.'
         return 'Check sent to Exchange. Waiting for a signed response from the other computer.'
 
+def sweep_exchange(c,cfg,rules,now):
+    # The local exclusive relay lock covers our own writes. Remote temporary
+    # files are left to the writing peer. No scanning outside the designated path.
+    server=cfg['role']=='Server'
+    root=wire.exchange_path(cfg,'move38-sm').parent
+    names=['closed']+[prefix+src for src in SOURCES for prefix in ('move38-','ack38-')]
+    for kind in names:
+        own=server if kind=='closed' or kind.startswith('move38-') else not server
+        if own:
+            # Only clean our atomically named partials. 'closed' is also written by
+            # manager35 outside this lock, so leave its current writer untouched.
+            for p in root.glob('.'+kind+'.cg35.*.partial54'):
+                if valid(p) and p.is_file() and re.fullmatch(r'[a-z0-9_]{8}',p.name.split('.')[-2]):
+                    if kind!='closed' or p.stat().st_mtime<=now-60:p.unlink(missing_ok=True)
+        file=path(cfg,kind)
+        if not file.exists():continue
+        src='sm' if kind=='closed' else kind.split('-')[1]
+        if own and src not in rules:
+            forget(cfg,kind)
+            continue
+        try:
+            wire.expired_transport(kind,cfg,now)
+        except (ValueError,OSError,KeyError,TypeError,zlib.error):
+            # A damaged frame is never imported. The original writer may
+            # repair it from the ledger, including after a key change.
+            pass
+    if server:
+        for src in SOURCES:
+            name='move38-'+src
+            tx=get(c,name)
+            if not tx:continue
+            count,end=c.execute('select count(*),min(at+?) from queue where side=? and src=? and id in (select value from json_each(?))',
+                                (AGE,'out',src,json.dumps(tx['ids']))).fetchone()
+            if count!=len(tx['ids']) or tx['until']<=now or tx['until']>end:
+                forget(cfg,name)
+                with c:setmark(c,name,None)
+
 def run(c,cfg,now,enabled):
     rules,sm=rights(now)
     if cfg['role']=='Laptop':expire50(rules,now)
     prune(c,rules,now)
     result={'status':'Checked','at':now,'added':{},'channels':{},'held':{}}
     server=cfg['role']=='Server'
+    try:sweep_exchange(c,cfg,rules,now)
+    except Exception as e:result['held']['transport cleanup']=type(e).__name__
     if not enabled:result['status']='Paused'
     for src in SOURCES:
         if enabled and server and src in rules:
@@ -602,12 +690,26 @@ def run(c,cfg,now,enabled):
 
 def tick(manual=False):
     p=core.DATA/'manager35'
-    if not (p/'pair.dpapi').is_file():return {'status':'Unpaired'}
+    paired=(p/'pair.dpapi').is_file()
+    if not paired and not (p/'relay38.db').is_file():return {'status':'Unpaired'}
     if not LOCK.acquire(False):return {'status':'Busy'}
     try:
         with exclusive():
-            cfg=wire.config()
-            check(cfg.get('transfer') is True and cfg['role']==('Server' if (core.DATA/'server35.flag').exists() else 'Laptop'))
+            # A disabled transfer or damaged credential must not pin expired BLOBs.
+            cfg={}
+            try:
+                cfg=wire.config() if paired else {}
+                if paired:check(cfg['role']==('Server' if (core.DATA/'server35.flag').exists() else 'Laptop'))
+            finally:
+                if cfg.get('transfer') is not True and (p/'relay38.db').is_file():
+                    now=time.time()
+                    rules,_=rights(now)
+                    with closing(connect())as c:prune(c,rules,now)
+                    if not (core.DATA/'server35.flag').exists():expire50(rules,now)
+            if not paired:return {'status':'Unpaired'}
+            if cfg.get('transfer') is not True:
+                with closing(connect())as c:sweep_exchange(c,cfg,rights(time.time())[0],time.time())
+                return {'status':'Paused'}
             enabled=(manual or (p/'auto').is_file()) and not (p/'pause').exists()
             if (core.DATA/'crease.db').exists():
                 with closing(view(core.DATA/'crease.db'))as db:
@@ -619,7 +721,7 @@ def tick(manual=False):
 def report():
     p=core.DATA/'manager35';file=p/'relay38.db'
     paired=(p/'pair.dpapi').is_file()
-    out=dict(role='Server' if (core.DATA/'server35.flag').exists() else 'Laptop',paired=paired,hours=72,
+    out=dict(role='Server' if (core.DATA/'server35.flag').exists() else 'Laptop',paired=paired,hours=AGE//3600,
              status='Waiting' if paired else 'Unpaired',pending=0,overdue=0,received=0,acknowledged=0,last_sync=None,
              bytes=0,free=shutil.disk_usage(core.DATA if core.DATA.exists() else core.ROOT).free,counts=[],held={},
              alerts=[],damaged=[],oldest_pending=None,earliest_expiry=None,unacknowledged_purged=0,repaired=0)
@@ -639,11 +741,16 @@ def report():
             out['last_purge']=get(c,'last_purge')
             for name in ('last_archive','last_backup_ack'):out[name]=get(c,name)
             out['damaged']=[src for src in SOURCES if get(c,'damaged:'+src)]
-            out['pending'],out['overdue'],out['oldest_pending'],out['earliest_expiry']=c.execute("""select count(*),coalesce(sum(at<=?),0),min(at),min(expires)
-                 from queue where verified is null""",(time.time()-AGE,)).fetchone()
+            out['pending'],out['overdue'],out['oldest_pending'],out['earliest_expiry']=c.execute("""select count(*),coalesce(sum(at<=?),0),min(at),min(min(at+?,coalesce(expires,at+?)))
+                 from queue where verified is null""",(time.time()-AGE,AGE,AGE)).fetchone()
             out['counts']=[list(r) for r in c.execute('select side,src,kind,count(*) from queue group by side,src,kind')]
-            if out['overdue']:out['alerts'].append('Pending beyond 72 hours. Check pairing and reconnect before grant expiry.')
-            if out['unacknowledged_purged']:out['alerts'].append('Authorization ended before a receipt. Review unsynchronized purge totals.')
+            out['ttl_purged']=get(c,'ttl_purged',0)
+            out['transport54']={src:get(c,'transport54:'+src,{}) for src in SOURCES}
+            out['unsentExpiredBySource']={src:get(c,'expired:'+src,0) for src in SOURCES}
+            if out['overdue']:out['alerts'].append('48h deadline passed. Expired staging data cannot be sent. Check the relay worker.')
+            elif out['earliest_expiry'] and out['earliest_expiry']<=time.time()+3600:
+                out['alerts'].append('Less than one hour left for pending transfers. Check both workers and the connection.')
+            if out['unacknowledged_purged']:out['alerts'].append('Grant or transport window ended before receipt. Review unsynchronized purge totals.')
             if out['damaged']:out['alerts'].append('Data integrity hold. Automatic repair needs a byte-identical observation.')
             if paired and out.get('at',0)<time.time()-300:out['alerts'].append('Relay check overdue. Check local settings and service.')
             if out['alerts'] and out['status']=='Checked':out['status']='Attention'

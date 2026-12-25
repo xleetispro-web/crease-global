@@ -250,7 +250,9 @@ def _predict(fid, m, balls, trace=None, labels=None, links=None, frame=None):
                 shadow_balls=quality_players.shadow_balls(mapped,trace.get('roles29'))
                 t_six=time.perf_counter_ns()
                 trace['six29']=six29.forecast(research_match,shadow_balls,packet['state']['id'],True,baseline=out['wicket'])
-                if trace['six29'].get('version'):timing42.elapsed('Sixth Sense shadow bundle',t_six)
+                if trace['six29'].get('version'):
+                    trace['six29us']=(time.perf_counter_ns()-t_six)/1000
+                    timing42.elapsed('Sixth Sense shadow bundle',t_six)
             except Exception as err:trace['six29']=dict(held=type(err).__name__)
             if m['format'] in ('T20','ODI'):
                 try:
@@ -438,6 +440,9 @@ def _summarize(c,fid,episode):
             labels['Matched incumbent '+shadow['model'][:10]].append((p['wicket'],hit))
         if p['ensemble_wicket'] is not None:
             labels['ensemble'].append((p['ensemble_wicket'],hit))
+        for field,name in (('five','Calibrated five before news'),('prior','Frozen prefix reference')):
+            value=(v.get('receipt54') or {}).get(field)
+            if value is not None:labels[name].append((value,hit))
         for model in p['engines']:
             labels[model['name']].append((model['wicket'],hit))
         if p['ball']:
@@ -659,6 +664,17 @@ def observe(c,fixture,now):
                                       venue=timing42.group_id(m.get('venue')))
             import quality_context
             record['context']=quality_context.capture(c,fixture,m,record,received)
+    if record['forecast']:
+        # Immutable one-source research. Never count toward the paired programme.
+        try:
+            import prospective54
+            ref=prospective54.freeze(fid,m,fixture['events'],record['forecast'],received,
+                fixture['stamp'],record['revision'],record.get('roles'),record['prefix'],major=True)
+            ref.update(state=record.get('state_id'),evidence=record.get('cache52'),
+                       expires=valid_until,receipt=received,providerEvent=record['event'])
+            record['receipt54']=ref
+        except Exception as exc:
+            record['receipt54Error']=type(exc).__name__
     built = float(time.time())
     if not received<=built<valid_until:
         return suspend('Input expired during calculation.')

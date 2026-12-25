@@ -89,11 +89,13 @@ class Handoff(unittest.TestCase):
         now=time.time()
         with closing(relay.connect())as c:
             rules,sm=relay.rights(now)
-            relay.prune(c,rules,now+relay.AGE+2)
+            self.assertEqual(relay.AGE,48*3600)
+            relay.prune(c,rules,now+47*3600)
             self.assertEqual(c.execute('select count(*) from queue').fetchone()[0],41)
             with c:c.execute('update queue set verified=? where kind="delivery"',(now,))
             relay.prune(c,rules,now+relay.AGE+3)
-            self.assertEqual(c.execute('select count(*) from queue').fetchone()[0],1)
+            self.assertEqual(c.execute('select count(*) from queue').fetchone()[0],0)
+            self.assertEqual(relay.get(c,'unacknowledged_purged'),1)
             relay.prune(c,rules,now+10*86400)
             self.assertEqual(c.execute('select count(*) from queue').fetchone()[0],0)
         self.assertTrue((self.server/'sportmonks-research31.json').exists())
@@ -128,9 +130,11 @@ class Handoff(unittest.TestCase):
         game=ip.BOX['fixtures'][self.fixture];game.update(status='Completed',changed=now-172810,time=now-172810)
         for x,items in game['rows'].values():x['start']-=172810
         self.assertIn(self.fixture,inc.buffer(self.server,ip.BOX['fixtures'],grant,now))
-        self.assertEqual(self.poll()['added']['sm'],42)
-        self.assertEqual(self.poll(False)['received'],42)
-        self.assertIn(self.fixture,inc.buffer(self.laptop,{},grant,now))
+        # Existing eligible history survives migration but never refreshes the transport TTL.
+        self.assertEqual(self.poll()['added']['sm'],0)
+        self.assertEqual(self.poll(False)['received'],0)
+        self.assertIn(self.fixture,inc.buffer(self.server,{},grant,now))
+        self.assertFalse((self.share/'move38-sm.cg35').exists())
         self.assertFalse((self.laptop/'memory37.db').exists())
     def test_unpaired(self):
         with patch.object(core,'DATA',self.server/'unpaired'):

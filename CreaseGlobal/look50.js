@@ -172,13 +172,27 @@ function feed52(x){
  const asCount=n=>Number.isSafeInteger(n)&&n>=0?n:0;
  const ratio=(a,b)=>{const hits=asCount(a),d=hits+asCount(b);return d?(100*hits/d).toFixed(2)+'% · '+hits+' / '+d:null};
  const y=q.yield53,s=y?.totals,p=q.adaptive;
+ const validation=x.validation54;
+ const stamp=t=>Number.isFinite(t)&&t>0&&t<253402300800?new Date(t*1000).toISOString():null;
+ const alloc=(validation?.providers||[]).map(r=>'<details><summary>'+E(r.source+' · '+r.resource+' · '+(r.hold||'Validation window'))+'</summary>'+
+   row('App used / cap / remaining',[r.localUsed,r.localLimit,r.localRemaining])+row('App reset UTC',stamp(r.localReset))+
+   row('Provider limit / remaining / unit',[r.providerLimit,r.providerRemaining,r.unit])+row('Provider reset UTC',stamp(r.providerReset))+
+   (r.source==='sportmonks'?row('Separate live balance / reset UTC',[r.liveRemaining,stamp(r.liveReset)]):'')+
+   row('Access until UTC',stamp(r.term))+row('Term source',r.termBasis)+
+   (r.observedRemaining!=null?row('Reported balance and time',[r.observedRemaining,stamp(r.asOf)]):'')+
+   row('HTTP / cooldown UTC',[r.lastHttp,stamp(r.cooldown)])+row('Fixture hold',r.matchHold)+
+   row('Ceiling before reservation',r.potential)+row('Reservation ends UTC',stamp(r.reservationEnd))+row('Evidence',r.evidence)+row('Effective available',r.effective)+
+   row('Validation reserved / used / left',[r.reserved,r.used,r.remaining])+row('Existing replies reused',r.reused)+
+   row('Last success UTC',stamp(r.lastSuccess))+row('Next local check UTC',stamp(r.nextPoll))+
+   detail('Validation calls today',r.responses)+'</details>').join('');
  const fields=[['floor','Active minimum (s)',15,120],['quiet','Quiet minimum (s)',120,1800],['ttl','Match view TTL (s)',1,3],['fresh','Score freshness (s)',15,90],['capacity','Socket ceiling',1,12000]];
  return '<h3>Feed efficiency &amp; scale</h3><div class="sub50">Measured '+time(x.at)+' · Missing values have no current evidence.</div>'+
+ (alloc?'<h4>Prospective validation</h4><p>'+E(validation.policy)+'</p>'+alloc:'')+
  row('Feed',x.feed.state)+row('Last sweep age (s)',x.feed.age_seconds)+row('Local UTC day · used / cap',[q.utc,q.limit])+row('Remaining · app / provider header',[q.remaining,q.headerRemaining])+row('Local reset · UTC',q.reset)+row('Local reset · India',q.resetIST)+row('Supplier clock · latest bulk header',q.vendorAt)+row('Supplier reset · UTC',q.vendorReset)+row('Retry-After · UTC',q.vendorRetry)+
  row('Configured access ends · UTC',q.expiry)+row('Earliest local check · UTC',q.earliest)+row('Scheduler',q.hold)+
  row('Current interval (s)',q.interval)+row('Active / quiet plan · seconds',[p?.activeSeconds,p?.quietSeconds])+row('Estimated playing minutes · shared pages',p?.windowSeconds?Math.ceil(p.windowSeconds/60):null)+
  row('Planned active calls / repair reserve / calendar reserve',[p?.projectedActiveCalls,p?.repairReserve,p?.calendarReserve])+
- detail('Current rolling allocation · estimates',p)+row('Coverage',q.cause)+row('Uncapped demand at this interval until reset',q.continuousDemandAtCurrentCadence)+row('Empty / unchanged pages since diagnostics',[n.emptyPages53,n.noChange53])+detail('UTC day by endpoint',q.utcEndpoints)+detail('17-hour estimate · shared pages and reserve',q.scenario)+
+ detail('Current rolling allocation · estimates',p)+row('Coverage',q.cause)+row('Uncapped demand at this interval until reset',q.continuousDemandAtCurrentCadence)+row('Empty / unchanged pages since diagnostics',[n.emptyPages53,n.noChange53])+(q.quietWindow?detail('Quiet discovery · calendar and next start (UTC seconds)',q.quietWindow):'')+detail('UTC day by endpoint',q.utcEndpoints)+detail('17-hour estimate · shared pages and reserve',q.scenario)+
   detail('Sportmonks field coverage · fixture observations',{total:n.observations53,balls:n.balls53,runs:n.runs53,batting:n.batting53,bowling:n.bowling53,lineup:n.lineup53,venue:n.venue53,scoreboards:n.scoreboards53,commentaryFlag:[n.commentaryYes53,n.commentaryNo53,n.commentaryMissing53],meaning:'Flag true / false / missing. Does not prove text access, clocks or public rights. Counts include repeat observations.'})+
   detail('Player, team and league profiles · descriptive',q.learning?.matrix)+
   detail('Commentary, transfer and next training gate',q.learning?.relay)+

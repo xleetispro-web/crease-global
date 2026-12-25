@@ -30,12 +30,49 @@ def compact(src,row,until):
     doc.update(data=safe,channel=src,until=until)
     return doc
 
+def store(data):
+    # The installed private directory is included in rollback packages. Keep
+    # expiring derivatives beside the existing licensed archive, outside it.
+    root=Path(data)
+    require(root.is_absolute() and not root.is_symlink() and not root.is_junction())
+    parent=root.parent if root.name.casefold()=='private' else root
+    folder=parent/'LicensedArchive50'
+    require(not folder.is_symlink() and not folder.is_junction())
+    return folder/'eligible-window.db'
+
+def regular(p):
+    require(not p.is_symlink() and not p.is_junction() and not p.parent.is_symlink()
+            and not p.parent.is_junction() and (not p.exists() or p.is_file() and p.stat().st_nlink==1))
+
 def window(data,scopes,at,rows=()):
-    # Separate from the three-day transfer queue. Expiry is the earliest eligible licence deadline.
-    file=Path(data)/'manager35'/'eligible-window.db'
+    # Separate from the two-day transfer queue. Expiry is the earliest eligible licence deadline.
+    file=store(data)
+    old=Path(data)/'manager35'/'eligible-window.db'
+    regular(file);regular(old)
+    if not file.exists() and not old.exists() and not scopes and not file.parent.exists():return [],[]
+    file.parent.mkdir(exist_ok=True)
+    if old.exists():
+        # Recover and prune an interrupted pre-upgrade cache before moving it.
+        # Never overwrite an existing current window with a restored snapshot.
+        _window(old,scopes,at,(),False)
+        if not file.exists():
+            require(not any(Path(str(old)+tail).exists() for tail in ('-journal','-wal','-shm')))
+            old.rename(file)
+        else:
+            # A restored duplicate is not input. Quarantine still-valid encrypted
+            # records outside backups, without replacing another active database.
+            with old.open('rb') as src:tag=hashlib.file_digest(src,'sha256').hexdigest()
+            dst=file.parent/('retired-window-'+tag+'.db')
+            regular(dst)
+            require(not dst.exists() and not any(Path(str(old)+tail).exists() for tail in ('-journal','-wal','-shm')))
+            old.rename(dst)
+    for prior in file.parent.glob('retired-window-*.db'):
+        regular(prior)
+        _window(prior,scopes,at,(),False)
     if not file.exists() and not scopes:return [],[]
-    require(not file.is_symlink() and not file.parent.is_symlink() and file.resolve().parent==Path(data)/'manager35')
-    require(not file.exists() or (file.is_file() and file.stat().st_nlink==1))
+    return _window(file,scopes,at,rows,True)
+
+def _window(file,scopes,at,rows,enabled):
     out={'words':[],'sr':[]}
     with closing(sqlite3.connect(file,timeout=5)) as db,db:
         db.execute('pragma trusted_schema=off');db.execute('pragma secure_delete=on')
@@ -48,6 +85,7 @@ def window(data,scopes,at,rows=()):
             else:
                 db.execute('delete from observations where src=? and scope=? and expiry>?',(src,scope,rights[0]))
         db.commit()
+        if not enabled:return
         for src,row in rows:
             rights=scopes.get((src,row['scope']))
             if not rights:continue
@@ -70,7 +108,7 @@ def limits(sm,cfg,grants,inc,at):
     end=min(sm['end'],inc.obs.grant(cfg,at))
     rules={}
     for r in grants.values():
-        if r['fit'] and r['end']>at:
+        if sm.get('transfer') is True and r.get('transfer') is True and r['fit'] and r['end']>at:
             rules['words',r['scope']]=(min(end,r['end']),{'sm-'+str(i) for i in r['ids'] if i in sm['ids']})
     if sm.get('transfer') and cfg['observations26'].get('private_transfer') is True:
         games={f['id']for f in cfg['fixtures'] if f['sportmonks']['fixture'] in sm['ids']}

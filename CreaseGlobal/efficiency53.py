@@ -4,11 +4,54 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from datetime import datetime,timezone
 
+def calendar_complete(c,start,now,usable):
+    """Mark only complete, nonempty rolling calendars. Never copy scores or keys."""
+    import intel38
+    intel38.put(c,'calendar54',dict(start=start,through=now) if usable and
+        0<=now-start<3600 else {},now+10800)
+
+def idle_window(c,now):
+    """A directory row alone may be years ahead or be a single detail receipt."""
+    import intel38
+    if not intel38.exists(c):return None
+    seen=intel38.get(c,'calendar54',now)
+    if not seen or not 0<=now-seen['through']<10800:return None
+    if c.execute("select 1 from major_pages where kind in ('schedule','live','window:-1')").fetchone():return None
+    if c.execute("""select 1 from major_fixtures where status='Live' or
+       (status='Upcoming' and (start is null or start<=0 or start between ? and ?)) limit 1""",
+       (now-5*86400,now+3600)).fetchone():return None
+    nxt=c.execute("select min(start) from major_fixtures where status='Upcoming' and start>?",(now,)).fetchone()[0]
+    if not nxt or nxt>seen['start']+13*86400:return None
+    # A raw 200 is insufficient. No recent truncated sweep, adapter error or backoff.
+    r=c.execute("select success,n,warning,aux_error from major_poll where k=1").fetchone()
+    if not r or not r[0] or not 0<=now-r[0]<=3900 or r[1]!=0 or r[2] or r[3]:return None
+    tail=c.execute("""select n,http,started from major_calls where kind='sync' and resource='livescores'
+         order by id desc limit 3""").fetchall()
+    if len(tail)!=3 or any(n!=0 or http!=200 or not 0<=now-t<=4*3600 for n,http,t in tail):return None
+    # Preserve a discovery heartbeat and a full hour of ordinary pre-match checks.
+    return dict(calendarUTC=seen['through'],nextStartUTC=nxt,
+        maxQuietSeconds=max(0,int(min(3600,nxt-3600-now,seen['through']+10800-now))))
+
+def recheck(c,now,period,failed=False):
+    """A fixture moved forward while asleep. Preserve existing short polls and cooldowns."""
+    deadline=c.execute('select next_live from major_ctl where k=1').fetchone()
+    if not deadline or not deadline[0] or deadline[0]<=now+period:return
+    nxt=c.execute("select min(start) from major_fixtures where status='Upcoming' and start>?",(now,)).fetchone()[0]
+    wake=now+600 if failed else deadline[0]
+    if nxt:wake=min(wake,nxt-300)
+    if c.execute("""select 1 from major_fixtures where status='Live' or
+             (status='Upcoming' and start between ? and ?) limit 1""",(now-1800,now+300)).fetchone():
+        wake=now
+    c.execute('update major_ctl set next_live=min(next_live,?) where k=1',(max(now+period,wake),))
+
 def empty_floor(c,now,interval,left,live):
     # Only a successful empty first page with no possible action near a known start.
     # Never move a poll earlier. Caller caps the result at the next start and UTC reset.
     if live or left is None or left<=0:return interval
     if c.execute("select 1 from major_fixtures where status='Live' or (status='Upcoming' and start between ? and ?) limit 1",(now-3600,now+300)).fetchone():return interval
+    quiet=idle_window(c,now)
+    if quiet and quiet['maxQuietSeconds']>=1800:
+        return max(interval,quiet['maxQuietSeconds'])
     if not c.execute("select 1 from major_fixtures where status='Upcoming' and start>? and received between ? and ? limit 1",(now+300,now-21600,now)).fetchone():return interval
     prev=c.execute("""select n,http from major_calls where kind='sync' and resource='livescores'
                       order by id desc limit 3""").fetchall()
@@ -44,7 +87,10 @@ def explain(c,now,sources,feed,settings):
     elif feed.get('last_count')==0:cause='Last sweep returned no active fixture. Match status still requires confirmation.'
     elif feed.get('stale'):cause='No fresh accepted sweep'
     elif not feed.get('last_success'):cause='Awaiting initial sweep'
-    if interval>settings['fresh']:cause+=' · Polling interval exceeds freshness. Next-ball coverage may be intermittent.'
+    idle=idle_window(c,now)
+    if idle and not origin.get('reason') and not feed.get('error') and left and feed.get('last_count')==0:
+        cause='No live fixture in the last completed sweep. Next scheduled start '+datetime.fromtimestamp(idle['nextStartUTC'],timezone.utc).strftime('%d %b %H:%M UTC')+'. Quiet discovery continues.'
+    elif interval>settings['fresh']:cause+=' · Polling interval exceeds freshness. Next-ball coverage may be intermittent.'
     projected=None
     if reset and interval and origin.get('used')!=None:
         due=max(now,feed.get('next_attempt') or now)
@@ -63,7 +109,7 @@ def explain(c,now,sources,feed,settings):
         expiry=utc(origin.get('until')),earliest=utc(origin.get('earliest')),hold=origin.get('hold'),
         adaptive=plan,yield53=report_yield(c,now,origin),
         reset=datetime.fromtimestamp(reset,timezone.utc).isoformat() if reset else None,interval=interval,
-        cause=cause,continuousDemandAtCurrentCadence=projected,utcEndpoints=by,
+        cause=cause,quietWindow=idle,continuousDemandAtCurrentCadence=projected,utcEndpoints=by,
         scenario=window(cap,pages=pages,other=reserved))
 
 

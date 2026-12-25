@@ -115,10 +115,12 @@ export async function openMajor({esc,note,chip,panel,stat,title,table,guard,logi
     note(quietOK?'Sportmonks returned no live fixtures for this account. Other competitions may be playing. Live checks continue automatically.':'The feed cannot confirm which matches are in progress.')+'</div></article>'+
     (simple&&quietOK?note('Next check · '+clock(d.feed.next_attempt)+(missing.length?' · Not seen in this feed · '+missing.slice(0,3).join(', '):'')):'')+
     (list(d.soon).length?'<div class="row up17"><h2>Up next</h2>'+button('All upcoming','major-filter','Upcoming')+'</div><div class="grid">'+d.soon.map(fixtureCard).join('')+'</div>':''):''
+  const waiting54=d.feed?.between_checks===true&&d.feed.next_attempt>Date.now()/1000
   const summary=simple?title('Matches',button('Refresh','major','refresh'))+
    note((d.status==='Connected'&&!d.feed?.stale?'Last live check · '+clock(d.last_ok):
+    waiting54?'Between scheduled checks · Last empty sweep '+clock(d.last_ok)+' · Next check '+clock(d.feed.next_attempt)+'. Live status unconfirmed. Showing saved fixtures.':
     'Feed delayed · '+(d.last_error||d.status||'No successful live check yet')+'. Review the connection in APIs. Displaying the last known schedule.')+
-    ' · All times in India Standard Time.'):''
+    ' · Times use your selected time zone.'):''
   return (simple?summary:home?mast(d):controls(d))+
    '<div class="tabs sectiontabs majorNav" aria-label="Filter by fixture status">'+
    (home?filters.slice(1):filters).map(k=>button((k==='Completed'?'Results':k)+(counts[k]!=null?' ('+counts[k]+')':''),'major-filter',k,query.filter===k?'active':'')).join('')+'</div>'+

@@ -172,7 +172,7 @@ def kernel(env,start):
         data=value if isinstance(value,bytes) else json.dumps(value,allow_nan=False,separators=(',',':'),ensure_ascii=False).encode()
         if kind=='text/html' and status=='200 OK' and b'<head>' in data:
             import style50
-            role='owner' if env.get('crease.private') and b'/app.js' in data else 'signin' if env.get('crease.private') else 'account' if b'/customer41.js' in data else 'visitor'
+            role='owner' if env.get('crease.private') and b'/app.js' in data else 'signin' if env.get('crease.private') and b'/signin41.js' in data else 'account' if b'/customer41.js' in data else 'visitor'
             data=style50.page(data,role)
         cache='no-store'
         extra=cookies+[('X-Frame-Options','DENY'),('Cross-Origin-Opener-Policy','same-origin'),('Permissions-Policy','camera=(), microphone=(), geolocation=()'),('Cross-Origin-Resource-Policy','same-origin')]

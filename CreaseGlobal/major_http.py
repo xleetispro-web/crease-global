@@ -300,6 +300,11 @@ def _fetch(route,include='',page=1,dates=None,*,expected,manual=False,source=Non
                 c.execute("""update major_calls set finished=?,http=?,elapsed=?,remaining=?,reset=?,retry=?,n=?,reason=? where id=?""",
                       (finish,result['http'],result['ms'],result['remaining'],result['reset'],result['retry'],result['count'],result['reason'],uid))
                 efficiency53.wire(c,receipt,result,finish)
+                try:
+                    import quota54
+                    quota54.header(c,uid,resource,expected,result,finish)
+                except Exception:
+                    pass  # Missing account evidence holds validation, never the score.
     if items is not None:
         if not manual:
             try:

@@ -44,8 +44,10 @@ class Offline(unittest.TestCase):
         e=lambda k,status,level:dict(id=k,status=status,coverage=dict(sport_event_property=dict(level=level)))
         a=e('sr:match:1','live','core');z=e('sr:match:2','closed','advanced')
         packet=dict(sport_events=[a,z]);t=time.time()
+        self.assertEqual(radar19._schedule(packet,t)[1],a['id'])
+        self.assertEqual(radar19._schedule(packet,t,{hashlib.sha256(a['id'].encode()).hexdigest()})[1],z['id'])
+        z['status']='live'
         self.assertEqual(radar19._schedule(packet,t)[1],z['id'])
-        self.assertEqual(radar19._schedule(packet,t,{hashlib.sha256(z['id'].encode()).hexdigest()})[1],a['id'])
         radar19._tables(self.db);q=dict(available=29,day=2)
         base=radar27.pause(self.db,q)
         self.db.execute("insert into radar_receipt24 values(1,'x','{}')")

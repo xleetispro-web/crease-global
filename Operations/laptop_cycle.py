@@ -48,6 +48,7 @@ def status(state):
            'Last archive     '+stamp(state.get('archived')),
            'Input check      '+stamp(state.get('last_training')),
            'MatchPulse       '+state.get('pulse38','Await local study'),
+           'Player archive   '+str(state.get('player54',{}).get('state','Waiting')),
            'Profile exchange '+str(state.get('profiles53',{}).get('state','No receipt')),
            'Memory fits      '+str(state.get('fits','Not checked'))+' completed | last '+state.get('last_fit','Unverified'),
            'Training inputs  '+state.get('eligibility','Not checked'),
@@ -178,10 +179,18 @@ def cycle(state):
     p=core.DATA/'manager35'
     if (APP/'LicensedArchive50').is_dir():
         with relay38.exclusive():relay38.expire50(relay38.rights(time.time())[0],time.time())
-    if (p/'eligible-window.db').exists():
+    if (p/'eligible-window.db').exists() or (APP/'LicensedArchive50').is_dir():
         import relay_learning
         relay_learning.run(core.DATA,{},receive=False)
-    if not (p/'auto').exists() or (p/'pause').exists():
+    paused=not (p/'auto').exists() or (p/'pause').exists()
+    if (paused or not cfg or cfg.get('transfer') is not True) and (p/'relay38.db').is_file():
+        # Retire transport copies without initiating a transfer, even when learning is paused.
+        now=time.time()
+        with relay38.exclusive(),closing(relay38.connect())as spool:
+            rules,_=relay38.rights(now)
+            relay38.prune(spool,rules,now)
+            if cfg and cfg.get('role')=='Laptop':relay38.sweep_exchange(spool,cfg,rules,now)
+    if paused:
         state['worker']='Paused by owner';return
     if cfg and cfg.get('transfer') is True:
         try:
@@ -208,6 +217,10 @@ def cycle(state):
             import transfer53
             state['profiles53']=transfer53.prepare_step(cfg)
         except Exception as exc:state['profiles53']={'state':'Held '+type(exc).__name__}
+        try:
+            import atlas54
+            state['player54']=atlas54.refresh_laptop(core.ROOT,cfg.get('role'))
+        except Exception as exc:state['player54']={'state':'Held '+type(exc).__name__}
         try:
             import relay_learning
             state['primary44']=relay_learning.primary(core.DATA,state.get('primary44',{}),state.get('model_hash',''),primary_ok)

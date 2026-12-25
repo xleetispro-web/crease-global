@@ -39,7 +39,12 @@ class Health(unittest.TestCase):
         self.assertEqual({r['name'] for r in replay['modules'] if r['status']!='PASS'},
                          {'Pitch','Experts','News','Weather','Source checks'})
         self.assertTrue(all(x['us']>=0 and x['last'] for x in replay['engines']))
-        self.assertTrue(all(x['status']=='PASS' for x in replay['horizons']))
+        cells={x['name']:x for x in replay['horizons']}
+        self.assertEqual({k for k,x in cells.items() if x['status']!='PASS'},{'20'})
+        self.assertEqual(cells['20']['status'],'PARTIAL')
+        self.assertIsNone(cells['20']['value'])
+        self.assertIn('Too few scheduled legal balls',cells['20']['warning'])
+        self.assertTrue({'ball','current','next','6','10','12','innings'}<=cells.keys())
         self.assertEqual(replay['at'],self.setup_request(self.q)['engineHealth']['replay']['at'])
         with core.db() as c:
             self.assertEqual(lv.weekly(c,core.DATA,time.time()),{'state':'Off'})

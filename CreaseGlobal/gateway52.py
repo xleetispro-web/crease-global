@@ -199,7 +199,8 @@ def report(c):
     detail['learning']=efficiency53.learning(core.DATA,now)
     import transfer53
     detail['profiles']=transfer53.options()
-    return dict(efficiency53=detail,settings=settings,stamp=digest(settings),undo=bool(style50.get(c,'undo52')),
+    import quota54
+    return dict(validation54=quota54.report(c,now,detail.get('yield53')),efficiency53=detail,settings=settings,stamp=digest(settings),undo=bool(style50.get(c,'undo52')),
         change=[r[0] for r in c.execute("select stamp from audit where action='Feed efficiency' order by rowid desc limit 5")],
         at=now,calls=dict(zip(('last30d','hour','day','429','5xx','bulk','perBulk','first'),calls)),
         endpoint='livescores · '+major_http.FULL,collector=sources,counts=style50.get(c,'counts52') or {},

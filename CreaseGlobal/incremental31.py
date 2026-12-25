@@ -99,7 +99,7 @@ def examples(data,games,cfg,now,commentary=None):
         # Only earlier, closed fixtures actually available before this match qualify for prior profiles.
         for fid,item in batch.items():
             x=next(iter(item['rows'].values()))[0]
-            profiles=ip.profiles({k:v for k,v in previous.items() if v['changed']<x['start']})
+            profiles=ip.profiles({k:v for k,v in previous.items() if max(v['changed'],v.get('available',0))<x['start']})
             group=f.key(x['format'],x['gender'])
             cur=sx.current(data,group,d)
             if not cur or cur[1]['through']>=d:continue
@@ -222,6 +222,13 @@ def monitor(stop):
             grant=rights(core.DATA,now)
             a=grant if enabled and not paused else {}
             cfg=paired(core.DATA,now) if a else {}
+            if (core.DATA/'server35.flag').exists():
+                # Transport is handled by relay38 before expiry. Do not start a
+                # second long-lived card store on the inference-only host.
+                if (core.DATA/'research31.db').exists():buffer(core.DATA,{},grant,now)
+                last='inference-only' if enabled else None
+                stop.wait(60)
+                continue
             store=buffer(core.DATA,games if a else {},grant,now) if a or not grant else {}
             import field32
             active=field32.binding(core.DATA,now) if a else None

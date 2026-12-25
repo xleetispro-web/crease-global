@@ -119,6 +119,9 @@ def sample(index,data,overs=6):
 
 def answer(c,person,q,p):
     import accounts40,guest44
+    if q.get('action') in ('find54','profile54'):
+        import player54
+        return player54.answer(q,p)
     if q.get('action')=='tour47':
         import tour47
         return tour47.replay(p,q)

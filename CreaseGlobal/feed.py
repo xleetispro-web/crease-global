@@ -121,6 +121,11 @@ def _apply(ident):
                       "Identity changed")
                 check(balls[:len(old)]==old, "Rollback or correction")
                 check(stamp>=row["stamp"], "Clock regression")
+                # Scores may still agree after a retroactive timestamp edit.
+                # Quarantine the study, leaving the authenticated scores usable.
+                if old and timing.get('chain'):
+                    import prospective54
+                    prospective54.check_prefix(c,key,timing,len(old))
                 if row["status"]=="Live" and stamp==row["stamp"] and balls==old:
                     if c.execute('select 1 from predictions where id=? and pos=?',(key,len(balls))).fetchone():
                         condition_ledger.refresh(c,key,m,balls,core.prediction(c,key),core.DATA)

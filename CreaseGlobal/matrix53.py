@@ -238,6 +238,8 @@ def _live(m,s,frame=None,xi=(),balls=()):
         detail=duel53.live_detail(packet,a,z,b,s['phase'],s['team'],s['opponent'],r,balls)
         if not detail:return missing('Profile window needs refresh')
         import circuit53
+        import player54
+        detail['people54']=player54.links(a,b,m['date'],m['format'],m['gender'],packet['scope'],f.get('vid'),z)
         detail['circuit']=circuit53.project(packet.get('circuit'),a,b,dict(f,scope=packet['scope']))
         return dict(v,**detail,status='Descriptive',packetKey=key,weight=0,cutoff=m['date'],through=packet['through'],
             phase=s['phase'],xiPairs=len(packet['contacts']),source=packet['sourceSet'],windowMonths=24,
@@ -264,7 +266,7 @@ def public(v,state=None):
         except Exception:return None
     return {k:v.get(k) for k in ('status','edge','why','attempts','runs','dots','boundaries','dismissals',
         'legal','cutoff','through','phase','xiPairs','weight','dotInterval','remaining','windowMonths','striker24','bowler24',
-        'direct','strikerForm','bowlerForm','partnerAttempts','options','card','teamGames','rivalry','lateContext','circuit')}
+        'direct','strikerForm','bowlerForm','partnerAttempts','options','card','teamGames','rivalry','lateContext','circuit','people54')}
 
 # Local operator diagnostics, never the source of downstream access or results.
 import threading,time

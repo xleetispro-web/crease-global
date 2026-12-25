@@ -21,7 +21,7 @@ def _actual(game,pos):
     if game.final and game.target:row['chase']=int(game.final[0]>=game.target)
     return row
 def _eligible(c,key,meta,cursor,now):
-    if c.execute("select 1 from audit where action='suspended' and substr(detail,1,length(?)+1)=?||' ' and detail!=?||' Missing, malformed or stale sources' limit 1",(key,key,key)).fetchone():return None
+    if c.execute("select 1 from audit where action in ('suspended','study_clock_dispute') and substr(detail,1,length(?)+1)=?||' ' and detail!=?||' Missing, malformed or stale sources' limit 1",(key,key,key)).fetchone():return None
     ledger=Ledger(c,key,'Live',meta,cursor,now)
     if not ledger.final or ledger.final[1]>now-2*DAY:return None
     return ledger

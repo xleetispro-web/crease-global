@@ -13,8 +13,11 @@ class AppTests(unittest.TestCase):
         core.init()
         self.key=core.vault.read(core.DATA/'owner.dpapi')
     def call(self,status=200,key=None,origin=server.ORIGIN,**q):
-        env=dict(PATH_INFO='/api',HTTP_HOST=server.HOST,HTTP_ORIGIN=origin,REQUEST_METHOD='POST',
+        import shield41
+        private='localhost:'+str(server.gateway.port)
+        env=dict(PATH_INFO='/api',HTTP_HOST=private,HTTP_ORIGIN='http://'+private if origin==server.ORIGIN else origin,REQUEST_METHOD='POST',
                  HTTP_AUTHORIZATION='Bearer '+(key or self.key))
+        if not key:env['HTTP_X_CREASE_FACTOR']=shield41.issue_local()
         env['wsgi.input']=io.BytesIO(json.dumps(q).encode())
         body=server.app(env,lambda s,h:self.assertEqual(int(s[:3]),status))[0]
         self.assertNotIn(self.key.encode(),body)
@@ -32,8 +35,9 @@ class AppTests(unittest.TestCase):
         self.call(409,op='add',name='Alice')
     def test_launch(self):
         server.launch=('one-time',time.monotonic()+1)
-        k=self.call(key='one-time')['session']
+        # Old launch strings no longer bypass private owner authentication.
         self.call(401,key='one-time')
+        k=self.call()['session']
         self.call(key=k,op='logout')
         self.call(401,key=k)
     def test_replay(self):

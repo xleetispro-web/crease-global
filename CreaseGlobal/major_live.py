@@ -35,6 +35,7 @@ def authorize(c,enabled):
         raise activation.Problem('The key has changed. Review the new account and reset trial data before resuming.')
     c.execute("""insert into major_ctl values(1,?,?,1,NULL,'',0,0,0,NULL,'Major scoped')
       on conflict(k) do update set enabled=1,mode=excluded.mode,next_live=0,next_schedule=0,next_leagues=0,last_live=NULL,last_error=''""",(p,h.deadline()))
+    c.execute("delete from cg_ext_intel38 where id='calendar54'")
     c.execute("delete from major_pages where kind='live'")
     c.execute("update major_poll set total=0,warning=''")
 def _ctl(c):
@@ -82,6 +83,9 @@ def _feed(c,cfg,now,state,on):
         period_seconds=period,stale=stale,aux_error=aux,aux_at=other,
         quiet=bool(state=='Connected' and n==0 and not pending and not stale and not issue and not warning
                    and not c.execute("select 1 from major_fixtures where status='Live' limit 1").fetchone()),
+        between_checks=bool(on and state=='Stale' and success and success<=now and n==0 and
+            attempt and attempt[1]==200 and not (issue or pending or warning or aux) and
+            (cfg.get('next_live') or 0)>now and not _active(c,now)),
         provider_delay_ms=None,in_progress=pending)
 
 def verified(c,now):
@@ -328,7 +332,8 @@ def due(c,cfg,now):
         (left is None or left>math.ceil(pages*(state['reset']-now)/15/.92)) and
         c.execute("select 1 from major_windows where first=-1 and due<=?",(now,)).fetchone() and
         c.execute("select 1 from major_poll where k=1 and n=0 and success between ? and ?",(now-180,now)).fetchone()):
-        return 'window',(-1,1)
+        import efficiency53
+        if not efficiency53.idle_window(c,now):return 'window',(-1,1)
     if cfg['next_leagues']<=now:return 'leagues',None
     win=c.execute('select first,days from major_windows where first<>-1 and due<=? order by due,first limit 1',(now,)).fetchone()
     if win:return 'window',tuple(win)
@@ -469,6 +474,12 @@ def _accept(c,args,unique,ages,prepared,errors):
                 prepared=prior,exact_fixture=params if action=='detail' and len(rows)==1 and not errors else None)
             if receipt.get('id'):
                 efficiency53.accept(c,receipt,k,x,prior,raw,now)
+                if action in ('live','detail') and (core.DATA/'condition-study.json').is_file():
+                    try:
+                        import quota54
+                        quota54.offer(k,x,raw,now,_ctl(c).get('pin'))
+                    except Exception:
+                        pass  # A malformed or unlicensed response is never reusable.
             if x is not None and action=='detail':
                 issue=x.get('repair_reason')
                 recovery21.finish(c,k,issue or ('Reconciled' if x.get('consistent') else 'Card received · checks pending'))
@@ -554,6 +565,9 @@ def _accept(c,args,unique,ages,prepared,errors):
     elif action=='schedule' and not more:
         # Do not re-download a 28-day calendar every half-hour when several
         # pages were needed. Keep the smaller current-day checks separate.
+        import efficiency53
+        efficiency53.calendar_complete(c,start,now,not errors and bool(rows))
+        if not rows:efficiency53.recheck(c,now,period,failed=True)
         refresh=min(10800,max(1800,900*page))
         c.execute('update major_ctl set next_schedule=?',(now+refresh,))
         if not errors:c.execute('update major_windows set due=max(due,?) where first=-1 and not exists(select 1 from major_pages where kind=?)',(now+900,'window:-1'))
@@ -574,6 +588,9 @@ def _end(c,action,period,spacing,errors,now,more,kind,page,start,dates):
                   (kind,page+1,start,json.dumps(dates),errors))
     else:
         c.execute('delete from major_pages where kind=?',(kind,))
+    if action in ('schedule','detail','window'):
+        import efficiency53
+        efficiency53.recheck(c,now,period,failed=bool(errors))
     if action!='live':
         # Unused live capacity may prepare near-start cards without competing for
         # every active 15 second slot. Hard allowance checks remain in net.reserve.
@@ -601,6 +618,9 @@ def _failed(c,action,params,exc,now,prior):
     if type(exc)==ValueError and str(exc) in ('Provider cooldown','Trial allowance exhausted','Shared daily allowance exhausted',
             'Review monthly limits','Hourly allowance exhausted','Separate paired approval is active','Pagination exceeds local safety limit','All live fixtures rejected','Invalid page'):
         note=str(exc)
+    if action in ('schedule','live','window'):
+        c.execute("delete from cg_ext_intel38 where id='calendar54'")
+        if action=='schedule':c.execute("update major_ctl set next_live=min(next_live,?)",(now+600,))
     if last and last[0]==401:c.execute("update major_ctl set enabled=0")
     retry=cache.schedule.cooldown(c,now)
     if retry or note in ('Trial allowance exhausted','Shared daily allowance exhausted','Hourly allowance exhausted','Review monthly limits','Connection paused or owner limit reached'):

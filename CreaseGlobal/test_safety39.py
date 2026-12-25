@@ -18,10 +18,11 @@ class RelayRecovery(unittest.TestCase):
         with closing(relay.connect())as c,c:
             c.execute('update queue set at=?',(now-relay.AGE-90,))
         state=self.poll()
-        self.assertEqual(state['pending'],41)
-        self.assertEqual(state['overdue'],41)
+        self.assertEqual(state['pending'],0)
+        self.assertEqual(state['ttl_purged'],41)
         self.assertTrue(state['alerts'])
-        self.assertGreater(state['earliest_expiry'],now)
+        self.assertIsNone(state['earliest_expiry'])
+        self.assertEqual(state['unsentExpiredBySource']['sm'],41)
         (self.server/'sportmonks-research31.json').unlink()
         state=self.poll()
         self.assertEqual(state['unacknowledged_purged'],41)
@@ -71,13 +72,14 @@ class RelayRecovery(unittest.TestCase):
         for x,items in card['rows'].values():x['start']-=172810
         self.assertIn(self.fixture,inc.buffer(self.server,{self.fixture:card},grant,now))
         self.poll()
-        self.assertEqual(self.poll(False)['received'],42)
+        self.assertEqual(self.poll(False)['received'],0)
         self.poll()
-        self.assertIn(self.fixture,inc.buffer(self.laptop,{},grant,now))
+        # Seed a pre-upgrade laptop study to check withdrawal of the original licensed copy.
+        self.assertIn(self.fixture,inc.buffer(self.laptop,{self.fixture:card},grant,now))
         # Simulate a correction arriving before the hourly settled buffer refresh.
         card.update(changed=time.time()-1,time=time.time(),rows={})
         self.assertEqual(self.poll()['pending'],1)
-        self.assertEqual(self.poll(False)['received'],43)
+        self.assertEqual(self.poll(False)['received'],1)
         self.assertNotIn(self.fixture,inc.buffer(self.laptop,{},grant,time.time()))
         self.assertEqual(self.poll()['pending'],0)
         with patch.object(core,'DATA',self.server):

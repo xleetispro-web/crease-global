@@ -54,7 +54,16 @@ def pair_clock(data,key,sources,arrays,now):
     if key not in cfg.get('matches',[]) or len(arrays)!=2 or not all(arrays):return {}
     groups=[cfg['sources'].get(k) for k in sources]
     if not all(isinstance(g,str) and g.strip() for g in groups) or len({g.casefold().strip() for g in groups})!=2:return {}
-    return dict(token=cfg['token'],sources=list(sources),times=[min(a,b) if abs(a-b)<=2 else None for a,b in zip(*arrays)])
+    if len(arrays[0])!=len(arrays[1]) or len(sources)!=2 or len(set(sources))!=2:return {}
+    # Preserve actual paired occurrence times, never an HTTP arrival or edit.
+    pairs=list(zip(*arrays))
+    rolling=hashlib.sha256()
+    chain=[]
+    for t in pairs:
+        rolling.update(CANON(sorted(zip(sources,t))))
+        chain.append(rolling.hexdigest())
+    return dict(token=cfg['token'],sources=list(sources),events=pairs,chain=chain,
+                times=[min(a,b) if abs(a-b)<=2 else None for a,b in pairs])
 def state(c,key,m,cut):
     import conditions,sports_news
     snap=conditions.snapshot(c,key,m,cut)
@@ -137,6 +146,12 @@ def revise(c,key,m,balls,p,data,cut=None):
         support=candidate.get('support'),prefix=p.get('prefix'))
     if payload['study']:
         try:
+            import prospective54
+            payload['receipt54']=prospective54.freeze(key,m,balls,p,cut,row[2],rev,
+                p.get('identity'),snap['version'])
+        except Exception as exc:
+            payload['receipt54Error']=type(exc).__name__
+        try:
             import gating44
             challenger=gating44.shadow(c,data,m,mapped,p,f,cut,snap,base,shadow,label)
             if challenger:
@@ -168,7 +183,11 @@ def close_delivery(c,key,m,pos,received,clock):
     decision='Eligible' if selected else ('Unavailable event clock' if event is None else 'No eligible authorized pre-event revision')
     record(c,'settlement',key,2 if m['target'] else 1,pos,selected[0] if selected else 0,
         selected[1] if selected else '-',selected[2] if selected else '-',received,received,
-        dict(event=event,received=received,settled_at=time.time(),decision=decision,sources=clock.get('sources',[]) if clock else []))
+        dict(event=event,received=received,settled_at=time.time(),decision=decision,
+               pair54=dict(study=clock.get('token') if clock else None,
+                           chain=clock['chain'][pos] if clock and pos<len(clock.get('chain',[])) else None,
+                           events=clock['events'][pos] if clock and pos<len(clock.get('events',[])) else None),
+               sources=clock.get('sources',[]) if clock else []))
 def _clean_field(r):
     return {k:r.get(k) for k in ('proof','source','family','mode','kind','speaker','summary','ref','status','observed','issued','valid','received','expires','uncertainty','values')}
 def public(c,key,m,pos,status,stamp,now,full=False):

@@ -557,17 +557,24 @@ def reserve_search(db, cfg, vendor, now):
         db.execute("insert into scheduled values(?,?)",(vendor,now))
 
 
-def reserve(db, cfg, game, now):
-    """Reserve the full two-call attempt before transport, even if one fetch fails."""
+def reserve(db, cfg, game, now, plan=None):
+    """Reserve physical calls before transport. A cached response is never billed twice."""
     with db:
         db.execute("begin immediate")
         old = db.execute("select max(stamp) from attempts where fixture=?", (game["id"],)).fetchone()[0]
+        import quota54
+        shared=quota54.shared_attempts(db,now).get(game['id'])
+        if shared is not None:
+            require(shared<=now,"clock regression")
+            old=max(old or 0,shared)
         if old is not None and 0 <= now-old < cfg["interval_seconds"]:
             return False
         for name in SOURCES:
             entitlement(cfg["rights"][name],now,"private_storage_display_and_model_use")
-            quota(db,cfg,name,now)
-        db.execute("insert into attempts values(?,?)", (game["id"],now))
+            if not plan:quota(db,cfg,name,now)
+        if plan:
+            quota54.reserve_pair(db,cfg,game,now,plan)
+        else:db.execute("insert into attempts values(?,?)", (game["id"],now))
     return True
 
 
@@ -692,7 +699,9 @@ def poll(data, request):
         with closing(sqlite3.connect(counter, timeout=4)) as db:
             prepare(db)
             active = {x["id"] for x in cfg.get("fixtures",[])}
-            for (ident,) in db.execute("select distinct fixture from attempts where stamp>=?",(time.time()-2*TTL,)):
+            import quota54
+            recent={ident for (ident,) in db.execute("select distinct fixture from attempts where stamp>=?",(time.time()-2*TTL,))}
+            for ident in recent.union(quota54.shared_attempts(db,time.time())):
                 if ident not in active:
                     suspend(folder,ident)
             if not cfg:
@@ -719,8 +728,13 @@ def poll(data, request):
                             require(old["source"] in SOURCES and old["id"]==ident, "occupied slot")
                             changed |= old["source"]!=vendor
                     if changed:suspend(folder,ident)
-                    if not reserve(db, cfg, game, now):
-                        continue
+                    try:
+                        plan=quota54.candidate(data,game,cfg,now)
+                        if not reserve(db,cfg,game,now,plan):continue
+                    except Exception:
+                        if not (data/'condition-study.json').is_file():raise
+                        status["errors"].append(ident+" · Verification held. Check the private quota panel.")
+                        continue  # No outbound validation request. Existing observations expire as usual.
                     pair_start=time.monotonic()
                     pair = []
                     radar_payload = monks_payload = None
@@ -735,8 +749,14 @@ def poll(data, request):
                         begin=time.monotonic();state='unavailable';age=None
                         try:
                             try:
-                                raw = authorized_get(data,cfg,vendor,"private_storage_display_and_model_use",
-                                                     request,url,headers)
+                                size=None
+                                if plan:quota54.guard(data,plan,vendor)
+                                if plan and vendor=='sportmonks' and plan.get('body'):
+                                    raw=plan['body']
+                                else:
+                                    raw = authorized_get(data,cfg,vendor,"private_storage_display_and_model_use",
+                                                         request,url,headers)
+                                    size=len(raw)
                             except Exception:
                                 raise Reject("transport or budget") from None
                             state='rejected'
@@ -746,7 +766,8 @@ def poll(data, request):
                                 monks_payload=payload
                                 try:
                                     import intake31
-                                    intake31.response('paired fixtures',payload.get('data'),True)
+                                    if not (plan and plan['body']):
+                                        intake31.response('paired fixtures',payload.get('data'),True)
                                 except Exception:pass
                             obj = parse(game,payload)
                             state='stale'
@@ -756,10 +777,14 @@ def poll(data, request):
                             state='ok'
                         finally:
                             source_health.record(db,time.time(),vendor,state,time.monotonic()-begin,age)
+                            if plan:
+                                try:quota54.finish(db,vendor,now,state,size)
+                                except sqlite3.Error:pass  # Committed reservations remain charged.
                     require(cfg==configuration(path),"permission changed")
                     require(tokens==approved_credentials(data,cfg),"key approval changed")
                     require(all(valid_at(cfg["rights"][v],time.time()) for v in SOURCES), "expiry")
                     import observation26
+                    if plan:quota54.guard(data,plan,"sportmonks")
                     paired=observation26.align(game,radar_payload,monks_payload,pair,time.time())
                     publish(folder,pair)
                     try:

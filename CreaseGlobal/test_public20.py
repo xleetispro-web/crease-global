@@ -146,8 +146,18 @@ const root={firstElementChild:{addEventListener(){},querySelectorAll:()=>[],quer
 await forecasts.replays(root,ui)
 clean(body.innerHTML)
 assert.match(body.innerHTML,/Combined/)
-assert.match(body.innerHTML,/173.71/)
-assert.match(body.innerHTML,/39.45%/)
+// Compare to the actual projected evidence, independent of the frozen model revision.
+assert.match(body.innerHTML,/With venue/)
+assert.match(body.innerHTML,/Production weight 0/)
+for(const v of Object.values(normal.pitch.model.forecasts.innings)) {
+ assert(Number.isFinite(v));assert(body.innerHTML.includes(v.toFixed(2)))
+}
+for(const k of ['0','1','2','3','4','6','other']){
+ const v=normal.behaviour.forecasts.combined[k]
+ assert(Number.isFinite(v));assert(body.innerHTML.includes((v*100).toFixed(2)+'%'))
+}
+assert(!body.innerHTML.includes('Owner diagnostics'))
+assert(!/NaN|Infinity/.test(body.innerHTML))
 assert.equal(calls.at(-1)[0],'/api/matches')
 await forecasts.replays(root,{...ui,admin:true})
 assert.match(body.innerHTML,/Owner diagnostics/)

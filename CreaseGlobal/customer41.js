@@ -19,7 +19,7 @@ const icon=k=>'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" strok
 const note=s=>'<p class="note">'+esc(s)+'</p>'
 const panel=(title,body)=>'<article><h2>'+esc(title)+'</h2>'+body+'</article>'
 const button=(k,t,style='')=>'<button type="button" data-action="'+k+'" class="'+style+'">'+esc(t)+'</button>'
-const when=n=>Number.isFinite(n)&&n>0?(window.CG50?.time(n)||new Date(n*1000).toLocaleString()):'—'
+const when=n=>Number.isFinite(n)&&n>0?(globalThis.CG50?.time(n)||new Date(n*1000).toLocaleString()):'—'
 const cost=n=>Number.isFinite(n)&&n>0?'₹'+n.toLocaleString('en-IN'):'—'
 const headers={'X-Crease-Client':'web','Content-Type':'application/json'}
 const pref=(key,value)=>{try{if(value!==undefined)localStorage.setItem(key,value);return localStorage.getItem(key)}catch{return null}}

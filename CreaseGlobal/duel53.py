@@ -136,7 +136,8 @@ def replay(m,balls,s):
                   for k,name in list(options.items())[-3:]]
     import circuit53
     circuit=circuit53.replay(str(m['match_id']),a,b)
-    return dict(phase_rate,division=m['scope'],circuit=circuit,status='Descriptive',card=CARD,cutoff=cut,phase=phase,weight=0,
+    import player54
+    return dict(phase_rate,people54=player54.links(a,b,cut,m['format'],m['gender'],m['scope'],venue,z),division=m['scope'],circuit=circuit,status='Descriptive',card=CARD,cutoff=cut,phase=phase,weight=0,
                 striker24=batter['month24'],bowler24=bowler['month24'],
                 strikerForm=compact(batter),bowlerForm=compact(bowler),windowMonths=24,
                 edge='Limited sample' if direct['legal']<24 else 'Historical sample',

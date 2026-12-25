@@ -71,6 +71,35 @@ class Commentary(unittest.TestCase):
         packets[0]=clock(1)
         packets[0]['data']['bat']=0
         self.assertEqual(joined(),{})
+    def test_closed_card_transfers_before_stability(self):
+        import relay_learning as study
+        pair=test_relay38.Handoff('test_unpaired')
+        self.addCleanup(pair.doCleanups)
+        pair.setUp();pair.replay()
+        g=study.inc.ip.BOX['fixtures'][pair.fixture]
+        now=g['changed']
+        g.update(status='Completed')
+        self.assertEqual(pair.poll()['pending'],41)
+        self.assertEqual(pair.poll(False)['received'],41)
+        self.assertEqual(pair.poll()['acknowledged'],41)
+        self.assertFalse((pair.server/'research31.db').exists())
+        def evaluate(at,prev=None):
+            with patch.object(core,'DATA',pair.laptop),patch.object(time,'time',return_value=at):
+                return study.primary(core.DATA,prev or {},'fixture')
+        self.assertEqual(evaluate(now+47*3600)['games'],0)
+        import archive29
+        with closing(archive29.connect(pair.laptop)):pass
+        report=evaluate(now+48*3600)
+        self.assertEqual((report['games'],report['rows']),(1,40))
+        self.assertIsNone(report.get('evaluated_at'))
+        self.assertFalse((pair.laptop/'research31.db').exists())
+        with patch.object(study.inc,'rebuild',side_effect=AssertionError('Unchanged study')):
+            self.assertEqual(evaluate(now+48*3600+2,report),report)
+        with patch.object(time,'time',return_value=now+49*3600):
+            g.update(rows={},changed=time.time(),time=time.time())
+            pair.poll();pair.poll(False);pair.poll()
+        self.assertEqual(evaluate(now+49*3600+1)['games'],0)
+
     def test_primary_without_commentary(self):
         import relay_learning as study
         pair=test_relay38.Handoff('test_unpaired')
@@ -83,6 +112,10 @@ class Commentary(unittest.TestCase):
             game.update(status='Completed',changed=now-172810,time=now-172810)
             for x,items in game['rows'].values():x['start']-=172810
             study.inc.buffer(core.DATA,{pair.fixture:game},grant,now)
+            import archive29
+            held=study.primary(core.DATA,{},'synthetic')
+            self.assertEqual(held['state'],'Awaiting eligible local model archive')
+            with closing(archive29.connect(pair.laptop)):pass
             with patch.object(study.inc.sx,'current',return_value=None):
                 report=study.primary(core.DATA,{},'synthetic')
                 self.assertEqual(report['rows'],40)

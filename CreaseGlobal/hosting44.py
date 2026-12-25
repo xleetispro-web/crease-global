@@ -264,7 +264,10 @@ def access(g,env):
         if RATES.get('minute')!=minute:
             RATES.clear()
             RATES['minute']=minute
-        if len(RATES)>20000 or RATES.get(addr,0)>=p['rpm']:return
+        if RATES.get(addr,0)>=p['rpm']:
+            env['crease.throttled54']=60-int(time.time()%60)
+            return
+        if len(RATES)>20000:return
         RATES[addr]=RATES.get(addr,0)+1
     import viewer_edge34
     if viewer_edge34.mode(p):

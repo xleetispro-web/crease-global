@@ -3,6 +3,7 @@ import datetime as dt,hashlib,json,logging,math,statistics as stats,sqlite3,thre
 from collections import defaultdict,Counter
 from contextlib import closing
 import core,live_costs,condition_ledger as journal
+import prospective54
 from horizon_audit import Ledger,INVALID,BINS
 from condition_samples import _identity
 LOG=logging.getLogger(__name__)
@@ -80,6 +81,8 @@ def issue(c,key,pos,revision,token,marker,received,seq,game):
     game.valid(pos,created,anchor,p)
     item=journal._read(blob)
     if item['prefix']!=p['prefix'] or item.get('study')!=token:return
+    if 'pair54' in marker and not prospective54.validate(item.get('receipt54'),game,p,pos,revision,cut,available,event):
+        return
     if any(x['received']>cut or any(x.get(k) is not None and x[k]>cut for k in ('observed','issued'))
            for x in item['snapshot']['records']):return
     if abs((dt.datetime.fromtimestamp(event,dt.timezone.utc).date()-dt.date.fromisoformat(game.date)).days)>1:return
@@ -100,17 +103,20 @@ def dataset(c,now,policy,counters,training=False):
         parsed=[]
         for key,meta,n,status in parts:
             try:
-                blocked=c.execute("""select 1 from audit where action='suspended'
+                blocked=c.execute("""select 1 from audit where action in ('suspended','study_clock_dispute')
                     and substr(detail,1,length(?)+1)=?||' ' and detail!=?||' Missing, malformed or stale sources' limit 1""",(key,key,key)).fetchone()
                 if blocked:counters['disputed']+=1;continue
                 g=Ledger(c,key,'Live',meta,n,now)
                 if not g.final and (training or status!='Live'):continue
                 parsed.append((key,json.loads(meta),g))
             except INVALID:counters['pending']+=1
+        paths={key:prospective54.PathProof(c,g,policy) for key,m,g in parsed}
         match_result=None
         if len(parsed)==2:
             (_,m1,a),(_,m2,b)=sorted(parsed,key=lambda x:bool(x[2].target))
-            if a.final and b.final and a.final[0]+1==b.target and a.team!=b.team and a.final[1]<b.started:
+            chase=paths[b.id]
+            if (a.final and b.final and a.final[0]+1==b.target and a.team!=b.team and a.final[1]<b.started
+                    and (chase.legacy or (b.first==0 and chase.terminal.get(0)))):
                 match_result='tie' if b.final[0]==b.target-1 else (b.team if b.final[0]>=b.target else a.team)
         settled=max([g.final[1] if g.final else now for _,_,g in parsed]+[0])
         if training and settled>now-2*86400:continue
@@ -121,12 +127,30 @@ def dataset(c,now,policy,counters,training=False):
                 if i not in g.chain:continue
                 try:
                     marker=journal._read(blob)
-                    if not marker.get('event'):counters['no_clock']+=1;continue
+                    if not marker.get('event'):
+                        counters['no_clock']+=1
+                        if (marker.get('pair54') or {}).get('events'):counters['clock_disagreement']+=1
+                        continue
+                    if not revision:
+                        sent=c.execute('select min(available) from live_issues where id=? and pos=?',(key,i)).fetchone()[0]
+                        reason=('missing_forecast' if sent is None else
+                                'late_issue' if sent>=marker['event'] else 'ineligible_revision')
+                        counters[reason]+=1
+                        continue
                     import pipeline47
                     if not pipeline47.pair(policy,marker):
                         counters['no_independent_pair']+=1;continue
+                    path=paths[key]
+                    if 'pair54' in marker and i not in path.clocks:
+                        counters['unconfirmed_clock_path']+=1;continue
                     loaded=issue(c,key,i,revision,policy['token'],marker,received,seq,g) if revision else None
-                    if not loaded:counters['late_or_unconfirmed']+=1;continue
+                    if not loaded:
+                        counters['late_or_unconfirmed']+=1
+                        item=c.execute("""select payload from condition_journal where id=? and pos=?
+                                          and revision=? and kind='revision'""",(key,i,revision)).fetchone()
+                        if item and (journal._read(item[0]).get('receipt54') or {}).get('expires',math.inf)<marker['event']:
+                            counters['expired']+=1
+                        continue
                     p,payload,cut,issued,event,generated=loaded
                     at=marker.get('settled_at')
                     if marker.get('received')!=received or (at is not None and not received<=at<=now):
@@ -138,12 +162,19 @@ def dataset(c,now,policy,counters,training=False):
                     if training:
                         if r['trial']:yield r
                         continue
-                    y.update(g.labels(i))
+                    if 'pair54' in marker:
+                        valid_labels,verified_legal,final=path.labels(i)
+                        if not final and g.final:counters['unverified_suffix']+=1
+                        y.update(valid_labels)
+                    else:
+                        y.update(g.labels(i))
+                        verified_legal,final=g.limit,bool(g.final)
                     if 'current' in y:y['current_total']=y['current']+p.get('over',{}).get('scored',0)
-                    if g.final and g.target:y['chase']=int(g.final[0]>=g.target)
-                    if not g.target and match_result:y['match']=match_result
+                    if final and g.target:y['chase']=int(g.final[0]>=g.target)
+                    if final and not g.target and match_result:y['match']=match_result
                     yield dict(r,key=key,pos=i,generated=generated,settled_at=at,issued=issued,event=event,received=received,revision=revision,p=p,
-                               ledger=g,final=bool(g.final),base=payload['base'],shadow=payload.get('shadow',{}),
+                               ledger=g,final=final,verifiedLegal=verified_legal,receipt54=payload.get('receipt54'),
+                               base=payload['base'],shadow=payload.get('shadow',{}),
                                field_pairs=payload.get('field_pairs',{}),variant=payload.get('variant'),
                                features=payload.get('features',{}),gate=payload.get('gating44'),
                                paired=marker.get('decision')=='Eligible' and len(set(marker.get('sources',[])))>=2)
@@ -151,6 +182,7 @@ def dataset(c,now,policy,counters,training=False):
 
 class Summary:
     def __init__(self):
+        self.audit54=prospective54.Matrix()
         self.acc=defaultdict(lambda:[0,0.,0.,0.,0,0])
         self.bins=defaultdict(lambda:[0,0.,0.])
         self.bin_games=defaultdict(set)
@@ -163,6 +195,7 @@ class Summary:
         self.engine_games=defaultdict(set)
     def event(self,row):
         p,y,game=row['p'],row['actual'],row['game']
+        self.audit54.add(row)
         self.groups[(row['competition'],row['format'],row['gender'])].add(game)
         if row['final']:self.completed.add(game)
         self.latency.append(row['received']-row['event'])
@@ -214,8 +247,8 @@ class Summary:
                     for k,value in s31['scores'].items():binary('Behaviour · '+s31['version'][:10]+' · '+k,value,y['wicket'])
             surf=challenger.get('surface') or {}
             if surf and surf['weight']==0:
-                for label,q in zip(surf['labels'],surf['estimates'],strict=True):
-                    binary('Ground · '+surf['version'][:10]+' · '+label,q,y['wicket'])
+                for label,surface_p in zip(surf['labels'],surf['estimates'],strict=True):
+                    binary('Ground · '+surf['version'][:10]+' · '+label,surface_p,y['wicket'])
             distribution('Six · next runs',challenger['runs'],str(y['runs']) if str(y['runs']) in BINS else 'other',BINS)
         if 'innings' in y and row['final'] and p.get('residual30'):
             import residual30
@@ -224,7 +257,12 @@ class Summary:
             if final['status']=='Enabled' and residual30.eligible(trial,final['value'],p['prefix'],row['issued']):
                 runs('Competition innings · paired control',final['value'],y['innings'])
                 runs('Competition innings · challenger',trial['value'],y['innings'])
-        binary('Wicket · five-engine blend',p.get('ensemble_wicket'),y['wicket'])
+        # ensemble_wicket is the selected policy probability, even when a single
+        # engine won. Score only a sealed calibrated combination as the blend.
+        five=(row.get('receipt54') or {}).get('five')
+        if five is None and p.get('wicket_method')=='ensemble' and not (p.get('news') or {}).get('offset'):
+            five=p.get('ensemble_wicket')
+        binary('Wicket · five-engine blend',five,y['wicket'])
         for item in p['engines']:binary('Wicket · '+item['name'],item.get('wicket'),y['wicket'])
         for task in ('extras','boundary'):binary(task,p['probs'].get(task),y[task])
         group=' · '.join((row['competition'],row['format'],row['gender']))
@@ -253,7 +291,7 @@ class Summary:
             if not str(k).isdigit():continue
             stop=int(k)*g.unit
             z=g.reached(stop)
-            if g.states[row['pos']][1]<stop<=g.limit and z is not None:runs('Checkpoint '+str(k),x['mean'],z,x['low'],x['high'])
+            if g.states[row['pos']][1]<stop<=min(g.limit,row.get('verifiedLegal',g.limit)) and z is not None:runs('Checkpoint '+str(k),x['mean'],z,x['low'],x['high'])
         if 'chase' in y:binary('Chase · simulation',p['innings'].get('win'),y['chase'])
         match=p.get('match') or {}
         if 'match' in y and match.get('status')=='Enabled':
@@ -302,7 +340,7 @@ class Summary:
                     eligible=len(self.latency),games=len(set().union(*self.groups.values())),drift=drift,
                     median=stats.median(self.latency) if self.latency else None,
                     p95=sorted(self.latency)[math.ceil(.95*len(self.latency))-1] if self.latency else None,
-                    excluded=dict(self.counts))
+                    excluded=dict(self.counts),independent54=self.audit54.report())
 
 _cache={}
 _guard=threading.Lock()
@@ -311,6 +349,7 @@ def compute(c,now,cfg,bank=None):
     z=Summary()
     if cfg:
         integrity.verify(c)
+        z.audit54.inventory(c,cfg)
         for row in dataset(c,now,cfg,z.counts):
             z.event(row)
             if bank is not None and row.get('paired'):
@@ -376,6 +415,7 @@ def dashboard(health):
                 rows.append(dict(created=built,cohort=cohort,state=mode,reason=r.get('reason'),games=r.get('games'),
                                  split=r.get('split'),winner=r.get('winner'),holdout=r.get('holdout'),through=through))
         return dict(budget=budget,authorized=bool(cfg),allowlist=len(cfg.get('matches',[])),asof=at,
+                    major54=prospective54.single_source(c),
                     offline=worker.offline(),daily=worker.setting(c),calls=worker.general_calls(c),
                     reviewing=bool(cfg and _guard.locked()),report=report,news=news_intel.admin(c),decisions=rows,
                     intake=dict(receipts=receipts[0],missed=receipts[1],age=receipts[2],published=attempts,

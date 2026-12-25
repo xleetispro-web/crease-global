@@ -5,7 +5,7 @@ class Flow(unittest.TestCase):
     tick=t.Conditions.tick
     store=t.Conditions.store
     def test_refresh(self):
-        for elapsed,temp in [(0,26),(901,30)]:
+        for elapsed,temp in [(0,26),(3601,30)]:
             self.tick(elapsed,innings=1)
             self.packet['hourly'].update(temperature_2m=[temp],surface_pressure=[999],wind_direction_10m=[250])
             self.packet['hourly_units'].update(surface_pressure='hPa',wind_direction_10m='°')

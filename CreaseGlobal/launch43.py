@@ -119,8 +119,16 @@ def run(gateway,env,start,serve_request):
     if not gateway.accepts(env):return unavailable(start,'403 Forbidden')
     import hosting44
     env.pop('crease.viewer38',None)
+    env.pop('crease.throttled54',None)
     settings=hosting44.access(gateway,env)
-    if not settings:return unavailable(start)
+    if not settings:
+        retry=env.pop('crease.throttled54',None)
+        if retry:
+            start('429 Too Many Requests',[('Cache-Control','no-store'),('Retry-After',str(retry)),
+                ('Content-Type','application/json'),('X-Content-Type-Options','nosniff'),
+                ('X-Frame-Options','DENY'),('Referrer-Policy','no-referrer')])
+            return [b'{"error":"Too many requests. Retry after the current minute."}']
+        return unavailable(start)
     ticket=env.pop('crease.viewer38',None)
     if ticket is None:ticket=profile(gateway)
     if not ticket:return unavailable(start)

@@ -85,7 +85,9 @@ for (const field of ['API Setup & Coverage','type="password"','Save &amp; test o
         now=time.time()
         cfg=dict(match='sr:match:99',event='sr:sport_event:99',plan='trial',expires=radar.iso(3600),rights_ref='mock',
                  limit=1000,hour=25,approved=True,included=True)
-        with self.assertRaises(auth.Problem):rd._validated(cfg|{'expires':radar.iso(30.5*86400)},now)
+        # Reject expired grants. The owner's actual expiry replaces the former artificial 30-day maximum.
+        with self.assertRaises(auth.Problem):rd._validated(cfg|{'expires':radar.iso(-60)},now)
+        rd._validated(cfg|{'expires':radar.iso(30.5*86400)},now)
         for i in range(3):rd._reserve(cfg|dict(match='sr:match:'+str(i+1)),now-5000+i*100)
         meter=rd.counters(cfg,now)
         self.assertEqual((meter['reserve'],meter['attempts'],meter['available']),(50,3,0))

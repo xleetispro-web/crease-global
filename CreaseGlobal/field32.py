@@ -67,7 +67,7 @@ def archive(data):
                 count+=save(c,'Wikinews',key,n,i,i,a,z,game['venue'],None,None,day,now,None,WIKI+url,text,False,v)
         c.execute("insert or replace into seen32 values('Wikinews',?,?,'Reviewed archive')",(v,now))
     return count
-def grants(data,now):
+def grants(data,now,*,inbox=False):
     try:
         d=p.configuration(data/'commentary32.json')
         p.require(d['private_only'] is True and d['owner_approved'] is True)
@@ -75,19 +75,33 @@ def grants(data,now):
         if not a:return {}
         approved={}
         for k,r in d['sources'].items():
-            p.require(re.fullmatch('[a-z][a-z0-9_]{1,24}',k) and p.label(r['written_basis']))
-            start,end=p.instant(r['start']),p.instant(r['delete_by'])
-            if not start<=now<end or not all(r[j] is True for j in ('automated','retention','extraction')):continue
-            ids=set(r['fixtures'])&a['ids']
-            if not ids:continue
-            if k=='sportradar':
-                temporal=inc.paired(data,now)
-                if not temporal:continue
-                import observation26
-                if end>observation26.grant(temporal,now):continue
-                r=dict(r,pair_scope=digest(temporal))
-            approved[k]=dict(start=max(a['start'],start),end=min(a['end'],end),ids=ids,
-                fit=r['training'] is True,scope=digest([r,a['token']]),url=r['source_url'])
+            # A missing scope on one feed may not grant it rights or mute other feeds.
+            try:
+                p.require(re.fullmatch('[a-z][a-z0-9_]{1,24}',k) and p.label(r['written_basis']))
+                start,end=p.instant(r['start']),p.instant(r['delete_by'])
+                if not start<=now<end or not all(r[j] is True for j in ('automated','retention','extraction')):continue
+                if type(r.get('fixtures')) is not list or not all(type(fid) is int and fid>0 for fid in r['fixtures']):continue
+                ids=set(r['fixtures'])&a['ids']
+                transfer=r.get('private_transfer') is True and a.get('transfer') is True
+                if not ids:continue
+                if k=='sportradar':
+                    # A receive-only laptop has checked archive rows instead of a collector DB.
+                    # Do not relax the server collector or import API secrets from its peer.
+                    if inbox and not (data/'server35.flag').exists():
+                        temporal=p.configuration(data/'providers.json')
+                        if temporal['observations26'].get('private_transfer') is not True:continue
+                        p.approved_credentials(data,temporal)
+                    else:
+                        temporal=inc.paired(data,now)
+                    if not temporal:continue
+                    import observation26
+                    if end>observation26.grant(temporal,now):continue
+                    transfer=transfer and temporal['observations26'].get('private_transfer') is True
+                    r=dict(r,pair_scope=digest(temporal))
+                approved[k]=dict(start=max(a['start'],start),end=min(a['end'],end),ids=ids,
+                    fit=r['training'] is True,transfer=transfer,scope=digest([r,a['token']]),url=r['source_url'])
+            except (p.Reject,KeyError,ValueError,TypeError,OverflowError,AttributeError,OSError):
+                continue
         return approved
     except Exception:return {}
 def expire(c,allowed,now):

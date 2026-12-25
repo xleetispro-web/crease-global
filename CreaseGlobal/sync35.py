@@ -17,7 +17,9 @@ def local():
 def save(p,b):
     tmp=None
     try:
-        with tempfile.NamedTemporaryFile(dir=p.parent,delete=False)as f:
+        relay=re.fullmatch(r'(?:move|ack)38-(?:sm|sr|words|weather|eval)\.cg35|closed\.cg35',p.name)
+        opts=dict(prefix='.'+p.name+'.',suffix='.partial54') if relay else {}
+        with tempfile.NamedTemporaryFile(dir=p.parent,delete=False,**opts)as f:
             tmp=Path(f.name)
             f.write(b);f.flush();os.fsync(f.fileno())
         os.replace(tmp,p)
@@ -104,17 +106,41 @@ def release(kind,payload,cfg,until,scope=None):
         manifest['scope']=scope
     signature=hmac.digest(hmac.digest(key,b'manifest','sha256'),enc(manifest),'sha256')
     save(exchange_path(cfg,kind),seal(enc(manifest)+b'\n'+signature+blob,key))
-def receive(kind,cfg):
+def _frame(p,kind,cfg):
     key=bytes.fromhex(cfg['key'])
-    check(cfg['transfer'] and channel(kind))
-    p=exchange_path(cfg,kind)
-    if not p.exists():return None
     check(not p.is_junction() and not p.is_symlink() and p.stat().st_size<=LIMIT+68)
     with p.open('rb')as f:data=unseal(f.read(LIMIT+69),key)
     header,body=data.split(b'\n',1)
     check(hmac.compare_digest(body[:32],hmac.digest(hmac.digest(key,b'manifest','sha256'),header,'sha256')))
     m=json.loads(header)
-    check(m['kind']==kind and m['protocol']==35 and m['features']==features.REV and m['sha']==sha(body[32:]))
+    check(m['kind']==kind and m['protocol']==35 and m['sha']==sha(body[32:]))
+    return m,body
+
+def expired_transport(kind,cfg,now):
+    # Cleanup must work after a version change. Only accept the original
+    # authenticated channel and lease. Never return a payload to a caller.
+    p=exchange_path(cfg,kind)
+    if not p.exists():return False
+    check(kind=='closed' or kind.startswith(('move38-','ack38-')))
+    before=p.stat()
+    m,body=_frame(p,kind,cfg)
+    due=min(m['expires'],m['stamp']+48*3600)
+    if kind.startswith('move38-') and due>now and m['expires']>m['stamp']+48*3600:
+        # Migrate pre-54 72-hour frames using the earliest enclosed receipt.
+        items=unpack(body[32:])['packet']
+        due=min(due,min(row[2]['received'] for row in items)+48*3600)
+    if now<due:return False
+    after=p.stat()
+    if (before.st_ino,before.st_mtime_ns)!=(after.st_ino,after.st_mtime_ns):return False
+    p.unlink()
+    return True
+
+def receive(kind,cfg):
+    check(cfg['transfer'] and channel(kind))
+    p=exchange_path(cfg,kind)
+    if not p.exists():return None
+    m,body=_frame(p,kind,cfg)
+    check(m['features']==features.REV)
     check(m['app']==sha((core.ROOT/'FILES.sha256').read_bytes()),'Both installations must use identical application manifests')
     check(0<m['stamp']<=time.time()+60 and m['stamp']<m['expires'])
     if kind=='closed' and time.time()>=m['expires']:return None
@@ -129,16 +155,20 @@ def export_closed(cfg):
     now=time.time()
     grant=inc.rights(core.DATA,now)
     records=[]
+    until=min(grant.get('end',now+86400),now+86400)
     if grant.get('transfer') and (core.DATA/'research31.db').exists():
         eligible=inc.authorized(inc.buffer(core.DATA,{},grant,now),grant,now)
         with inc.ip.LOCK:seen=inc.ip.BOX['fixtures'].copy()
         for gid,g in eligible.items():
+            # The legacy channel must not extend a closed card's transport life.
+            if g['changed']+48*3600<=now:continue
             if gid in seen and seen[gid]['changed']!=g['changed']:continue
+            until=min(until,g['changed']+48*3600)
             for n,(x,items) in g['rows'].items():
                 if not all(a and b for _,a,b,*_ in items):continue
                 for j,(_,a,b,bat,y,legal,w,wide,nb) in enumerate(items,1):
                     records.append([gid,x['date'],x['format'],x['gender'],n,j,a,b,y,w,legal])
-    release('closed',records,cfg,min(grant.get('end',now+86400),now+86400),grant.get('token'))
+    release('closed',records,cfg,until,grant.get('token'))
     return len(records)
 
 def validate_models(rows):

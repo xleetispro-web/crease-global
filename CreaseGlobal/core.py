@@ -148,7 +148,10 @@ def prediction(c,key):
                     import residual30
                     arm30=residual30.estimate(view,prefix,row30.get('value'),p['prefix'])
                     if arm30:p['residual30']=arm30
-                p['six29']=six29.forecast(view,prefix,p['prefix'],True,baseline=p['probs']['wicket'])
+                # The paired feed carries a regulation target but omits the number field.
+                shadow_view=dict(view)
+                shadow_view.setdefault('number',2 if m.get('target') is not None else 1)
+                p['six29']=six29.forecast(shadow_view,prefix,p['prefix'],True,baseline=p['probs']['wicket'])
                 if p['six29'].get('version'):
                     import adaptive30
                     try:p['six29']['adaptive']=adaptive30.receipt(DATA,p['six29'],time.time())
