@@ -666,7 +666,7 @@ export async function open(view,ui){
    const valid=permit&&!permit.reason
    const quotaText=()=>!permit?'Cricket v2 usage not saved':permit.reason||
      (permit.paused?'Field checks paused'+(permit.stopped_http?' after HTTP '+permit.stopped_http:''):
-       permit.sampleRoom<2?'Field audit needs 2 requests · '+permit.sampleRoom+' available after reserve · independent validation is separate':permit.retryAt?'Routine check from '+at(permit.retryAt):'Field checks enabled')+
+       permit.sampleRoom<(permit.knownTimeline?1:2)?(permit.knownTimeline?'Known timeline needs 1 request':'Discovery and timeline need 2 requests')+' · '+permit.sampleRoom+' available after reserve · independent validation is separate':permit.retryAt?'Routine check from '+at(permit.retryAt):permit.knownTimeline?'Known timeline · 1 request, no discovery':'Field checks enabled')+
      ' · '+permit.balance+' estimated left of '+permit.limit+' / '+permit.period+' days · expires '+at(permit.accountExpiry)
    const label=i=>{
     const k=i.name,f=feeds.get(k)
@@ -777,7 +777,7 @@ export async function open(view,ui){
      fields.count.max=String(Number.isInteger(limit)?limit:1000000)
      const left=used?limit-n:n
      const good=fields.count.validity.valid&&fields.limit.validity.valid
-     f.querySelector('#balance41').textContent=good?'Remaining allocation · '+left+' requests'+(left<2+Math.ceil(limit/10)?' · sampling requires two calls above the reserve':''):''
+     f.querySelector('#balance41').textContent=good?'Remaining allocation · '+left+' requests'+(left<2+Math.ceil(limit/10)?' · above reserve: 1 for a known timeline or 2 with discovery':''):''
      fields.expires.setCustomValidity(fields.expires.value&&new Date(fields.expires.value).getTime()<=Date.now()?'Choose the future end time shown in Marketplace.':'')
      fields.included.required=true
      fields.enabled.required=!valid

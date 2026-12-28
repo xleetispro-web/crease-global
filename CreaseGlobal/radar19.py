@@ -187,6 +187,16 @@ def _reserve(cfg,now,trial_step=None):
             room=radar27.sampling_room(radar27.caps(db,a,now),a['limit'])
             check(room>=(2 if trial_step=='schedule' else 1),'Live request reserve protected.')
         if trial_step:
+            if trial_step=='known':
+                import radar27
+                a=cfg.get('snapshot27')
+                check(a and radar27.authority(now)==a and cfg.get('reuse') and
+                      reusable(db,a,now)==cfg['reuse'] and cfg['match']==cfg['reuse'][0],
+                      'Timeline approval changed or already sampled.')
+                if cfg['reuse'][2]=='approved match':
+                    direct=_scope(_read(),now)
+                    providers.quota(db,{'rights':{VENDOR:dict(max_calls=direct['limit'],
+                                    hourly_calls=direct['hour'])}},VENDOR,now)
             # A single owner action may read one schedule followed by one timeline.
             # Cooldown and QPS still bind. Never overlap a paired reader.
             check(cfg['plan']=='trial' and not src.read(core.DATA/'providers.json').get('enabled'))
@@ -291,7 +301,7 @@ def _trial_usage(auto=False):
         c.execute('insert into usage values(?,?,0,?)',(day,HOST,now))
         c.execute('insert into radar_trial_quota values(?,1) on conflict(day) do update set n=n+1',(day,))
 
-def _schedule(packet,now,seen_routes=()):
+def _schedule(packet,now,seen_routes=(),live=None):
     items=packet.get('sport_events')
     check(type(items)is list and len(items)<=2500,'Unexpected daily schedule.')
     candidates=[];levels={};statuses={};tournaments=set();formats={};seen=set()
@@ -315,9 +325,51 @@ def _schedule(packet,now,seen_routes=()):
         seen.add(eid)
         if status in ('live','started','closed','ended','finished') and level not in ('post','Conflicting') and hashlib.sha256(eid.encode('ascii')).hexdigest() not in seen_routes:
             candidates.append((status not in ('live','started'),level not in ('advanced','fielding'),status!='live',not eid.startswith('sr:match:'),eid))
+    if live is not None:
+        live.extend(v[-1] for v in sorted(candidates)[:32] if not v[0])
     return dict(fixtures=len(items),tournaments=len(tournaments),levels=levels,statuses=statuses,formats=formats,status_schema=2),min(candidates)[-1] if candidates else None
 
+# The HOST lock serialises requests. Keep only transient route IDs, never events.
+_live_routes=None
+def reusable(db,a,now):
+    global _live_routes
+    if not a or a.get('paused') or not a.get('included') or not a['at']<=now<a['expiry']:return
+    import radar27
+    used=radar27.unseen(db,now)
+    def fresh(route):
+        return hashlib.sha256(route.encode('ascii')).hexdigest() not in used
+    cached=_live_routes
+    if cached:
+        root,account,stamp,ids=cached
+        if now-stamp>=300 and _live_routes is cached:_live_routes=None
+        if core.DATA==root and a==account and 0<=now-stamp<300 and int(now//86400)==int(stamp//86400):
+            for mid in ids:
+                if fresh(mid):return (mid,mid,'recent live schedule')
+    saved=_read()
+    if not saved:return
+    try:single=_scope(saved,now)
+    except (auth.Problem,ValueError,TypeError,KeyError):return
+    if single['plan']=='trial' and saved['pin']==a['pin'] and fresh(single['match']):
+        if single['event']!=single['match'] and radar27.caps(db,a,now).get('study31'):return
+        return (single['match'],single['event'],'approved match',saved)
+
+def _current_route(cfg,now):
+    if not cfg.get('snapshot27'):return
+    import radar27
+    check(radar27.account(now)==cfg['snapshot27'],'Trial permission changed.')
+    route=cfg.get('reuse')
+    if route:
+        check(radar27.authority(now)==cfg['snapshot27'],'Field audit paused.')
+        if route[2]=='approved match':
+            check(_read()==route[3] and _scope(route[3],now)['event']==route[1],
+                  'Fixture approval changed.')
+        else:
+            cache=_live_routes
+            check(cache and cache[:2]==(core.DATA,cfg['snapshot27']) and 0<=now-cache[2]<300
+                and int(now//86400)==int(cache[2]//86400) and route[0] in cache[3],'Live schedule expired.')
+
 def _trial_get(cfg,pin,step):
+    global _live_routes
     _pilot_check(pin)
     check(worker.NEXT_REQUEST.get(HOST,0)<=time.monotonic(),'Provider cooldown. Try again later.')
     now=time.time()
@@ -325,7 +377,7 @@ def _trial_get(cfg,pin,step):
     if counters(cfg,now).get('active31'):
         ident=cfg['match'] if step=='timeline' else 'daily/'+str(now)
         cfg['claim31']=(hashlib.sha256(ident.encode('ascii')).hexdigest(),step)
-    _reserve(cfg,now,step)
+    _reserve(cfg,now,'known' if cfg.get('reuse') else step)
     _trial_usage(bool(cfg.get("snapshot27")))
     if step=='schedule':cfg['batch']=now
     path='/cricket-t2/en/'+('schedules/'+worker.day()+'/schedule.json' if step=='schedule'
@@ -336,9 +388,7 @@ def _trial_get(cfg,pin,step):
         with closing(worker.DirectTLS(HOST,worker.addresses(HOST)[0])) as conn:
             conn.set_debuglevel(0)
             _pilot_check(pin)
-            if cfg.get('snapshot27'):
-                import radar27
-                check(radar27.account(time.time())==cfg['snapshot27'],'Trial permission changed.')
+            _current_route(cfg,time.time())
             key=providers.credentials(core.DATA,(VENDOR,))[VENDOR]
             check(providers.bindings({VENDOR:key})[VENDOR]==pin)
             conn.request('GET',path,headers={'x-api-key':key,'Accept':'application/json','Accept-Encoding':'identity'})
@@ -361,9 +411,13 @@ def _trial_get(cfg,pin,step):
                 received=time.time()
                 ms=round((time.monotonic()-start)*1000)
         _pilot_check(pin)
+        _current_route(cfg,time.time())
         obj=providers.loads(data)
         if step=='schedule':
-            result,match=_schedule(obj,received,cfg.get('seen_routes',()))
+            live=[]
+            result,match=_schedule(obj,received,cfg.get('seen_routes',()),live)
+            if cfg.get('snapshot27'):
+                _live_routes=(core.DATA,dict(cfg['snapshot27']),received,tuple(live))
             import field_watch44
             field_watch44.schedule(result,received)
             result.update(reason='Daily schedule checked' if match else 'No supported live or completed fixture ID today.')
@@ -376,7 +430,7 @@ def _trial_get(cfg,pin,step):
                     c.execute('update field31 set code=?,ms=? where route=?',(http,ms,cfg['claim31'][0]))
                 trial31.record(cfg['claim31'][0],result)
                 result={k:v for k,v in result.items() if k not in ('ground','competition')}
-            else:result=profile(obj,cfg['match'],received)
+            else:result=profile(obj,cfg['reuse'][1] if cfg.get('reuse') else cfg['match'],received)
             import field_watch44
             field_watch44.secondary(result,received)
             result['reason']='Field counts only' if result['delivery_events'] else 'No confirmed deliveries'
@@ -422,11 +476,20 @@ def _evaluate(pin,limit,allowance=None,automatic=False):
     if allowance:result['automatic']=automatic
     with worker.CHANNELS[HOST]:
         try:
-            daily,match=_trial_get(cfg,pin,'schedule')
-            result['schedule']=daily
+            reuse=None
+            if allowance:
+                with closing(sqlite3.connect(_path())) as db:
+                    reuse=reusable(db,allowance,time.time())
+            if reuse:
+                cfg['reuse']=reuse
+                match=reuse[0]
+                result['routeSource']=reuse[2]
+            else:
+                daily,match=_trial_get(cfg,pin,'schedule')
+                result['schedule']=daily
             if match:
                 cfg['match']=match
-                time.sleep(1.15)
+                if not reuse:time.sleep(1.15)
                 result['timeline'],_=_trial_get(cfg,pin,'timeline')
         except auth.Problem as exc:result['stop']=str(exc)[:150]
         except Exception:result['stop']='Trial paused. Check the account, permissions and spending limits.'

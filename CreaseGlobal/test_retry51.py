@@ -10,6 +10,35 @@ import test_release40
 import release31 as rel
 
 
+class InterruptedLedger(unittest.TestCase):
+    def test_shutdown_recovers_known_wal_and_still_blocks_live_writer(self):
+        import sqlite3, tempfile, subprocess, sys
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            data=root/'private'
+            data.mkdir()
+            f=data/'dispatch44.sqlite'
+            subprocess.run([sys.executable,'-I','-B','-c',
+                "import sqlite3,sys,os; c=sqlite3.connect(sys.argv[1]); c.execute('pragma journal_mode=wal'); "
+                "c.execute('create table events(seq integer)'); c.execute('insert into events values(11)'); "
+                "c.commit(); os._exit(0)",str(f)],check=True)
+            self.assertTrue((data/'dispatch44.sqlite-wal').exists())
+            with patch('backup.protect'),patch('backup.validate'):
+                self.assertIsNone(retry51.preflight(root))
+                conn=sqlite3.connect(f)
+                try:
+                    self.assertEqual(conn.execute('select * from events').fetchall(),[(11,)])
+                    conn.execute('begin immediate')
+                    self.assertIn('journal',retry51.preflight(root))
+                    self.assertTrue((data/'dispatch44.sqlite-wal').exists())
+                finally:conn.close()
+                self.assertIsNone(retry51.preflight(root))
+                (data/'unknown.db-wal').write_bytes(b'untouched')
+                self.assertIn('journal',retry51.preflight(root))
+                self.assertEqual((data/'unknown.db-wal').read_bytes(),b'untouched')
+
+
 class Retry(unittest.TestCase):
     setUp = test_release40.Release.setUp
     manifest = test_release40.Release.manifest

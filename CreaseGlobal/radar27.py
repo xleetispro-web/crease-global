@@ -118,7 +118,8 @@ def status():
                 cap=caps(db,a,t)
                 remaining=max(0,min(a['remaining']-spent,a['limit']-used(db,t-a['period']*86400)))
                 return dict(cap,**version,balance=remaining,accountExpiry=a['expiry'],paused=bool(a.get('paused')),stopped_http=a.get('stopped_http'),
-                            sampleRoom=sampling_room(cap,a['limit']),retryAt=next_check(db,a,cap,t))
+                            sampleRoom=sampling_room(cap,a['limit']),knownTimeline=bool(r.reusable(db,a,t)),
+                            retryAt=next_check(db,a,cap,t))
             except r.auth.Problem as exc:return dict(version,reason=str(exc))
     except Exception:return dict(reason='Cannot verify the shared Cricket v2 ledger. Check protected storage.')
 
@@ -168,7 +169,7 @@ def live_window(db,a,budget,now,last):
     except (ValueError,TypeError,KeyError,sqlite3.Error,OSError):return False
 
 def next_check(db,a,budget,now):
-    last=db.execute("select max(at) from radar_trial22 where day<>''").fetchone()[0]
+    last=db.execute("select max(at) from radar_trial22").fetchone()[0]
     retry=db.execute("select retry from radar_control where id=1").fetchone()
     # A pilot run before the new allocation still counts, but cannot delay the first
     # eligible scheduled check for days. Keep a minimum five-minute schedule cache.
@@ -192,8 +193,8 @@ def tick():
             budget=caps(db,a,now)
             # Protect at least one tenth for essential service even with no narrower trial meter.
             room=sampling_room(budget,a['limit'])
-            if room<2:return
             if next_check(db,a,budget,now):return
+            if room<1 or room<2 and not r.reusable(db,a,now):return
         import channels44
         if not channels44.due('api_sportradar',preview=True):return
         result=r._evaluate(a['pin'],a['limit'],a,automatic=True)
@@ -203,7 +204,7 @@ def tick():
             with r.worker.CHANNELS[r.HOST]:
                 if r.src.read(path())==a:r.src.commit(path(),dict(a,paused=True,stopped_http=stop))
             return dict(checked=False,stopped=True)
-        return dict(checked=bool(result['trial'].get('schedule')),sampled=bool(result['trial'].get('timeline')))
+        return dict(checked=bool(result['trial'].get('schedule') or result['trial'].get('timeline')),sampled=bool(result['trial'].get('timeline')))
     except Exception:return dict(checked=False)
 
 def unseen(db,now):

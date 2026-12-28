@@ -336,6 +336,113 @@ export async function openMajor({esc,note,chip,panel,stat,title,table,guard,logi
    (intelligence.length?panel('Match intelligence','<div class="majorText">'+table(['Module','Evidence'],intelligence)+'</div><a href="https://open-meteo.com/" rel="noopener noreferrer" target="_blank">Weather data by Open-Meteo</a>','pin'):'')+
    (simple?'</details>':'')
  }
+ // Independent arithmetic over the private snapshot, never a second outcome source.
+ function checkLedger58(r,f){
+  const verify=b=>{if(!b)throw Error('Ledger changed or inconsistent. Refresh the list.')}
+  verify(r.schema==='private-audit-57'&&/^[0-9a-f]{64}$/.test(r.snapshotId)&&r.fixture===f.fixture&&
+   r.raw===f.count&&r.allIssues===r.raw&&r.entries.length===r.raw&&r.independent===null)
+  let last=-1
+  const first=new Map(),excluded=new Map()
+  for(const row of r.entries){
+   const key=row.innings+'/'+row.targetAttempt
+   verify(Number.isSafeInteger(row.seq)&&row.seq>last)
+   last=row.seq
+   if(!first.has(key))first.set(key,last)
+   verify(row.firstSeq===first.get(key))
+   if(row.excluded)excluded.set(row.excluded,(excluded.get(row.excluded)||0)+1)
+   else verify(row.seq===row.firstSeq&&['observed','timed'].includes(row.category)&&[0,1].includes(row.wicket))
+  }
+  verify(first.size===r.unique&&Object.keys(r.excluded).length===excluded.size)
+  for(const [k,n] of excluded)verify(n===r.excluded[k])
+  function score(rows,get,reported){
+   let b=0,l=0,w=0
+   for(const row of rows){
+    const p=get(row),y=row.wicket
+    verify(Number.isFinite(p)&&p>=0&&p<=1)
+    b+=(p-y)**2;l-=Math.log(Math.max(1e-15,y?p:1-p));w+=y
+   }
+   const n=rows.length
+   verify(n===reported.n&&w===reported.positive)
+   if(n)verify(Math.abs(b/n-reported.brier)<1e-10&&Math.abs(l/n-reported.logLoss)<1e-10)
+  }
+  for(const group of ['observed','timed']){
+   const rows=r.entries.filter(d=>d.category===group&&!d.excluded),stats=r[group]
+   score(rows,d=>d.selected,stats.champion)
+   const names=new Set(rows.flatMap(d=>Object.keys(d.votes)))
+   verify(names.size===Object.keys(stats.engines).length)
+   for(const name of names){
+    const same=rows.filter(d=>Object.hasOwn(d.votes,name)),v=stats.engines[name]
+    score(same,d=>d.votes[name],v);score(same,d=>d.selected,v.sameChampion)
+   }
+  }
+  const {entries,...summary}=r
+  return summary
+ }
+ async function compare58(el,list){
+  if(home||!el.open)return
+  const rows=[],start=Date.now()
+  const close=button('Close','close56',1)
+  el.innerHTML=close+'<p role="status"></p>'
+  const status=el.querySelector('[role=status]')
+  el.style.width='min(94vw, 1160px)';el.style.maxWidth='94vw'
+  for(const f of list){
+   if(!el.open||!el.contains(status))return
+   status.textContent='Checking '+(rows.length+1)+' of '+list.length+' · #'+f.fixture
+   try{
+    const snapshot=await request({action:'snapshot57',fixture:f.fixture,first:0,offset:0})
+    rows.push(checkLedger58(snapshot,f))
+   }catch(e){
+    status.textContent='Stopped at #'+f.fixture+' · '+e.message+' No combined report issued.'
+    return
+   }
+  }
+  if(!el.open||!el.contains(status))return
+  const fmt=x=>Number.isFinite(x)?x.toFixed(6):'—'
+  const sum=fn=>rows.reduce((v,x)=>v+fn(x),0)
+  const counts=r=>[r.raw,r.unique,r.observed.champion.n,r.observed.champion.positive,r.timed.champion.n,r.receiptAfterExpiry]
+  const tabs=['Issues','Sources','Wicket Brier','Wicket log loss','Run errors','Next ball','Timed']
+  const models=['Issued',...new Set(rows.flatMap(r=>Object.keys(r.observed.engines)))]
+  const horizons=[...new Set(rows.flatMap(r=>Object.keys(r.horizons)))].filter(k=>!k.endsWith(' ball'))
+  const labels=['#','Issued','Targets','Unknown time','Wickets¹','Timed','Late¹','Excluded by reason']
+  function show(i){
+   let cols=labels,build=r=>[...counts(r),Object.entries(r.excluded).map(([k,n])=>k+' '+n).join(' · ')]
+   if(i===1){
+    cols=['#','App · model · engine · format · issued / observed / timed','Pair / records','Snapshot']
+    build=r=>[r.editions.map(v=>[v.app,v.model,v.engine,v.format,v.gender,v.issued+'/'+v.observed.champion.n+'/'+v.timed.champion.n].filter(Boolean).join(' ')).join(' · '),r.roleCounts.pair+'/'+r.roleCounts.recorded,r.snapshotId.slice(0,16)]
+   }
+   if(i===2||i===3){
+    cols=['#',...models];build=r=>models.map((m,j)=>{
+     const z=j?r.observed.engines[m]:r.observed.champion
+     return z?.n?fmt(i===2?z.brier:z.logLoss)+' / '+z.n:'—'
+    })
+   }
+   if(i===4){
+    cols=['#',...horizons.map(horizon)]
+    build=r=>horizons.map(k=>{const z=r.horizons[k];return z?.n?z.ae.toFixed(3)+' / '+z.n:'—'})
+   }
+   if(i===5){
+    cols=['#','Observed n','Brier sum','Log loss','Timed n','Brier sum','Log loss']
+    build=r=>['observed ball','timed ball'].flatMap(k=>{const z=r.horizons[k];return [z?.n||0,fmt(z?.brier),fmt(z?.logLoss)]})
+   }
+   if(i===6){
+    cols=['#','Timed n','Wickets','Brier','Log loss','Independent']
+    build=r=>{const z=r.timed.champion;return [z.n,z.positive,fmt(z.brier),fmt(z.logLoss),'Not established']}
+   }
+   el.innerHTML=close+' '+button('Save private summary','report58',1)+note(rows.length+' matches · '+sum(r=>r.raw)+' issued · '+sum(r=>r.observed.champion.n)+' timing unknown · '+sum(r=>r.timed.champion.n)+' timed · Sportmonks only')+
+    tabs.map((t,j)=>button((i===j?'✓ ':'')+t,'tab58',j)).join(' ')+
+    note('¹ Unknown event time only. Wicket scores and run MAE show descriptive value / n. First targets only. No independent verification.')+
+    table(cols,rows.map(r=>[r.fixture,...build(r)]))
+   for(const b of el.querySelectorAll('[data-tab58]'))b.onclick=()=>show(Number(b.dataset.tab58))
+   el.querySelector('[data-report58]').onclick=()=>{
+    const a=document.createElement('a')
+    a.download='Crease-private-summary-'+start+'.json'
+    a.href=URL.createObjectURL(new Blob([JSON.stringify({start,rows})],{type:'application/json'}))
+    a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)
+   }
+   el.scrollTop=0
+  }
+  show(0)
+ }
  async function inspect56(id,first=0,offset=0,full=false){
   if(home)return
   const report=await request(id===null?{action:'auditFixtures57'}:{action:full?'snapshot57':'audit56',fixture:id,first,offset})
@@ -351,6 +458,10 @@ export async function openMajor({esc,note,chip,panel,stat,title,table,guard,logi
   if(id===null){
    el.innerHTML=button('Close','close56',1)+note('Saved publications · Sportmonks · newest first')+
     (report.fixtures.map(f=>button('#'+f.fixture+' · '+f.count+' issues','audit56',f.fixture)).join(' ')||note('No retained publications'))
+   if(report.fixtures.length){
+    el.insertAdjacentHTML('beforeend',button('Check every saved match','all58',1))
+    el.querySelector('[data-all58]').onclick=()=>compare58(el,report.fixtures)
+   }
    if(!el.open)el.showModal()
    el.scrollTop=0
    return

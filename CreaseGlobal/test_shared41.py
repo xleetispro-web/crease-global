@@ -47,6 +47,60 @@ class Shared(unittest.TestCase):
         self.assertEqual(b['day'],1)
         self.http.request.assert_not_called()
 
+    def test_one_call_known_approved_route_no_duplicate(self):
+        self.account(limit=47,remaining=6)
+        self.assertEqual(quota.status()['sampleRoom'],1)
+        self.assertIsNone(quota.tick())
+        self.http.request.assert_not_called()
+        base.Timeline.allow(self)
+        self.assertTrue(quota.status()['knownTimeline'])
+        self.fake(base.payload())
+        self.assertTrue(quota.tick()['sampled'])
+        self.assertEqual(self.http.request.call_count,1)
+        self.assertEqual(self.http.request.call_args.args[1],'/cricket-t2/en/matches/sr:match:99/timeline.json')
+        self.assertFalse(quota.status()['knownTimeline'])
+        self.assertEqual(quota.status()['spent'],1)
+        self.assertEqual(quota.status()['sampleRoom'],0)
+        self.assertIsNone(quota.tick())
+        self.assertEqual(self.http.request.call_count,1)
+
+    def test_live_cache_bound_to_profile_and_revision(self):
+        self.account(limit=47,remaining=6)
+        now=time.time()
+        a=quota.authority(now)
+        ids=[]
+        r._schedule(self.schedule(),now,live=ids)
+        self.assertEqual(ids,['sr:match:921'])
+        self.enterContext(patch.object(r,'_live_routes',(r.core.DATA,a,now,tuple(ids))))
+        with closing(sqlite3.connect(r._path())) as db:
+            self.assertIsNone(r.reusable(db,dict(a,at=a['at']-1),now))
+            self.assertIsNone(r.reusable(db,dict(a,paused=True),now))
+            self.assertEqual(r.reusable(db,a,now)[0],ids[0])
+        sample=base.payload()
+        sample['sport_event']['id']=ids[0]
+        self.fake(sample)
+        self.assertTrue(quota.tick()['sampled'])
+        self.assertEqual(self.http.request.call_count,1)
+        self.assertFalse(quota.status()['knownTimeline'])
+        self.assertNotIn(ids[0],json.dumps(r.receipt24(a['pin'],time.time())))
+        with closing(sqlite3.connect(r._path())) as db:
+            self.assertIsNone(r.reusable(db,a,now+300))
+            self.assertIsNone(r._live_routes)
+
+    def test_known_route_revoked_between_reservation_and_request(self):
+        self.account(limit=47,remaining=6)
+        base.Timeline.allow(self)
+        now=time.time()
+        a=quota.authority(now)
+        with closing(sqlite3.connect(r._path())) as db:
+            reuse=r.reusable(db,a,now)
+        self.assertTrue(reuse)
+        cfg=dict(reuse=reuse,snapshot27=a)
+        r._current_route(cfg,now)
+        with patch.object(r,'_read',return_value={}):
+            self.assertRaises(r.auth.Problem,r._current_route,cfg,now)
+        self.http.request.assert_not_called()
+
     def test_aggregate_before_any_dispatch(self):
         a=self.account(remaining=2)
         self.assertEqual(a['sampleRoom'],0)

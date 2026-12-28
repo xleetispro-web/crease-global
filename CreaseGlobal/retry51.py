@@ -73,12 +73,13 @@ def preflight(root):
     # Allow SQLite itself to recover interrupted transactions. Never delete sidecars.
     for name in ('crease.db', 'shield41.db', 'library.db', 'learning28.db', 'six29.db',
                  'players33.db', 'research34.db', 'evolution35.db', 'training35.db',
-                 'deep36.db', 'memory37.db', 'words32.db', 'observed32.db'):
+                 'deep36.db', 'memory37.db', 'words32.db', 'observed32.db',
+                 'meta42.db', 'dispatch44.sqlite', 'cycle31.db', 'provider-quota.db'):
         path = rel.loc(data, name)
         journals = [rel.loc(data, name+s) for s in ('-journal', '-wal', '-shm')]
         if not any(p.exists() for p in journals):
             continue
-        rel.require(all(p.is_file() and p.stat().st_nlink == 1 for p in [path, *journals] if p.exists()))
+        rel.require(path.is_file() and all(p.is_file() and p.stat().st_nlink == 1 for p in [path, *journals] if p.exists()))
         with closing(sqlite3.connect(path.as_uri()+'?mode=rw', uri=True, timeout=2)) as db:
             db.execute('pragma trusted_schema=off')
             db.execute('select count(*) from sqlite_master').fetchone()
