@@ -33,11 +33,14 @@ export function matchReview(ui,d,f,r){
   unavailable(ui,f.status==='Completed'?'This is a result. Only original publications can be scored.':'No confirmed live innings for this fixture.')+'</details>'
  }
  const doc=r.forecast?.review
- const why=d.status!=='Connected'?d.last_error||d.status:!d.enabled?'Feed paused':
+ const why=d.status!=='Connected'?d.last_error||d.status||'Waiting for a connected feed.':!d.enabled?'Feed paused':
   list(f.diagnostics).join(' · ')||(!fresh(f.received)||!fresh(f.stamp)?'Stale fixture or delivery update.':
   !f.eligible||!f.consistent?'Incomplete or unsupported regulation state.':
-  !fresh(r.issued)||!(now<r.expires)||r.independent!==false||r.credit!==0||!r.forecast?.checked||!doc||!(now<doc.expires)?
-   r.reason||'Waiting for a checked publication.':doc.state?.id!==f.situation?.state?.id||doc.state?.fixture!==f.id?
+  !r.forecast?.checked?r.reason||'Waiting for a checked publication.':
+  !fresh(r.issued)||!Number.isFinite(r.expires)||!(now<r.expires)?'Forecast no longer current. Waiting for a fresh publication.':
+  r.independent!==false||r.credit!==0?'Forecast verification status is inconsistent.':
+  !doc||!Number.isFinite(doc.expires)||!(now<doc.expires)?'Waiting for a current review.':
+  !doc.state?.id||doc.state.id!==f.situation?.state?.id||doc.state.fixture!==f.id?
    'Current state has changed. Waiting for recomputation.':'')
  if(why||doc?.review_status==='BLOCKED')return unavailable(ui,why||'Reviewer blocked this forecast.')
  return (ui.admin?'':sense35(ui,f,doc))+render(ui,doc)
@@ -92,6 +95,11 @@ function research29(ui,z){
   note('Calibration through '+z.through+' · later historical comparison '+m.n+' attempts, Brier '+num(m.brier,6)+', log loss '+num(m.logloss,5)+'. Sixth vote removal changed Brier by '+num(z.sensitivity,7)+'.')+
   note('Live accuracy pending independent evidence. '+z.scope+' · calculated '+clock(z.built))+'</details></article>'
 }
+function finalWindowHint(s,r){
+ const n=s.remaining/s.unit
+ if(![2,3,5,6,10,12,15].includes(n)||!Number.isFinite(r[n]?.value)||!Number.isFinite(r.innings?.value))return ''
+ return 'The last rolling window and the final score use separate estimates. For the final total, use the innings projection.'
+}
 function render(ui,d){
  const {esc,note,chip,stat,table}=ui
  if(!d?.state||d.review_status==='BLOCKED')return unavailable(ui,d?.hold||d?.limitations?.join(' ')||'Not reviewed')
@@ -121,16 +129,18 @@ function render(ui,d){
   Object.entries(d.evidence_refs).map(([k,v])=>stat(k,v)).join('')+
   stat('Review generated',clock(d.generated_at))+stat('Forecast publication',d.replay?'Recalculated, no new publication':clock(d.published))+
   (ui.admin?stat('Gemini input / output tokens',source.usage?.input_tokens!=null?source.usage.input_tokens+' / '+source.usage.output_tokens:'Not charged to this forecast')+
-  stat('Local review',num(d.review_ms,2)+' ms'):stat('Forecast reference',d.forecast_id))+'</details></article>'
+  stat('Local review',num(d.review_ms,2)+' ms')+stat('Valid until',clock(d.expires)):'')+
+  stat('Forecast reference',d.forecast_id)+'</details></article>'
  const legal=unit===5?s.legal+' balls':Math.floor(s.legal/unit)+'.'+s.legal%unit+' ov'
  const facts='<div class="state17"><div><small>'+esc(s.competition+' · '+s.format+' · '+s.category+' · '+s.date)+'</small>'+
  '<h2>'+esc(s.batting)+' &nbsp; '+s.score+'/'+s.wickets+' <span>'+esc(legal)+'</span></h2>'+
  note(escText(s.venue)+' · Innings '+s.innings+' · '+s.remaining+' legal balls left'+(s.required!=null?' · Need '+s.required+' at '+num(s.required*unit/s.remaining,2)+' per '+unit:''))+'</div>'+
  '<div><small>At the crease · inferred from last attempt</small><b>'+esc((o.striker||'Striker unconfirmed')+' vs '+(o.bowler||'Bowler unconfirmed'))+'</b>'+(o.non_striker?note('Non-striker · '+o.non_striker):'')+'</div></div>'
  function escText(x){return String(x||'Venue unknown')}
- const bins=r.ball?.value
+ const bins=r.ball?.value,keys=['0','1','2','3','4','6','other']
+ const split=bins&&Object.keys(bins).length===keys.length&&shares40(keys.map(k=>bins[k]))
  const delivery=section('ball','Next delivery · attempt',tag('Team wicket',pct(j.wicket,2))+
-   (bins?'<div class="bins17">'+Object.entries(bins).map(([k,v])=>'<div><b>'+esc(k)+'</b><span>'+pct(v)+'</span></div>').join('')+'</div>':held(ui,why('ball')))+
+   (split?'<div class="bins17">'+keys.map((k,i)=>'<div><b>'+esc(k)+'</b><span>'+split[i].toFixed(1)+'%</span></div>').join('')+'</div>':held(ui,bins?'Probability split unavailable.':why('ball')))+
    stat('Boundary',pct(j.boundary,2))+stat('Any extras',pct(j.extras,2))+stat('Legal delivery',pct(j.legal,2))+note('Team runs include extras. A wicket and runs can overlap. Boundaries, extras and legality use the joint event model.')+
    '<details data-fold="extras"><summary>Delivery details</summary>'+stat('Wide',pct(j.wide,2))+stat('No-ball',pct(j.noball,2))+stat('Runs and wicket',pct(j.wicket_and_runs,3))+'</details>')
  const current=section('current','This '+number+' · '+(stop-s.legal)+' legal left',point('current','Additional runs')+
@@ -148,13 +158,15 @@ function render(ui,d){
  const windows=section('windows','Rolling additions',table(['From now','Runs','Range / reason'],[2,3,5,6,10,12,15].map(n=>['Next '+n+' '+number+'s',r[n]?num(r[n].value):'—',r[n]?interval(r[n]):why(n)]))+note('Additional runs over the next N × '+unit+' legal balls, or until innings end.'))
  const marks=section('check','Cumulative checkpoints',table(['After','Team total','Basis'],Object.entries(d.checkpoints).map(([k,x])=>[k+' '+number+'s',
   x.kind==='actual'?x.value:x.kind==='reviewed'?num(x.value):x.simulation?num(x.simulation.mean):'—',x.kind==='actual'?'Observed':x.kind==='reviewed'?interval({...x,warning:r[x.anchor]?.warning}):x.simulation?'Simulation · '+range(x.simulation):x.reason]))+
-  note('Totals include the current score. Simulation indicates an uncalibrated path estimate where no screened window aligns.'))
+  note('Totals include the current score. Simulation indicates an uncalibrated path estimate where no screened window aligns.')+
+  (finalWindowHint(s,r)?note(finalWindowHint(s,r)):''))
  const match=d.match||{}
  const innings=section('innings','Innings & regulation result',point('innings','Final team score')+
    (s.target?(r.chase?stat('Reach '+s.target,pct(r.chase.value,2)):held(ui,why('chase')))+note('No approved split of a failed chase into tie and loss.'):
    match.status==='Enabled'?stat(match.team1,pct(match.win1))+stat(match.team2,pct(match.win2))+stat('Tie',pct(match.tie))+note(match.warning||match.reason):held(ui,match.reason||'Regulation winner withheld.'))+
    note('No deciding-stage or no-result forecast.'))
  const cards='<div class="review17">'+facts+nav()+'<div class="cards17 first17">'+delivery+current+next+'</div>'+explain+validation30(ui,d)+research29(ui,d.six29)+
+   (ui.admin&&d.shadowHold54?note('Sixth Sense numerical model · '+d.shadowHold54+'. Wording and AI review do not count as model execution.'):'')+
    '<div class="cards17">'+five+windows+marks+'</div><div class="pair">'+innings
  const extras=(d.replay?playerPanel(ui,d.behaviour)+pitchPanel(ui,d.pitch):'')+
    note('Research only. Forecasts are conditional on the observed state. No independent outcome verification.')+'</div>'
@@ -174,9 +186,20 @@ function render(ui,d){
    table(['Feature group','Log odds added','Wicket without group'],Object.entries(test.effects).map(([k,v])=>[k.replaceAll('_',' '),num(v,5),pct(experiment.without[k],4)]))+
    note('News, pitch reports, expert opinions and weather have no fitted contribution. Effects describe this model only.')+
    '<details data-fold="factors"><summary>Feature values, evidence gaps and exclusions</summary><pre>'+esc(JSON.stringify(experiment,null,2))+'</pre></details></details>'
+ const components=eng.map(e=>({engine:e.name,probability:e.wicket,blendWeight:e.blend_weight,
+   contribution:e.wicket*e.blend_weight,selectedWeight:e.effective_weight}))
+ const trace=scope?.platt?.length===2&&components.every(e=>Number.isFinite(e.contribution))?
+   '<details data-fold="calibration17"><summary>Calculation receipt · unrounded inputs</summary>'+
+   note('The raw stack uses all fitted blend weights. Calibration acts on the log odds. Selection and cricket rules follow calibration. Values below are probabilities on the 0–1 scale.')+
+   '<pre style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(JSON.stringify({
+     forecast:d.forecast_id,state:s.id,fixture:s.fixture,cutoff:d.cutoff,published:d.published,expiry:d.expires,
+     model:scope.version,partition:scope.partition,modelHash:scope.sha256,calculationHash:d.calculation_sha256,
+     components,raw:pr.raw_blend,calibration:{method:'sigmoid(offset + slope × logit(raw))',offset:scope.platt[0],slope:scope.platt[1],
+     result:pr.calibrated,changePoints:100*(pr.calibrated-pr.raw_blend)},choice:pr.method,selected:pr.pre_rules,
+     final:pr.wicket,ruleChangePoints:100*(pr.wicket-pr.pre_rules)},null,2))+'</pre></details>':''
  const engines='<details id="fc17-engines" class="box17 engines17" data-fold="engines17" open><summary>Five wicket engines · '+esc(pr.method)+' selected</summary>'+
   table(['Engine','Wicket','Effective weight','Elapsed','Support'],eng.map(e=>[e.name,pct(e.wicket,3),pct(e.weight,3),num(e.us,1)+' µs',e.fallback.join(' · ')||e.status]))+
-  note('Raw blend '+pct(pr.raw_blend,4)+' · Calibrated '+pct(pr.calibrated,4)+' · Selected before cricket rules '+pct(pr.pre_rules,4)+' · Final '+pct(pr.wicket,4))+note(pr.reason)+
+  note('Raw blend '+pct(pr.raw_blend,4)+' · Calibrated '+pct(pr.calibrated,4)+' · Selected before cricket rules '+pct(pr.pre_rules,4)+' · Final '+pct(pr.wicket,4))+note(pr.reason)+trace+
   '<details data-fold="weights"><summary>Run models · estimates and effective weights</summary>'+note('These models differ from the five wicket engines. Probabilities are listed by team runs for the next attempt.')+
   Object.entries(d.votes).map(([k,x])=>'<h4>'+esc(span(k)+' · '+x.source)+'</h4>'+table(['Model','Output','Weight'],x.names.map((n,i)=>[n,k==='ball'?Object.entries(x.values[i]).map(([v,p])=>v+' '+pct(p)).join(' · '):k==='chase'?pct(x.values[i],2):num(x.values[i],3),pct(x.effective[i],2)]))+
    note('Population prior weight '+pct(x.prior,2)+' · '+(x.matches??'Unknown')+' review matches · '+x.review)).join('')+'</details></details>'
@@ -301,8 +324,17 @@ export function auditPanel(ui,d,f){
    table(['Grid','Valid','Issued','Received','Age','Air °C','Humidity','Dew °C','Spread °C','Wind km/h','Rain mm'],grids.map(w=>{const v=w.values;return [w.kind,clock(w.valid),clock(w.issued),clock(w.received),Math.floor(now-w.received)+' s',num(v.air_c),num(v.humidity,0)+'%',num(v.dew_c),num(v.spread_c),num(v.wind_kmh),num(v.liquid_rain_mm??v.rain_mm,2)]}))+
    note('Grid '+grids[0].grid.join(', ')+' · exact model resolution not reported. A forecast cannot confirm wet grass, a wet ball or dew.')+
    '<a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Weather data by Open-Meteo</a></details>':''
- const timeline=history.length?'<details data-fold="issued19"><summary>As issued · latest '+history.length+' original forecasts</summary>'+
-   table(['Forecast ID','Issued','Innings','Attempts','Wicket','Next 5 runs'],history.map(v=>[v.id?.slice(0,16)||'Legacy',clock(v.issued),v.innings,v.attempts,pct(v.wicket,2),num(v.five)]))+note('Saved publication only. Outcome timing and independent verification required for scoring.')+'</details>':''
+ const ledger=list(a.inningsLedger)
+ const timeline=(history.length||ledger.length)?'<details data-fold="issued19"><summary>As issued · latest '+history.length+' original forecasts</summary>'+
+   (ledger.length?table(['Innings','Sequences','Recorded','Published','Unpublished','First issue','Last issue'],ledger.map(v=>
+     [v.innings,v.episodes,v.recorded,v.published,v.unpublished,v.first?clock(v.first):'—',v.last?clock(v.last):'—']))+
+     note('Counts include revisions. An unpublished row may be a terminal state. Issued rows are not settled outcomes.'):'')+
+   table(['Forecast ID','Issued','Innings','Attempts seen','Wicket','Next 5 overs · runs'],history.map(v=>[v.id?.slice(0,16)||'Legacy',clock(v.issued),v.innings,v.attempts,pct(v.wicket,2),num(v.five)]))+
+   note('Saved publication only. Outcome timing and independent verification required for scoring.')+
+   (a.integrity?note('Receipt withheld because its evidence could not be verified.'):'')+
+   (ui.admin&&history.some(v=>v.trace)?'<details><summary>Original issue evidence · private</summary>'+
+    note('Times are Unix seconds. Event and update describe the input, not the future delivery. Missing clocks stay empty.')+
+    '<pre style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(JSON.stringify(history.map(v=>v.trace),null,2))+'</pre></details>':'')+'</details>':''
  if(ui.admin===false){
   const show=f.comparison&&now<f.comparison_until&&d.enabled&&d.status==='Connected'&&f.status==='Live'&&
    fresh(f.stamp)&&fresh(f.received)&&fresh(r.issued)&&r.expires>now&&r.forecast?.review?.expires>now
@@ -315,8 +347,10 @@ export function auditPanel(ui,d,f){
  return (a.ordered?note('Reconciled by legal ball number and extra type. No delivery was invented. Earlier scorer edit reversals · '+a.edits):'')+
    (active?playerPanel(ui,y):'')+timeline+wx+
    '<details class="box17" data-fold="mapping19"><summary>Identity evidence · '+sources.length+' linked XI players · '+esc(a.venue||'Ground unresolved')+'</summary>'+
-   note('Current mapping requires two earlier dates, stable team and player IDs, and matching delivery sequences. An existing forecast keeps its original input IDs.')+
-   (sources.length?table(['Provider ID','Name','Cricsheet ID'],sources.map(t=>[t.provider,t.name,t.registry])):note('No confirmed XI links for this fixture. No name-only fallback.'))+'</details>'
+   note('Current XI evidence and eligible profile samples. Issued inputs are frozen separately in Original issue evidence.')+
+   (a.identity54?'<details><summary>Service file and roster evidence</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(JSON.stringify(a.identity54,null,2))+'</pre></details>':'')+
+   (list(a.rosterChecks).length?table(['Provider ID','Name','Role','Prior ID','Reviewed ID','Side dates','Side samples','Check','Profile before match'],a.rosterChecks.map(t=>[t.provider,t.name,t.roles||'—',t.registry||'—',t.reviewed||'—',t.dates,t.attempts,t.reason,t.sample||'—'])):
+    sources.length?table(['Provider ID','Name','Cricsheet ID'],sources.map(t=>[t.provider,t.name,t.registry])):note(a.rosterHold||'No confirmed XI links for this fixture. No name-only fallback.'))+'</details>'
 }
 
 
@@ -378,7 +412,7 @@ export function betaForecast(ui,d,f=null){
  const next=s.remaining<left+u?'':card40('target','Next complete '+unit,strip40(amount(r.next,'Runs in '+unit+' '+(Math.floor(s.legal/u)+2)))+slots(s.legal+left,s.legal+left+u))
  const rolling=[2,3,5,6,10,12,15].filter(n=>n*u<=s.remaining)
  const roll=rolling.length?card40('chart','Rolling forecasts',strip40(rolling.map(n=>amount(r[n],'Next '+n+' '+unit+'s')).join(''))+
-  caption40('Additional runs from now, stopping if the innings ends.')+(Number.isFinite(r[5]?.value)?row40('Projected score after '+u*5+' more legal balls',num(s.score+r[5].value)):''),
+  caption40(('Additional runs from now, stopping if the innings ends. '+finalWindowHint(s,r)).trim())+(Number.isFinite(r[5]?.value)&&s.remaining>=u*5&&!(s.remaining===u*5&&Number.isFinite(r.innings?.value))?row40('Projected score after '+u*5+' more legal balls',num(s.score+r[5].value)):''),
   'mx-full mx-rolling'):''
  const permitted=Object.entries(d.checkpoints||{}).filter(([k])=>/^\d+$/.test(k)&&+k*u<=s.legal+s.remaining)
  const marks=!permitted.length?'':card40('chart','Sessions & checkpoints',caption40('Cumulative score at a fixed '+unit+'.')+

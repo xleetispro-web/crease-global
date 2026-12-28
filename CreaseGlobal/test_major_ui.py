@@ -195,6 +195,28 @@ sample.eligible=false
 await click({major:'refresh'})
 assert.match(box.innerHTML,/Forecast withheld/)
 assert(!box.innerHTML.includes('Since the previous forecast'))
+const originalMetrics=sample.research.metrics
+sample.published=69
+sample.publication_sequences=2
+sample.consistent=false
+sample.research.metrics={observations:0,forecasts:0,scored:0,unclocked:0}
+await click({major:'refresh'})
+assert.match(box.innerHTML,/Forecast counts unavailable/)
+assert.match(box.innerHTML,/Whole match · 69 private publications retained across 2 sequences/)
+assert(!box.innerHTML.includes('0 published'))
+assert(!box.innerHTML.includes('Recorded forecasts · latest sequence'))
+sample.consistent=true
+sample.research.metrics={...originalMetrics,forecasts:57,scored:0,unclocked:47,missed:9,late:0}
+await click({major:'refresh'})
+assert.match(box.innerHTML,/57 published · 0 timed outcomes · 47 without event time · 9 missed attempts · 0 late/)
+assert(!box.innerHTML.includes('Engine A'))
+sample.research.metrics={...originalMetrics,forecasts:7,scored:0,unclocked:3}
+await click({major:'refresh'})
+assert.match(box.innerHTML,/7 published · 0 timed outcomes · 3 without event time/)
+assert.match(box.innerHTML,/69 private publications retained across 2 sequences/)
+delete sample.published
+delete sample.publication_sequences
+sample.research.metrics=originalMetrics
 sample.eligible=true
 sample.research.forecast.checked=false
 await click({major:'refresh'})
@@ -203,6 +225,7 @@ sample.research.forecast.checked=true
 sample.stamp=now-100
 await click({major:'refresh'})
 assert(!box.innerHTML.includes('Engine A'))
+assert.match(box.innerHTML,/Last delivery update.*100 s old/)
 sample.stamp=now-22
 clock+=46
 await click({major:'refresh'})

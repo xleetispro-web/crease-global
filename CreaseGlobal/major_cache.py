@@ -100,7 +100,14 @@ def store(c,raw,now,detailed=False,ms=None,*,exact_fixture=None,prepared=_UNSET)
             timing42.publication(row,publication_ns)
             try:
                 snapshot=research._row(c,key)
-                if snapshot and snapshot[10]:timing42.witness(snapshot[10],research._valid(snapshot).get('event'))
+                if snapshot and snapshot[10]:
+                    sealed=research._valid(snapshot)
+                    timing42.witness(snapshot[10],sealed.get('event'))
+                    try:
+                        import forecast34
+                        forecast34.warm_published54(row,sealed)
+                    except Exception:
+                        gateway52.count('pairWarmFailed')
             except (ValueError,KeyError,TypeError,sqlite3.Error):pass
     if detailed:
         try:

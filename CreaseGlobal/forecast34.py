@@ -128,6 +128,92 @@ def current_attempts(events,legal,unit):
     if count or len(tail)>40:return
     return dict(unit=unit,banked=sum(t['runs'] for t in tail),legal=legal%unit,attempts=tail[::-1])
 
+def local_pair54(f,frame,saved,doc,pulse):
+    """Link an issued pair to the local open archive without a transferred XI packet.
+
+    Only use the exact roles frozen on that issuance. Never remap by name, query
+    live history or derive a new vote in the customer request.
+    """
+    import quality_players as qp,engine_rules,player54,re
+    try:
+        if (saved.get('resolver')!=qp.VERSION or not frame['complete'] or not frame['xi'] or
+            not f.get('toss') or f.get('changed') or not f.get('consistent') or
+            frame.get('terminal') or frame.get('super_over') or frame['rules'].get('revised') or
+            f['format'] not in ('T20','ODI') or pulse['source']!='Sportmonks' or
+            pulse['id']!=doc['forecast_id'] or frame['id']!=saved['state_id'] or
+            frame['id']!=doc['state']['id'] or frame['fixture']!=f['id']):return
+        players=qp.lineup(f)
+        prev=f['events'][-1]
+        ids=f['last_roles']
+        if (prev['wicket'] or len(ids)!=3 or not all(qp.positive(pid) for pid in ids)
+                or len(set(ids))!=3):return
+        a,z,b=ids
+        batting=f['team_ids'][f['teams'].index(f['batting_team'])]
+        names=[players[i][0] for i in ids]
+        if (players[a][1]!=batting or players[z][1]!=batting or players[b][1]==batting or
+            names[0]!=prev['batter'] or names[2]!=prev['bowler']):return
+        roles=saved['roles']
+        display_only=not roles and saved.get('roster')==qp.digest({}) and bool(saved.get('display_roles54'))
+        if display_only:roles=saved['display_roles54']
+        if roles.get('non_striker') not in (None,names[1]):return
+        canonical=[roles.get(k) for k in ('batter_id','non_striker_id','bowler_id')]
+        if canonical[1] is not None and roles.get('non_striker')!=names[1]:return
+        known=[q for q in canonical if q is not None]
+        if len(set(known))!=len(known) or not all(re.fullmatch('[0-9a-f]{8}',q) for q in known):return
+        line=dict(prev,batter_id=canonical[0],non_striker_id=canonical[1],bowler_id=canonical[2])
+        expected=engine_rules.next_pair(line,frame['legal'],engine_rules.rules(f['format']))
+        state=doc['pulse38']['observation']
+        # A non-striker without archive history cannot supply a striker profile after rotation.
+        if not expected[0] or not expected[2]:return
+        if display_only:
+            # Even a single conflicting ID invalidates the whole descriptive comparison.
+            if len(state['pair'])!=3 or any(a and a!=b for a,b in zip(state['pair'],expected)):return
+        elif tuple(state['pair'])!=expected:return
+        named=engine_rules.next_pair(dict(prev,batter_id=names[0],non_striker_id=names[1],bowler_id=names[2]),
+                                     frame['legal'],engine_rules.rules(f['format']))
+        for role,name in zip(('striker','non_striker','bowler'),named):
+            if frame[role]!=name or pulse['roles'][role]!=frame[role]:return
+        scope=pulse['division']
+        if state['reference']['group']!='/'.join((f['format'],f['gender'],scope)):return
+        if f.get('scope') and f['scope']!=scope:return
+        ground=saved.get('display_ground54')
+        links=player54.links(expected[0],expected[2],f['date'],f['format'],f['gender'],scope,ground,partner=expected[1])
+        if links:return dict(status='Descriptive',weight=0,people54=links,source='Local open archive')
+    except (ValueError,KeyError,AttributeError,TypeError,IndexError):
+        return
+
+def attach_pair54(f,frame,saved,doc,pulse):
+    """A missing full XI packet need not mask independently checked open profiles.
+    A denied, stale, conflicting or unreadable packet must still fail closed.
+    """
+    if not pulse or pulse.get('matrix53'):return
+    import matrix53
+    matrix=(doc.get('pulse38') or {}).get('matrix53')
+    if matrix is not None:
+        if matrix!=matrix53.missing(matrix53.PARTIAL_XI):return
+    elif pulse.get('matrixHold'):return
+    link=local_pair54(f,frame,saved,doc,pulse)
+    if link:pulse['localPair54']=link
+
+def warm_published54(f,saved):
+    """Post-commit cache hint only. No supplier calls or edits to issued evidence."""
+    import player54,matrix53
+    raw=saved.get('execution',{}).get('pulse38') or {}
+    if (raw.get('source')!='Sportmonks' or raw.get('state')!=saved.get('state_id')
+            or raw.get('matrix53')!=matrix53.missing(matrix53.PARTIAL_XI)
+            or not raw.get('id') or raw['id']!=saved.get('forecast',{}).get('review_id')):return
+    frame=situation_state.capture(f)
+    scope=raw['observation']['reference']['group'].split('/')[-1]
+    pulse=dict(id=raw['id'],roles=raw['roles'],source=raw['source'],division=scope)
+    doc=dict(forecast_id=raw['id'],pulse38=raw,state=frame)
+    if not local_pair54(f,frame,saved,doc,pulse):return
+    roles=saved.get('roles') or saved['display_roles54']
+    batting=f['batting_team']
+    other=next(team for team in f['teams'] if team!=batting)
+    a,z,b=(roles.get(k) for k in ('batter_id','non_striker_id','bowler_id'))
+    striker=z if frame['striker']==roles.get('non_striker') else a
+    player54.stage_pairs(f,{batting:[v for v in (a,z) if v],other:[b]},scope,saved.get('display_ground54'),'current',(striker,b))
+
 def publication(c,f,now,history=False):
     """Use the same identity, freshness, and issue witnesses as the engine, excluding optional context."""
     try:
@@ -144,6 +230,8 @@ def publication(c,f,now,history=False):
         doc=review17.deliver(saved,row[10],now,f['id'],frame['id'])
         if doc.get('review_status') not in ('WARNING','CHECKS PASSED') or doc.get('replay'):return
         out=targets(doc,row[4],history)
+        pulse=out.get('pulse')
+        if history:attach_pair54(f,frame,saved,doc,pulse)
         import hashlib
         out['trace']=hashlib.sha256(repr((f['id'],frame['id'],row[10])).encode()).hexdigest()[:24]
         out['expires']=min(out['expires'],until,row[7])

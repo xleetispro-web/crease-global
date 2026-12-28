@@ -186,3 +186,45 @@ class Accounts(unittest.TestCase):
         self.assertEqual(a.following_month(d.timestamp()),d.replace(month=2,day=29).timestamp())
         for url in ('https://rzp.io.evil.invalid/i/abcd','javascript:alert(1)','https://rzp.io/rzp/ok?a=b'):
             self.assertRaises(ValueError,a.valid_url,url)
+
+
+class ConcurrentLog(unittest.TestCase):
+    def test_traffic_log_survives_reopen(self):
+        import audience40 as log,tempfile
+        from pathlib import Path
+        from contextlib import closing
+        with tempfile.TemporaryDirectory() as tmp,patch.object(core,'DATA',Path(tmp)):
+            with core.db() as c:log.init(c)
+            for i in range(2):
+                with log.request_journal():
+                    log._write_hit((i,'192.0.2.4','/api/matches',200,i,'QA','QA','Mobile',0))
+                    with closing(log.connect()) as db:
+                        self.assertEqual(db.execute('pragma journal_mode').fetchone()[0],'wal')
+                        self.assertEqual(db.execute('select count(*) from requests').fetchone()[0],i+1)
+            with closing(log.connect()) as db:
+                self.assertEqual(db.execute('pragma integrity_check').fetchone()[0],'ok')
+                self.assertEqual([x[0] for x in db.execute('select account from requests order by at')],[0,1])
+        with patch.object(log,'connect',side_effect=OSError('busy')):
+            with log.request_journal():pass
+
+    def test_waitress_request_commits_and_isolation(self):
+        import audience40 as log,core,tempfile,threading,concurrent.futures
+        from pathlib import Path
+        from unittest.mock import patch
+        from contextlib import closing
+        with tempfile.TemporaryDirectory() as tmp,patch.object(core,'DATA',Path(tmp)):
+            with core.db() as c:log.init(c)
+            before=log.FAILED
+            barrier=threading.Barrier(6)
+            def send(i):
+                barrier.wait(timeout=6)
+                env={'PATH_INFO':'/api/matches','crease.ip':'192.0.2.4','crease.client':log.client('QA'),'crease.account':i}
+                log.record(env,200)
+                with closing(log.connect()) as db:
+                    return db.execute("select count(*) from requests where account=? and status=200",(i,)).fetchone()[0]
+            with log.request_journal(),concurrent.futures.ThreadPoolExecutor(6,thread_name_prefix='waitress') as ex:
+                self.assertEqual(list(ex.map(send,range(60))),[1]*60)
+            self.assertNotIn(Path(tmp),log._batches)
+            self.assertEqual(before,log.FAILED)
+            with closing(log.connect()) as db:
+                self.assertEqual(db.execute("select count(*) from requests").fetchone()[0],60)

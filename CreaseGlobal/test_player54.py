@@ -122,3 +122,103 @@ class RequestMeter(unittest.TestCase):
             cfg['maintenance']=True
             launch43.run(g,e,start,lambda *a:self.fail('maintenance bypass'))
             self.assertEqual(status[1][0][:3],'503')
+
+
+class TempoSafety(unittest.TestCase):
+    def test_date_cutoff_pressure_and_roles(self):
+        import player54 as mod
+        from datetime import datetime, timezone
+        from unittest.mock import patch
+        def game(day,runs,until=None):
+            g=[day,day,'T20','male','Domestic','T20','2025','ground','Place','',until or day]
+            return (g,'A','B',[(2,{},dict(opening=dict(r=runs,b=12,c=7,l=6,w=2),
+                     **{'RR/6 >9':dict(b=2,r=2,c=1,l=1)}),{})])
+        rows=[game('2026-02-01',12),game('2026-03-01',1000),game('2026-01-01',99,'2026-03-01')]
+        with patch.object(mod,'revision',side_effect=ValueError()):
+            bat,bowl=[mod.tempo54(rows,r,'2026-03-01',None,datetime.now(timezone.utc)) for r in ('B','O')]
+        self.assertEqual(bat['form']['rate'],100)
+        self.assertEqual(bowl['form']['rate'],7)
+        self.assertEqual(bat['pressure']['balls'],2)
+        self.assertEqual(bat['form']['grade'],'Limited')
+        self.assertEqual(bat['weight'],0)
+        self.assertFalse(bat['style'])
+
+    def test_own_reference_grade_reverses_by_role(self):
+        import player54 as mod
+        from datetime import datetime, timezone
+        from unittest.mock import patch
+        rows=[]
+        for i in range(24):
+            date='2025-09-%02d'%(i+1)
+            g=[date,date,'T20','male','Domestic','Cup','2025','g','Park','',date]
+            n=23+i%2 if i>=14 else 10+i%2
+            rows.append((g,'A','B',[(1,{},dict(middle=dict(r=n,b=12,c=n,l=12)),{})]))
+        with patch.object(mod,'revision',side_effect=ValueError()):
+            a,b=[mod.tempo54(rows,r,'2026-03-01',None,datetime.now(timezone.utc)) for r in ('B','O')]
+        self.assertEqual(a['form']['grade'],'Strong')
+        self.assertEqual(b['form']['grade'],'Poor')
+        self.assertEqual(b['venue']['grade'],'Limited')
+class WarmProfile54(unittest.TestCase):
+    def test_failed_pair_not_ready_retry_on_snapshot_change(self):
+        from unittest.mock import patch
+        import player54 as x
+        f=dict(id=951,date=x.datetime.now(x.timezone.utc).date().isoformat(),teams=['A','B'],format='T20',gender='female')
+        def schedule():
+            x.stage_pairs(f,{'A':['12345678'],'B':['12345679']},'Domestic',None,'current',('12345678','12345679'))
+        with patch.multiple(x,_pending54={},_working54={},_retry54={},_prepared54={},_busy54=True),patch('hosting44.read',return_value={'policy':{}}),patch.object(x.open_results40,'permit',return_value=True),patch.object(x,'_snapshot_token54',return_value=1) as snap,patch.object(x,'answer',return_value={'unavailable':'hold'}) as render:
+            schedule()
+            x._run_warm()
+            self.assertFalse(x._prepared54)
+            schedule()
+            self.assertFalse(x._pending54)
+            snap.return_value=2
+            x._busy54=True
+            schedule()
+            render.return_value={'cross54':{'ready':True}}
+            x._run_warm()
+            self.assertTrue(x._prepared54)
+            self.assertEqual(render.call_count,2)
+            schedule()
+            self.assertFalse(x._pending54)
+
+    def test_partial_xi_preloads_off_request_path(self):
+        from unittest.mock import patch
+        import player54 as x
+        day=x.datetime.now(x.timezone.utc).date().isoformat()
+        f=dict(id=91,date=day,teams=['A','B'],xi_confirmed=True,format='T20',gender='female')
+        with patch.object(x,'_pending54',{}),patch.object(x,'_prepared54',{}),patch.object(x,'_busy54',True),patch('hosting44.read',return_value={'policy':{}}),patch.object(x.open_results40,'permit',return_value=True),patch.object(x,'revision',return_value='pinned'),patch.object(x,'directory'),patch.object(x,'read_person',return_value=[1]) as book,patch.object(x,'answer') as forecast:
+            for _ in range(2):x.stage_pairs(f,{'A':['12345678'],'B':[]},'International',None,'confirmed')
+            self.assertEqual(len(x._pending54),1)
+            book.assert_not_called()
+            x._run_warm()
+            book.assert_called_once_with('pinned',x.handle('12345678'))
+            forecast.assert_not_called()
+            x.stage_pairs(f,{'A':['12345678'],'B':[]},'International',None,'confirmed')
+            self.assertFalse(x._pending54)
+            x.stage_pairs(f,{'A':['12345678'],'B':['12345678']},'International',None,'confirmed')
+            self.assertFalse(x._pending54)
+
+    def test_candidate_pairs_never_assert_a_live_role(self):
+        import player54 as x
+        f=dict(format='T20',gender='male',league='Big Bash League',date='2026-12-26')
+        a,b=('abcdef10','abcdef11'),('abcdef20','abcdef21')
+        rows=x.warm_pair_requests(f,(a,b),'Domestic','w')
+        self.assertEqual(len(rows),2)
+        self.assertEqual(rows[0]['cohort'],'T20 / male / Domestic')
+        self.assertTrue(all(r['action']=='profile54' and 'forecast' not in r for r in rows))
+        self.assertFalse(x.warm_pair_requests(f,(a,b),'Unknown',None))
+        self.assertFalse(x.warm_pair_requests(f,(a,a),'Domestic',None))
+        self.assertFalse(x.warm_pair_requests(f,(a,b),'Domestic',None,a))
+        self.assertFalse(x.warm_pair_requests(f,(a,('007',)),'Domestic',None))
+        exact=x.warm_pair_requests(f,(a,b),'Domestic','w',(b[1],a[1]))
+        self.assertEqual(exact[0]['player'],x.handle(b[1]))
+        self.assertEqual(exact[0]['other'],x.handle(a[1]))
+
+    def test_warming_checks_permission_before_lookup(self):
+        from unittest.mock import patch
+        import player54 as x
+        with patch('hosting44.read',return_value={'policy':{}}),patch.object(x,'answer') as render,\
+             patch.object(x,'_pending54',{'test':('rev',[{}])}),patch.object(x,'_prepared54',{}):
+            x._run_warm()
+            render.assert_not_called()
+            self.assertFalse(x._prepared54)

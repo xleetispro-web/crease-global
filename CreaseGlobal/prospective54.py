@@ -3,6 +3,7 @@ collector, new startup schema, copied raw feeds or changes to the production vot
 The event labels here are stricter than a subsequent provider response.
 """
 from collections import Counter, defaultdict
+import heapq
 from functools import lru_cache
 from pathlib import Path
 import hashlib
@@ -60,6 +61,11 @@ def freeze(key,m,balls,p,cut,stamp,revision,identity,proof,*,major=False):
         innings=2 if m.get('target') else 1,target=m.get('target'),format=fmt,gender=gender,
         revision=revision,cut=cut,stamp=stamp,expires=min(stamp,cut)+VALIDITY,
         identity=SHA(CANON(identity)),evidence=proof,prefix=prefix,clock=clock,
+        # Only state known at issuance. The previous delivery's pair can rotate.
+        state54=dict(id=key,unit=m.get('balls_per_over') or 6,
+                     stage='chase' if m.get('target') else 'first' if fmt in ('ODI','T20','T10') else 'innings',
+                     revised=m.get('revised'),interruption=m.get('interruption'),
+                     priorPair={k:balls[-1].get(k) for k in ('batter','bowler')} if balls else {}),
         forecastId=p.get('review_id') or SHA(CANON([DESIGN,VERSION,key,prefix,cut,revision,proof])),
         # Outcome independent and explicitly pre-committed. This is not a seventh model.
         prior=(clock['lost']+.5)/(pos+1) if pos else None,five=five)
@@ -99,13 +105,15 @@ class PathProof:
             m=_read(raw)
             if 'pair54' in m:self.legacy=False
             t=paired_stamp(policy,m,received)
-            if t and pos in g.chain and t[0]<=g.chain[pos][0]:self.clocks[pos]=t
+            if (t and pos in g.chain and t[1]<=received<=g.chain[pos][0]
+                    and finite(m.get('settled_at')) and received<=m['settled_at']<=g.now):
+                self.clocks[pos]=t
         # Linear pass, independent of the number of horizons and engines.
         for i in reversed(sorted(g.chain)):
             t=self.clocks.get(i)
             if not t:continue
             nxt=self.clocks.get(i+1)
-            end=self.ends[i+1] if nxt and t[0]<nxt[0] and t[2]==nxt[2] else i
+            end=self.ends[i+1] if nxt and t[1]<nxt[0] and t[2]==nxt[2] else i
             self.ends[i]=end
             self.terminal[i]=bool(g.final and end==g.cursor-1)
 
@@ -126,18 +134,23 @@ class PathProof:
 
 
 def validate(ref,g,p,pos,revision,cut,issued,event):
-    if not ref:return False
+    # The match stamp can precede a later pre-ball evidence revision.
+    # The revision cutoff and issue still have to precede the earliest event.
+    if not isinstance(ref,dict):return False
+    if not all(finite(v) for v in (cut,issued,event,ref.get('stamp'),ref.get('expires'))):return False
+    if not isinstance(ref.get('clock'),dict) or not 0<ref['stamp']<=issued:return False
     return (ref.get('design')==DESIGN and ref.get('policy')=='paired' and
             ref.get('prefix')==p.get('prefix') and ref.get('revision')==revision and
             ref.get('target')==g.target and ref.get('attempt')==pos+1 and
             ref.get('innings')==(2 if g.target else 1) and ref.get('cut')==cut and
             cut<=issued<event<=ref['expires']==min(cut,ref['stamp'])+VALIDITY and
-            tuple(ref['clock'][k] for k in ('score','legal','lost'))==g.states[pos])
+            tuple(ref['clock'].get(k) for k in ('score','legal','lost'))==g.states[pos])
 
 
 class Values:
     def __init__(self):
         self.n=0
+        self.hits=self.decisions=self.tied=0
         self.loss=self.control=self.log=self.sum_y=0.
         self.games=defaultdict(lambda:[0,0.])
         self.buckets=defaultdict(lambda:[0,0.,0])
@@ -145,18 +158,25 @@ class Values:
 
     def add(self,game,y,p,control,interval=None):
         if isinstance(p,dict):
+            if not isinstance(control,dict):return
             keys=set(control)
-            if (y not in p or set(p)!=keys or not all(finite(f) and 0<=f<=1 for f in p.values())
-                    or not math.isclose(sum(p.values()),1,abs_tol=1e-6)):return
+            if keys not in (set(BINS),{'win1','win2','tie'}) or y not in keys:return
+            for dist in (p,control):
+                if set(dist)!=keys or not all(finite(f) and 0<=f<=1 for f in dist.values()) or not math.isclose(sum(dist.values()),1,abs_tol=1e-6):return
+            best=max(p.values())
+            if list(p.values()).count(best)==1:
+                self.decisions+=1
+                self.hits+=int(p[y]==best)
+            else:self.tied+=1
             loss=lambda a:sum((a[k]-int(y==k))**2 for k in keys)
             self.log-=math.log(max(p[y],1e-12))
-        elif finite(p) and interval is not None:
+        elif finite(p) and finite(control) and interval is not None:
             loss=lambda a:abs(y-a)
             lo,hi=interval
             if finite(lo) and finite(hi) and lo<=hi:
                 self.inside+=int(lo<=y<=hi)
                 self.ranged+=1
-        elif finite(p) and 0<=p<=1:
+        elif interval is None and finite(p) and finite(control) and 0<=control<=1 and 0<=p<=1 and y in (0,1):
             loss=lambda a:(a-y)**2
             self.log-=math.log(max(1e-12,p if y else 1-p))
             self.sum_y+=y
@@ -180,6 +200,9 @@ class Values:
             variance=m/(m-1)*sum((delta-size*row['delta'])**2 for size,delta in self.games.values())/n**2
             row['pairedMatchSE']=math.sqrt(variance)
         if metric!='MAE':row['logLoss']=self.log/n
+        if self.decisions or self.tied:
+            row.update(correct=self.hits,classified=self.decisions,tiedTop=self.tied,
+                       accuracy=self.hits/self.decisions if self.decisions else None)
         if self.ranged:row.update(intervalCount=self.ranged,coverage=self.inside/self.ranged)
         if self.buckets:
             row.update(rate=self.sum_y/n,ece=sum(abs(b[1]-b[2]) for b in self.buckets.values())/n,
@@ -188,11 +211,32 @@ class Values:
 
 
 def six_ok(s,prefix,issued):
-    return (s.get('scope')=='Prospective shadow' and s.get('state')==prefix and prefix
+    if not isinstance(s,dict) or not prefix:return False
+    vector=s.get('probabilities')
+    return (s.get('scope')=='Prospective shadow' and s.get('state')==prefix
             and s.get('weight')==0 and s.get('independent') is False and s.get('version')
-            and s.get('trained',math.inf)<=s.get('built',0)<=issued
-            and len(s.get('names',[]))==len(s.get('probabilities',[]))==6
+            and all(finite(v) for v in (s.get('trained'),s.get('built'),issued))
+            and 0<s['trained']<=s['built']<=issued
+            and isinstance(s.get('names'),(list,tuple)) and isinstance(vector,(list,tuple))
+            and len(vector)==6 and all(finite(v) and 0<=v<=1 for v in vector)
+            and finite(s.get('blend')) and 0<=s['blend']<=1
             and tuple(s['names'])==PRIMARY)
+
+def issued_primary(metrics,v,issued):
+    """Count only witnessed issues, also when there is no target clock.
+    Do not retain a second copy of a player, delivery or licence record."""
+    tally=metrics.setdefault('published54',{})
+    f=v.get('forecast') or {}
+    if not f:return
+    def valid(x):return finite(x) and 0<=x<=1
+    def count(name):tally[name]=tally.get(name,0)+1
+    if valid(f.get('wicket')):count(BASE)
+    for name in engine_global.NAMES:
+        candidates=[z for z in f.get('engines',()) if z.get('name')==name]
+        if len(candidates)==1 and valid(candidates[0].get('wicket')):count(name)
+    if six_ok((v.get('execution') or {}).get('six29'),v.get('state_id'),issued):
+        count(SIX)
+        count(FULL)
 
 
 class Matrix:
@@ -206,6 +250,9 @@ class Matrix:
         self.issued=Counter()
         self.per_engine=Counter()
         self.version=Counter()
+        self.origins=set()
+        self.tape=[]
+        self.models=Counter()
 
     def add(self,row):
         p,y,g=row['p'],row['actual'],row['game']
@@ -213,12 +260,46 @@ class Matrix:
         if not ref:
             self.holds['prior_version']+=1
             return
+        if not artifact() or ref.get('engine')!=engine_global.VERSION or ref.get('release')!=artifact() or ref.get('app')!=VERSION:
+            self.holds['other_release']+=1
+            return
+        origin=(row['key'],row['pos'])
+        if origin in self.origins:
+            self.holds['duplicate']+=1
+            return
+        if (not row.get('paired') or not row.get('pairedClock54') or
+                not finite(row.get('settled_at')) or not row['issued']<row['event']<=row['received']<=row['settled_at']):
+            self.holds['unconfirmed']+=1
+            return
+        if any((ref.get('state54') or {}).get(k) for k in ('revised','interruption')):
+            self.holds['revised_or_interrupted']+=1
+            return
+        self.origins.add(origin)
         self.version[ref['app']]+=1
+        self.models[(ref.get('engine'),ref.get('release'))]+=1
+        ledger=row['ledger']
+        event=ledger.chain[row['pos']][2]
+        score,legal,lost=ledger.states[row['pos']]
+        sample=dict(id=row['key'],innings=ref['innings'],attempt=ref['attempt'],legalBefore=legal,
+            completedOversAndBalls='%d.%d'%divmod(legal,ledger.unit),runs=score,wickets=lost,target=ref.get('target'),
+            atIssue=ref.get('state54'),observedPair={k:event.get(k) for k in ('batter','bowler')},
+            model=ref['engine'],forecast=ref['forecastId'],revision=row['revision'],
+            issued=row['issued'],occurred=row['event'],settled=row['settled_at'],actual=y,
+            wicket=p['probs']['wicket'],
+            forecasts={k:v.get('value') for block in ('expanded','supplement')
+                       for k,v in (p.get(block) or {}).get('horizons',{}).items() if v.get('status')=='Enabled'})
+        # Games are visited by ID. Retain the latest records by settlement clock,
+        # with a numeric tiebreaker so heap comparisons never reach payloads.
+        heapq.heappush(self.tape,(sample['settled'],self.attempts,sample))
+        if len(self.tape)>16:heapq.heappop(self.tape)
         group=(row['format'],row['gender'],row['competition'])
         self.attempts+=1
         # A complete first innings alone is not a completed game.
         if row['final'] and row['ledger'].target is not None:self.games.add(g)
         def add(h,name,target,value,champion,interval=None):
+            if h in ('ball','match'):
+                if not isinstance(value,dict) or set(value)!=set(BINS if h=='ball' else ('win1','win2','tie')):return
+            elif isinstance(value,dict):return
             for scope in [(),group]:
                 self.cells[scope,h,name].add(g,target,value,champion,interval)
         q=p['probs']['wicket']
@@ -239,6 +320,7 @@ class Matrix:
                 add('wicket',name,y['wicket'],v,q)
                 if full:
                     self.cells[('six-common',),'wicket',name].add(g,y['wicket'],v,q)
+        seen=set()
         for block in [p.get('expanded') or {},p.get('supplement') or {}]:
             for k,d in block.get('horizons',{}).items():
                 if d.get('status')!='Enabled':
@@ -250,6 +332,10 @@ class Matrix:
                 else:
                     self.holds['unsettled/'+k]+=1
                     continue
+                if k in seen:
+                    self.holds['overlap/'+k]+=1
+                    continue
+                seen.add(k)
                 champion=d['value']
                 numeric=k not in ('ball','chase')
                 add(k,BASE,actual,champion,champion,(d.get('low'),d.get('high')) if numeric else None)
@@ -261,6 +347,7 @@ class Matrix:
         if 'match' in y and m.get('status')=='Enabled' and y['match'] in ('tie',m['team1'],m['team2']):
             who='tie' if y['match']=='tie' else 'win1' if y['match']==m['team1'] else 'win2'
             dist={k:m[k] for k in ('win1','win2','tie')}
+            sample['forecasts']['match']=dist
             add('match',BASE,who,dist,dist)
         ledger=row['ledger']
         for k,d in p.get('checkpoints',{}).items():
@@ -278,9 +365,13 @@ class Matrix:
                       where j.id=? and j.kind='revision'""",(key,)):
                 item=_read(blob)
                 if item.get('study')!=policy['token'] or not item.get('receipt54'):continue
+                r=item['receipt54']
+                if not artifact() or r.get('engine')!=engine_global.VERSION or r.get('release')!=artifact() or r.get('app')!=VERSION:
+                    self.issued['otherRelease']+=1
+                    continue
                 self.issued['built']+=1
                 if avail is None:self.issued['notPublished']+=1
-                elif avail>=item['receipt54']['expires']:self.issued['expired']+=1
+                elif not finite(avail) or avail<r['stamp'] or avail>=item['receipt54']['expires']:self.issued['expired']+=1
                 else:
                     self.issued['publishedRevisions']+=1
                     prediction=json.loads(raw)
@@ -301,6 +392,8 @@ class Matrix:
                     issuedRevisionsByEngine=dict(self.per_engine),
                     excluded=dict(self.holds),
                     versions=dict(self.version),metrics=aggregate,
+                    models=[dict(engine=k[0],manifest=k[1],n=v) for k,v in self.models.items()],
+                    settlements=[x[2] for x in sorted(self.tape,reverse=True)],
                     clocks='Two corroborated event timestamps within 2s. Host NTP not attested.',
                     scope='Post-release sealed paired revisions only. No promotion or replay credit.')
 
@@ -325,13 +418,18 @@ def single_source(c):
     """Bounded private diagnostic over precomputed counters, never independent."""
     if not c.execute("select 1 from sqlite_schema where name='sm_cursor'").fetchone():return None
     data=Counter()
+    published=Counter()
+    accounted=0
     latest=None
     for stamp,blob in c.execute('select seen,metrics from sm_cursor order by seen desc limit 50'):
         if latest is None:latest=stamp
         metrics=json.loads(blob)
+        if 'published54' in metrics:
+            accounted+=metrics['forecasts']
+            published.update(metrics['published54'])
         for k in ('observations','forecasts','scored','unclocked','late','missed'):
             data[k]+=metrics.get(k,0)
         data['fixtures']+=1
     return dict(scope='Sportmonks · latest episode of up to 50 fixtures',seen=latest,
-                independent=0,counts=dict(data),
+                independent=0,counts=dict(data),publishedByEngine=dict(published),counted=accounted,
                 timing='Updated-at and receipt timestamps are not occurrence clocks.')

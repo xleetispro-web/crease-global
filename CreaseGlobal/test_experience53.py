@@ -12,7 +12,8 @@ class Customer(unittest.TestCase):
         run=subprocess.run(["node","--input-type=commonjs","-e",r"""
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs');
-const node={addEventListener(){},dataset:{},querySelectorAll(){return []}};
+const node={addEventListener(){},dataset:{},setAttribute(){},append(){},querySelectorAll(){return []}};
+node.dispatchEvent=()=>true;node.body=node;node.createElement=()=>({...node});
 global.window=global;
 global.document={...node,documentElement:node,getElementById:()=>node,querySelector(){return null}};
 global.location={search:'',pathname:'/guest/match/111',hash:''};

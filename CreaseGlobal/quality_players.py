@@ -10,6 +10,8 @@ import core,world,time
 MUTEX=threading.RLock()
 MAX=4*1024*1024
 VERSION='prior-roles-v1'
+MAPPING='verified-roles-v3'
+ROLE_FIELDS=('batter_id','non_striker_id','bowler_id')
 FILENAME='player-links.json'
 def require(x):
     if not x:raise ValueError('Ambiguous cricket identities')
@@ -51,7 +53,9 @@ def raw_attempts(d):
     for r in (r for n in sorted(innings) for r in mm.ordered(innings[n])[0]):
         require(r['fixture_id']==d['id'])
         q=mm._score(r)
-        out.append([r['id'],mm._inning(r['scoreboard']),r['team_id'],r['batsman_id'],r['bowler_id'],
+        batter,bowler=(mm._entity(r,k)[0] for k in ('batsman','bowler'))
+        require(positive(batter) and positive(bowler) and batter!=bowler)
+        out.append([r['id'],mm._inning(r['scoreboard']),r['team_id'],batter,bowler,
                     int(q['legal']),q['runs'],q['bat'],int(q['wicket'])])
     return out
 def extract(f,attempts):
@@ -126,11 +130,12 @@ def learn(f,body):
     try:
         save([extract(f,raw_attempts(body))],core.DATA)
     except (ValueError,TypeError,KeyError,IndexError,OSError,OverflowError,sqlite3.Error,AttributeError):return
-def lookup(f,data=None,*,history=None):
-    """Two separate prior dates, one-to-one agreement and the same upstream ID, team and name."""
+def lookup(f,data=None,*,history=None,diagnostics=None):
+    """Exact provider and side ticket. A transfer needs a proven prior ticket and independent corroboration."""
     players=lineup(f);day=f['date'];date.fromisoformat(day)
     by=defaultdict(set);inv=defaultdict(set);seen=defaultdict(set);counts=defaultdict(int)
-    for rec in (stored(data or core.DATA) if history is None else history).values():
+    history=stored(data or core.DATA) if history is None else history
+    for rec in history.values():
         if rec.get('conflict') or rec.get('fixture')==f['id']:continue
         for k,ticket,person,game,end,n in rec['rows']:
             if not end<day:continue
@@ -138,13 +143,48 @@ def lookup(f,data=None,*,history=None):
             by[k].add(person);inv[person].add(k)
             seen[k,ticket].add(end);counts[k,ticket]+=n
     result={}
+    established=defaultdict(list)
+    for (k,t),days in seen.items():
+        if len(days)>=2 and counts[k,t]>=4:established[k].append(t)
     for pid,(name,tid) in players.items():
         k=key(f['gender'],pid);ticket=side(f['gender'],tid,f['teams'][f['team_ids'].index(tid)],name)
-        if len(by[k])!=1 or len(seen[k,ticket])<2 or counts[k,ticket]<4:continue
+        # A change of side need not restart an already verified provider/registry pair.
+        # Require an independent earlier fingerprint on the new exact ticket too.
+        # Opaque legacy team tickets cannot prove a player's spelling on a new side.
+        prior=any(t!=ticket and len(seen[k,t]|seen[k,ticket])>=3 and
+                  counts[k,t]+counts[k,ticket]>=12 for t in established[k])
+        reuse=bool(prior and len(seen[k,ticket])==1 and counts[k,ticket]>=4)
+        reason=('No completed links on this device' if not history else
+                'No prior provider ID for this cohort' if not by[k] else
+                'Conflicting provider identities' if len(by[k])!=1 else
+                'Different team or name ticket' if not seen[k,ticket] else
+                'Only one earlier date' if len(seen[k,ticket])<2 and not reuse else
+                'Fewer than four role observations' if counts[k,ticket]<4 else
+                'Conflicting reverse identity' if len(inv[next(iter(by[k]))])!=1 else '')
+        if diagnostics is not None:
+            diagnostics.append(dict(provider=pid,name=name,dates=len(seen[k,ticket]),attempts=counts[k,ticket],
+                registry=next(iter(by[k])) if not reason else None,
+                reason=reason or ('Established ID + new side fingerprint' if reuse else 'Verified prior roles')))
+        if reason:continue
         person=next(iter(by[k]))
         if len(inv[person])!=1:continue
         result[str(pid)]=[name,person,tid]
     return result
+
+def trace_roster(f):
+    """Private diagnostics only. No current team label is evidence about past predictions."""
+    if not f.get('xi_confirmed'):return [],'Awaiting the confirmed XI and substitution flags.'
+    try:
+        players=lineup(f)
+    except (KeyError,ValueError,TypeError,AttributeError,IndexError):
+        return [],'Conflicting XI, team, gender or provider IDs.'
+    try:
+        details=[]
+        lookup(f,diagnostics=details)
+        require(len(details)==len(players))
+        return details,''
+    except (KeyError,ValueError,TypeError,AttributeError,OSError,IndexError):
+        return [],'Prior identity evidence unreadable or failed integrity check.'
 def experimental_roles(f,cut):
     """A separately timestamped scorecard study. Never mutate the registered match roster."""
     try:
@@ -190,23 +230,111 @@ def active(f,roster):
         players=lineup(f)
         batting=f['team_ids'][f['teams'].index(f['batting_team'])]
         fielding=next(t for t in f['team_ids'] if t!=batting)
-        by_name={name:pid for pid,(name,tid) in players.items()}
-        a=by_name[last['batter']];b=by_name[last['bowler']]
-        if players[a][1]!=batting or players[b][1]!=fielding:return {}
+        pairs=f.get('role_ids54')
+        roles=f.get('last_roles') or []
+        if pairs is not None:
+            if len(pairs)!=len(f['events']) or type(pairs[-1]) is not list:return {}
+            a,b=pairs[-1]
+        elif roles:
+            a,_,b=roles
+        else:return {}
+        if not positive(a) or not positive(b):return {}
+        if players[a]!=(last['batter'],batting) or players[b]!=(last['bowler'],fielding):return {}
+        if len({v[1] for v in roster.values()})!=len(roster):return {}
         for pid,(name,person,team) in roster.items():
             if players[int(pid)]!=(name,team) or not re.fullmatch('[a-f0-9]{8}',person):return {}
     except (KeyError,TypeError,ValueError,IndexError,AttributeError,StopIteration):return {}
     out={k+'_id':roster[str(pid)][1] for k,pid in (('batter',a),('bowler',b)) if str(pid) in roster}
-    roles=f.get('last_roles') or []
     if roles:
-        if type(roles) is not list or len(roles)!=3 or roles[0]!=a or roles[2]!=b:return {}
+        if (type(roles) is not list or len(roles)!=3 or not positive(roles[0]) or not positive(roles[2])
+                or roles[0]!=a or roles[2]!=b):return {}
         z=roles[1]
         if positive(z) and not last.get('wicket') and z in players and z!=a and players[z][1]==batting and str(z) in roster:
             out.update(non_striker=players[z][0],non_striker_id=roster[str(z)][1])
     return out
+def reconcile(b,links):
+    """Only accepts internal results of active(), never a provider payload.
+    A conflict quarantines the whole fallback, including apparently vacant slots.
+    """
+    if not links:return {},'No verified prior roles'
+    if (not isinstance(links,dict) or set(links)-set(ROLE_FIELDS)-{'non_striker'} or
+            any(not isinstance(v,str) or not re.fullmatch('[0-9a-f]{8}',v)
+                for k,v in links.items() if k in ROLE_FIELDS)):
+        return {},'Invalid role evidence'
+    if 'non_striker_id' in links or 'non_striker' in links:
+        z=links.get('non_striker')
+        if (not isinstance(z,str) or not z or 'non_striker_id' not in links or
+                z in (b.get('batter'),b.get('bowler')) or b.get('wicket')):
+            return {},'Unverified batting partner'
+    if any(b.get(k) not in (None,v) for k,v in links.items()):
+        return {},'Reviewed and prior roles conflict'
+    ids=[v for k in ROLE_FIELDS if (v:=links.get(k,b.get(k))) is not None]
+    if not all(isinstance(v,str) for v in ids) or len(ids)!=len(set(ids)):
+        return {},'Canonical role collision'
+    fill={k:v for k,v in links.items() if b.get(k) is None}
+    return fill,'Verified missing roles' if fill else 'Reviewed roles agree'
+
 def linked(m,balls,links):
-    """Keep explicit owner-reviewed registry entries authoritative."""
+    """Fill missing IDs on the last observation only, without mutating its source."""
     if not balls or not links:return balls
-    b=balls[-1]
-    if 'batter_id' in b or 'bowler_id' in b:return balls
-    return balls[:-1]+[dict(b,**links)]
+    fill,_=reconcile(balls[-1],links)
+    return balls[:-1]+[dict(balls[-1],**fill)] if fill else balls
+
+def checked_prior(people,links,b):
+    reverse={v:k for k,v in people.items()}
+    for k in ROLE_FIELDS:
+        if k not in links:continue
+        name=b.get(k[:-3]) or links.get(k[:-3])
+        if (name in people and people[name]!=links[k]) or (links[k] in reverse and reverse[links[k]]!=name):
+            return False
+    return True
+
+def prefix_evidence(f,people,verified):
+    """Private diagnostic of today's verifiable pair coverage. Never backfill prior model inputs."""
+    events=f.get('events') or []
+    if not events:return 'No attempts to inspect.'
+    pairs=f.get('role_ids54') or []
+    if len(pairs)!=len(events):return 'Attempt IDs missing. Only the last roles can be checked.'
+    try:
+        players=lineup(f)
+        batting=f['team_ids'][f['teams'].index(f['batting_team'])]
+        other=next(t for t in f['team_ids'] if t!=batting)
+        if (len({v[1] for v in verified.values()})!=len(verified) or
+            any(players[int(pid)]!=(name,team) for pid,(name,_,team) in verified.items())):
+            return 'Prior roster conflicts with XI.'
+    except (KeyError,ValueError,TypeError,IndexError,StopIteration,AttributeError):
+        return 'Confirmed XI and batting side required to check attempt IDs.'
+    matched=conflict=partial=0
+    for ball,ids in zip(events,pairs):
+        if (type(ids) is not list or len(ids)!=2 or not all(positive(i) for i in ids)
+              or players.get(ids[0])!=(ball.get('batter'),batting)
+              or players.get(ids[1])!=(ball.get('bowler'),other)):
+            conflict+=1
+            continue
+        current=world.map_reviewed(people,[ball])[0]
+        links={k:verified[str(i)][1] for k,i in zip(('batter_id','bowler_id'),ids) if str(i) in verified}
+        fill,why=reconcile(current,links)
+        if not checked_prior(people,links,current) or (links and why not in ('Verified missing roles','Reviewed roles agree')):
+            conflict+=1
+            continue
+        now=dict(current,**fill)
+        n=sum(bool(now.get(k)) for k in ('batter_id','bowler_id'))
+        matched+=n==2
+        partial+=n==1
+    return (f'Current XI check: {matched}/{len(events)} linked pairs, {partial} partial, '
+            f'{conflict} conflicts. Not a record of inputs used at issue.')
+
+def freeze_roles(key,m,balls,links,*,people=None):
+    """One checked resolution for prediction, issue receipt, cache and review."""
+    if people is None:people=world.reviewed_people(key,m)
+    reviewed=world.map_reviewed(people,balls)
+    b=reviewed[-1]
+    fill,reason=reconcile(b,links)
+    if fill and not checked_prior(people,links,b):
+        fill,reason={},'Reviewed roster conflict'
+    current=dict(b,**fill)
+    ids={k:current[k] for k in ROLE_FIELDS if current.get(k) is not None}
+    if 'non_striker_id' in ids and current.get('non_striker'):
+        ids['non_striker']=current['non_striker']
+    return ids,dict(version=MAPPING,ownerDigest=digest(people),reviewed=reviewed is not balls,
+                    filled=sorted(fill),reason=reason)

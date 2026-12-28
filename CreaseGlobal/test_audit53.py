@@ -100,6 +100,31 @@ class Checks(unittest.TestCase):
         c.fetch.reset_mock()
         major_live.tick(startup=True)
         self.assertTrue(not c.fetch.called or c.fetch.call_args.args[0]!='livescores')
+    def test_private_timings_have_fixed_categories_and_count_lock_errors(self):
+        import health47 as h,collections
+        with patch.dict(h._spans,{'Member check':collections.deque(maxlen=2048)}):
+            with h.timing('private@example.org'):pass
+            with h.timing('Member check'):pass
+            error=h.sqlite3.OperationalError('locked')
+            error.sqlite_errorcode=h.sqlite3.SQLITE_BUSY
+            with self.assertRaises(h.sqlite3.OperationalError),h.timing('Member check'):raise error
+            data=h.breakdown()
+            self.assertNotIn('private@example.org',str(data))
+            self.assertEqual((data['Member check']['n'],data['Member check']['busy']),(2,1))
+            with patch.object(h.time,'monotonic',return_value=time.monotonic()+2102):
+                self.assertNotIn('Member check',h.breakdown())
+    def test_dispatch_pressure_and_exception_cleanup(self):
+        import health47 as h,collections,contextlib
+        with patch.object(h,'_dispatch',collections.deque(maxlen=8192)),patch.object(h,'_in_use',0):
+            with self.assertRaises(RuntimeError),contextlib.ExitStack() as stack:
+                for _ in range(h.THREADS):
+                    stack.enter_context(h.handling())
+                self.assertEqual(h.dispatch()['full'],1)
+                raise RuntimeError('test interruption')
+            self.assertEqual(h.dispatch()['current'],0)
+            self.assertEqual(h.dispatch()['peak'],h.THREADS)
+            with patch.object(h.time,'monotonic',return_value=time.monotonic()+2101):
+                self.assertEqual(h.dispatch()['peak'],0)
     def test_counter_retention(self):
         import health47,collections
         start=time.monotonic()

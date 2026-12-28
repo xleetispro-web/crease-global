@@ -26,7 +26,7 @@ def claim(db,now,left,cap,tag,until=1000,start=0):
 
 class Ledger(unittest.TestCase):
     def test_examples(self):
-        for total,left,expected in ((1200,1200,600),(1200,1116,558),(47,6,3)):
+        for total,left,expected in ((1200,1200,1200),(1200,1116,1116),(47,6,6)):
             with closing(sqlite3.connect(':memory:')) as db:
                 q.schema(db)
                 row=claim(db,100,left,total,'one')
@@ -48,25 +48,39 @@ class Ledger(unittest.TestCase):
                             q.lane(db,q.request_view(q.SR),now,now+50,[(0,47,6-n)],consume=True,tag=str(t))
                         return 1
                     except ValueError as exc:
-                        self.assertIn('ceiling',str(exc))
+                        self.assertIn(str(exc),('Verified window ceiling reached','No confirmed units remaining'))
                         return 0
             with ThreadPoolExecutor(6) as pool:
-                self.assertEqual(sum(pool.map(compete,range(16))),3)
+                self.assertEqual(sum(pool.map(compete,range(16))),6)
             self.assertEqual(compete(17),0)
             with closing(sqlite3.connect(file)) as db:
-                self.assertEqual(q.now_count(db,q.SR,0),3)
+                self.assertEqual(q.now_count(db,q.SR,0),6)
+
+    def test_legacy_debits_survive_policy_change_and_nested_limits(self):
+        with closing(sqlite3.connect(':memory:')) as db:
+            q.schema(db)
+            claim(db,100,6,47,'one')
+            with db:db.execute('update validation54 set ceiling=3')
+            self.assertEqual(claim(db,101,5,47,'two')['remaining'],5)
+            view=q.lane(db,q.request_view(q.SR),102,1000,[(0,47,45),(0,3,2)])
+            self.assertEqual((view['remaining'],view['used']),(1,2))
+            self.assertEqual(claim(db,103,38,47,'three')['remaining'],4)
+            self.assertEqual(q.now_count(db,q.SR,0),3)
+            with self.assertRaisesRegex(ValueError,'not established'):
+                q.lane(db,q.request_view(q.SR),104,1000,[(0,47,False)])
 
     def test_prior_rolling_spend_and_utc_reset(self):
         with closing(sqlite3.connect(':memory:')) as db:
             q.schema(db)
             claim(db,100,6,6,'a',until=102)
             claim(db,101,5,6,'b',until=102)
-            self.assertEqual(claim(db,103,4,6,'c',until=110)['reserved'],1)
-            with self.assertRaisesRegex(ValueError,'ceiling'):claim(db,104,3,6,'d',until=110)
-            self.assertEqual(claim(db,112,6,6,'e',start=111)['reserved'],3)
+            self.assertEqual(claim(db,103,4,6,'c',until=110)['reserved'],4)
+            for t in range(104,107):claim(db,t,6,6,str(t),until=110)
+            with self.assertRaisesRegex(ValueError,'ceiling'):claim(db,107,6,6,'d',until=110)
+            self.assertEqual(claim(db,112,6,6,'e',start=111)['reserved'],6)
             with self.assertRaisesRegex(ValueError,'Clock regression'):claim(db,111,6,6,'f')
             with self.assertRaisesRegex(ValueError,'already reserved'):claim(db,113,6,6,'e')
-            self.assertEqual(q.now_count(db,q.SR,0),4)
+            self.assertEqual(q.now_count(db,q.SR,0),7)
 
     def test_holds_and_readonly_projection(self):
         with closing(sqlite3.connect(':memory:')) as db:
@@ -135,7 +149,7 @@ class Collector(unittest.TestCase):
         self.assertEqual(self.fake.run_poll(at=self.now+1)['published'],0)
         self.assertEqual(self.fake.calls,['api.sportradar.com'])
         a,b=self.panel()
-        self.assertEqual((a['reused'],b['reserved'],b['used'],b['remaining']),(1,1,1,0))
+        self.assertEqual((a['reused'],b['reserved'],b['used'],b['remaining']),(1,3,1,2))
         self.assertEqual(b['providerRemaining'],5)
         self.assertEqual(b['responses'][0]['status'],'ok')
         self.assertNotIn(self.pin,json.dumps([a,b]))

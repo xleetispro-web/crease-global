@@ -171,8 +171,11 @@ def dataset(c,now,policy,counters,training=False):
                         verified_legal,final=g.limit,bool(g.final)
                     if 'current' in y:y['current_total']=y['current']+p.get('over',{}).get('scored',0)
                     if final and g.target:y['chase']=int(g.final[0]>=g.target)
-                    if final and not g.target and match_result:y['match']=match_result
-                    yield dict(r,key=key,pos=i,generated=generated,settled_at=at,issued=issued,event=event,received=received,revision=revision,p=p,
+                    if final and not g.target and match_result and (path.legacy or
+                            (not chase.legacy and path.clocks[i][2]==chase.clocks[0][2]
+                             and path.clocks[g.cursor-1][1]<chase.clocks[0][0])):
+                        y['match']=match_result
+                    yield dict(r,key=key,pos=i,pairedClock54=i in path.clocks,generated=generated,settled_at=at,issued=issued,event=event,received=received,revision=revision,p=p,
                                ledger=g,final=final,verifiedLegal=verified_legal,receipt54=payload.get('receipt54'),
                                base=payload['base'],shadow=payload.get('shadow',{}),
                                field_pairs=payload.get('field_pairs',{}),variant=payload.get('variant'),

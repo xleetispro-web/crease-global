@@ -411,6 +411,8 @@ td:nth-child(2){text-align:left}
 .game54{margin:7px 0;line-height:1.8}
 .finder54{min-height:260px;padding:18px 0}
 .finder54 form{margin:20px 0}
+.finder54 form button{flex:0 0 auto;white-space:nowrap;min-height:44px}
+.finder54 form input{flex:1 1 auto}
 .bars54{display:flex;align-items:flex-end;text-align:center;gap:3px;margin:12px 0 24px}
 .bars54>div{min-width:0;flex:1}
 .bars54 svg{width:66%;height:65px;fill:var(--lime);display:block;margin:0 auto}
@@ -520,3 +522,33 @@ td:nth-child(2){text-align:left}
  .read54 .teams{margin:8px 0}
  .readBody54 section{padding:8px 0}
 }
+
+/* Read-only player evidence. All colors inherit the selected palette. */
+.stars54,.grades54,.phase54,.quick54,.rates54,.weatherLine54{display:grid;gap:10px;min-width:0}
+.stars54{grid-template-columns:repeat(auto-fit,minmax(min(100%,242px),1fr));margin-block:12px;container-type:inline-size}
+.star54,.angle54,.quick54{min-width:0;border-radius:16px;border:1px solid var(--line);padding:14px;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 6%,var(--surface)),var(--surface) 55%);color:var(--text);overflow-wrap:anywhere}
+.star54 header,.clash54,.pace54 b,.angle54,.rates54{display:flex;align-items:center;gap:8px}
+.star54 header{font-size:11px;letter-spacing:.11em;text-transform:uppercase;font-weight:700;color:var(--accent)}
+.star54 h3{margin:8px 0 1px;line-height:1.2;font-size:19px}
+.phase54,.quick54,.weatherLine54{grid-template-columns:repeat(3,minmax(0,1fr))}
+.phase54{border-block:1px solid var(--line);margin-block:12px;padding:9px 0;gap:5px}
+.grades54{grid-template-columns:repeat(auto-fit,minmax(min(100%,99px),1fr));margin-block:10px}
+.pace54,.phase54>div,.quick54>div,.weatherLine54>div{min-width:0;display:grid;align-content:start;gap:4px;font-size:12px;overflow-wrap:anywhere}
+.pace54{border-radius:10px;background:color-mix(in srgb,currentColor 6%,transparent);padding:9px}
+.quality54 small,.phase54 small,.quick54 small,.weatherLine54 small,.star54>small{font-size:11.5px;color:var(--sub);line-height:1.4}
+.pace54 b{font-size:13px;gap:4px}.phase54 b{font-size:13px}
+.pace54 svg,.clash54 svg{width:17px;flex:none;fill:none;stroke:currentColor;stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round}
+.pace54.up{color:#69e5ac}.pace54.low{color:#ff9495}.pace54.even{color:#f2ca75}.pace54.muted{color:var(--sub)}
+[data-crease-theme="pearl-platinum"] .pace54.up{color:#086249}[data-crease-theme="pearl-platinum"] .pace54.low{color:#a12835}[data-crease-theme="pearl-platinum"] .pace54.even{color:#795000}
+.clash54{gap:14px;margin:12px 0}.clash54 svg{color:var(--accent);width:28px}
+.scope54{font-size:13px;border-top:1px solid var(--line);padding:8px 0}.scope54 summary{cursor:pointer;color:var(--text)}
+.angle54{width:100%;text-align:left;gap:14px;margin:4px 0;cursor:pointer;font:inherit}.angle54>span{display:grid;flex:1;gap:4px}.angle54 small{color:var(--sub);font-size:13px}
+.rates54{flex-wrap:wrap;color:var(--sub);font-size:12px;gap:12px}.rates54 b,.angle54 b{color:var(--accent)}
+.quick54{gap:9px}.quick54 b{font-size:18px}.weatherLine54{margin:12px 0;gap:4px}.weatherLine54>div{padding:8px;background:var(--track);border-radius:8px}
+.peek54:not(:empty){display:grid;gap:5px}.peek54 small{color:var(--sub);font-size:12px}
+.peek54 b{color:var(--accent);font-variant-numeric:tabular-nums}
+@keyframes climb54{0%{opacity:.45;transform:translateY(4px)}100%{opacity:1;transform:none}}
+@keyframes clashGlow54{50%{filter:drop-shadow(0 0 5px currentColor)}}
+@media(prefers-reduced-motion:no-preference){
+.sparkOn54 .pace54 svg,.sparkOn54 .star54{animation:climb54 .34s ease-out both}
+.sparkOn54 .clash54 svg{animation:clashGlow54 .82s ease-out 2}}

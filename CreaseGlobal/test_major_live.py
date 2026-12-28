@@ -101,6 +101,15 @@ class Check(unittest.TestCase):
             for n in range(3):
                 cache.store(c,f,time.time(),True)
             self.assertLessEqual(c.execute('select count(*) from sm_publication').fetchone()[0],1)
+            # Two sequences, an unissued attempt and a second fixture.
+            before=a.status(c,fixture=321)['detail']['published']
+            for fid,episode,issued in [(321,21,True),(321,22,True),(321,22,False),(322,10,True)]:
+                seq=c.execute('insert into sm_shadow(fixture,episode,inning,pos,received,built,valid_until,body,proof) values (?,?,1,40,1,2,3,?,?)',
+                    (fid,episode,'{}',str((fid,episode,issued)))).lastrowid
+                if issued:c.execute("insert into sm_publication values (?,2,'synthetic')",(seq,))
+            detail=a.status(c,fixture=321)['detail']
+            self.assertEqual(detail['published'],before+2)
+            self.assertEqual(detail['publication_sequences'],before+2)
             with patch.object(time,'time',return_value=time.time()+92):
                 self.assertFalse(a.status(c,fixture=321)['detail']['research']['forecast'])
         self.mock.request.assert_called_once()

@@ -51,6 +51,8 @@ def update(g,p,q):
 
 def route(p,env):
     b=grant(p)
+    if env.get('PATH_INFO')=='/api/matches':
+        env['crease.match54']=('members44','route' if b else 'grant')
     if not b or env.get('HTTP_AUTHORIZATION') or not env.get('HTTP_HOST')==p['primary']:return False
     if env.get('QUERY_STRING') and env.get('PATH_INFO') not in ('/banner.png','/logo.png'):return False
     if env.get('PATH_INFO') not in {'GET':READ,'POST':WRITE}.get(env.get('REQUEST_METHOD'),()):return False
@@ -117,24 +119,64 @@ def sample(index,data,overs=6):
         actualWicket=bool(next_ball['wicket']),actualRuns=next_ball['runs'],total=sum(x['runs'] for x in balls),
         prefix=hashlib.sha256(core.dump(prefix).encode()).hexdigest(),source='Cricsheet',computed=time.time())
 
-def answer(c,person,q,p):
+def answer(c,person,q,p,trace=None):
     import accounts40,guest44
     if q.get('action') in ('find54','profile54'):
         import player54
         return player54.answer(q,p)
     if q.get('action')=='tour47':
         import tour47
-        return tour47.replay(p,q)
+        result=tour47.replay(p,q,reader=c)
+        # Include just the authenticated pair for the exact replay revision.
+        # Never write this into the cached replay or the public match list.
+        if result:
+            card=result['match']
+            a=card.get('forecast') or {}
+            pulse=a.get('pulse') or {}
+            matrix=pulse.get('matrix53') or {}
+            pair=matrix.get('people54') or {}
+            if (a.get('id') and pulse.get('id')==a['id'] and matrix.get('weight')==0
+                    and matrix.get('status')=='Descriptive' and
+                    all(pair.get(k) for k in ('cohort','before','batter','bowler'))):
+                import player54
+                from contextlib import suppress
+                with suppress(LookupError,TypeError,ValueError,OSError):
+                    req=dict(action='profile54',player=pair['batter'],other=pair['bowler'],role='B',
+                             cohort=pair['cohort'],before=pair['before'],ground=pair.get('ground') or '',
+                             currentLeague=card.get('league') or '')
+                    found=player54.answer(req,p)
+                    if found and found.get('cross54'):
+                        return dict(result,duel54=dict(forecast=a['id'],cross54=found['cross54']))
+        return result
     if q.get('action')=='replay44' and set(q)<={'action','overs'}:
         example=replay(p,q.get('overs',6))
         return dict(sample=example) if example else None
     if q.get('action')!='matchCentre' or set(q)!={'action','fixture'}:return
     fid=q['fixture']
-    if type(fid)is not int or not 0<fid<2**53 or not p.get('fixtures'):return
+    if trace is not None:trace['crease.match54']=('members44','fixture')
+    if type(fid)is not int or not 0<fid<2**53:return
+    if not p.get('fixtures'):
+        if trace is not None:trace['crease.match54']=('members44','fixtures_off')
+        return
     result=guest44.read(p,str(fid),'',time.time())
-    if not result or not result.get('match'):return
+    if not result or not result.get('match'):
+        if trace is not None:trace['crease.match54']=('guest44','no_projection')
+        return
     card=dict(result['match'])
     plan=accounts40.access(c,person,fid)
     plan['checkout']=False
-    if not plan['allowed'] and card.pop('forecast',None):card['locked']=True
+    if not plan['allowed'] and card.pop('forecast',None):
+        card['locked']=True
+        if trace is not None:trace['crease.match54']=('accounts40','forecast_locked')
+    # Apply the same final delivery rules as the guest reader, even on a warm
+    # projection after a policy change. Never alter another member's cache.
+    if card.get('forecast'):
+        import style50
+        fc=card['forecast']
+        now=time.time()
+        if not p.get('forecasts') or not p.get('scores') or not now<min(fc.get('expires') or 0,p.get('until') or 0,card.get('freshUntil') or 0):
+            del card['forecast']
+            card['reason']='Forecast expired or unavailable. Waiting for the next checked update.'
+        elif fc.get('insight50') and not style50.policy(c)['reviewer']:
+            card['forecast']=dict(fc,insight50=None)
     return dict(match=card,access=plan)

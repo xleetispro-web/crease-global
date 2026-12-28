@@ -4,6 +4,107 @@ import sys,types,unittest
 from unittest.mock import patch
 import cross54, observed54, player54
 
+class CurrentLinks(unittest.TestCase):
+    def example(self,swap=False,**updates):
+        from test_matrix53 import Tests
+        import quality_players as qp
+        data=Tests()
+        data.setUp()
+        last=dict(dict(batter='a0000000',bowler='b0000000',wicket=False,runs=0,legal=1),**updates)
+        f=dict(data.fixture,batting_team='A',consistent=True,last_roles=[9000,9001,8000],events=[last])
+        roles=qp.active(f,{str(i):data.known[str(i)] for i in f['last_roles']})
+        a,z,b=['a0000000','a0000001','b0000000']
+        if swap:a,z=z,a
+        current=dict(striker=a,non_striker=z,bowler=b)
+        frame=dict(id='st',complete=True,xi=True,fixture=301,rules=dict(revised=False),legal=1,**current)
+        saved=dict(state_id='st',resolver=qp.VERSION,roles=roles)
+        obs=dict(pair=[a,z,b],reference=dict(group='T20/male/Domestic'))
+        doc=dict(state={'id':'st'},forecast_id='issued',pulse38=dict(observation=obs))
+        pulse=dict(id='issued',source='Sportmonks',roles=current,division='Domestic')
+        return f,frame,saved,doc,pulse
+
+    def test_partial_matrix_through_real_visitor_and_warm(self):
+        import pulse_runtime38,forecast34,matrix53,copy
+        f,frame,saved,doc,fields=self.example(True,runs=1)
+        raw=doc['pulse38']
+        raw['observation'].update(label='live',side='bat',team='A',tags=[],facts=[],history=[],quota={},required=None)
+        raw.update(id='issued',state='st',version=1,seal='a'*64,roles=fields['roles'],source='Sportmonks',
+                   cutoff=1,mode='feed-timed',profiles={'cards':[],'cutoff':1})
+        saved.update(execution={'pulse38':raw},forecast={'review_id':'issued'})
+        for reason in (matrix53.PARTIAL_XI,'Historical summaries restricted','Profile mismatch',
+                       'Teams changed','Awaiting next confirmed pair','Approved profile pending'):
+            raw['matrix53']=matrix53.missing(reason)
+            before=copy.deepcopy(saved)
+            out=pulse_runtime38.visitor(raw,True)
+            self.assertIn('matrixHold',out)
+            forecast34.attach_pair54(f,frame,saved,doc,out)
+            with patch('situation_state.capture',return_value=frame),patch('player54.stage_pairs') as warm:
+                forecast34.warm_published54(f,saved)
+                if reason==matrix53.PARTIAL_XI:
+                    self.assertEqual(out['localPair54']['people54']['batter'],player54.handle('a0000001'))
+                    self.assertEqual(warm.call_args.args[-1],('a0000001','b0000000'))
+                    self.assertNotIn('a0000001',str(out['localPair54']))
+                else:
+                    self.assertNotIn('localPair54',out)
+                    warm.assert_not_called()
+            self.assertEqual(before,saved)
+        guest=pulse_runtime38.visitor(raw,False)
+        self.assertNotIn('localPair54',guest)
+
+    def test_late_xi_kept_apart_from_numerical_roles(self):
+        import quality_players as qp,forecast34
+        f,frame,saved,doc,pulse=self.example()
+        original=saved['roles']
+        saved.update(roles={},roster=qp.digest({}),display_roles54=original,display_ground54='verified-venue')
+        obs=doc['pulse38']['observation']
+        obs['pair']=[None,None,None]
+        card=forecast34.local_pair54(f,frame,saved,doc,pulse)
+        self.assertEqual(card['weight'],0)
+        self.assertTrue(card['people54']['ground'])
+        self.assertEqual(saved['roles'],{})
+        self.assertEqual(obs['pair'],[None,None,None])
+        obs['pair'][2]='any-conflict'
+        self.assertIsNone(forecast34.local_pair54(f,frame,saved,doc,pulse))
+        obs['pair'][2]=None
+        saved['roster']='existing-locked-roster'
+        self.assertIsNone(forecast34.local_pair54(f,frame,saved,doc,pulse))
+    def test_frozen_partial_links(self):
+        from forecast34 import local_pair54
+        for swap,change in [(True,dict(runs=1)),(False,{}),(False,dict(runs=1,wide=True,legal=0)),
+                            (True,dict(runs=2,noball=1,legal=0))]:
+            case=self.example(swap,**change)
+            got=local_pair54(*case)
+            self.assertEqual(got['weight'],0)
+            self.assertEqual(got['people54']['batter'],player54.handle(case[1]['striker']))
+            self.assertNotIn('9000',str(got))
+            self.assertNotIn('a0000000',str(got))
+
+    def test_partial_archive_can_describe_only_identified_active_pair(self):
+        from forecast34 import local_pair54
+        for rotate in (False,True):
+            case=self.example(rotate,runs=int(rotate))
+            for k in ('non_striker','non_striker_id'):case[2]['roles'].pop(k)
+            case[3]['pulse38']['observation']['pair'][0 if rotate else 1]=None
+            card=local_pair54(*case)
+            if rotate:self.assertIsNone(card)
+            else:
+                self.assertEqual(card['weight'],0)
+                self.assertNotIn('partner',card['people54'])
+                case[1]['non_striker']='wrong'
+                self.assertIsNone(local_pair54(*case))
+
+    def test_refuse_unidentified_or_changed_pair(self):
+        from forecast34 import local_pair54
+        for i,v in [(0,dict(changed=True)),(0,dict(last_roles=[9000,9001,9002])),
+                    (0,dict(xi_confirmed=False)),(1,dict(legal=6)),(1,dict(rules=dict(revised=True))),
+                    (1,dict(striker='new')), (2,dict(roles={})),(2,dict(state_id='other')),
+                    (3,dict(forecast_id='old')),(4,dict(division='International'))]:
+            case=self.example()
+            case[i].update(v)
+            self.assertIsNone(local_pair54(*case),v)
+        self.assertIsNone(local_pair54(*self.example(wicket=True)))
+        self.assertIsNone(local_pair54(*self.example(False,runs=1)))
+
 class Counterpart(unittest.TestCase):
     def setUp(self):
         self.grants={'x':dict(kind='ICC',display=True,retain=True,reference='local synthetic',

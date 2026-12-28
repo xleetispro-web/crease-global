@@ -37,6 +37,26 @@ def fixture():
 
 
 class MajorMatch(unittest.TestCase):
+    def test_nested_participants_are_not_discarded(self):
+        import quality_players as qp
+        value=fixture()
+        expected=qp.raw_attempts(value)
+        last=value['balls'][-1]
+        for role in ('batsman','bowler'):
+            last[role]={'id':last.pop(role+'_id')}
+        last.update(batsman_one_on_creeze_id=100,batsman_two_on_creeze_id=101)
+        parsed=sm.normalize(value,NOW)
+        self.assertEqual(parsed['last_roles'],[100,101,200])
+        self.assertEqual(parsed['role_ids54'][-1],[100,200])
+        self.assertEqual(len(parsed['role_ids54']),len(parsed['events']))
+        old=dict(parsed,role_ids54=[[99,200]]+parsed['role_ids54'][1:])
+        sm._revision(parsed,old)
+        self.assertTrue(parsed['changed'])
+        self.assertEqual(qp.raw_attempts(value),expected)
+        last['bowler_id']=202
+        with self.assertRaises(ValueError):qp.raw_attempts(value)
+        self.assertFalse(sm.normalize(value,NOW)['consistent'])
+
     def setUp(self):
         self.d=fixture()
     def snapshot(self,previous=None):

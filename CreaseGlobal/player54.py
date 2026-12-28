@@ -4,7 +4,7 @@ from contextlib import closing
 from collections import Counter,defaultdict
 from functools import lru_cache, wraps
 from pathlib import Path
-import sqlite3,hashlib,json,zlib,re,threading
+import sqlite3,hashlib,json,zlib,re,threading,stat
 import core,open_results40
 from atlas54 import clean,handle,unpack
 
@@ -40,9 +40,10 @@ def _verified(path,stamp,pin):
         return hashlib.file_digest(stream,'sha256').hexdigest()==pin
 
 def revision(path,pin):
-    st=path.stat()
-    if path.is_symlink() or not path.is_file() or st.st_size>220*1024**2:raise ValueError('snapshot')
-    stamp=(st.st_mtime_ns,st.st_ctime_ns,st.st_size,st.st_ino)
+    st=path.lstat()
+    if (not stat.S_ISREG(st.st_mode) or getattr(st,'st_file_attributes',0)&0x400
+        or st.st_size>220*1024**2):raise ValueError('snapshot')
+    stamp=(st.st_mtime_ns,st.st_ctime_ns,st.st_size,st.st_ino,st.st_dev)
     with LOCK:
         if not _verified(path,stamp,pin):raise ValueError('integrity')
     return str(path),stamp,pin
@@ -273,6 +274,87 @@ def _rank(extra,p,group,cutoff,now):
     return observed54.icc_context(authorized.get('players',{}).get(p,[]),authorized.get('sources',{}),
                                   p,group,cutoff,now)
 
+def tempo54(rows,role,cut,ground,asof,selected=None):
+    """Descriptive comparisons only. The archive has phase counts and chase
+    rate bands, not release speed, delivery variation or batter handedness.
+    Use each game as a cluster and match the innings and phase mix.
+    """
+    import cross54
+    bat=role=='B'
+    start=years(cut,2)
+    recent=years(cut,1)
+    records=sorted((r for r in rows if start<=r[0][0] and max(r[0][0],r[0][1],r[0][10])<cut),
+                   key=lambda r:r[0][0],reverse=True)
+    fields=('r','b','o') if bat else ('c','l','w')
+    def split(source,pressure=False):
+        out=[]
+        for g,_,_,detail in source:
+            for ix,_,stages,_ in detail:
+                for name,z in stages.items():
+                    if pressure:
+                        if name!='RR/6 >9':continue
+                    elif name not in ('opening','middle','closing') and not name.startswith('red '):continue
+                    r,n,w=(z.get(k,0) for k in fields)
+                    if n or r or w:out.append((g,ix,name,(n,r,n,n,0,0,w,0,0)))
+        return out
+    def sample(items):
+        balls=sum(v[2] for _,_,_,v in items)
+        runs=sum(v[1] for _,_,_,v in items)
+        wickets=sum(v[6] for _,_,_,v in items)
+        return dict(games=len({id(g) for g,*_ in items}),balls=balls,runs=runs,wickets=wickets,
+                    rate=ratio(runs,balls,100 if bat else 6))
+    def compare(items,refs):
+        row=dict(sample(items),grade='Limited')
+        if row['balls']<36 or row['games']<6:return row
+        gap=cross54.contrast(items,refs)
+        if not gap:return row
+        row['comparison']=gap
+        high,low,outs=gap['high'],gap['low'],gap['dismissalGap']
+        if low>10 and outs<=0:row['grade']='Strong' if bat else 'Poor'
+        elif high< -10 and outs>=0:row['grade']='Poor' if bat else 'Strong'
+        elif low>=-10 and high<=10 and abs(outs)<=1:row['grade']='Average'
+        else:row['grade']='Mixed'
+        return row
+    sample10=[r for r in records if r[0][0]>=recent][:10]
+    # Do not split simultaneous games between a sample and its reference.
+    earlier=[r for r in records if sample10 and r[0][0]<sample10[-1][0][0]]
+    at=[];away=[]
+    for r in records:
+        key=r[0][7]
+        if ground and key:
+            is_here=hashlib.sha256(('ground:'+str(key)).encode()).hexdigest()[:12]==ground
+        elif selected:is_here=location(r[0])==selected
+        else:continue
+        (at if is_here else away).append(r)
+    allparts=split(records)
+    out=dict(weight=0,form=compare(split(sample10),split(earlier)),
+        pressure=compare(split([r for r in records if r[0][0]>=recent],True),
+                         split([r for r in records if r[0][0]<recent],True)),
+        venue=compare(split(at),split(away)),phase={},style={})
+    for part in ('opening','middle','closing'):
+        sample_part=sample([v for v in allparts if v[2]==part])
+        if sample_part['balls']:out['phase'][part]=sample_part
+    if bat:
+        try:
+            doc=_styles(revision(core.ROOT/'style54.json',STYLE_PIN))
+            if datetime.fromisoformat(doc['firstSeen'])<asof:
+                groups={'Pace':[],'Spin':[]}
+                for g,_,_,innings in records:
+                    for ix,_,_,pairs in innings:
+                        for key,v in pairs.items():
+                            if key[0]!='B':continue
+                            uid,phase=key[1:].split('|',1)
+                            style,entity=doc['byPlayer'].get(uid,('',''))
+                            if not re.fullmatch('Q[1-9][0-9]*',entity):continue
+                            grp='Spin' if re.search('spin|break',style) else 'Pace' if re.search('pace|medium|fast',style) else None
+                            if grp:groups[grp].append((g,ix,phase,v))
+                for label,opposite in [('Pace','Spin'),('Spin','Pace')]:
+                    if groups[label]:out['style'][label]=compare(groups[label],groups[opposite])
+                out['seen']=doc['firstSeen'][:10]
+        except (OSError,KeyError,TypeError,ValueError):pass
+    return out
+
+
 def paired_card(rev,q,group,cut,extra,cutoff,now):
     import cross54
     before=years(cut,1);prior=years(cut,2)
@@ -294,8 +376,15 @@ def paired_card(rev,q,group,cut,extra,cutoff,now):
     phase=q.get('phase');ground=q.get('ground')
     def division(rows):return [r for r in rows if r[0][4]==group[2]]
     def card(uid,rows,role,other):
+        rows=sorted(rows,key=lambda r:r[0][0],reverse=True)
         form=total([r for r in rows if r[0][0]>=before])
-        return dict(player=uid,name=names[uid],form12=form,icc54=_rank(extra,uid,group,cutoff,now),
+        def compact(series):
+            z=total(series)
+            return {k:z[k] for k in ('games','balls','runs','wickets','legal','economy6','sr')}
+        return dict(player=uid,name=names[uid],form12=form,
+                    form5=compact(rows[:5]),form10=compact(rows[:10]),
+                    year=compact([r for r in rows if r[0][0][:4]==cut[:4]]),
+                    tempo=tempo54(rows,role,cut,ground,cutoff),icc54=_rank(extra,uid,group,cutoff,now),
                     atGround=cross54.other_at_ground(rows,role,other,ground,phase),
                     styleEvidence=current_style(core.ROOT/'style54.json',uid,cutoff))
     details=cross54.build(bat,bowl,a,b,group,cut,before,prior,ground,phase,q.get('currentLeague'))
@@ -344,8 +433,14 @@ def present(rev,q,extra_rev=None):
     category=group.split(' / ')
     result['icc54']=_rank(extra,p,category,cutoff,now)
     if other:result['cross54']=paired_card(rev,q,category,cut,extra,cutoff,now)
-    if not q.get('before') and role=='O':
-        style=current_style(core.ROOT/'style54.json',p,datetime.now(timezone.utc))
+    if rows:
+        pool=[r for r in player_rows(games,read_person(rev,p),cut)[0] if cohort(r[0])==group] if q.get('venue') else rows
+        if q.get('venue'):
+            pool=[r for r in pool if all(not q.get(k) or q[k]==v for k,v in
+                     dict(league=league(r[0]),season=season(r[0]),team=r[1],opposition=r[2]).items())]
+        result['tempo']=tempo54(pool,role,cut,q.get('ground'),cutoff,q.get('venue'))
+    if role=='O':
+        style=current_style(core.ROOT/'style54.json',p,cutoff)
         if style:result['styleEvidence']=style
     return result
 
@@ -379,4 +474,131 @@ def answer(q,site):
         if timesensitive(extra):return present(rev,q,extra)
         return cached(rev,json.dumps(q,sort_keys=True),datetime.now(timezone.utc).date(),extra)
     except (OSError,ValueError,sqlite3.Error,zlib.error):return dict(unavailable='Player data is currently unavailable.')
+
+# These are cache candidates only. Never use these suggestions to identify
+# today's striker, display a lineup, issue a probability, or change a weight.
+_pending54={}
+_prepared54={}
+_retry54={}
+_working54={}
+def _snapshot_token54():
+    # Local metadata for invalidation only. Reads still require the original pinned SHA.
+    tokens=[]
+    for name in ('open54.sqlite','context54.json.gz','style54.json'):
+        try:
+            s=(core.ROOT/name).stat()
+            tokens.append((s.st_ino,s.st_size,s.st_mtime_ns))
+        except OSError:tokens.append(None)
+    return tuple(tokens)
+_busy54=False
+_guard54=threading.Lock()
+_stats54=Counter()
+
+def warm_stats():
+    with _guard54:
+        return dict(_stats54,queued=len(_pending54),running=_busy54)
+
+def warm_pair_requests(f,sides,scope,ground,active=None):
+    if f.get('format') not in ('T20','ODI') or f.get('gender') not in ('male','female'):return ()
+    if scope not in ('Domestic','International') or len(sides)!=2:return ()
+    a,b=sides
+    if not a or not b or len(a)>11 or len(b)>11 or len(set((*a,*b)))!=len(a)+len(b):return ()
+    if not all(isinstance(s,str) and re.fullmatch('[0-9a-f]{8}',s) for s in (*a,*b)):return ()
+    # One opening combination in each direction, or an actual verified pair.
+    # No O(22²) fanout and no inferred bowling order in the customer response.
+    pairs=[active] if active else [(a[0],b[-1]),(b[0],a[-1])]
+    result=[]
+    for x,y in pairs:
+        if not (x in a and y in b or x in b and y in a):continue
+        tag=links(x,y,f['date'],f['format'],f['gender'],scope,ground)
+        if tag:
+            result.append(dict(action='profile54',player=tag['batter'],other=tag['bowler'],
+                  role='B',cohort=tag['cohort'],before=tag['before'],ground=tag.get('ground',''),
+                  currentLeague=f.get('league') or f.get('competition') or ''))
+    return tuple(result)
+
+def _run_warm():
+    global _busy54
+    import time,hosting44
+    while True:
+        with _guard54:
+            if not _pending54:
+                _busy54=False
+                return
+            fixture=next(iter(_pending54))
+            key,requests=_pending54.pop(fixture)
+            _working54[fixture]=key
+        ok=True
+        for index,q in enumerate(requests):
+            try:
+                with _guard54:
+                    if fixture in _pending54:ok=False;break
+                p=hosting44.read()['policy']
+                if not open_results40.permit(p):ok=False;break
+                if 'preload' in q:
+                    # Only immutable local archive rows. Never call a provider or build 121 pair cards.
+                    rev=revision(core.ROOT/'open54.sqlite',PIN)
+                    directory(rev)
+                    loaded=0
+                    for token in q['preload']:
+                        with _guard54:
+                            if fixture in _pending54:ok=False;break
+                        loaded+=bool(read_person(rev,token))
+                    with _guard54:_stats54['profiles']+=loaded
+                    if loaded!=len(q['preload']):ok=False
+                    continue
+                res=answer(q,p)
+                with _guard54:
+                    ready=bool(res and res.get('cross54') and not res.get('unavailable'))
+                    _stats54['ready' if ready else 'unavailable']+=1
+                    if not ready:ok=False
+                if index+1<len(requests):time.sleep(.15)
+            except Exception:
+                with _guard54:_stats54['errors']+=1
+                ok=False
+                break
+        with _guard54:
+            _working54.pop(fixture,None)
+            if ok:
+                _retry54.pop(fixture,None)
+                _prepared54[fixture]=key
+                if len(_prepared54)>16:_prepared54.pop(next(iter(_prepared54)))
+            elif fixture not in _pending54:
+                _retry54[fixture]=(key,time.monotonic()+30)
+                if len(_retry54)>16:_retry54.pop(next(iter(_retry54)))
+
+def stage_pairs(f,roster,scope,ground,origin,active=None):
+    global _busy54
+    try:
+        if origin not in ('prior','confirmed','current'):return
+        if origin=='current' and not active:return
+        today=datetime.now(timezone.utc).date()
+        if (today-date.fromisoformat(f['date'])).days not in (0,1):return
+        sides=tuple(tuple(roster[t]) for t in f['teams'])
+        tasks=warm_pair_requests(f,sides,scope,ground,active)
+        # The local snapshot can warm a verified subset without a 22-player transfer.
+        if origin=='confirmed' and scope in ('Domestic','International') and f.get('xi_confirmed') and len(sides)==2:
+            verified=tuple(x for team in sides for x in team)
+            if (0<len(verified)<=22 and max(map(len,sides))<=11 and len(set(verified))==len(verified)
+                and all(type(x)is str and re.fullmatch('[0-9a-f]{8}',x)for x in verified)):
+                tasks=({'preload':tuple(handle(x) for x in verified)},)+tasks
+        if not tasks:return
+        # A fast-changing pair must not evict the slower roster or trigger a full re-warm.
+        fixture=(str(f['id']),origin)
+        import time
+        key=(origin,f['date'],sides,json.dumps(tasks,sort_keys=True),today,_snapshot_token54())
+        with _guard54:
+            if _prepared54.get(fixture)==key or _pending54.get(fixture,(None,))[0]==key:return
+            if _working54.get(fixture)==key:return
+            failed,until=_retry54.get(fixture,(None,0))
+            if failed==key and time.monotonic()<until:return
+            if len(_pending54)>=4 and fixture not in _pending54:
+                _stats54['skipped']+=1
+                return
+            _pending54[fixture]=(key,tasks)
+            if not _busy54:
+                threading.Thread(target=_run_warm,daemon=True,name='crease-profile-cache').start()
+                _busy54=True
+    except Exception:
+        with _guard54:_stats54['errors']+=1
 

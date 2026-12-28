@@ -193,3 +193,13 @@ body>.intro50.cinema51 button{pointer-events:auto;cursor:pointer}
 .historyRow53 summary{cursor:pointer}
 .historyRow53 small{opacity:.82}
 @media(max-width:1000px){.historyRow53{grid-template-columns:1fr 1fr}.historyRow53 span:nth-child(4){grid-column:1/-1}.historyRow53.head53{display:none}.historyRow53 span:nth-child(2)::before{content:'Released '}.historyRow53 span:nth-child(3)::before{content:'Installed · '}}
+
+.measure54{border:1px solid var(--line,#817044);border-radius:16px;padding:15px;margin-bottom:18px;overflow-wrap:anywhere}
+.measure54 h3{margin:.25em 0 .6em}.measure54>small{letter-spacing:.12em;font-weight:700}
+.tiles54{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 16px}
+.tiles54>div{padding:10px;border-radius:10px;background:color-mix(in srgb,currentColor 7%,transparent);display:grid;gap:5px}
+.tiles54 b{font-size:17px}.measure54 p{font-size:13px}.measure54 summary{font-weight:650;cursor:pointer}
+
+.measure54 .row50{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid color-mix(in srgb,currentColor 10%,transparent);padding:6px 0;margin:0}
+.measure54 .row50 strong{max-width:52%;text-align:right}.measure54 summary{margin-top:8px}.measure54>small{color:var(--accent,#d9be80)}
+@media(max-width:555px){.tiles54{grid-template-columns:repeat(2,minmax(0,1fr))}}

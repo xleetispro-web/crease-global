@@ -212,20 +212,30 @@ def context(key):
         minimum=min(totals,default=None),maximum=max(totals,default=None),average=statistics.mean(totals) if totals else None,
         rates=[6*r/b if b else None for r,b in zip(rates[::2],rates[1::2])],last=totals[:5],competition=len(comp),
         compMean=statistics.mean(json.loads(r['innings'])[0][1] for r in comp) if comp else None)
-def mapped(key,m,balls):
+def reviewed_people(key,m):
     # Use an explicit, owner-reviewed fixture registry. Do not join by surname.
     import core
     file=core.DATA/'rosters.json'
-    if not file.exists() or not balls:return balls
+    if not file.exists():return {}
     try:
-        if file.stat().st_size>128000 or file.is_symlink():return balls
+        if file.stat().st_size>128000 or file.is_symlink():return {}
         row=json.loads(file.read_bytes())[key]
-        if row['verified'] is not True or row['name']!=m['name'] or row['date']!=m['date']:return balls
+        if row['verified'] is not True or row['name']!=m['name'] or row['date']!=m['date']:return {}
+        if any(row.get(k) and row[k]!=m.get(k) for k in ('format','gender')):return {}
         people=row['people']
-        if len(people)>60 or len(set(people.values()))!=len(people) or any(not re.fullmatch('[0-9a-f]{8}',pid) for pid in people.values()):return balls
-        b=balls[-1]
-        return balls[:-1]+[dict(b,batter_id=people.get(b['batter']),bowler_id=people.get(b['bowler']))]
-    except (KeyError,ValueError,OSError,TypeError,AttributeError):return balls
+        if len(people)>60 or len(set(people.values()))!=len(people) or any(not re.fullmatch('[0-9a-f]{8}',pid) for pid in people.values()):return {}
+        return people
+    except (KeyError,ValueError,OSError,TypeError,AttributeError):return {}
+
+def map_reviewed(people,balls):
+    if not people or not balls:return balls
+    b=balls[-1]
+    ids={k+'_id':people[b[k]] for k in ('batter','bowler','non_striker') if b.get(k) in people}
+    if not ids or any(b.get(k) not in (None,v) for k,v in ids.items()):return balls
+    return balls[:-1]+[dict(b,**ids)]
+
+def mapped(key,m,balls):
+    return map_reviewed(reviewed_people(key,m),balls)
 def insights(m,balls,key=''):
     if not m.get('indexed'):
         if not key.startswith('live-') or not m.get('date') or not m.get('gender'):return {}

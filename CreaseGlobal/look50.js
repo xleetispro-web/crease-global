@@ -115,13 +115,18 @@ async function call(q){
 }
 async function sync(){
  if(role==='signin'||saving||(!owner&&visitor&&!one('.home[href="/account"]')))return;
+ if(visitor)delete R.dataset.viewerSession;
  const id=++epoch;
  try{
  const x=await call({op:'appearance50'});if(id!==epoch||saving)return;
+ if(visitor)R.dataset.viewerSession='member';
  signed=true;site=x.site;source=x.saved;apply(x.saved||defaults());if(dialog?.open&&pane==='personal'){preview=prefs;open()}
  }catch(e){if(id===epoch&&!owner&&e.message==='401')logout()}
 }
-function logout(){epoch++;signed=false;source=null;preview=null;apply(guest());dialog?.close()}
+function logout(){
+ epoch++;signed=false;source=null;preview=null;apply(guest());dialog?.close();
+ if(visitor){R.dataset.viewerSession='guest';D.dispatchEvent(new Event('crease-session-closed'))}
+}
 const opts=(arr,v)=>arr.map(([k,t])=>'<option value="'+E(k)+'" '+(k===v?'selected':'')+'>'+E(t)+'</option>').join('');
 const select=(k,label,arr,v)=>'<label>'+label+'<select name="'+k+'">'+opts(arr,v)+'</select></label>';
 const tick=(k,label,on)=>'<label class="tick50"><input type="checkbox" name="'+k+'" '+(on?'checked':'')+'>'+E(label)+'</label>';
@@ -185,8 +190,58 @@ function feed52(x){
    row('Validation reserved / used / left',[r.reserved,r.used,r.remaining])+row('Existing replies reused',r.reused)+
    row('Last success UTC',stamp(r.lastSuccess))+row('Next local check UTC',stamp(r.nextPoll))+
    detail('Validation calls today',r.responses)+'</details>').join('');
+ const proof=x.liveProof54||{}, lab=proof.assessment, metrics=(lab?.metrics||[]).filter(r=>r.group?.length===0);
+ const main=horizon=>metrics.find(r=>r.component==='Champion'&&r.horizon===horizon);
+ const measured=(horizon,accuracy=false)=>{
+    const r=main(horizon);
+    if(!r||!r.n)return '—';
+    if(accuracy)return r.classified?(100*r.accuracy).toFixed(1)+'% · '+r.correct+'/'+r.classified:'—';
+    return r.value.toFixed(r.metric==='MAE'?2:5)+' · n '+r.n
+ };
+ const heading=proof.authorized?(lab?(lab.attempts?'Paired evidence':'Awaiting outcomes'):'Awaiting fresh assessment'):'Study on hold';
+ const window54=proof.primary?.counts;
+ const engineRows=(proof.components||[]).map(name=>{
+   const r=metrics.find(o=>o.horizon==='wicket'&&o.component===name);
+   const issued=lab?asCount(lab.issuedRevisionsByEngine?.[name]):'—';
+   const count=r?.n??(lab?0:'—');
+   return row(name,'Issued '+issued+' · settled '+count+(r?.n?' · Brier '+r.value.toFixed(6)+' · log loss '+r.logLoss.toFixed(5)+' · calibration gap '+(r.ece==null?'—':(100*r.ece).toFixed(2)+' pp'):''));
+ }).join('');
+ const scope=x.rights?.fixtures&&x.rights?.scores&&x.rights?.forecasts;
+ const gate=lab?.models?.length===1&&!!proof.artifact&&lab.models[0].manifest===proof.artifact&&lab.models[0].engine===proof.active;
+ const compare=metrics.filter(r=>r.horizon==='wicket'&&r.component!=='Champion').map(r=>row(r.component,
+   r.value.toFixed(5)+' vs '+r.sameRowsChampion.toFixed(5)+' · '+r.n+' attempts / '+r.matches+' games')).join('');
+ const tile=(label,value)=>'<div><small>'+E(label)+'</small><b>'+E(String(value??'—'))+'</b></div>';
+ const top='<section class="measure54"><small>OWNER / LIVE ACCURACY</small><h3>'+E(heading)+'</h3>'+
+   '<div class="tiles54">'+tile('Published revisions',lab?lab.receipts?.publishedRevisions||0:null)+tile('Settled attempts',lab?.attempts)+tile('Closed games',lab?.closedGames)+
+   tile('Wicket Brier',measured('wicket'))+tile('Runs · top pick',measured('ball',true))+tile('Match · top pick',measured('match',true))+'</div>'+
+   row('Feed · current reading',x.feed?.state)+row('Production engine',proof.active)+
+   row('Manifest SHA-256',proof.artifact)+
+   (window54?'<details open><summary>Sportmonks · latest sequence of up to 50 fixtures</summary>'+
+     row('Last seen UTC',stamp(proof.primary.seen))+row('Published / timed / missing clock',[window54.forecasts,window54.scored,window54.unclocked])+
+     row('Late / missed',[window54.late,window54.missed])+
+     (proof.primary.counted?row('Issues with an execution audit',proof.primary.counted)+
+      (proof.components||[]).map(k=>row(k,proof.primary.publishedByEngine?.[k]??0)).join(''):'')+
+     '<p>Primary feed only. These counts carry no independent credit.</p></details>':'')+
+   '<details open><summary>Independent wicket study</summary>'+
+   (lab?.attempts?'':lab?'<p>No independently settled predictions yet.</p>':'<p>No current independent assessment. A dash means unavailable.</p>')+
+   engineRows+'<p>Issued counts are study revisions. Outcomes require two occurrence times and an earlier publication.</p></details>'+
+   row('Same deployed artifact',gate?'Matched':lab?.attempts?'Mixed or unconfirmed':'No qualifying sample')+
+   row('Assessment UTC',stamp(proof.asOf))+
+   row('Public live forecast launch',scope?'Coverage enabled · qualification separate':'Coverage held')+
+   row('Player and matchup files',proof.assets?.['open54.sqlite']?'Index verified':'No verified index')+
+   row('Context and style',proof.assets?.['context54.json.gz']&&proof.assets?.['style54.json']?'Files verified':'Incomplete')+
+   detail('Local matchup cache · this process',proof.profilePrep)+
+   row('Weather · last MET cache check',stamp(proof.lastWeatherCheck)||'No current evidence')+
+   row('Sixth Sense · last receipt',x.review?.status?[x.review.status,stamp(x.review.last)].filter(Boolean).join(' · '):'No current evidence')+
+   '<details open><summary>Run projections · mean absolute error</summary>'+
+   [['current','This over · remaining'],['current_total','This over · total'],['next','Next full over'],['5','Next five overs'],['innings','Innings']].map(([k,label])=>row(label,measured(k))).join('')+'</details>'+
+   '<details><summary>Models on matched rows</summary>'+row('All six available together',lab?.commonSix)+
+   (compare||'<p>Waiting for a paired sample. Champion retained.</p>')+
+   '<p>Each comparison uses the champion on the same attempts. Match picks count forecast decisions. Tied top picks are excluded. No promotion from descriptive scores.</p></details>'+
+   detail('Recent corroborated deliveries · private',lab?.settlements)+detail('Exclusions',lab?.excluded)+detail('Separate single-source counts',proof.primary)+
+   '<p>Missing evidence is shown as a dash. Only predictions published before both occurrence clocks qualify.</p></section>';
  const fields=[['floor','Active minimum (s)',15,120],['quiet','Quiet minimum (s)',120,1800],['ttl','Match view TTL (s)',1,3],['fresh','Score freshness (s)',15,90],['capacity','Socket ceiling',1,12000]];
- return '<h3>Feed efficiency &amp; scale</h3><div class="sub50">Measured '+time(x.at)+' · Missing values have no current evidence.</div>'+
+ return top+'<h3>Feed efficiency &amp; scale</h3><div class="sub50">Measured '+time(x.at)+' · Missing values have no current evidence.</div>'+
  (alloc?'<h4>Prospective validation</h4><p>'+E(validation.policy)+'</p>'+alloc:'')+
  row('Feed',x.feed.state)+row('Last sweep age (s)',x.feed.age_seconds)+row('Local UTC day · used / cap',[q.utc,q.limit])+row('Remaining · app / provider header',[q.remaining,q.headerRemaining])+row('Local reset · UTC',q.reset)+row('Local reset · India',q.resetIST)+row('Supplier clock · latest bulk header',q.vendorAt)+row('Supplier reset · UTC',q.vendorReset)+row('Retry-After · UTC',q.vendorRetry)+
  row('Configured access ends · UTC',q.expiry)+row('Earliest local check · UTC',q.earliest)+row('Scheduler',q.hold)+
@@ -194,9 +249,9 @@ function feed52(x){
  row('Planned active calls / repair reserve / calendar reserve',[p?.projectedActiveCalls,p?.repairReserve,p?.calendarReserve])+
  detail('Current rolling allocation · estimates',p)+row('Coverage',q.cause)+row('Uncapped demand at this interval until reset',q.continuousDemandAtCurrentCadence)+row('Empty / unchanged pages since diagnostics',[n.emptyPages53,n.noChange53])+(q.quietWindow?detail('Quiet discovery · calendar and next start (UTC seconds)',q.quietWindow):'')+detail('UTC day by endpoint',q.utcEndpoints)+detail('17-hour estimate · shared pages and reserve',q.scenario)+
   detail('Sportmonks field coverage · fixture observations',{total:n.observations53,balls:n.balls53,runs:n.runs53,batting:n.batting53,bowling:n.bowling53,lineup:n.lineup53,venue:n.venue53,scoreboards:n.scoreboards53,commentaryFlag:[n.commentaryYes53,n.commentaryNo53,n.commentaryMissing53],meaning:'Flag true / false / missing. Does not prove text access, clocks or public rights. Counts include repeat observations.'})+
-  detail('Player, team and league profiles · descriptive',q.learning?.matrix)+
+  '<details><summary>Automatic learning · reserved for future development</summary>'+detail('Player, team and league profiles · descriptive',q.learning?.matrix)+
   detail('Commentary, transfer and next training gate',q.learning?.relay)+
-  detail('Last worker vs fit · versions and review',q.learning?.evidence)+
+  detail('Last worker vs fit · versions and review',q.learning?.evidence)+'</details>'+
  row('Sportmonks calls · hour / 24h / 30d',[u.hour,u.day,u.last30d])+row('Matches per successful bulk response',u.perBulk)+row('HTTP 429 / 5xx · 30d',[u['429'],u['5xx']])+
  row('Accepted / repeated attempts since upgrade',[n.unique,n.repeat])+row('New attempts per accepted bulk page',n.bulkPages?n.bulkUnique/n.bulkPages:null)+row('Corrections / gaps',[n.corrections,n.gaps])+
  '<h4>Sportmonks · UTC day yield</h4>'+row('Measured calls / local reservations',[y?.calls,y?.localReservations])+
@@ -402,7 +457,11 @@ function wire(){
  media.addEventListener?.('change',motion);navigator.connection?.addEventListener('change',motion);
  D.addEventListener('keydown',e=>{if(e.key==='Escape'||e.key==='Tab')videoEnd?.()});
  const interact=()=>{wasIntent=true;videoEnd?.()};
- D.addEventListener('pointerdown',e=>{if(!e.target.closest('.intro50'))interact()},true);
+ // Collapsing the inline film before pointerup can move a match tile out
+ // from under the pointer. Dismiss once the click has a stable target.
+ D.addEventListener('pointerdown',e=>{if(!e.target.closest?.('.intro50'))wasIntent=true},true);
+ D.addEventListener('click',e=>{if(!e.target.closest?.('.intro50'))interact()},true);
+ D.addEventListener('pointercancel',interact,true);
  D.addEventListener('keydown',e=>{if(!e.target.closest?.('.intro50'))interact()},true);
  D.addEventListener('wheel',interact,{passive:true});
  D.addEventListener('click',e=>{if(e.target.closest('[data-film51]')){videoEnd?.();intro(true)}});

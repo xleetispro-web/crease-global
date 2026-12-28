@@ -27,7 +27,17 @@ class BetaScreen(unittest.TestCase):
         if shutil.which('node'):
             script="""import {betaForecast,betaConditions} from './forecast17.js'
 const ui={note:String,esc:String,stat:(a,b)=>a+b,chip:String,table:(_,r)=>JSON.stringify(r),panel:(a,b)=>a+b}
-const html=betaForecast(ui,"""+json.dumps(doc)+""")
+const sample="""+json.dumps(doc)+"""
+const html=betaForecast(ui,sample)
+const edge=structuredClone(sample)
+edge.state.remaining=5*edge.state.unit
+edge.rows['5']={value:40.7}
+edge.rows.innings={value:161.9}
+const last=betaForecast(ui,edge)
+if(html.includes('separate estimates')||!last.includes('separate estimates')||last.includes('Projected score after'))throw Error('ambiguous end of innings')
+delete edge.rows.innings
+const single=betaForecast(ui,edge)
+if(single.includes('separate estimates')||!single.includes('Projected score after'))throw Error('missing innings model')
 for(const s of ['11.5 ov','49 legal balls remain','Local review','Next 5 overs','Sessions & checkpoints','40.6','112.6'])if(!html.includes(s))throw Error(s)
 if(html.includes('Engines')||html.includes('simulation'))throw Error('unexpected detail')
 if(!betaConditions(ui,{weather:[{valid:1,received:1}]}).includes('stale'))throw Error('age check')

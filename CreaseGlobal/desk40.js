@@ -341,9 +341,26 @@ export async function open(view,ui){
     if(resources)add('Server resources',resources.rss+' MiB in use',
       'Sampled peak '+resources.peak+' MiB · '+resources.points+' samples over '+resources.seconds+'s · host CPU '+(resources.host??'pending')+'% · app CPU '+(resources.app??'pending')+'% · '+at(resources.at),'/feeds','Matches')
     const traffic=resources?.traffic
+    if(resources?.matchReceipts?.length){
+      const checks=resources.matchReceipts
+      const failures=checks.filter(r=>r.status>=400)
+      const list=(failures.length?failures:checks).slice(0,3)
+      add('Customer match requests',failures.length?'Recent denials or errors':'Recent reads',
+        'Last 35 minutes, up to three recent '+(failures.length?'failures':'reads')+'. '+
+        list.map(r=>at(r.at)+' · '+r.status+' · '+r.component+' / '+r.reason+' · '+r.requestId).join(' | '),
+        '/hosting','Review access')
+    }
     if(traffic?.samples)add('Public HTTP · last 35 min',fmt(traffic.samples)+' requests',
-      'Server p95 '+traffic.server95+' ms · admission p95 '+traffic.admission95+' ms · peak in use '+traffic.peak+' · peak queue '+traffic.queue+
+      'Server p95 '+traffic.server95+' ms · p99 '+(traffic.server99??'—')+' ms · admission p95 '+traffic.admission95+' ms · peak in use '+traffic.peak+' · peak queue '+traffic.queue+
       ' · cold read p95 '+(traffic.read95??'—')+' ms · peak app '+resources.peakWindow+' MiB · 5xx '+traffic.errors+' · 429 '+traffic.rejected+' · minimum free RAM '+(resources.low??'unknown')+' MiB · Client load test separate.','/hosting','Hosting')
+    if(traffic?.dispatch){
+      const w=traffic.dispatch
+      add('Web handlers · all routes',w.current+' of '+w.workers+' in use',
+         'Peak '+w.peak+' · all handlers occupied on '+w.full+' of '+w.requests+' starts. Last 35 min, up to 8,192 starts. Includes this dashboard. Excludes streaming and time before dispatch.','/hosting','Hosting')
+    }
+    if(traffic?.parts&&Object.keys(traffic.parts).length)add('Read timing · p95 / p99','Last 35 minutes',
+      Object.entries(traffic.parts).map(([label,v])=>label+' '+v.p95+' / '+v.p99+' ms ('+v.n+' samples, '+v.busy+' SQLite busy errors)').join(' · ')+
+      '. Up to 2,048 samples per stage. Times can overlap. Network time is excluded.','/hosting','Hosting')
     const running=feed?.current
     const state=feed?.state||'Status unavailable'
     const reason=feed?.issue||({
@@ -608,7 +625,7 @@ export async function open(view,ui){
   let generation40=0,timer53
   function weather53(settings){
    const wx53=(settings.stadiums53||[]).map(({stadium,forecast:g})=>{
-    const rows=[g.current53,...g.hours].filter(Boolean)
+    const rows=[g.current53,...g.hours].filter(Boolean).filter((r,i,all)=>all.findIndex(x=>x.valid===r.valid)===i)
     const stamp=t=>new Intl.DateTimeFormat('en-GB',{timeZone:g.zone,day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(t*1000)
     const pct=x=>Number.isFinite(x)?Math.round(x)+'%':'—'
     const detail=rows.map(r=>[r.slot===-1?'Now':r.slot?'+'+r.slot+'h':'Start',stamp(r.valid),Number.isFinite(r.air)?r.air+' °C':'—',pct(r.chance),pct(r.humidity),Number.isFinite(r.wind)?r.wind+' km/h':'—',Number.isFinite(r.point)?r.point+' °C':'—',r.dew==='Low'?'Low · estimate':r.dew==='Not enough evidence'?'Unknown':r.dew]).map(v=>'<tr>'+v.map(x=>'<td>'+E(String(x))+'</td>').join('')+'</tr>').join('')
@@ -648,7 +665,7 @@ export async function open(view,ui){
    const valid=permit&&!permit.reason
    const quotaText=()=>!permit?'Cricket v2 usage not saved':permit.reason||
      (permit.paused?'Field checks paused'+(permit.stopped_http?' after HTTP '+permit.stopped_http:''):
-       permit.sampleRoom<2?'Waiting for two requests after reserve':permit.retryAt?'Routine check from '+at(permit.retryAt):'Field checks enabled')+
+       permit.sampleRoom<2?'Field audit needs 2 requests · '+permit.sampleRoom+' available after reserve · independent validation is separate':permit.retryAt?'Routine check from '+at(permit.retryAt):'Field checks enabled')+
      ' · '+permit.balance+' estimated left of '+permit.limit+' / '+permit.period+' days · expires '+at(permit.accountExpiry)
    const label=i=>{
     const k=i.name,f=feeds.get(k)

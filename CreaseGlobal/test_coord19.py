@@ -3,6 +3,15 @@ import major_match as mm,test_major_match as sample,major_history as mh,situatio
 import coord19,review17 as rv,quality_players as qp
 
 class Coordinator(unittest.TestCase):
+    def test_frozen_support_is_for_next_pair_only(self):
+        support={'bat00000002':112,'bowlNone':0,'00000002:None':0}
+        inputs=dict(players=['00000002','00000001',None],support=support)
+        saved=dict(execution=dict(engines=[{},dict(inputs=inputs),{},{},{}]),roles=dict(batter_id='00000001'))
+        frozen=coord19.issued_support(saved)
+        self.assertEqual((frozen['striker'],frozen['bowler'],frozen['attempts']['bat']),('00000002',None,112))
+        inputs['players'][0]='00000001'
+        self.assertIsNone(coord19.issued_support(saved))
+        self.assertIsNone(coord19.issued_support({}))
     def test_corroborated_bbl_no_ball_code(self):
         d=sample.fixture()
         d['league_id']=d['league']['id']=5

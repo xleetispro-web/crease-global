@@ -394,23 +394,27 @@ def _deliveries(d, row, teams, remember):
         _require(wickets < 10 and (row['target'] is None or runs < row['target']), 'Delivery after completion')
         event = _score(item)
         names = {}
+        player_ids = {}
         for role, side in [('batsman', current), ('bowler', other)]:
             pid, player = _entity(item, role)
             _require(pid is not None, 'Missing player ID')
             name = remember(pid, player, side)
             _require(name, 'No matching player record')
             names[role] = name
+            player_ids[role] = pid
             if role == 'batsman':
                 off_bat[pid] = off_bat.get(pid,0) + event['bat']
         event.update(seq=seq, batter=names['batsman'], bowler=names['bowler'])
         # Keep upstream role IDs separate from the original delivery digest.
-        batter=item.get('batsman_id')
+        batter=player_ids['batsman']
         crease=(item.get('batsman_one_on_creeze_id'),item.get('batsman_two_on_creeze_id'))
         partner=None
         if (all(type(x) is int and 0<x<=MAX_ID for x in crease) and crease[0]!=crease[1]
             and batter in crease and not event['wicket']):
             partner=crease[1] if crease[0]==batter else crease[0]
-        row['last_roles']=[batter,partner,item.get('bowler_id')]
+        row['last_roles']=[batter,partner,player_ids['bowler']]
+        # Local operational cache only. Keep this out of event and model payloads.
+        row['role_ids54'].append([batter,player_ids['bowler']])
         _require(event['batter'].casefold() != event['bowler'].casefold(), 'Conflicting player roles')
         if event['wicket'] and (free or not event['legal']):
             dismissal = item['score']['name'].lower()
@@ -532,6 +536,8 @@ def _revision(row, previous):
     corrected = revision_changed or any(row.get(k) != previous.get(k) for k in
                     ('start','format','gender','team_ids','venue_id','league_id','teams','league','venue'))
     if same_innings:
+        if previous.get('role_ids54') and previous['role_ids54']!=row.get('role_ids54',[])[:n]:
+            corrected=True
         corrected |= (previous.get('target') != row['target'] or previous.get('batting_team') != row['batting_team']
                       or old != row['events'][:n] or previous.get('delivery_ids') != row['delivery_ids'][:n])
         if not corrected and n == len(row['events']):
@@ -598,7 +604,7 @@ def normalize(data, now, previous=None):
                venue=_text(venue.get('name')) or 'Unconfirmed', venue_id=venue_id,
                league=_text(league.get('name')) or 'Unknown', league_id=league_id, gender=gender,gender_evidence=evidence,
                format=_format(data.get('type')), status=status,provider_status=raw,score='',periods=[],
-               innings=None,batting_team='',target=None,events=[],delivery_ids=[],received=now,
+               innings=None,batting_team='',target=None,events=[],delivery_ids=[],role_ids54=[],received=now,
                stamp=None,updated=_epoch(data.get('updated_at')),update_times=[],event_time=None,
                delay_seconds=None,event_times=[],diagnostics=[],duplicates=0,gaps=0,
                lineup=[],xi_confirmed=False,batting=[],bowling=[],toss='',result=_text(data.get('note'),240),
@@ -657,7 +663,7 @@ def normalize(data, now, previous=None):
             problems.append('Missing innings scoreboard')
     except ValueError as err:
         problems.append(str(err))
-        row.update(events=[],delivery_ids=[],event_times=[],update_times=[],stamp=None,legal=None,extras=None)
+        row.update(events=[],delivery_ids=[],role_ids54=[],event_times=[],update_times=[],stamp=None,legal=None,extras=None)
     _revision(row, previous)
     row['consistent'] = not problems and bool(row['events'])
     if status == 'Live':

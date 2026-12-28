@@ -8,7 +8,7 @@ GAMES=('1545498','1564610','1565673','1557472')
 POINTS=(18,33,57,62,64,67,90)
 _lock=threading.Lock()
 
-def replay(p,q):
+def replay(p,q,*,reader=None):
     if not archive.permit(p) or set(q)-{'innings'}!={'action','game','balls'}:return
     inn=q.get('innings',1)
     if type(inn)!=int or inn not in (1,2):return
@@ -19,10 +19,12 @@ def replay(p,q):
         try:
             import core,style50
             data=sample(*archive.files(),k,n,inn)
-            with core.db() as c:
-                if data and not style50.policy(c)['reviewer']:
-                    card=data['match']
-                    return dict(data,match=dict(card,forecast=dict(card['forecast'],insight50=None)))
+            if reader is None:
+                with core.db() as c:reviewer=style50.policy(c)['reviewer']
+            else:reviewer=style50.policy(reader)['reviewer']
+            if data and not reviewer:
+                card=data['match']
+                return dict(data,match=dict(card,forecast=dict(card['forecast'],insight50=None)))
             return data
         except (LookupError,OSError,ValueError,TypeError,ArithmeticError,sqlite3.Error):return
 

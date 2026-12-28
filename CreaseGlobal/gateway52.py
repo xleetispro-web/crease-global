@@ -193,6 +193,27 @@ def report(c):
         item=lab._cache.get((core.DATA,cfg['token']))
         if item and 0<=now-item[0]<300:
             verified={k:item[1].get(k) for k in ('completed','eligible','calibration','metrics')}
+    import engine_global,prospective54,player54
+    proof=dict(active=engine_global.VERSION,authorized=bool(cfg),assessment=None,asOf=None,
+               components=[prospective54.BASE,*prospective54.PRIMARY,prospective54.FULL])
+    if cfg and item and 0<=now-item[0]<300:
+        proof.update(assessment=item[1].get('independent54'),asOf=item[0])
+    proof['assets']={}
+    proof['profilePrep']=player54.warm_stats()
+    for name,pin in [('open54.sqlite',player54.PIN),('context54.json.gz',player54.EXTRA_PIN),
+                     ('style54.json',player54.STYLE_PIN)]:
+        try:proof['assets'][name]=bool(player54.revision(core.ROOT/name,pin))
+        except (OSError,ValueError):proof['assets'][name]=False
+    # Only the owner sees operational state. Do not publish raw station data.
+    import match_weather49
+    try:
+        prefix=match_weather49.PREFIX
+        checked=c.execute("select max(json_extract(v_body,'$.checked')) from cg_ext_open43 where id>=? and id<? and v_end>?",
+                          (prefix,prefix+'g',now)).fetchone()[0]
+        if isinstance(checked,(float,int)) and 0<checked<=now:proof['lastWeatherCheck']=checked
+    except sqlite3.Error:pass
+    proof['primary']=prospective54.single_source(c)
+    proof['artifact']=prospective54.artifact()
     settings=policy(c)
     import efficiency53
     detail=efficiency53.explain(c,now,sources,feed,settings)
@@ -200,7 +221,7 @@ def report(c):
     import transfer53
     detail['profiles']=transfer53.options()
     import quota54
-    return dict(validation54=quota54.report(c,now,detail.get('yield53')),efficiency53=detail,settings=settings,stamp=digest(settings),undo=bool(style50.get(c,'undo52')),
+    return dict(liveProof54=proof,validation54=quota54.report(c,now,detail.get('yield53')),efficiency53=detail,settings=settings,stamp=digest(settings),undo=bool(style50.get(c,'undo52')),
         change=[r[0] for r in c.execute("select stamp from audit where action='Feed efficiency' order by rowid desc limit 5")],
         at=now,calls=dict(zip(('last30d','hour','day','429','5xx','bulk','perBulk','first'),calls)),
         endpoint='livescores · '+major_http.FULL,collector=sources,counts=style50.get(c,'counts52') or {},

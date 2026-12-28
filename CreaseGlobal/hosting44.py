@@ -26,8 +26,9 @@ def _policy_text(path,ciphertext):
     return vault.transform(ciphertext,False).decode()
 def read():
     path=core.DATA/'hosting44.dpapi'
-    if not path.exists():return dict(policy=defaults(),previous=None,events=[],restart=0)
-    return json.loads(_policy_text(path,path.read_bytes()))
+    try:content=path.read_bytes()
+    except FileNotFoundError:return dict(policy=defaults(),previous=None,events=[],restart=0)
+    return json.loads(_policy_text(path,content))
 
 def write(d):
     release31.write(core.DATA/'hosting44.dpapi',vault.transform(json.dumps(d,allow_nan=False).encode(),True))

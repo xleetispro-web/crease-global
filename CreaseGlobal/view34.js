@@ -263,19 +263,19 @@
       const n=openButton54(String(f.id))?.previousElementSibling;if(!n)continue;
       if(load&&((i<3&&f.status==='Live')||opened54===String(f.id)))detail54(f);
       const m=summary54(f),a=projected53(m);
-      const txt=a?(a.win?'Regulation estimate · '+brief54(m,a):'Team outlook · Not enough evidence')+(key54(a)[0]?' · '+key54(a)[0]:''):'';
-      if(n.textContent!==txt)n.textContent=txt
+      const txt=focusLine54(m,a);
+      if(n.last54!==txt){n.last54=txt;n.innerHTML=txt}
     }
     if(!opened54)return;
-    const source=replay?data?.match:cards.find(f=>String(f.id)===opened54);
+    const source=id?data?.match:cards.find(f=>String(f.id)===opened54);
     if(!source||String(source.id)!==opened54||now()>=data.until){dismiss54();return}
-    fillInsight54(summary54(source))
+    fillInsight54(id?source:summary54(source))
   }
   const insight54=document.createElement('dialog');
   insight54.className='read54';insight54.setAttribute('aria-labelledby','insight-title54');
   document.body.append(insight54);
   let opened54='',deadline54=0,closing54,serial54=0,trigger54;
-  const motion54=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches&&!CG50.settings.saveData&&document.documentElement.dataset.motion!=='off';
+  const motion54=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches&&!CG50.settings.saveData&&!navigator.connection?.saveData&&document.documentElement.dataset.motion!=='off';
   function position54(){
     if(!opened54)return;
     const t=openButton54(opened54)||trigger54;
@@ -300,7 +300,7 @@
     else closing54=setTimeout(()=>timed54(version),Math.ceil(ms))
   }
   function show54(t){
-    const f=replay?data?.match:picks54.find(m=>String(m.id)===t.dataset.insight);
+    const f=id?data?.match:picks54.find(m=>String(m.id)===t.dataset.insight);
     if(!f||!data||now()>=data.until)return;
     dismiss54(false);trigger54=t;opened54=t.dataset.insight;
     insight54.innerHTML='<div class="cap54">'+CG50.spark('Sixth Sense',30)+'<strong id="insight-title54">Sixth Sense</strong><button type="button" aria-label="Close Sixth Sense" data-dismiss54 autofocus>×</button></div>'+
@@ -325,6 +325,7 @@
       delayed(f)?'Feed delayed. Forecast paused.':f.pause||f.reason||[x?.roles?.striker&&x.roles.striker+' on strike',x?.roles?.bowler&&x.roles.bowler+' bowling'].filter(Boolean).join(' · ')||'Awaiting a confirmed pair';
     const check=check54(a);
     const notes=[...(x?.facts||[])].filter(v=>typeof v==='string').slice(0,2);
+    if(a&&a.windows?.['5']&&!notes.includes(angleLine54(f,a)))notes.unshift(angleLine54(f,a));
     if(check)notes.push('Reviewer · '+a.insight50.status+' · '+joinSafe50(a.insight50,language==='hi'));
     if(!notes.length){
       if(f.venue)notes.push('Ground · '+f.venue);
@@ -368,6 +369,13 @@
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)timed54(serial54)});
   const pairReads54=new Map();
   let priorEdge54='',selected54='overall',pairWait54=0;
+ // A confirmed 401 from appearance50 saves unauthenticated lookups. Access
+ // decisions still belong to /api/matches, including every authorized read.
+ const guestConfirmed54=()=>document.documentElement.dataset.viewerSession==='guest';
+ document.addEventListener('crease-session-closed',()=>{
+    pairReads54.clear();priorEdge54='';selected54='overall';
+    for(const n of document.querySelectorAll('[data-pair54]'))n.textContent='Sign in to view this matchup.';
+ });
   const pairStatus54=code=>code===429?'Matchup request limit reached. Retry after the cooldown.':
     code===401||code===403?'Sign in with player access to see cross-league history.':'Cross-league evidence unavailable.';
   function rank54(rank,role=''){
@@ -378,6 +386,46 @@
     return join(rank.label,rank.counterpart?'International context':'')+' · '+(stamp||escape(rank.status))
   }
   const small54=t=>'<div class="sub54">'+t+'</div>';
+  function quality54(t,bat,edge,full=false){
+    if(!t||t.weight!==0)return '';
+    const metric=bat?'SR':'R/6';
+    const badges={Strong:['up','M3 15l6-6 4 4 8-9m-7 0h7v7'],Average:['even','M3 9h18M3 15h18'],Poor:['low','M3 6l6 6 4-4 8 10m-7 0h7v-7'],Mixed:['muted','M3 15l6-6 6 6 6-6'],Limited:['muted','M5 12h14']};
+    function cell(label,s){
+      const grade=Object.hasOwn(badges,s?.grade)?s.grade:'Limited', [theme,path]=badges[grade];
+      const evidence=s?.balls?s.balls+' balls · '+metric+' '+s.rate:s?.note||'No sample';
+      return '<div class="pace54 '+theme+'"><small>'+escape(label)+'</small><b><svg viewBox="0 0 24 22" aria-hidden="true"><path d="'+path+'"/></svg>'+grade+'</b><small>'+escape(evidence)+'</small></div>'
+    }
+    const matchup=edge?({'Batter edge':bat?'Strong':'Poor','Bowler edge':bat?'Poor':'Strong',Balanced:'Average'}[edge.label]||'Limited'):null;
+    const tab=Object.entries(t.phase||{}).map(([k,v])=>[k,v]);
+    const panels=tab.map(([k,v])=>'<div><span>'+escape(({opening:'Opening',middle:'Middle',closing:'Closing'})[k]||k)+'</span><b>'+escape(metric+' '+v.rate)+'</b><small>'+escape(v.balls)+' balls</small></div>').join('');
+    const style=Object.entries(t.style||{}).map(([k,v])=>cell('vs '+k,v)).join('');
+    const controls=Object.entries({Form:t.form,Venue:t.venue,Pressure:t.pressure,...t.style}).map(([k,v])=>{
+      const c=v?.comparison;
+      return c?small54(join(k,v.games+' matches vs '+c.comparisonGames,'Δ '+c.gap+' runs/100','interval '+c.low+' to '+c.high)):''}).join('');
+    return '<div class="quality54"><div class="grades54">'+cell('Form',t.form)+cell('Venue',t.venue)+cell('Pressure',t.pressure)+
+      (edge?cell('Matchup',{grade:matchup,note:edge.legal+' legal · 24m'}):'')+'</div>'+
+      '<details class="scope54"'+(full?' open':'')+'><summary>'+escape(bat?'Phases & bowling type':'Phase usage')+'</summary>'+
+      (panels?'<div class="phase54">'+panels+'</div>':small54('No phase breakdown for this format.'))+
+      (style?'<div class="grades54">'+style+'</div>'+small54('Wikidata · CC0 · listed styles as of '+escape(t.seen)+'. Only identified opponents.'):small54(bat?'No dated pace or spin split.':'No verified batting-hand split.'))+
+      small54('24 months · phase by innings length, not fielding restrictions.')+'</details>'+
+      '<details class="scope54"><summary>How to read these labels</summary>'+
+      small54('Scoring tempo only · same format and division. Form uses up to 10 matches in 12 months vs earlier games in 24 months. Venue compares this ground with others. Pressure compares chases above 9 required per six balls with the prior year in that band.')+
+      small54('At least 36 balls in 6 matches vs 120 in 10. Strong or poor needs a phase-matched interval beyond ±10 runs per 100 and supporting dismissal direction. Lower cost favours bowlers. Average requires the whole interval within ±10 and similar dismissal rates. Mixed means uncertain. Limited means too little support.')+
+      small54('A dated style split compares pace with spin. Matchup uses its separate two-player rule. No change to model probabilities.')+controls+'</details></div>'
+  }
+  function contenders54(d){
+    if(!d.batter?.tempo||!d.bowler?.tempo)return '';
+    const card=(p,bat)=>{
+      const metric=s=>!s||!(bat?s.balls:s.legal)?'—':bat?s.runs+' / '+s.balls:s.wickets+'w · '+s.economy6;
+      const lines=[['Last 5',p.form5],['Last 10',p.form10],[d.before.slice(0,4),p.year]];
+      return '<section class="star54"><header>'+icon(bat?'bat':'ball')+'<span>'+escape(bat?'Batter':p.styleEvidence?.style||'Bowler')+'</span></header><h3>'+escape(p.name)+'</h3>'+
+        '<small>'+escape(d.format+' · '+d.scope+' · '+(bat?'runs / balls':'wkts · runs per 6'))+'</small>'+
+        '<div class="phase54">'+lines.map(([k,s])=>'<div><small>'+escape(k)+'</small><b>'+escape(metric(s))+'</b><small>'+escape(s?.games||0)+' matches</small></div>').join('')+'</div>'+
+        quality54(p.tempo,bat,d.edge)+'</section>'
+    };
+    const line=d.edge.label==='Batter edge'?'Batter ahead on scoring rate in comparable phases.':d.edge.label==='Bowler edge'?'Bowler has restricted scoring in comparable phases.':d.edge.label==='Balanced'?'Both matched comparisons are close.':'No clear edge in recent comparable meetings.';
+    return '<div class="clash54"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 4l24 24M28 4L4 28M3 21l8 8M21 29l8-8M4 4l6 2M28 4l-6 2"/></svg><div><b>'+escape(line)+'</b>'+small54(join(d.selected24.attempts+' recent attempts in this division',d.overall.attempts+' across '+d.format))+'</div></div><div class="stars54">'+card(d.batter,true)+card(d.bowler,false)+'</div>'
+  }
   function badge54(d,changed=false){
     const e=d.edge,side={'Batter edge':'↗','Bowler edge':'↘',Balanced:'=','Limited evidence':'?'};
     const label=Object.hasOwn(side,e?.label)?e.label:'Limited evidence';
@@ -411,7 +459,7 @@
       return small54('<b>'+escape(s.name)+'</b> · '+join(f?.games?'12m · '+(i?f.wickets+' wickets · '+f.legal+' legal':f.runs+' off '+f.balls)+' in '+f.games+' matches':'No covered form',i?s.styleEvidence?.style:'',
        v?.attempts?'Other opponents here · '+v.runs+' off '+v.balls+' · '+v.dismissals+' credited outs':''))
     }).join('');
-    return '<div class="cross54"><div class="pair">'+label+'<small>'+join(d.scope,'24m')+'</small></div>'+ranks+
+    return '<div class="cross54'+(change&&motion54()?' sparkOn54':'')+'">'+contenders54(d)+'<div class="pair">'+label+'<small>'+join(d.scope,'24m')+'</small></div>'+ranks+
       '<div class="split54" role="group" aria-label="Direct meetings">'+tabs.filter(([k])=>d[k]).map(([k,t])=>'<button data-split54="'+k+'" aria-pressed="'+(k===selected54)+'">'+escape(t)+'</button>').join('')+'</div>'+
       '<div class="sample54" aria-live="polite">'+pairStat54(d[selected54])+'</div>'+foot+pairTable54(d)+
       '<details class="cuts54"><summary>Form &amp; comparable evidence</summary>'+explain+
@@ -419,7 +467,8 @@
   }
   function attachPair54(parent,f,a,compact=false){
     const node=parent.querySelector('[data-pair54]');if(!node||node.bound54)return;
-    const m=a?.pulse?.matrix53,p=m?.people54;
+    if(guestConfirmed54()){node.textContent='Sign in to view this matchup.';return}
+    const m=a?.pulse?.matrix53||a?.pulse?.localPair54,p=m?.people54;
     if(!member||!p?.batter||!p.bowler||!p.cohort||!p.before||m.weight!==0||m.status!=='Descriptive'||a.pulse.id!==a.id){
       node.textContent='Cross-league evidence unavailable.';return
     }
@@ -428,6 +477,7 @@
     node.bound54=true;
     if(performance.now()<pairWait54){node.textContent=pairStatus54(429);return}
     const apply=d=>{
+      if(guestConfirmed54())return;
       if(!node.isConnected||!data||!projected53(f)||!parent.contains(node)||!replay&&disconnected)return;
       if(!d){node.textContent=pairStatus54(rec.status);return}
       if(d?.weight!==0||d.batter?.player!==p.batter||d.bowler?.player!==p.bowler||d.before!==p.before||!d.edge){
@@ -437,7 +487,7 @@
       if(!d[selected54]||priorEdge54!==token)selected54='overall';
       const batting=f.batting_team;
       const teams=batting&&f.teams?.includes(batting)?[batting,f.teams.find(t=>t!==batting)]:[];
-      node.innerHTML=pairView54(d,compact,!!priorEdge54&&priorEdge54!==token,teams);
+      node.innerHTML=pairView54(d,compact,priorEdge54!==token,teams);
       if(!compact)priorEdge54=token;
       node.onclick=e=>{
         const btn=e.target.closest('[data-split54]');if(!btn)return;
@@ -448,6 +498,9 @@
     };
     // One read per distinct authorized pair, shared across re-renders and revisions.
     let rec=pairReads54.get(key);
+    if(replay&&data?.duel54?.forecast===a.id&&data.duel54.cross54){
+      apply(data.duel54.cross54);return
+    }
     if(!rec||rec.until<performance.now()){
       rec={until:performance.now()+60000};
       rec.task=fetch('/api/matches',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'X-Crease-Client':'web','Content-Type':'application/json'},body:key})
@@ -512,7 +565,11 @@
     const source=personal?'Open-Meteo · private':'MET Norway';
     const valid=h=>h&&Number.isFinite(h.valid)&&(personal?h.issued==null&&h.fetched>0:h.issued>0&&h.issued<=h.fetched)&&h.fetched<=at&&h.valid+3600>at;
     const active=valid(current)&&current.valid<=at&&at<current.end&&current.slot===-1?current:null;
-    const available=(g?.hours||[]).filter(valid);
+    const slots=(g?.hours||[]).filter(valid);
+    // The current observation and a scheduled hour can refer to the same instant.
+    // Keep one selectable hour and preserve its match-relative meaning.
+    const coincident=active&&slots.find(h=>h.valid===active.valid);
+    const available=slots.filter(h=>!active||h.valid!==active.valid);
     if(active)available.unshift(active);
     const panel=body=>zone('weather','Match Weather'+(g&&!CG50.settings.saveData&&!navigator.connection?.saveData?'<img class="mini50" loading="lazy" alt="" width="64" height="64" src="/guest/ui50/icon-weather-128.webp">':''),body,'sky49');
     if(!g||replay||f.status==='Completed'||g.start!==f.start||(!personal&&g.source!=='MET Norway')||!(at<g.until)||!available.length){
@@ -522,7 +579,7 @@
     }
     const signature=[f.id,g.start,f.status].join('|');
     if(start49!==signature){start49=signature;slot49=null}
-    const s=available.find(h=>h.slot===slot49)||(f.status==='Live'&&active)||available.find(h=>h.slot===0)||available[0];
+    const s=available.find(h=>h.slot===slot49)||((f.status==='Live'||coincident?.slot===slot49||coincident?.slot===0)&&active)||available.find(h=>h.slot===0)||available[0];
     if(!s||(!personal&&s.valid+3600<=s.issued))return panel(hint('Forecast pending.'));
     let time,full;
     try{
@@ -534,10 +591,14 @@
     const val=(n,u)=>Number.isFinite(n)?(u==='%'&&Number.isInteger(n)?String(n):decimal(n))+u:'—';
     const label=s.rain>0?'Rain':s.cloud>=75?'Cloudy':s.cloud>=35?'Partly cloudy':Number.isFinite(s.cloud)?(s.day?'Clear':'Clear night'):'Forecast';
     const glyph=s.rain>0?'🌧️':s.cloud>=75?'☁️':s.cloud>=35?'🌤️':!Number.isFinite(s.cloud)?'🌡️':s.day?'☀️':'🌙';
-    const titleHour=h=>h.slot===-1?'Now':h.slot?'+'+h.slot+'h':'Start';
+    const titleHour=h=>h.slot===-1?(coincident?.slot===0?'Now · Start':'Now'):h.slot?'+'+h.slot+'h':'Start';
     const rainLabel=Number.isFinite(s.chance)?val(s.chance,'%'):'Unavailable';
     const level=({'High':'High','Moderate':'Moderate','Low':'Low · estimate'})[s.dew]||'Unknown';
     const sig=g.signal53;
+    const hour=(label,h)=>'<div><small>'+label+'</small><b>'+(h?val(h.air,'°C'):'—')+'</b><small>'+(h?time(h.valid)+' · '+(h.day===true?'Day':h.day===false?'Night':'Grid'):'No sample')+'</small></div>';
+    const atStart=slots.find(h=>h.slot===0);
+    const following=available.find(h=>h.valid===(active?.valid??atStart?.valid)+3600);
+    const bands='<div class="weatherLine54">'+hour('Now',active)+hour('Start',atStart)+hour(active?'Next hour':'Start +1h',following)+'</div>';
     const share=sig&&Number.isInteger(sig.elevated)&&Number.isInteger(sig.total)&&sig.total>=sig.elevated&&sig.elevated>0?
       hint('🌿 Moderate or high risk in '+sig.elevated+'/'+sig.total+' match hours ('+Math.round(100*sig.elevated/sig.total)+'% of hours). Dew probability unknown.'):'';
     const credit=personal?'<a href="https://open-meteo.com/" rel="noreferrer">Open-Meteo</a>':
@@ -549,10 +610,10 @@
     const hours=available.map(h=>'<button type="button" data-hour49="'+h.slot+'" aria-pressed="'+(h.slot===s.slot)+'" aria-label="'+
        (h.slot===-1?'Current hour':h.slot?'Plus '+h.slot+' hours':'Match start')+' · forecast valid '+full(h.valid)+'"><b>'+titleHour(h)+'</b><span>'+time(h.valid)+'</span></button>').join('');
     return panel('<div class="skyPlace49">'+switchClock+escape(f.venue)+'<span>Start · '+full(g.start)+'</span></div>'+
-      '<div class="skyScroll49" role="group" aria-label="Forecast hours at the ground">'+hours+'</div>'+
+      bands+'<div class="skyScroll49" role="group" aria-label="Forecast hours at the ground">'+hours+'</div>'+
       '<div class="skyRead49" aria-live="polite"><span class="skyFace53" aria-hidden="true">'+glyph+'</span><strong>'+val(s.air,'°C')+'</strong><div><b>'+label+'</b><small>'+caption+'<br>'+full(s.valid)+'</small></div></div>'+
       '<div class="skyCells49">'+block('Humidity',val(s.humidity,'%'))+block('Wind',val(s.wind,' km/h'))+block('Rain chance',rainLabel)+'</div>'+
-      '<div class="skyDew49 dew53"><span><span aria-hidden="true">🌿</span> Dew risk · estimate</span><b>'+level+'</b></div>'+share+
+      '<div class="skyDew49 dew53"><span><span aria-hidden="true">🌿</span> Dew risk · estimate</span><b>'+(s.rain>0?'Rain · dew unclear':level)+'</b></div>'+share+
       hint(escape(s.why)+'. '+(Number.isFinite(s.chance)?'':'Rain chance unavailable. ')+(Number.isFinite(s.rain)?'Forecast precipitation '+val(s.rain,' mm')+' · '+time(s.fromTime??s.valid)+'–'+time(s.end??(s.valid+3600))+'.':Number.isFinite(s.chance)?'Precipitation window '+time(s.fromTime??s.valid)+'–'+time(s.end??(s.valid+3600))+'.':''))+
       hint((disconnected?'Offline · saved forecast. ':'')+'Checked '+full(g.checked)+'. '+(g.checkInterval===3600?'Hourly checks during play. ':'')+'Dew risk is qualitative. Rain shows precipitation probability.')+
       explain('weather49','Dew point & sources',hint('Fetched '+full(s.fetched)+' · '+escape(tz))+hint('Dew point '+val(s.point,'°C')+' · cloud '+val(s.cloud,'%')+
@@ -754,7 +815,8 @@
       return zone('matchup','Matchup Intelligence',hint(join(batter?'On strike · '+batter:'Waiting for the new striker',bowler?'Bowling · '+bowler:'Next bowler unconfirmed'))+
         hint('Pair statistics resume when both players are known.'),'matchup53');
     }
-    const p54=m?.people54;
+    const local=!m&&x.localPair54?.weight===0&&x.localPair54?.status==='Descriptive'?x.localPair54:null;
+    const p54=m?.people54||local?.people54;
     const playerName54=(name,role)=>member&&p54?.[role]?'<a class="link54" data-actor="'+role+'" href="/#player='+p54[role]+'&amp;'+escape(new URLSearchParams({before:p54.before,cohort:p54.cohort,role:role==='batter'?'B':'O',other:role==='batter'?p54.bowler:p54.batter,ground:p54.ground||''}).toString())+'">'+escape(name)+'</a>':'<strong>'+escape(name)+'</strong>';
     const names=batter&&bowler?'<div class="versus53">'+icon('bat')+playerName54(batter,'batter')+'<small>vs</small>'+playerName54(bowler,'bowler')+icon('ball')+'</div>':'';
     const edge=m?.edge||m?.status||'Insufficient evidence';
@@ -814,7 +876,7 @@
         (options?'<h3>Other bowlers seen this innings</h3>'+options:'')+
         hint('Next batter and bowling changes unconfirmed.')+source+evidence47(x)),'matchup53');
     }
-    return zone('matchup','Matchup Intelligence',names+tag(edge)+(m?hint(join(m.windowMonths===24?'24 months':'Prior history',m.phase,m.attempts+' attempts')):recent)+(cues||actors)+hint(escape(x.matrixHold||'Historical context · no extra model weight.'))+
+    return zone('matchup','Matchup Intelligence',names+(member&&local&&p54?'<div data-pair54></div>':tag(edge))+(m?hint(join(m.windowMonths===24?'24 months':'Prior history',m.phase,m.attempts+' attempts')):recent)+(cues||actors)+hint(escape(local?'Local archive · historical comparison only · no extra forecast weight.':x.matrixHold||'Historical context · no extra model weight.'))+
       explain('matrix53','Players, teams & evidence',counts+(cues?actors:'')+evidence47(x)),'matchup53');
   }
   function facts47(f,a){
@@ -845,11 +907,66 @@
     const sky=weather49(f,met),inPlay=f.status==='Live'&&!replay&&!!matchup;
     return {matchup:matchup+(inPlay?sky:''),conditions:(inPlay?'':sky)+zone('pitch','Pitch & ground',info),details:details+sheet+stories,hasSheet:!!sheet}
   }
+  function paceLine54(f,a){
+    if(!a||(!replay&&delayed(f)))return '';
+    const unit=a.unit||6, target=f.equation, line=[];
+    if(Number.isFinite(a.basis?.score)&&a.legal>0)line.push(['Current',(a.basis.score*unit/a.legal).toFixed(2)]);
+    if(target?.remaining>0&&Number.isFinite(target.required))line.push(['Required',(target.required*unit/target.remaining).toFixed(2)]);
+    return line.length?'<div class="rates54">'+line.map(([k,v])=>'<span>'+k+' <b>'+v+'</b> / '+unit+'</span>').join('')+'</div>':''
+  }
+  function angleLine54(f,a){
+    const x=a?.pulse?.id&&a.pulse.id===a.id?a.pulse:null;
+    const eq=f.equation,span=a?.windows?.['5'],unit=a?.unit||6;
+    if(a&&Number.isFinite(span?.runs)&&a.remaining>=unit*5){
+      const horizon=unit===5?'sets':'overs';
+      const hi=language==='hi';
+      if(eq?.remaining>0&&Number.isFinite(eq.required)){
+        const need=eq.required*5*unit/eq.remaining;
+        return hi?'Agle 5 '+horizon+' mein '+decimal(span.runs)+' ka estimate. Required pace par '+decimal(need)+' chahiye.':
+          'Next five '+horizon+' · '+decimal(span.runs)+' projected, '+decimal(need)+' to keep pace with the target.'
+      }
+      if(a.legal>=unit&&Number.isFinite(a.basis?.score)){
+        const rate=a.basis.score*5*unit/a.legal;
+        return hi?'Agle 5 '+horizon+' mein '+decimal(span.runs)+' ka estimate. Abhi ki raftaar par '+decimal(rate)+' bante hain.':
+          'Next five '+horizon+' · '+decimal(span.runs)+' projected vs '+decimal(rate)+' at the current rate.'
+      }
+    }
+    const evidence=x?.facts?.find(v=>typeof v==='string'&&v.trim());
+    if(evidence)return evidence;
+    if(a&&check54(a))return joinSafe50(a.insight50,language==='hi');
+    if(f.status==='Live'&&(f.pause||f.revised||delayed(f)))return 'Waiting for a fresh, consistent score.';
+    if(f.status==='Upcoming')return f.toss||((f.lineup||[]).length===22?'Playing XIs received.':'Awaiting toss and confirmed XIs.');
+    return f.status==='Completed'?f.result||'Play complete.':'Waiting for a verified reading.'
+  }
+  function quick54(f,a,why){
+    if(!a)return hint(escape(why));
+    const unit=a.unit||6, label=unit===5?'set':'over',v=a.windows||{};
+    const items=[['This '+label,a.over?.total],['Next '+label,v.next?.runs],['Next 5 '+label+'s',v['5']?.runs]];
+    return '<div class="quick54" aria-label="Run projections">'+items.map(([k,r])=>'<div><small>'+k+'</small><b>'+(Number.isFinite(r)?decimal(r):'—')+'</b><small>'+(Number.isFinite(r)?(k.startsWith('This')?'total':'added'):'held')+'</small></div>').join('')+'</div>'+
+     (a.inningsTotal||a.win?hint(join(Number.isFinite(a.inningsTotal?.runs)?decimal(a.inningsTotal.runs)+' projected':'',a.win?brief54(f,a):'')):'')
+  }
+  function focusLine54(f,a){
+    const x=a?.pulse?.id&&a.pulse.id===a.id?a.pulse:null;
+    const row=a?.win&&!a.win.chaser?a.win:null;
+    const rates=row&&rounded47([row.win1,row.win2,row.tie]);
+    let title='';
+    if(rates){
+      const i=row.win1>row.win2?0:1;
+      title=row.win1===row.win2||row.tie>=Math.max(row.win1,row.win2)?'No clear leader':(i?row.team2:row.team1)+' ahead · '+rates[i].replace('&lt;','<').replace('&gt;','>');
+    }else if(a?.win?.chaser)title=brief54(f,a);
+    else if(a&&prob(a.wicket))title='Wicket risk · '+pct47(a.wicket).replace('&lt;','<').replace('&gt;','>');
+    const who=x?.roles?.striker&&key54(a).length?key54(a)[0]:'';
+    const mini=f.mini54&&f.mini54.until>now()?f.mini54:null;
+    const met=mini&&Number.isFinite(mini.temp)?'Start · '+decimal(mini.temp)+'°C · MET Norway':'';
+    const angle=f.status==='Completed'||(f.status==='Upcoming'&&!a&&!f.toss&&!f.lineup?.length)?'':angleLine54(f,a);
+    return (title?'<b>'+escape(title)+'</b>':'')+(who?'<span>'+escape(who)+'</span>':'')+
+      (met?'<small>'+escape(met)+'</small>':'')+(angle?'<small>'+escape(angle)+'</small>':'')
+  }
   function detail(f){
     const live=f.status==='Live',paused=!!f.pause||f.revised,a=projected53(f);
     const why=paused?(f.reason||'Play is interrupted or conditions changed.'):live&&delayed(f)?'Feed delayed. Waiting for a fresh, confirmed delivery.':f.reason||'Waiting for a checked forecast.';
     const route='<div class="route"><a href="/">'+icon('back')+' Matches</a><a href="/?archive=1">Archive</a></div>';
-    const selector=replay?'<div class="selector"><strong>Historical replay</strong><button type="button" aria-label="Open Sixth Sense match insight" aria-haspopup="dialog" data-insight="'+escape(f.id)+'">'+CG50.spark('Sixth Sense',21)+' Sixth Sense</button><div class="choices">'+
+    const selector=replay?'<div class="selector"><strong>Historical replay</strong><div class="choices">'+
       choice('innings','1','First innings',String(innings53))+choice('innings','2','Chase',String(innings53))+
       '</div><div class="choices">'+(innings53===2?[33,57,64,67]:[18,33,57,62,64,67,90]).map(n=>choice('stage',String(n),Math.floor(n/6)+'.'+n%6+' ov',String(point))).join('')+'</div></div>':'';
     const result=replay?explain('actual'+point,'Reveal actual outcome',hint('Next delivery · '+escape(data.actual.runs)+(data.actual.runs===1?' run · ':' runs · ')+(data.actual.wicket?'wicket':'no wicket')+'. Innings finished on '+escape(data.actual.innings)+'.')+'<a href="/guest/match/'+encodeURIComponent(f.id)+'">View full scorecard</a>'):'';
@@ -859,9 +976,10 @@
     const links=[['forecast','Forecast'],['session','Checkpoints'],['matchup','Matchup'],['conditions','Conditions'],['pulse','MatchPulse'],['insight','Sixth Sense'],['score','Scorecard'],['timeline','Timeline'],['players','Players'],['stories','News']];
     const extra=facts47(f,a);
     const historical=replay?hint('Historical replay · Cricsheet · no live accuracy claim.'):tag(a?'Experimental · single source':'Prediction paused',a?'':'hold');
-    const lead=profile?historical+chase48(f)+(a?numbers47(a,why):'')+
+    const glance='<button type="button" class="angle54" aria-label="Open Sixth Sense match insight" data-insight="'+escape(f.id)+'" aria-haspopup="dialog">'+CG50.spark('Sixth Sense',28)+'<span><b>Sixth Sense</b><small>'+escape(angleLine54(f,a))+'</small></span>'+icon('next')+'</button>';
+    const lead=profile?historical+chase48(f)+paceLine54(f,a)+glance+quick54(f,a,why)+(a?numbers47(a,why):'')+
       extra.matchup+(a||f.lastOver?over47(f,a):'')+(a?ahead47(f,a):'')+result:
-      (note?zone('calendar','Match status',hint(note)+(f.origin==='bbl'?'<a href="https://www.cricket.com.au/matches/series/CA%3A4691" target="_blank" rel="noreferrer">Cricket Australia ↗</a>':'')):'')+watch+
+      (note?glance+zone('calendar','Match status',hint(note)+(f.origin==='bbl'?'<a href="https://www.cricket.com.au/matches/series/CA%3A4691" target="_blank" rel="noreferrer">Cricket Australia ↗</a>':'')):'')+watch+
       (f.status==='Completed'&&!extra.hasSheet?zone('news','Scorecard',hint('No detailed scorecard in this source.')):'')+
       (f.origin&&f.origin!=='cricsheet'?hint('Wikipedia contributors · '+(f.sourceRevision?'Page revised '+when(f.sourceRevision):'Selected calendar')):'');
     const summary=profile?sixth47(f,a,why):'';
@@ -1207,11 +1325,20 @@
       modal.innerHTML='<div class="bar54"><strong id="p54head">'+icon('bat')+' Player intelligence</strong><button data-search>Find player</button><button aria-label="Close player profile" data-close>×</button></div><div class="content54" aria-live="polite"></div>';
       modal.showModal()
     }
+    function accountHint54(){
+      ++seq;request?.abort();result='';search='';data=null;
+      render('<div class="finder54"><small>PLAYER INTELLIGENCE</small><h2>Sign in to explore player profiles</h2>'+
+        lines('Compare recent form, matchups and venue records with your Crease account.')+'<a class="cta" href="/account">My account</a></div>');
+    }
+    document.addEventListener('crease-session-closed',()=>{if(modal.open)accountHint54()});
     function directory(){
+      if(guestConfirmed54())return accountHint54();
+      ++seq;request?.abort();
       render('<div class="finder54"><small>CRICKET ARCHIVE</small><h2>Find a player</h2><form><input aria-label="Player, team or league" required maxlength="54" minlength="2" placeholder="Name, team or league" value="'+h(search)+'"><button>Search</button></form>'+lines('Search by a recorded name, team or competition. Each profile keeps the formats separate.')+'<div id="hits54">'+result+'</div></div>');
       modal.querySelector('input').focus()
     }
     async function fetch54(body,done){
+      if(guestConfirmed54())return accountHint54();
       const current=++seq;request?.abort();request=new AbortController();
       try{
         const res=await fetch('/api/matches',{method:'POST',credentials:'same-origin',cache:'no-store',signal:request.signal,headers:{'Content-Type':'application/json','X-Crease-Client':'web'},body:JSON.stringify(body)});
@@ -1250,7 +1377,7 @@
       }
       if(!s.games)ui+=lines('No covered appearances match these filters.');
       else if(tab==='Overview'||tab==='Grounds'){
-        ui+=stats(s,k)+'<div class="twin54"><section><h3>'+icon(b?'bat':'ball')+' Recent form</h3>'+rows(['3','10','12m','24m'].map(i=>{const x=p[i];return [i.endsWith('m')?i:'Last '+i,b?x.runs+' runs':x.wickets+' wkts',x.games+' games · '+(b?'SR '+value(x.sr):'R/6 '+value(x.economy6))]}))+'</section><section><h3>'+icon('ball')+' '+(b?'Batting detail':'Bowling detail')+'</h3>'+
+        ui+=stats(s,k)+'<div class="'+(motion54()?'sparkOn54':'')+'">'+quality54(d.tempo,b,null,true)+'</div>'+'<div class="twin54"><section><h3>'+icon(b?'bat':'ball')+' Recent form</h3>'+rows(['5','10','year','12m','24m'].map(i=>{const x=p[i];return [i==='year'?d.cutoff.slice(0,4):i.endsWith('m')?i:'Last '+i,b?x.runs+' runs':x.wickets+' wkts',x.games+' games · '+(b?'SR '+value(x.sr):'R/6 '+value(x.economy6))]}))+'</section><section><h3>'+icon('ball')+' '+(b?'Batting detail':'Bowling detail')+'</h3>'+
         rows(b?[['Dismissals',s.outs,s.innings+' innings'],['Boundaries',s.boundaryCount,value(s.boundary)+'% of balls'],['Runless',s.dotCount,value(s.dots)+'% of balls'],['Position',s.positions.map(x=>x[0]).slice(0,4).join(', '),'Recorded']]:
         [['Extras',s.extras,'Wides & no-balls'],['Dots',s.dotsBowled,s.legal+' legal'],['Boundaries',s.boundariesBowled,s.attempts+' attempts'],['Spell proxy',s.spells,s.longest+' balls longest']])+'</section></div>';
         if(tab==='Grounds')ui+='<h3>Match situations</h3>'+rows(Object.entries(d.phases).filter(([_,r])=>b?r.b:r.l).map(([x,r])=>[x,b?(r.r||0)+' runs':(r.w||0)+' wkts',(b?r.b:r.l)+' balls']))+lines('Length segments describe play. Only individually confirmed reports can supply pitch and light classifications.');
@@ -1342,10 +1469,15 @@
       if(a.classList.contains('players54'))directory();
       else selectPlayer(Object.fromEntries(new URLSearchParams(a.hash.slice(1))),'Matchups')
     });
-    if(/^#player=[a-f0-9]{18}/.test(location.hash)){
-      const q=Object.fromEntries(new URLSearchParams(location.hash.slice(1)));if(q.page)q.page=Number(q.page);
-      selectPlayer(q,q.other?'Matchups':'Overview')
-    }else if(location.hash==='#players'){show();directory()}
+    function playerLocation(){
+      if(/^#player=[a-f0-9]{18}(?:&|$)/.test(location.hash)){
+        const q=Object.fromEntries(new URLSearchParams(location.hash.slice(1)));if(q.page)q.page=Number(q.page);
+        selectPlayer(q,q.other?'Matchups':'Overview')
+      }else if(location.hash==='#players'){show();directory()}
+      else if(modal.open){origin=location.pathname+location.search+location.hash;modal.close()}
+    }
+    if(!id)window.addEventListener('hashchange',playerLocation);
+    playerLocation();
   }
   players54();
 

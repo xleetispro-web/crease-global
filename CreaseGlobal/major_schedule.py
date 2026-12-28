@@ -196,6 +196,13 @@ def prepare_one(c,now):
                 result['priorMeetings']={'games':len(head),'wins':[sum(g['result']==t for g in head) for t in pair]}
                 resolved=quality_players.roster(f)
                 if resolved:
+                    import player54,matrix53
+                    xi=matrix53.lineups(f,resolved)
+                    if xi:player54.stage_pairs(f,xi['roster'],result['division'],xi['fixture'].get('vid'),'confirmed')
+                    elif f.get('xi_confirmed'):
+                        subset={name:[uid for _,uid,side in resolved.values() if side==tid]
+                                for name,tid in zip(f['teams'],f['team_ids'])}
+                        player54.stage_pairs(f,subset,result['division'],result['ground'].get('vid'),'confirmed')
                     import history39
                     result['form39']=history39.compact(db,f,resolved,result['ground'].get('vid'))
                 for name,pid,side in resolved.values():
@@ -203,7 +210,7 @@ def prepare_one(c,now):
         if not players and not f.get('xi_confirmed'):
             try:
                 import history39
-                result['prior39']=history39.prior_sides(f)
+                result['prior39']=history39.prior_sides(f,warm=True)
             except (ValueError,KeyError,OSError,TypeError,IndexError,AttributeError,sqlite3.Error):
                 result['prior39']={}
         body=json.dumps(result,allow_nan=False,separators=(',',':'))

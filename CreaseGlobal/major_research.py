@@ -172,7 +172,8 @@ def _predict(fid, m, balls, trace=None, labels=None, links=None, frame=None):
         import situation_state
         m=situation_state.bind(m,balls,frame)
         if trace is not None:trace['state_id']=frame['id']
-    mapped = world.mapped(_key(fid,m['number']),m,balls)
+    # Use the exact same approved evidence we seal. No second read at inference.
+    mapped = balls if trace.get('mappingVersion')==quality_players.MAPPING else world.mapped(_key(fid,m['number']),m,balls)
     mapped = quality_players.linked(m,mapped,links)
     m=major_history.model_input(m,labels)
     import review17
@@ -320,8 +321,10 @@ def publish(c,id):
         return False
     fid = _id(id)
     row = _row(c,fid)
-    if not row or not row[12] or row[10] is not None or not _valid(row)['forecast']:
+    if not row or not row[12] or row[10] is not None:
         return False
+    data=_valid(row)
+    if not data['forecast']:return False
     now = float(time.time())
     if not max(row[6],row[15])<=now<row[7]:
         return False
@@ -333,13 +336,15 @@ def publish(c,id):
     if changed:
         try:
             import style50,review17
-            data=_valid(row)
             if data.get('review_packet'):
                 doc=review17.deliver(data,now,now,fid,data['state_id'])
                 style50.witness(c,doc)
         except Exception:pass
         m = json.loads(row[14])
         m['forecasts'] += 1
+        import prospective54
+        if m['forecasts']==1 or 'published54' in m:
+            prospective54.issued_primary(m,data,now)
         c.execute("update sm_cursor set metrics=? where fixture=? and seq=?",(_json(m),fid,row[0]))
     return bool(changed)
 
@@ -384,6 +389,8 @@ def _summarize(c,fid,episode):
         r, v = rows[i], records[i]
         if r[10] is not None:
             out['forecasts'] += 1
+            import prospective54
+            prospective54.issued_primary(out,v,r[10])
         if i==len(rows)-1 or rows[i+1][3]!=r[3]:
             final = v if v['terminal'] else None
             if v['terminal'] and r[3]==2 and v['event'] and r[5]-LIFE<=v['event']<=r[5]:
@@ -568,9 +575,9 @@ def observe(c,fixture,now):
     episode = 1
     if row:
         old = _valid(row)
-        if old.get('resolver') and old.get('roster')==quality_players.digest({}):
-            participants={};linked={}
-        if old.get('resolver') and old.get('roster')!=quality_players.digest(participants):
+        # An initially empty roster can qualify on a future prefix only.
+        empty=quality_players.digest({})
+        if old.get('resolver') and old.get('roster') not in (empty,quality_players.digest(participants)):
             return suspend('Player identity evidence changed. Review the roster.',True)
         episode = row[2]
         same = record['identity']==old['identity'] and record['revision']==old['revision']
@@ -578,6 +585,11 @@ def observe(c,fixture,now):
             previous = _digest([fixture['delivery_ids'][:row[4]], fixture['events'][:row[4]]])
             same = old['prefix']==previous and (record['team'],record['target'])==(old['team'],old['target'])
             if same and row[4]==pos:
+                if old.get('roster')==empty:linked={}
+                if old.get('mapping54'):
+                    linked,how=quality_players.freeze_roles(_key(fid,n),m,fixture['events'],linked)
+                    if old['mapping54']!=how:
+                        return suspend('Identity evidence changed. Awaiting a fresh prefix.',True)
                 if old.get('resolver') and old.get('roles')!=linked:
                     return suspend('Delivery participant conflict.',True)
                 if old.get('review_packet'):
@@ -621,15 +633,21 @@ def observe(c,fixture,now):
         return suspend('Archive identity changed. Review the provider mapping.',True)
     record['archive_labels']=labels
     if use_links:
-        record.update(resolver=quality_players.VERSION,roster=quality_players.digest(participants),roles=linked)
+        linked,how=quality_players.freeze_roles(_key(fid,n),m,fixture['events'],linked)
+        roster_id=quality_players.digest(participants)
+        segment=quality_players.digest([quality_players.MAPPING,roster_id,how.get('ownerDigest')])
+        record.update(resolver=quality_players.VERSION,roster=roster_id,roles=linked,
+                      mapping54=how,mappingSegment54=segment)
     if not record['terminal']:
         t0 = time.perf_counter()
-        record['execution']={}
+        record['execution']={'mappingVersion':quality_players.MAPPING} if use_links else {}
         try:
             import situation_state
             frame=situation_state.capture(fixture)
             record['state_version']=frame['version']
             record['state_id']=frame['id']
+            if use_links and ground29.get('status')=='matched' and ground29.get('vid'):
+                record['display_ground54']=ground29['vid']
             if use_links and frame.get('xi') and m['format'] in ('T20','ODI'):
                 try:
                     import pulse_runtime38
@@ -658,10 +676,11 @@ def observe(c,fixture,now):
         gateway52.sample('model',record['calculation_ms'])
         if record.get('forecast'):
             record['cache52']=gateway52.digest([fid,n,pos,record['prefix'],record['revision'],
-                record.get('state_id'),record.get('roles'),labels,record.get('roster'),record['app34'],
+                record.get('state_id'),record.get('roles'),labels,record.get('roster'),record.get('mappingSegment54'),record['app34'],
                 record['forecast'].get('model'),record['forecast'].get('review_id')])
             record['segments42']=dict(format=m.get('format'),competition=timing42.group_id(m.get('competition')),
                                       venue=timing42.group_id(m.get('venue')))
+            if use_links:record['segments42']['mapping']=record['mappingSegment54']
             import quality_context
             record['context']=quality_context.capture(c,fixture,m,record,received)
     if record['forecast']:
@@ -671,6 +690,8 @@ def observe(c,fixture,now):
             ref=prospective54.freeze(fid,m,fixture['events'],record['forecast'],received,
                 fixture['stamp'],record['revision'],record.get('roles'),record['prefix'],major=True)
             ref.update(state=record.get('state_id'),evidence=record.get('cache52'),
+                       mappingSegment=record.get('mappingSegment54'),
+                       innings=n,limit=record['limit'],roleEvidence='roles' if record.get('roles') else None,
                        expires=valid_until,receipt=received,providerEvent=record['event'])
             record['receipt54']=ref
         except Exception as exc:
@@ -794,6 +815,13 @@ def detail(c,id,fixture,now,observe=None,weather_grid=None):
                 packet=review17.deliver(saved,row[10],now,fid,situation_state.capture(fixture)['id'])
                 if packet.get('review_status')=='BLOCKED':
                     return _held('The reviewed state changed. Waiting for a new eligible forecast.',len(balls),view['metrics'])
+                if not packet.get('six29'):
+                    import core
+                    shadow=saved.get('execution',{}).get('six29') or {}
+                    packet['shadowHold54']=('Shadow receipt did not match this state and publication' if shadow.get('version') else
+                        'Shadow execution held' if shadow.get('held') else
+                        'No local six29.db at inspection' if not (core.DATA/'six29.db').is_file() else
+                        'No eligible frozen six-engine estimate for this cohort, date or phase')
                 view['forecast']['review']=packet
             try:
                 view['forecast']['movement'] = _movement(c,row,saved)
@@ -802,13 +830,18 @@ def detail(c,id,fixture,now,observe=None,weather_grid=None):
     m = major_match.metadata(fixture)
     key = _key(fid,fixture.get('innings') or 0)
     intel, news, weather, form = {}, {}, {}, {}
+    link_check='No eligible lineup evidence for this cohort.'
     if (fixture.get('gender') in ('male','female') and m.get('date') and _num(fixture.get('start'))
             and fixture['start']<=now and fixture.get('teams') and all(fixture['teams'])):
         try:
             m['teams'] = fixture['teams']
-            balls = world.mapped(key,m,balls)
             import major_history,quality_players,quality_venues
-            balls=quality_players.linked(m,balls,quality_players.active(fixture,quality_players.roster(fixture)))
+            if balls:
+                people=world.reviewed_people(key,m)
+                verified=quality_players.roster(fixture)
+                roles,_=quality_players.freeze_roles(key,m,balls,quality_players.active(fixture,verified),people=people)
+                balls=quality_players.linked(m,world.map_reviewed(people,balls),roles)
+                link_check=quality_players.prefix_evidence(fixture,people,verified)
             labels=major_history.exact_labels(fixture)
             profile=quality_venues.summary(fixture)
             intel = _history(key,dict(m,venue=profile.get('venue') or 'Unverified venue'),balls)
@@ -835,6 +868,8 @@ def detail(c,id,fixture,now,observe=None,weather_grid=None):
     results.update(form)
     if not fixture.get('consistent'):
         results['Score checks'] = 'No reconciled full delivery prefix.'
+    elif str(results.get('Score checks','')).startswith('Run totals reconcile.'):
+        results['Score checks']='Run totals reconcile. '+link_check
     if intel.get('competition'):
         results['Tournament'] = str(intel['competition'])+' earlier matches with this competition label.'
     if intel.get('teams'):

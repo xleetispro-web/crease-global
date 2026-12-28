@@ -103,7 +103,7 @@ def compact(db,f,roster,vid=None):
         out[pid]=card
     return out
 
-def prior_sides(f):
+def prior_sides(f,*,warm=False):
     """When the current XI is missing, show historical rosters, never an expected XI."""
     import world,major_history,intel38,quality_venues
     if f['format'] not in ('T20','ODI') or not all(f['teams']):return {}
@@ -127,6 +127,10 @@ def prior_sides(f):
                     games.append(dict(id=g['id'],team=t,date=g['date'],league=g['competition']))
                     break
             ground=intel38.descriptive(m) or quality_venues.summary(m)
+            if warm and gender==f.get('gender') and len(games)==2:
+                import player54
+                sides={t:[uid for uid,(_,_,team) in roster.items() if t==team] for t in f['teams']}
+                player54.stage_pairs(m,sides,world.division53(m),ground.get('vid'),'prior')
             if games or ground.get('n'):
                 out[gender]=dict(games=games,ground=ground.get('summary'),n=ground.get('n'),
                     players=compact(db,m,roster,ground.get('vid')),status='Earlier sides only. Selection unconfirmed.')

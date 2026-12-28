@@ -5,6 +5,8 @@ const clock=t=>Number.isFinite(t)&&t>0?(globalThis.CG50?.time?.(t)||new Date(t*1
 const show=v=>v==null||v===''?'—':v
 const ms=v=>Number.isFinite(v)&&v>=0?v.toFixed(1)+' ms':'Unavailable'
 const stale=t=>!Number.isFinite(t)||Date.now()/1000-t>90||Date.now()/1000-t< -2
+const updateAge54=t=>Number.isFinite(t)&&t>0&&Date.now()/1000>=t?
+ 'Last delivery update '+clock(t)+' · '+Math.floor(Date.now()/1000-t)+' s old':'Delivery update time unavailable'
 const expired=r=>!Number.isFinite(r.expires)||r.expires<=Date.now()/1000
 const league=r=>[r.league,r.format,{male:'Men',female:'Women'}[r.gender]].filter(Boolean).join(' · ')
 const scopes={current:'Remaining in current over',current_total:'Current over total',next:'Next over',innings:'Innings total',chase:'Reach target',match:'First team wins'}
@@ -83,7 +85,7 @@ export async function openMajor({esc,note,chip,panel,stat,title,table,guard,logi
    '<div class="row"><span>'+esc(clock(r.start))+'</span>'+chip(label||'Unknown','majorBadge')+'</div>'+
    '<small>'+esc(league(r))+'</small><b>'+esc(r.title)+'</b>'+
    (r.score?'<strong>'+esc(r.score)+'</strong>':'')+
-   (r.score&&r.status==='Live'&&!current?'<small>Last provider report · unconfirmed</small>':'')+
+   (r.score&&r.status==='Live'&&!current?'<small>Last provider report · unconfirmed · '+esc(updateAge54(r.stamp))+'</small>':'')+
    '<span>'+esc(r.venue||'Venue pending')+'</span>'+
    (r.provider_status&&r.status==='Live'?'<small>'+esc(r.provider_status)+' · '+esc(clock(r.received))+'</small>':'')+
    (r.result?'<small>'+esc(r.result)+'</small>':'')+
@@ -274,6 +276,10 @@ export async function openMajor({esc,note,chip,panel,stat,title,table,guard,logi
   const f=d.detail,back=button('Fixture list','fixture',0)
   if(!f||f.id!==query.fixture)return title('Fixture unavailable',back)+note('This fixture has left the cache or access changed.')
   const r=f.research||{},metrics=r.metrics||{},issues=list(f.diagnostics)
+  // A disputed prefix temporarily clears the provisional metrics, not the issue history.
+  const reviewHold=f.status==='Live'&&(f.consistent===false||f.recovery?.since||
+   !Number.isSafeInteger(metrics.forecasts)||(metrics.observations===0&&metrics.forecasts===0&&r.status==='Withheld'))
+  const knownCount=k=>Number.isSafeInteger(metrics[k])&&metrics[k]>=0?show(metrics[k]):'—'
   if(home&&f.status==='Live'){
    // Keep stale text and outputs out even if this tab is hidden during a poll.
    const now=Date.now()/1000
@@ -309,17 +315,21 @@ export async function openMajor({esc,note,chip,panel,stat,title,table,guard,logi
    (d.last_error?warning('Last issue · '+d.last_error):'')+
    note([league(f),f.venue,clock(f.start)].filter(Boolean).join(' · '))+
    (f.score?'<div class="majorScore">'+esc(f.score)+'</div>':'')+
-   (!home&&f.status==='Live'?note('Private feed · '+show(metrics.forecasts??0)+' published · '+show(metrics.scored??0)+' timed outcomes · '+show(metrics.unclocked??0)+' without event time · latest sequence only. Public visibility is set in Domains. Independent credit requires a separate verified outcome.'):'')+
-   (f.score&&f.status==='Live'&&(fix.since||stale(f.received)||stale(f.stamp))?note('Unconfirmed provider report received '+clock(f.received)):'')+
+   (!home&&f.status==='Live'&&Number.isSafeInteger(f.published)&&f.published>=0?
+    note('Whole match · '+f.published+' private publications retained'+(Number.isSafeInteger(f.publication_sequences)&&f.publication_sequences>1?' across '+f.publication_sequences+' sequences':'')+'. Includes earlier issues, even when ineligible for scoring.'):'')+
+   (!home&&f.status==='Live'?note(reviewHold?'Private feed · Checking the delivery sequence. Forecast counts unavailable until the next consistent update.':
+    'Private feed · '+knownCount('forecasts')+' published · '+knownCount('scored')+' timed outcomes · '+knownCount('unclocked')+' without event time · '+knownCount('missed')+' missed attempts · '+knownCount('late')+' late · latest sequence only. Public visibility is set in Domains. Independent credit requires a separate verified outcome.'):'')+
+   (f.score&&f.status==='Live'&&(fix.since||stale(f.received)||stale(f.stamp))?note(updateAge54(f.stamp)+' · Unconfirmed provider report received '+clock(f.received)):'')+
    (forecast?forecast.matchReview(ui,d,f,r):'')+
-   (forecast?.timeline35?forecast.timeline35(ui,f):'')+
+   (forecast?.timeline35?f.status==='Live'&&fix.good_at&&!fix.since&&stale(f.stamp)&&!list(f.commentary).length?
+    note('Last score reconciled. Waiting for a fresh delivery. Provider commentary text unavailable.'):forecast.timeline35(ui,f):'')+
    (simple?'<details data-fold="analysis"><summary>Advanced · evidence and model diagnostics</summary>':'')+monitor+
    (forecast?.auditPanel?forecast.auditPanel(ui,d,f):'')+
    (forecast?.pitchPanel?forecast.pitchPanel(ui,f.pitch,
      f.status==='Live'&&d.enabled&&d.status==='Connected'&&!stale(f.received)?intelligence.find(([name,v])=>name==='Weather'&&typeof v==='string'&&v.includes('Open-Meteo'))?.[1]:''):'')+
    '<div class="pair"><div>'+scores(f)+
    panel('Source evidence',evidence,'clock')+'</div><div>'+(home?'':outlook(f,r))+
-   situationView(f,r)+(home?'':diagnostics(metrics))+'</div></div>'+
+   situationView(f,r)+(home||reviewHold?'':diagnostics(metrics))+'</div></div>'+
    (forms?forms.evidenceForm(f):'')+
    (intelligence.length?panel('Match intelligence','<div class="majorText">'+table(['Module','Evidence'],intelligence)+'</div><a href="https://open-meteo.com/" rel="noopener noreferrer" target="_blank">Weather data by Open-Meteo</a>','pin'):'')+
    (simple?'</details>':'')

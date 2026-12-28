@@ -109,11 +109,14 @@ def _shared(key,now,load,ttl):
         item=_CACHE.get(key)
         if item and item[0]<=now<item[1]:gateway52.count('projectionHit');return item[2]
     # Single flight per stripe. Slow cold archive reads must not block all live snapshots.
-    with _STRIPES[hash(key)%len(_STRIPES)]:
+    import health47
+    stripe=_STRIPES[hash(key)%len(_STRIPES)]
+    with health47.timing('Projection wait'):
+        stripe.acquire()
+    try:
         with _LOCK:
             item=_CACHE.get(key)
             if item and item[0]<=now<item[1]:gateway52.count('projectionHit');return item[2]
-        import health47
         gateway52.count('projectionMiss')
         began=time.monotonic()
         try:data=load()
@@ -125,6 +128,7 @@ def _shared(key,now,load,ttl):
                     _CACHE.move_to_end(key)
                 if len(_CACHE)>128:_CACHE.popitem(last=False)
         return data
+    finally:stripe.release()
 
 def _source(c,now):
     cfg=major_live._ctl(c)
@@ -453,6 +457,13 @@ def read(p,key,query,now):
         if card.get('forecast') and card['forecast']['expires']<=time.time():
             card.pop('forecast')
             card['reason']='Feed delayed. Waiting for a new delivery.'
+        pulse=(card.get('forecast') or {}).get('pulse') or {}
+        if 'localPair54' in pulse:
+            import open_results40
+            if not history or not forecasts or not open_results40.permit(p):
+                clean=pulse.copy()
+                clean.pop('localPair54',None)
+                card['forecast']=dict(card['forecast'],pulse=clean)
         return dict(match=card)
 
 def guest_index(env,respond,p,path):
@@ -489,7 +500,9 @@ def page(env,respond):
         return render('',respond,env.get('crease.private') is True,True,bool(members44.grant(p)))
     route=re.fullmatch(r'/guest/feed(?:/('+_ID+'))?',path)
     if not route:return respond('404 Not Found',{})
-    try:out=read(p,route[1],env.get('QUERY_STRING',''),now)
+    try:
+        with health47.timing('Guest detail' if route[1] else 'Guest list'):
+            out=read(p,route[1],env.get('QUERY_STRING',''),now)
     except (TypeError,ValueError,KeyError,AttributeError):return respond('400 Bad Request',{})
     except (sqlite3.Error,OSError):return respond('503 Service Unavailable',{})
     if out is None:return respond('404 Not Found',{})

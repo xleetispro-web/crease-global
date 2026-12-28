@@ -16,7 +16,7 @@ SM='sportmonks'
 SR='sportradar'
 DAY=86400
 RESOURCE={SM:'fixtures',SR:'timeline'}
-LABEL='Verified headroom only. Shared responses do not consume a second request.'
+LABEL='Up to the full verified included balance, subject to every active limit. Shared responses cost no extra request.'
 _lock=threading.Lock()
 _cache=OrderedDict()
 
@@ -72,25 +72,27 @@ def lane(db,view,now,until,limits,*,consume=False,tag=None,shared=False):
         view['hold']=view.get('hold') or 'No verified allowance window'
         if consume:raise ValueError(view['hold'])
         return view
+    if any(type(v) is not int or v<0 for _,total,left in limits for v in (total,left)):
+        raise ValueError('Allowance not established')
     effective=min(x[2] for x in limits)
-    if type(effective)!=int or effective<0:raise ValueError('Allowance not established')
-    # The smaller of each half-window ceiling and the startup reservation.
-    # Re-reading a changing counter must not repeatedly halve the remaining pool.
-    available=min(max(0,min(total//2, (left+now_count(db,source,start))//2)-now_count(db,source,start))
-                  for start,total,left in limits)
+    # "left" is net of actual debits. Independently cap against all recorded claims
+    # in each window, including attempts before an inner window was reset.
+    available=min(max(0,min(left,total-now_count(db,source,start))) for start,total,left in limits)
     view['effective']=effective
     if not current:
         opened,end,basis,used=now,until,effective,0
-        ceiling=min(effective//2,available)
+        ceiling=available
     else:
         end=min(end,until)
-        ceiling=min(ceiling,used+available)
+        # Lift the legacy 50% policy once, without erasing spend or minting
+        # extra headroom by re-reading a stale or subsequently larger balance.
+        ceiling=min(basis,used+available)
     left=max(0,min(ceiling-used,effective))
     view['potential']=left
     if current or consume:
         view.update(reserved=ceiling,remaining=left,reservationEnd=end,reservationBasis=basis)
     if not left:
-        view['hold']='Half-window ceiling reached' if effective else 'No confirmed units remaining'
+        view['hold']='Verified window ceiling reached' if effective else 'No confirmed units remaining'
         if consume:raise ValueError(view['hold'])
     if consume:
         db.execute('insert or replace into validation54 values(?,?,?,?,?,?,?)',
@@ -251,7 +253,7 @@ def evidence(c,db,name,now,right=None,study=None):
     if line['per_thousand']>0:
         cents=max(0,1000*budget['cap']-round(budget['estimated']*1000))
         affordable=cents//line['per_thousand']
-        if name==SM:hold('Major metered retrieval requires budget review')
+        hold('Only included validation requests are authorized')
         limits.append((now-now%DAY,affordable+now_count(db,name,now-now%DAY),affordable))
     if not study:hold('No active study approval with distinct upstream groups')
     else:end=min(end,p.instant(study['expires']))

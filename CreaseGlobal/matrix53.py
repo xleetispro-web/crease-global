@@ -213,13 +213,14 @@ def validate(v,key):
                 if q['edge'] not in ('Insufficient evidence','Bowler edge','Batter edge','Balanced'):return False
         return True
     except (ValueError,KeyError,TypeError,AttributeError):return False
+PARTIAL_XI='Confirmed toss and 22 mapped players required'
 def missing(reason):
     return dict(status='Withheld',why=[reason],weight=0)
 def _live(m,s,frame=None,xi=(),balls=()):
     if not frame:return missing('Historical replay without confirmed match packet')
     try:
         x=frame.get('matrixXi53') or {}
-        if not x:return missing('Confirmed toss and 22 mapped players required')
+        if not x:return missing(PARTIAL_XI)
         f=x['fixture'];r=x['roster'];key=identity(f,r)
         if (key!=x['identity'] or any(f[k]!=m[k] for k in ('date','format','gender','competition')) or
              (frame.get('fixture_id') is not None and str(frame['fixture_id'])!=str(f['id'])) or
@@ -240,6 +241,7 @@ def _live(m,s,frame=None,xi=(),balls=()):
         import circuit53
         import player54
         detail['people54']=player54.links(a,b,m['date'],m['format'],m['gender'],packet['scope'],f.get('vid'),z)
+        player54.stage_pairs(f,r,packet['scope'],f.get('vid'),'current',(a,b))
         detail['circuit']=circuit53.project(packet.get('circuit'),a,b,dict(f,scope=packet['scope']))
         return dict(v,**detail,status='Descriptive',packetKey=key,weight=0,cutoff=m['date'],through=packet['through'],
             phase=s['phase'],xiPairs=len(packet['contacts']),source=packet['sourceSet'],windowMonths=24,

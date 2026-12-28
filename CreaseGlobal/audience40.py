@@ -1,6 +1,6 @@
 """Private request log and consent-based aggregate measurements. Never collect URLs, parameters or tokens."""
-import ipaddress,datetime as dt,json,sqlite3,time,math,hashlib,threading,secrets,re
-from contextlib import closing
+import ipaddress,datetime as dt,json,sqlite3,time,math,hashlib,threading,secrets,re,stat
+from contextlib import closing,contextmanager
 from urllib.parse import urlsplit
 import core
 LOCK=threading.Lock()
@@ -25,12 +25,14 @@ def save(c,k,body):
     edit(c,'Changed '+k)
 def connect():
     path=core.DATA/'audience40.db'
-    check(not path.is_symlink() and not path.is_junction() and (not path.exists() or path.is_file() and path.stat().st_nlink==1))
+    try:meta=path.lstat()
+    except FileNotFoundError:meta=None
+    if meta:check(stat.S_ISREG(meta.st_mode) and not getattr(meta,'st_file_attributes',0)&0x400 and meta.st_nlink==1)
     c=sqlite3.connect(path,timeout=2)
     c.row_factory=sqlite3.Row
     c.execute('pragma trusted_schema=off')
     with LOCK:
-        if str(path)not in READY or not path.stat().st_size:
+        if str(path)not in READY or not meta or not meta.st_size:
             c.executescript("""
             create table if not exists requests(at real,ip text,route text,status integer,account integer,browser text,os text,device text,bot integer);
             create index if not exists reqtime on requests(at);
@@ -69,6 +71,68 @@ def expiry(c):
 def purge(d,now,days):
     d.execute('delete from requests where at<?',(now-days*86400,))
     d.execute('delete from views where at<?',(now-days*86400,))
+# Group overlapping Waitress log writes. Every caller waits for the durable
+# commit, including the leader. No background threads, no cross-profile rows.
+_writes=threading.Lock()
+_batches={}
+_commit=threading.Lock()
+
+@contextmanager
+def request_journal():
+    """Keep the isolated traffic log open while serving. No sessions or model data here."""
+    # A new last SQLite connection per batch used to force a synchronous
+    # journal teardown. Hold an idle connection, never a read transaction.
+    # If another process holds the old journal, retain the existing mode.
+    handle=None
+    try:
+        handle=connect()
+        handle.execute('pragma journal_mode=wal').fetchone()
+    except (sqlite3.Error,OSError,ValueError):
+        if handle is not None:handle.close()
+        handle=None
+    try:
+        yield
+    finally:
+        if handle is not None:handle.close()
+
+def _store_hits(path,items):
+    if path!=core.DATA:raise ValueError('Profile changed')
+    now=time.time()
+    with closing(connect()) as db,db:
+        db.execute('pragma synchronous=FULL')
+        if TRIM.get(str(path),0)<now-1800:
+            with core.db() as c:days=expiry(c)
+            purge(db,now,days)
+            TRIM[str(path)]=now
+        db.executemany('insert into requests values(?,?,?,?,?,?,?,?,?)',items)
+
+def _write_hit(row):
+    path=core.DATA
+    if not threading.current_thread().name.startswith('waitress'):
+        return _store_hits(path,[row])
+    with _writes:
+        batch=_batches.get(path)
+        lead=batch is None
+        if lead:
+            batch=dict(rows=[],done=threading.Event(),ok=False)
+            _batches[path]=batch
+        batch['rows'].append(row)
+    if lead:
+        try:
+            # At most the running worker pool can join this bounded batch.
+            # While SQLite is committing, arriving requests join the next
+            # batch. No timer on the uncontended hot path, no lost audit rows.
+            with _commit:
+                with _writes:_batches.pop(path,None)
+                _store_hits(path,batch['rows'])
+                batch['ok']=True
+        finally:
+            with _writes:
+                if _batches.get(path) is batch:_batches.pop(path)
+            batch['done'].set()
+    else:
+        if not batch['done'].wait(6) or not batch['ok']:raise OSError('Request log unavailable')
+
 def record(env,status):
     global FAILED
     path=env['PATH_INFO']
@@ -85,12 +149,7 @@ def record(env,status):
     try:
         d=env['crease.client']
         bot=bool(re.search(r'bot|crawler|spider|headless|python-|curl/',env.get('HTTP_USER_AGENT','')[:512],re.I))
-        with closing(connect())as db,db:
-            if TRIM.get(str(core.DATA),0)<now-1800:
-                with core.db()as c:days=expiry(c)
-                purge(db,now,days);TRIM[str(core.DATA)]=now
-            db.execute('insert into requests values(?,?,?,?,?,?,?,?,?)',(now,env['crease.ip'],path,status,
-                env.get('crease.account'),d['browser'],d['os'],d['device'],int(bot)))
+        _write_hit((now,env['crease.ip'],path,status,env.get('crease.account'),d['browser'],d['os'],d['device'],int(bot)))
     except Exception:FAILED+=1
 def convert(env,secure):
     global FAILED

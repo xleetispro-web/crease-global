@@ -29,6 +29,24 @@ def fixture(pos=8, *, now=START+300, **kwargs):
 
 
 class Research(unittest.TestCase):
+    def test_new_links_make_a_new_segment_without_reissuing_or_rewriting(self):
+        import quality_players as people,coord19
+        self.write(fixture(8))
+        earlier=r._row(self.c,111)
+        saved=r._valid(earlier)
+        self.assertTrue(saved['mappingSegment54'])
+        with patch.object(people,'roster',return_value={'22':['Batter A','deafbeef',12]}),patch.object(people,'active',return_value={'batter_id':'deafbeef'}):
+            self.write(fixture(8,now=START+301))
+            self.assertEqual(r._row(self.c,111)[0],earlier[0])
+            self.write(fixture(9,now=START+320))
+        new=r._row(self.c,111)
+        value=r._valid(new)
+        self.assertEqual(value['roles'],{'batter_id':'deafbeef'})
+        self.assertNotEqual(value['mappingSegment54'],saved['mappingSegment54'])
+        self.assertEqual(coord19.issue_trace(new,value)['mappingSegment'],value['segments42']['mapping'])
+        self.assertEqual(self.c.execute('select body from sm_shadow where seq=?',(earlier[0],)).fetchone()[0],earlier[8])
+        self.assertEqual(self.c.execute('select count(*) from sm_publication').fetchone()[0],2)
+
     def setUp(self):
         self.c = sqlite3.connect(':memory:')
         self.c.row_factory = sqlite3.Row
@@ -48,6 +66,38 @@ class Research(unittest.TestCase):
         r.publish(self.c,f['id'])
         self.c.commit()
         return r.latest(self.c,f['id'],self.clock.return_value)
+
+    def test_owner_issue_history_survives_worker_reopen_without_replay(self):
+        import coord19
+        self.write(fixture(10,event_times=[]))
+        self.write(fixture(11,now=START+320,event_times=[]))
+        with sqlite3.connect(':memory:') as replica:
+            self.c.backup(replica)
+            replica.row_factory=sqlite3.Row
+            with patch.object(r,'_predict',side_effect=AssertionError('No replay')):
+                self.assertFalse(r.publish(replica,111))
+                f=fixture(11,status='Completed')
+                info=coord19.screen(replica,f,START+500,True)
+                self.assertEqual(info['inningsLedger'][0]['published'],2)
+                self.assertEqual(info['inningsLedger'][0]['unpublished'],0)
+                self.assertEqual(len(info['history']),2)
+                current=coord19.screen(replica,dict(f,status='Live'),START+500,True)
+                self.assertEqual(current['history'],info['history'])
+                self.assertIn('issuedIds',current['history'][0]['trace'])
+                self.assertFalse(coord19.screen(replica,dict(f,status='Live'),START+500,False)['history'])
+                trace=info['history'][0]['trace']
+                self.assertEqual(trace['targetAttempt'],12)
+                self.assertEqual(len(trace['engineVotes']),5)
+                self.assertLess(trace['published'],trace['expires'])
+                self.assertIsNone(trace['event'])
+                self.assertFalse(trace['independent'])
+                self.assertTrue(trace['forecast'])
+                self.assertNotIn('inningsLedger',coord19.screen(replica,f,START+500,False))
+                self.assertEqual(coord19.issue_totals(replica,999),[])
+                saved=r._valid(r._row(replica,111))
+                saved['receipt54']['attempt']=13
+                with self.assertRaises(ValueError):coord19.issue_trace(r._row(replica,111),saved)
+        replica.close()
 
     def test_change_needs_prior_comparable_publication(self):
         f=fixture()

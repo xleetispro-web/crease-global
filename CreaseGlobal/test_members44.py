@@ -38,6 +38,7 @@ class Cohort(unittest.TestCase):
             self.assertEqual(int(code[:3]),status,(path,(q or {}).get('op'),code))
             headers.update(hdr)
         raw=b''.join(server.app(env,start))
+        self.headers=headers
         if 'Set-Cookie' in headers:
             value=headers['Set-Cookie']
             if (q or {}).get('op') in ('login','signup'):
@@ -57,6 +58,57 @@ class Cohort(unittest.TestCase):
         self.assertNotIn(b'api/',data)
         self.call(status=403,path='/admin')
         self.call(status=403,path='/sitemap.xml/other')
+
+    def test_match_receipts_are_opaque_and_separate_grant_from_session(self):
+        import health47,guest44
+        q=dict(action='matchCentre',fixture=70811)
+        ids=set()
+        def check(code,component,reason,**args):
+            body=self.call(q,code,'/api/matches',HTTP_X_CREASE_REQUEST_ID='caller-input',**args)
+            rid=self.headers['X-Crease-Request-Id']
+            self.assertRegex(rid,'^[a-f0-9]{32}$')
+            self.assertNotIn(rid,ids)
+            ids.add(rid)
+            row,=[r for r in health47.match_receipts() if r['requestId']==rid]
+            self.assertEqual(set(row),{'requestId','at','status','component','reason'})
+            self.assertEqual((row['status'],row['component'],row['reason']),(code,component,reason))
+            self.assertNotIn(reason,json.dumps(body))
+        check(403,'members44','grant')
+        self.instant()
+        check(401,'server','session')
+        self.assertTrue(self.call(self.signup)['signedIn'])
+        check(403,'server','origin',HTTP_SEC_FETCH_SITE='cross-site')
+        with patch.object(guest44,'read') as read,patch.object(accounts40,'access') as plan:
+            check(403,'members44','fixtures_off')
+            q['fixture']=True
+            check(403,'members44','fixture')
+            read.assert_not_called()
+            plan.assert_not_called()
+
+    def test_match_projection_and_forecast_rights_are_independent(self):
+        import health47,guest44
+        # Isolated policy created by the normal owner flow.
+        h.manage(self.g,dict(action='close',confirm=True))
+        p=h.manage(self.g,dict(self.q,fixtures=True,rights=True,reference='isolated test'))['policy']
+        h.attach(self.g,p)
+        self.opts['scope']=p['domains'][self.host]['viewer34']['digest']
+        self.instant()
+        self.assertTrue(self.call(self.signup)['signedIn'])
+        q=dict(action='matchCentre',fixture=70811)
+        def check(code,component,reason):
+            body=self.call(q,code,'/api/matches')
+            row,=[r for r in health47.match_receipts() if r['requestId']==self.headers['X-Crease-Request-Id']]
+            self.assertEqual((row['component'],row['reason']),(component,reason))
+            return body
+        with patch.object(guest44,'read',return_value=None) as reader:
+            self.assertEqual(check(403,'guest44','no_projection'),{})
+            reader.return_value={'match':{'id':70811}}
+            self.assertEqual(check(200,'members44','served')['match'],{'id':70811})
+            reader.return_value={'match':{'id':70811,'forecast':{'expires':time.time()+200}}}
+            with patch.object(accounts40,'access',return_value=dict(allowed=False)):
+                self.assertEqual(check(200,'accounts40','forecast_locked')['match'],dict(id=70811,locked=True))
+            with patch.object(members44,'valid',side_effect=[True,False]):
+                self.assertEqual(check(403,'members44','policy_changed'),{})
 
     def test_flow(self):
         self.call(status=403,path='/account')
@@ -102,6 +154,21 @@ class Cohort(unittest.TestCase):
         h.RUNNING=h.key(h.read()['policy'])
         self.call(status=403,path='/account')
         self.call(path='/')
+    def test_cached_member_projection_rechecks_review_expiry_and_access(self):
+        import members44,guest44,style50
+        policy=dict(fixtures=True,forecasts=True,scores=True,until=time.time()+100)
+        card=dict(id=11,freshUntil=time.time()+70,forecast=dict(expires=time.time()+60,insight50='checked'))
+        def read():
+            return members44.answer(None,{},dict(action='matchCentre',fixture=11),policy)['match']
+        with patch.object(guest44,'read',return_value=dict(match=card)),patch.object(accounts40,'access',return_value=dict(allowed=True)) as plan,patch.object(style50,'policy',return_value=dict(reviewer=False)) as rule:
+            self.assertIsNone(read()['forecast']['insight50'])
+            rule.return_value=dict(reviewer=True)
+            self.assertEqual(read()['forecast']['insight50'],'checked')
+            plan.return_value=dict(allowed=False)
+            self.assertNotIn('forecast',read())
+            plan.return_value=dict(allowed=True)
+            with patch.object(time,'time',return_value=card['forecast']['expires']):self.assertNotIn('forecast',read())
+            self.assertEqual(card['forecast']['insight50'],'checked')
     def test_field_coverage(self):
         import field_watch44 as w,radar19,test_radar19,intake31
         now=time.time()

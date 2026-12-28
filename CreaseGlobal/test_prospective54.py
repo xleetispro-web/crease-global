@@ -15,7 +15,13 @@ import test_major_research as single
 
 
 class Paired(unittest.TestCase):
-    setUp=paired.LiveResearch.setUp
+    def setUp(self):
+        if not audit.artifact():
+            # Source-only checkouts have no installed manifest.
+            p=patch.object(audit,'artifact',return_value='a'*64)
+            p.start()
+            self.addCleanup(p.stop)
+        paired.LiveResearch.setUp(self)
     send=paired.LiveResearch.send
 
     def summary(self):
@@ -159,6 +165,17 @@ class Major(unittest.TestCase):
     setUp=single.Research.setUp
     write=single.Research.write
 
+    def test_six_votes_cannot_be_assumed_from_the_review(self):
+        vote=dict(names=list(audit.PRIMARY),probabilities=[.1]*6,blend=.1,state='x',weight=0,
+                  independent=False,scope='Prospective shadow',trained=1,built=2,version='stable')
+        for edit in ({'built':5},{'state':'y'},{'weight':.1},{'blend':1.01},{'probabilities':[.1]*5+[None]},
+                     {'probabilities':[.1]*5+[float('nan')]},{'trained':False},{'names':None}):
+            self.assertFalse(audit.six_ok(dict(vote,**edit),'x',3))
+        self.assertTrue(audit.six_ok(vote,'x',3))
+        metrics={}
+        audit.issued_primary(metrics,dict(forecast=dict(wicket=.1),execution=dict(six29=vote),state_id='x'),3)
+        self.assertEqual(metrics['published54'],{audit.BASE:1,audit.SIX:1,audit.FULL:1})
+
     def test_score_only_clocks_earn_nothing(self):
         self.write(single.fixture(6,event_times=[None]*6))
         d=major._valid(major._row(self.c,111))
@@ -172,4 +189,76 @@ class Major(unittest.TestCase):
         self.assertEqual(view['counts']['unclocked'],1)
         self.assertEqual(view['counts']['forecasts'],2)
         self.assertEqual(view['counts']['scored'],0)
+        self.assertEqual(view['counted'],2)
+        self.assertEqual(view['publishedByEngine']['Champion'],2)
+        self.assertEqual(view['publishedByEngine']['Gradient boosting'],2)
+        self.assertNotIn(audit.SIX,view['publishedByEngine'])
+        self.assertFalse(major.publish(self.c,111))
+        self.assertEqual(audit.single_source(self.c),view)
         self.assertEqual(self.c.execute('select count(*) from sm_shadow').fetchone()[0],2)
+
+
+class StrictDashboard(unittest.TestCase):
+    def test_top_categories_only_for_unique_maxima(self):
+        z=audit.Values()
+        dist=dict(win1=.55,win2=.35,tie=.10)
+        z.add('one','win1',dist,dist)
+        z.add('one','win2',dist,dist)
+        z.add('two','win1',dict(win1=.45,win2=.45,tie=.10),dist)
+        z.add('three','win2',dict(win1=.55,win2=.35,tie=.90),dist)
+        r=z.report('match')
+        self.assertEqual((r['n'],r['classified'],r['tiedTop'],r['accuracy']),(3,2,1,.5))
+        self.assertEqual(r['matches'],2)
+        # The tied distribution still contributes to Brier loss. Its excess
+        # loss is (.515 - .335) / 3 across these three forecasts.
+        self.assertAlmostEqual(r['delta'],.06)
+        self.assertNotIn('accuracy',audit.Values().report('ball'))
+
+    def test_run_bin_loss_and_projection_mae(self):
+        z=audit.Values()
+        dist=dict.fromkeys(audit.BINS,0.)
+        dist.update({'0':.75,'1':.25})
+        z.add('one','1',dist,dist)
+        z.add('one','0',dist,dist)
+        z.add('two','7',dist,dist)
+        self.assertEqual(z.report('ball')['accuracy'],.5)
+        self.assertAlmostEqual(z.report('ball')['value'],.625)
+        r=audit.Values()
+        r.add('one',3,8,4,(1,10))
+        r.add('one',4,3,8,(0,5))
+        self.assertEqual(r.report('5')['value'],3.)
+        self.assertEqual(r.report('5')['delta'],.5)
+
+    def test_reported_rows_must_be_distinct_live_revisions(self):
+        from collections import Counter
+        t=Paired()
+        self.addCleanup(t.doCleanups)
+        t.setUp()
+        t.clock.return_value=t.t+24
+        t.send(2)
+        with core.db() as c:
+            r=next(live.dataset(c,t.t+86400,journal._policy(t.home,t.t+86400),Counter()))
+        v=audit.Matrix()
+        v.add(dict(r,receipt54=dict(r['receipt54'],release='unknown')))
+        with patch.object(audit,'artifact',return_value=None):
+            v.add(dict(r,receipt54=dict(r['receipt54'],release=None)))
+        v.add(dict(r,pairedClock54=False))
+        v.add(dict(r,settled_at=None))
+        v.add(dict(r,issued=r['event']))
+        v.add(dict(r,receipt54=dict(r['receipt54'],state54=dict(revised=True))))
+        self.assertEqual(v.attempts,0)
+        v.add(r)
+        v.add(r)
+        self.assertEqual(v.attempts,1)
+        self.assertEqual(v.holds['duplicate'],1)
+        proof=v.report()['settlements'][0]
+        self.assertEqual(proof['target'],8)
+        self.assertEqual(proof['atIssue']['stage'],'chase')
+        self.assertLess(proof['issued'],proof['occurred'])
+        self.assertLessEqual(proof['occurred'],proof['settled'])
+        self.assertEqual(proof['actual']['runs'],4)
+        json.dumps(v.report(),allow_nan=False)
+        for i in range(20,0,-1):
+            v.add(dict(r,key='other-%d'%i,settled_at=r['settled_at']+i))
+        self.assertEqual([e['id'] for e in v.report()['settlements']],
+                         ['other-%d'%i for i in range(20,4,-1)])

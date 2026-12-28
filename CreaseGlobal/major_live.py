@@ -176,7 +176,6 @@ def status(c,page=1,filter='All',fixture=0,observe=None,criteria=None):
                 if item[2]=='Upcoming':detail['preparation']=cache.brief(c,fixture)
                 if item[2]=='Completed':
                     detail['results']=cache.schedule.results(c,fixture)
-                    detail['published']=c.execute('select count(*) from sm_shadow s join sm_publication p using(seq) where s.fixture=?',(fixture,)).fetchone()[0]
             if not item[0]:
                 detail.update(diagnostics=['Scorecard requested from local sync.' if on else 'Detailed feed paused.'])
                 if on and item[2]!='Live' and observe is None:
@@ -223,9 +222,16 @@ def status(c,page=1,filter='All',fixture=0,observe=None,criteria=None):
             except Exception as e:
                 detail['audit19']=dict(error=type(e).__name__)
             if item[0]:
-                for name in ('delivery_ids','event_times','update_times'):detail.pop(name,None)
+                for name in ('delivery_ids','event_times','update_times','role_ids54'):detail.pop(name,None)
                 detail['delivery_count']=len(detail.get('events',[]))
                 detail['events']=detail.get('events',[])[-12:]
+    if watched and detail and fixture and detail.get('status') in ('Live','Completed'):
+        # Publication receipts survive episode changes. Read the fixture index only
+        # for a selected owner detail, including the fast path. Never edit the cache.
+        retained=c.execute('''select count(*),count(distinct s.episode)
+                              from sm_shadow s join sm_publication p using(seq)
+                              where s.fixture=?''',(fixture,)).fetchone()
+        detail=dict(detail,published=retained[0],publication_sequences=retained[1])
     coverage=[]
     if ready:
         leagues=dict(c.execute('select name,0 from major_leagues'))

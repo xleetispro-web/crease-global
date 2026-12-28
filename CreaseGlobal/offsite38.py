@@ -19,11 +19,12 @@ DUE='offsite40.due'
 DURABLE={'meta42.db','crease.db','library.db','cycle31.db','provider-quota.db','learning28.db','six29.db',
  'players33.db','research34.db','evolution35.db','training35.db','deep36.db','memory37.db',
  'words32.db','observed32.db','manager35/experiments.db'}
+APPEND_ONLY_CACHE=frozenset({'live_receipts','live_issues','sm_shadow','sm_publication',
+ 'nw_extract','nw_decisions','news','news_research','ground_observations'})
 CACHE={'major_fixtures','major_leagues','major_results','major_pages','major_poll','major_recovery',
- 'major_backfill','major_watch','major_queue','major_windows','major_audit','live_receipts','live_issues',
- 'sm_shadow','sm_publication','sm_cursor','sm_highwater','nw_extract','nw_decisions','gemini_pending22',
- 'news','news_research','ground_observations','ground_refresh','pitch_scan','situation_log','situation_issue',
- 'beta_codes'} | backup.EPHEMERAL
+ 'major_backfill','major_watch','major_queue','major_windows','major_audit','sm_cursor','sm_highwater',
+ 'gemini_pending22','ground_refresh','pitch_scan','situation_log','situation_issue',
+ 'beta_codes'} | backup.EPHEMERAL | APPEND_ONLY_CACHE
 def path_ok(p,folder=False):
     meta=p.lstat()
     check(not meta.st_file_attributes&stat.FILE_ATTRIBUTE_REPARSE_POINT)
@@ -97,6 +98,17 @@ def tree(folder):
         if f.name.endswith(('-journal','-wal','-shm','.tmp','.new','.lock')):continue
         if f.is_dir():yield from tree(f)
         else:yield path_ok(f)
+def compact_pins():
+    # These optional, immutable profiles are provisioned after installation.
+    # Accept only the exact assets pinned in the signed player reader.
+    import player54
+    return {'open54.sqlite':player54.PIN,'context54.json.gz':player54.EXTRA_PIN,
+            'style54.json':player54.STYLE_PIN}
+
+def compact_ok(path,digest):
+    check(not any(os.path.lexists(str(path)+s) for s in ('-wal','-shm','-journal')))
+    check(backup.tls.sha(path_ok(path))==digest)
+
 def files():
     check(not (core.DATA/backup.tls.REVIEW).exists())
     path_ok(core.DATA,True)
@@ -112,6 +124,11 @@ def files():
     for name,digest in bootstrap.data_manifest(ROOT).items():
         p=bootstrap.member(ROOT,name)
         if p.exists():yield 'assets/'+name,path_ok(p),digest
+    for name,digest in compact_pins().items():
+        p=ROOT/name
+        if os.path.lexists(p):
+            compact_ok(p,digest)
+            yield 'assets/'+name,p,digest
     for p in sorted(core.DATA.iterdir()):
         if p.name.casefold() in (CONFIG,STATUS,LOCK,DUE,'firebase40.dpapi','firebase40-status.dpapi',
                  'release-signer40.dpapi','backups','inbox','imports','pending-bbl-29','sources','bulletins'):continue
@@ -143,9 +160,22 @@ def snapshot(p,scratch):
         new.execute('pragma journal_mode=delete')
         if p.name=='crease.db':
             new.execute('pragma secure_delete=on')
-            tables={q[0]for q in new.execute("select name from sqlite_master where type='table'")}
+            tables={q[0].lower() for q in new.execute("select name from sqlite_master where type='table'")} & CACHE
             with new:
-                for tab in sorted(tables & CACHE):new.execute('delete from '+tab)
+                for tab in sorted(tables):
+                    if tab not in APPEND_ONLY_CACHE:
+                        new.execute('delete from '+tab)
+                        continue
+                    if not new.execute('select 1 from '+tab+' limit 1').fetchone():continue
+                    # Only the scratch connection and this one cache DELETE.
+                    # Trigger definitions stay intact in the recovered database.
+                    option=sqlite3.SQLITE_DBCONFIG_ENABLE_TRIGGER
+                    check(new.getconfig(option))
+                    new.setconfig(option,False)
+                    try:new.execute('delete from '+tab)
+                    finally:new.setconfig(option,True)
+                    check(new.getconfig(option))
+                for tab in tables:check(not new.execute('select 1 from '+tab+' limit 1').fetchone())
             # Repack only the copy to drop old pages and restricted data.
             new.execute('vacuum')
             integrity.verify(new)
@@ -293,12 +323,16 @@ def recover(path,phrase,pin,activate=False):
         assets=temp/'assets'
         check(backup.pins(assets)==doc['pins'])
         missing=[]
+        pins={**bootstrap.data_manifest(ROOT),**compact_pins()}
         for p in assets.rglob('*'):
             if not p.is_file():continue
             name=p.relative_to(assets).as_posix()
             appfile=bootstrap.member(ROOT,name)
-            if name in bootstrap.DATABASES and not os.path.lexists(appfile):
-                check(backup.tls.sha(p)==bootstrap.data_manifest(ROOT)[name])
+            if name in pins:
+                compact_ok(p,pins[name])
+                if os.path.lexists(appfile):compact_ok(appfile,pins[name])
+                else:check(not any(os.path.lexists(str(appfile)+s) for s in ('-wal','-shm','-journal')))
+            if name in pins and not os.path.lexists(appfile):
                 missing.append((p,appfile))
             else:check(backup.tls.sha(p)==backup.tls.sha(appfile))
         if activate:
@@ -314,7 +348,7 @@ def recover(path,phrase,pin,activate=False):
                 # Return only files this operation supplied. Never move an
                 # unrelated replacement into the temporary recovery directory.
                 for p,appfile in reversed(published):
-                    if not os.path.lexists(p) and backup.tls.sha(path_ok(appfile))==bootstrap.data_manifest(ROOT)[appfile.name]:
+                    if not os.path.lexists(p) and backup.tls.sha(path_ok(appfile))==pins[appfile.name]:
                         appfile.rename(p)
                 raise
         result=dict(at=time.time(),sha=sync35.sha(blob),files=len(doc['entries']),ledger=ledger['n'],activated=activate)

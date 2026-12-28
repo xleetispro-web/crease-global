@@ -155,5 +155,16 @@ def snapshot(now):
                         if linked:f=dict(f,milestones=linked[:3])
                     cards[i]=f
                 sources[k]=dict(checked=v['at'],revision=v['revision'])
+            # List teasers use the same authorised open calendar connection.
+            # No private provider lookups and no outbound requests on this path.
+            import match_weather49 as met
+            starts=sorted((f['start'],i) for i,f in cards.items()
+                          if f.get('status')=='Upcoming' and f.get('start') and now<f['start']<=now+172800)
+            for _,i in starts[:6]:
+                packet=met.attach(c,cards[i],now).get('weather49') or {}
+                if packet.get('source')!='MET Norway' or packet.get('until',0)<=now:continue
+                h=next((v for v in packet.get('hours',[]) if v['slot']==0
+                        and v['issued']<=v['fetched']<=now<v['valid']+3600),None)
+                if h:cards[i]=dict(cards[i],mini54=dict(temp=h['air'],until=min(packet['until'],h['valid']+3600)))
     except (sqlite3.Error,OSError,KeyError,ValueError):pass
     return cards,sources

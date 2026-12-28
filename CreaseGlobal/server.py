@@ -141,12 +141,26 @@ def static(name):
 def compressed(name):
     return gzip.compress(static(name)[0],compresslevel=6)
 def app(env,start):
+    import health47
+    with health47.handling():
+        return _dispatch_app(env,start)
+
+def _dispatch_app(env,start):
     env=env.copy()
+    if env.get('PATH_INFO')=='/api/matches' and env.get('REQUEST_METHOD')=='POST':
+        import health47
+        # Generate fresh opaque receipts even on rejection. Never echo caller IDs.
+        env['crease.match54']=('server','host')
+        original=start
+        def start(status,headers,*extra):
+            rid=health47.match_receipt(env,status)
+            return original(status,[*headers,('X-Crease-Request-Id',rid)],*extra)
     try:
         if gateway.secure and env.get('HTTP_HOST')!=gateway.host:
             import launch43
             if not gateway.beta_host or env.get('HTTP_HOST')!=gateway.beta_host:
                 return launch43.unavailable(start,'403 Forbidden')
+            env['crease.match54']=('launch43','admission')
             return launch43.run(gateway,env,start,serve_request)
         return serve_request(env,start)
     except (RuntimeError,OSError,sqlite3.Error,ValueError,TypeError,KeyError):
@@ -194,16 +208,19 @@ def kernel(env,start):
           ('X-Content-Type-Options','nosniff'),('Referrer-Policy','no-referrer'),
           ('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'; worker-src 'none'; "+connect)])
         return [data]
+    env['crease.match54']=('server','surface')
     path=env['PATH_INFO']
     try:
         if not surface41.gateway(gateway,env):return respond('403 Forbidden',{})
     except (ValueError,TypeError,sqlite3.Error):return respond('403 Forbidden',{})
     external=env['crease.external']
     private=env['crease.private']
+    env['crease.match54']=('server','plan')
     if external and not env.get('crease.plan'):return respond('403 Forbidden',{})
     if external and path=='/api/payments/notify':
         if not env.get('crease.site',{}).get('payments'):return respond('403 Forbidden',{})
         return accounts40.notify(env,respond)
+    env['crease.match54']=('server','headers')
     if not private and env.get('HTTP_AUTHORIZATION'):return respond('403 Forbidden',{})
     if env['REQUEST_METHOD']=='GET':
         if path.startswith('/guest/ui50/') or path=='/favicon.ico':
@@ -217,6 +234,7 @@ def kernel(env,start):
     if not web and private and not env.get('HTTP_AUTHORIZATION') and path!='/api/owner-password':return respond('401 Unauthorized',{})
     if (not web and not (private and path=='/api' and env.get('HTTP_AUTHORIZATION'))) or env.get('QUERY_STRING'):
         return respond('403 Forbidden',{})
+    env['crease.match54']=('server','origin')
     if web and (env.get('HTTP_ORIGIN')!=('https://'+gateway.beta_host if external else ORIGIN) or env.get('CONTENT_TYPE','').split(';')[0].lower()!='application/json'):
         return respond('403 Forbidden',{'error':'Invalid request origin or type'})
     if env.get('HTTP_SEC_FETCH_SITE')=='cross-site':return respond('403 Forbidden',{})
@@ -240,6 +258,7 @@ def kernel(env,start):
         return password_request(env,respond,cookies)
     with lock:
         if not membership.limit(requests,now,1600):return respond('429 Too Many Requests',{'error':'Please pause requests'})
+        env['crease.match54']=('server','session')
         token=membership.session_key(env,gateway.secure)
         if now-last_sweep>=15:
             last_sweep=now
@@ -261,6 +280,7 @@ def kernel(env,start):
             while mistakes and mistakes[0]<=now-60:mistakes.popleft()
             if len(mistakes)>=20:return respond('429 Too Many Requests',{'error':'Wait before trying again'})
         identity=sessions.get(sid,(sid,))[0]
+    env['crease.match54']=('server','role')
     if not private and not identity.startswith('b:'):return respond('403 Forbidden',{})
     if private and identity.startswith('b:'):return respond('403 Forbidden',{})
     if identity==sid:
@@ -276,15 +296,21 @@ def kernel(env,start):
                 ok=True
         finally:shield41.finish(ticket,ok)
     if identity.startswith('b:'):
+        env['crease.match54']=('server','same_origin')
         if not web or env.get('HTTP_AUTHORIZATION') or env.get('QUERY_STRING') or env.get('HTTP_SEC_FETCH_SITE','same-origin')!='same-origin':
             return respond('403 Forbidden',{})
-        with core.db() as c:
+        import guest44,health47
+        env['crease.match54']=('beta23','approval_or_generation')
+        with health47.timing('Member check'),guest44._reader() as c:
             person=beta23.who(c,identity)
             if not person:return respond('401 Unauthorized',{})
             env['crease.account']=person['id']
-            accounts40.touch(c,person['id'])
+            activity=c.execute('select activity from account40 where id=?',(person['id'],)).fetchone()
             flags=beta23.policy(c)
+        if activity and (not activity[0] or activity[0]<time.time()-300):
+            with core.db() as c:accounts40.touch(c,person['id'])
         try:
+            env['crease.match54']=('server','payload')
             q=json.loads(env['wsgi.input'].read(4097),object_pairs_hook=membership.no_duplicates)
             if path=='/api' and isinstance(q,dict) and q.get('op')=='appearance50':
                 if env.get('crease.members44'):
@@ -302,8 +328,12 @@ def kernel(env,start):
             if env.get('crease.members44'):
                 import members44
                 site=env['crease.site']
+                env['crease.match54']=('members44','policy')
                 if not members44.valid(site):return respond('403 Forbidden',{})
-                with core.db() as c:
+                # Reuse only a read-only handle for member read projections. Each
+                # access decision is still rechecked, including after rendering.
+                with guest44._reader() as c:
+                    env['crease.match54']=('beta23','approval_or_generation')
                     person=beta23.who(c,identity)
                     if not person:return respond('401 Unauthorized',{})
                     if path=='/api' and q=={'op':'home'}:
@@ -311,9 +341,19 @@ def kernel(env,start):
                         d.update(checkout=False,ads=False,members44=True,push43=False,live=bool(site.get('fixtures') and site.get('scores')),account=person['name'],
                                  tier='Premium' if d['premium'] else 'Free')
                         return respond('200 OK',d)
+                    env['crease.match54']=('members44','action')
                     if path!='/api/matches' or not isinstance(q,dict):return respond('403 Forbidden',{})
-                    data=members44.answer(c,person,q,site)
-                    if not data or not beta23.who(c,identity) or not members44.valid(site):return respond('403 Forbidden',{})
+                    kind=q.get('action')
+                    label='Player profile' if kind in ('find54','profile54') else 'Replay' if kind in ('tour47','replay44') else 'Member match'
+                    with health47.timing(label):
+                        data=members44.answer(c,person,q,site,trace=env)
+                    if not data:return respond('403 Forbidden',{})
+                    if not beta23.who(c,identity):
+                        env['crease.match54']=('beta23','account_changed')
+                        return respond('403 Forbidden',{})
+                    if not members44.valid(site):
+                        env['crease.match54']=('members44','policy_changed')
+                        return respond('403 Forbidden',{})
                     return respond('200 OK',data)
             if path=='/api' and q=={'op':'home'}:
                 with core.db()as c:
@@ -326,11 +366,17 @@ def kernel(env,start):
                     timing42.acknowledge(sid,q.get('ref'))
                     return respond('200 OK',{})
                 if not flags['live'] or q.get('action')!='matchCentre':
+                    env['crease.match54']=('server','live_disabled' if not flags['live'] else 'request')
                     return respond('403 Forbidden',{})
                 with core.db()as c:access=accounts40.access(c,person,q.get('fixture'))
                 out=stream43.matches(q,flags,access)
                 with core.db() as c:
-                    if not beta23.who(c,identity) or flags!=beta23.policy(c):return respond('403 Forbidden',{})
+                    if not beta23.who(c,identity):
+                        env['crease.match54']=('beta23','account_changed')
+                        return respond('403 Forbidden',{})
+                    if flags!=beta23.policy(c):
+                        env['crease.match54']=('server','policy_changed')
+                        return respond('403 Forbidden',{})
                     accounts40.restrict(c,person,out,q)
                 if env.get('HTTP_X_CREASE_MEASURE')=='yes':
                     timing42.offer(sid,out)
@@ -513,5 +559,7 @@ if __name__=='__main__':
                 if gateway.ready(timeout=8):webbrowser.open(ORIGIN+'/')
             threading.Thread(target=open_private,daemon=True).start()
         print('Crease running at',ORIGIN,flush=True)
-        serve(app,host='127.0.0.1',port=tls_settings.INTERNAL,max_request_body_size=491521,threads=6,connection_limit=256,channel_timeout=30,max_request_header_size=16384)
+        with audience40.request_journal():
+            import health47
+            serve(app,host='127.0.0.1',port=tls_settings.INTERNAL,max_request_body_size=491521,threads=health47.THREADS,connection_limit=256,channel_timeout=30,max_request_header_size=16384)
     

@@ -106,21 +106,33 @@ def mapped(f,frame,record):
     import major_research as sm
     m=bind(sm._frame(f),f['events'],frame);key=sm._key(f['id'],m['number'])
     roster=people.roster(f);by={name:aid for name,aid,_ in roster.values()}
-    original=world.mapped(key,m,f['events'])
-    reviewed=original is not f['events']
-    if reviewed:by={}
+    owner=world.reviewed_people(key,m)
+    original=f['events']
+    reviewed=bool(owner)
+    reverse={value:name for name,value in owner.items()}
+    conflict=any(owner.get(name,uid)!=uid or reverse.get(uid,name)!=name for name,uid in by.items())
+    by=dict(owner) if conflict else {**by,**owner}
     balls=[];bat_seen=set()
     for raw in original:
         a=dict(raw)
-        if not reviewed:
-            a.update(batter_id=by.get(a.get('batter')),bowler_id=by.get(a.get('bowler')))
+        if by:
+            candidate={k+'_id':by[a[k]] for k in ('batter','bowler') if a.get(k) in by}
+            if any(a.get(k) not in (None,v) for k,v in candidate.items()):
+                raise ValueError('Historical role conflict')
+            a.update(candidate)
             bat_seen.add(a.get('batter'))
             if len(bat_seen)==2 and not a['wicket']:
                 z=next(iter(bat_seen-{a['batter']}))
-                a.update(non_striker=z,non_striker_id=by.get(z))
+                if z in by and not a.get('non_striker_id') and a.get('non_striker') in (None,z):
+                    a.update(non_striker=z,non_striker_id=by[z])
             if a['wicket']:bat_seen.clear()
         balls.append(a)
-    if not reviewed:balls[-1].update(people.active(f,roster))
+    if not conflict:
+        roles=people.active(f,roster)
+        if roles.get('non_striker') and 'non_striker' not in original[-1]:
+            # The provider crease pair supersedes any reconstructed partner.
+            balls[-1].pop('non_striker',None);balls[-1].pop('non_striker_id',None)
+        balls=people.linked(m,balls,roles)
     k=ground.resolve(f)
     mapped=major_history.model_input(m,record.get('archive_labels',{}))
     m=dict(mapped,venue=k['venue'] if k['status']=='matched' else 'Unverified venue')
@@ -129,5 +141,5 @@ def mapped(f,frame,record):
         for a in f['lineup']:
             if a.get('substitute') is not False:continue
             m['batting_xi' if a['team']==frame['batting'] else 'bowling_xi'].append(by.get(a['player']))
-    return m,balls,dict(linked=len(by),method='Owner roster' if reviewed else people.VERSION,
+    return m,balls,dict(linked=len(by),method=('Reviewed roster conflict' if conflict else 'Owner roster' if reviewed else people.VERSION),
         venue=k['status'],competition=frame['rules']['competition'],fallback='Insufficient paired archive evidence or conflicting identity' if len(by)<22 and not reviewed else '')
