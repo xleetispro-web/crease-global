@@ -400,9 +400,30 @@ export async function openMajor({esc,note,chip,panel,stat,title,table,guard,logi
   const fmt=x=>Number.isFinite(x)?x.toFixed(6):'—'
   const sum=fn=>rows.reduce((v,x)=>v+fn(x),0)
   const counts=r=>[r.raw,r.unique,r.observed.champion.n,r.observed.champion.positive,r.timed.champion.n,r.receiptAfterExpiry]
-  const tabs=['Issues','Sources','Wicket Brier','Wicket log loss','Run errors','Next ball','Timed']
+  const tabs=['Issues','Sources','Wicket Brier','Wicket log loss','Run errors','Next ball','Timed','All horizons','All engines']
   const models=['Issued',...new Set(rows.flatMap(r=>Object.keys(r.observed.engines)))]
-  const horizons=[...new Set(rows.flatMap(r=>Object.keys(r.horizons)))].filter(k=>!k.endsWith(' ball'))
+  const keys=[...new Set(rows.flatMap(r=>Object.keys(r.horizons)))]
+  // A result market and a runs projection have different units, even in the same innings.
+  const horizons=keys.filter(k=>rows.some(r=>Number.isFinite(r.horizons[k]?.ae)))
+  function pooled(read,field){
+   const cells=rows.map(read).filter(z=>z?.n>0&&Number.isFinite(z[field]))
+   const n=cells.reduce((s,z)=>s+z.n,0)
+   return [cells.length,n,n?fmt(cells.reduce((s,z)=>s+z.n*z[field],0)/n):'—']
+  }
+  function metricTable(i){
+   if(i===7){
+    return table(['Forecast','Matches','n','Run MAE','Brier','Log loss'],keys.map(k=>{
+     const get=r=>r.horizons[k],ae=pooled(get,'ae'),br=pooled(get,'brier')
+     const name=k==='match'?'Winner / tie (3 outcomes)':k==='chase'?'Target reached (binary)':horizon(k)
+     return [name,ae[0]||br[0],ae[1]||br[1],ae[2],br[2],pooled(get,'logLoss')[2]]
+    }))
+   }
+   return table(['Wicket · unknown timing','Matches','n','Brier','Log loss','Paired issued Brier','Paired issued loss'],models.map((name,j)=>{
+    const get=r=>j?r.observed.engines[name]:r.observed.champion
+    const same=r=>j?get(r)?.sameChampion:get(r)
+    return [name,...pooled(get,'brier'),pooled(get,'logLoss')[2],pooled(same,'brier')[2],pooled(same,'logLoss')[2]]
+   }))
+  }
   const labels=['#','Issued','Targets','Unknown time','Wickets¹','Timed','Late¹','Excluded by reason']
   function show(i){
    let cols=labels,build=r=>[...counts(r),Object.entries(r.excluded).map(([k,n])=>k+' '+n).join(' · ')]
@@ -418,7 +439,7 @@ export async function openMajor({esc,note,chip,panel,stat,title,table,guard,logi
    }
    if(i===4){
     cols=['#',...horizons.map(horizon)]
-    build=r=>horizons.map(k=>{const z=r.horizons[k];return z?.n?z.ae.toFixed(3)+' / '+z.n:'—'})
+    build=r=>horizons.map(k=>{const z=r.horizons[k];return z?.n&&Number.isFinite(z.ae)?z.ae.toFixed(3)+' / '+z.n:'—'})
    }
    if(i===5){
     cols=['#','Observed n','Brier sum','Log loss','Timed n','Brier sum','Log loss']
@@ -431,7 +452,7 @@ export async function openMajor({esc,note,chip,panel,stat,title,table,guard,logi
    el.innerHTML=close+' '+button('Save private summary','report58',1)+note(rows.length+' matches · '+sum(r=>r.raw)+' issued · '+sum(r=>r.observed.champion.n)+' timing unknown · '+sum(r=>r.timed.champion.n)+' timed · Sportmonks only')+
     tabs.map((t,j)=>button((i===j?'✓ ':'')+t,'tab58',j)).join(' ')+
     note('¹ Unknown event time only. Wicket scores and run MAE show descriptive value / n. First targets only. No independent verification.')+
-    table(cols,rows.map(r=>[r.fixture,...build(r)]))
+    (i>=7?note('Weighted by eligible observations across versions. Repeated horizons within one match are dependent. This is not an accuracy certification.')+metricTable(i):table(cols,rows.map(r=>[r.fixture,...build(r)])))
    for(const b of el.querySelectorAll('[data-tab58]'))b.onclick=()=>show(Number(b.dataset.tab58))
    el.querySelector('[data-report58]').onclick=()=>{
     const a=document.createElement('a')

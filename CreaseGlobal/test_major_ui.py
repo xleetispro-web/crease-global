@@ -12,6 +12,35 @@ import telegram_bot as bot
 ROOT=Path(__file__).resolve().parent
 
 class MajorOwnerUI(unittest.TestCase):
+    @unittest.skipUnless(shutil.which('node'),'Requires Node for the owner ledger view')
+    def test_mixed_horizon_units_and_sample_weighting(self):
+        script=r"""
+import fs from 'node:fs'
+import assert from 'node:assert/strict'
+const code=fs.readFileSync('major-ui.js','utf8')
+const start=code.indexOf(' async function compare58('), end=code.indexOf(' async function inspect56(',start)
+assert(start>0&&end>start)
+const rows=[1,3].map(n=>({fixture:n,raw:n,unique:n,excluded:{},observed:{
+ champion:{n,brier:.1*n,logLoss:.25,positive:0},engines:{}},timed:{champion:{n:0}},
+ horizons:{innings:{n,ae:n},chase:{n,brier:.2,logLoss:.3},match:{n,brier:.4,logLoss:.5},
+ 'observed ball':{n,brier:.7,logLoss:1.25}}}))
+const controls=Array.from({length:9},(_,i)=>({dataset:{tab58:String(i)}}))
+const el={style:{},open:true,contains:()=>true,querySelector:()=>({}),querySelectorAll:()=>controls}
+const fn=new Function('request','table','checkLedger58','button','note','horizon','home',
+ code.slice(start,end)+';return compare58')
+const compare=fn(q=>rows.find(r=>r.fixture===q.fixture),(c,r)=>JSON.stringify([c,r]),x=>x,()=>'',()=>'',x=>x,false)
+await compare(el,rows)
+for(const i of [4,7,8]){
+ controls[i].onclick()
+ const [cols,data]=JSON.parse(el.innerHTML)
+ if(i===4){assert.deepEqual(cols,['#','innings']);assert.equal(data[1][1],'3.000 / 3')}
+ if(i===7){assert.equal(data.length,4);assert.equal(data[0][3],'2.500000');assert.equal(data[1][4],'0.200000')}
+ if(i===8){assert.equal(data[0][2],4);assert.equal(data[0][3],'0.250000')}
+}
+"""
+        subprocess.run([shutil.which('node'),'--input-type=module','-'],input=script,cwd=ROOT,
+                       encoding='utf-8',check=True,timeout=20)
+
     @unittest.skipUnless(shutil.which('node'),'Requires Node to run the private form fixture')
     def test_user_initiated_clipboard(self):
         script=r"""
