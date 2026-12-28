@@ -587,7 +587,7 @@ def observe(c,fixture,now):
             if same and row[4]==pos:
                 if old.get('roster')==empty:linked={}
                 if old.get('mapping54'):
-                    linked,how=quality_players.freeze_roles(_key(fid,n),m,fixture['events'],linked)
+                    linked,how=quality_players.freeze_roles(_key(fid,n),m,fixture['events'],linked,fixture=fixture)
                     if old['mapping54']!=how:
                         return suspend('Identity evidence changed. Awaiting a fresh prefix.',True)
                 if old.get('resolver') and old.get('roles')!=linked:
@@ -617,6 +617,7 @@ def observe(c,fixture,now):
     labels34=('0','1','2','3','4','6','other')
     histogram34=Counter(str(x['runs']) if str(x['runs']) in labels34 else 'other' for x in fixture['events'])
     record.update(app34=version44.VERSION,prior34=max(labels34,key=histogram34.__getitem__),
+                  scope56=[m['format'],m['gender']],lastId56=fixture['delivery_ids'][-1],
                   prev34=_digest([fixture['delivery_ids'][:-1],fixture['events'][:-1]]))
     # Pin the original label policy across both innings. No mid-match remapping,
     # no rewriting evidence from the version that used provider spellings.
@@ -633,7 +634,7 @@ def observe(c,fixture,now):
         return suspend('Archive identity changed. Review the provider mapping.',True)
     record['archive_labels']=labels
     if use_links:
-        linked,how=quality_players.freeze_roles(_key(fid,n),m,fixture['events'],linked)
+        linked,how=quality_players.freeze_roles(_key(fid,n),m,fixture['events'],linked,fixture=fixture)
         roster_id=quality_players.digest(participants)
         segment=quality_players.digest([quality_players.MAPPING,roster_id,how.get('ownerDigest')])
         record.update(resolver=quality_players.VERSION,roster=roster_id,roles=linked,
@@ -839,7 +840,7 @@ def detail(c,id,fixture,now,observe=None,weather_grid=None):
             if balls:
                 people=world.reviewed_people(key,m)
                 verified=quality_players.roster(fixture)
-                roles,_=quality_players.freeze_roles(key,m,balls,quality_players.active(fixture,verified),people=people)
+                roles,_=quality_players.freeze_roles(key,m,balls,quality_players.active(fixture,verified),people=people,fixture=fixture)
                 balls=quality_players.linked(m,world.map_reviewed(people,balls),roles)
                 link_check=quality_players.prefix_evidence(fixture,people,verified)
             labels=major_history.exact_labels(fixture)

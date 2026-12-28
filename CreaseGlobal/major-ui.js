@@ -124,6 +124,7 @@ export async function openMajor({esc,note,chip,panel,stat,title,table,guard,logi
     'Feed delayed · '+(d.last_error||d.status||'No successful live check yet')+'. Review the connection in APIs. Displaying the last known schedule.')+
     ' · Times use your selected time zone.'):''
   return (simple?summary:home?mast(d):controls(d))+
+   (home?'':button('Audit latest forecasts','audit56',0))+
    '<div class="tabs sectiontabs majorNav" aria-label="Filter by fixture status">'+
    (home?filters.slice(1):filters).map(k=>button((k==='Completed'?'Results':k)+(counts[k]!=null?' ('+counts[k]+')':''),'major-filter',k,query.filter===k?'active':'')).join('')+'</div>'+
    (home||simple?fold('search','Search and filters · IST',filter):filter)+(!simple&&(!home||counts.Live)?count:'')+
@@ -315,6 +316,7 @@ export async function openMajor({esc,note,chip,panel,stat,title,table,guard,logi
    (d.last_error?warning('Last issue · '+d.last_error):'')+
    note([league(f),f.venue,clock(f.start)].filter(Boolean).join(' · '))+
    (f.score?'<div class="majorScore">'+esc(f.score)+'</div>':'')+
+   (home?'':button('Forecast audit','audit56',f.id))+
    (!home&&f.status==='Live'&&Number.isSafeInteger(f.published)&&f.published>=0?
     note('Whole match · '+f.published+' private publications retained'+(Number.isSafeInteger(f.publication_sequences)&&f.publication_sequences>1?' across '+f.publication_sequences+' sequences':'')+'. Includes earlier issues, even when ineligible for scoring.'):'')+
    (!home&&f.status==='Live'?note(reviewHold?'Private feed · Checking the delivery sequence. Forecast counts unavailable until the next consistent update.':
@@ -333,6 +335,44 @@ export async function openMajor({esc,note,chip,panel,stat,title,table,guard,logi
    (forms?forms.evidenceForm(f):'')+
    (intelligence.length?panel('Match intelligence','<div class="majorText">'+table(['Module','Evidence'],intelligence)+'</div><a href="https://open-meteo.com/" rel="noopener noreferrer" target="_blank">Weather data by Open-Meteo</a>','pin'):'')+
    (simple?'</details>':'')
+ }
+ async function inspect56(id,first=0,offset=0){
+  if(home)return
+  const report=await request({action:'audit56',fixture:id,first,offset})
+  if(!box.isConnected)return
+  let el=box.querySelector('dialog[data-ledger]')
+  if(!el){
+   el=document.createElement('dialog')
+   el.dataset.ledger='1'
+   el.setAttribute('aria-label','Private forecast audit')
+   el.addEventListener('close',()=>el.remove())
+   box.append(el)
+  }
+  const r=report, rows=Object.entries, n=x=>Number.isFinite(x)?x.toFixed(6):'—'
+  const go=(label,limit,page)=>button(label,'audit56',[r.fixture,limit,page].join(','))
+  function group(label,z){
+   const a=z.champion
+   if(!a.n)return note(label+' · Unavailable: no eligible samples')
+   return '<h3>'+esc(label)+'</h3>'+note(a.n+' attempts · '+a.positive+' wickets / '+(a.n-a.positive)+' non-wickets · Brier '+n(a.brier)+' · log loss '+n(a.logLoss))+
+    table(['Wicket · paired','n','Brier','Log loss','Same champion'],rows(z.engines).map(([name,v])=>[name,v.n,n(v.brier),n(v.logLoss),n(v.sameChampion.brier)]))+
+    fold('bins56'+label,'Calibration · dependent samples',table(['From','n','Mean forecast','Observed'],z.calibration.map(b=>[n(b.fromInclusive),b.n,n(b.expected),n(b.positive/b.n)])))
+  }
+  const controls=go('Whole match',0,0)+go('First 114 issues',114,0)
+  el.innerHTML='<div class="row"><b>Sportmonks · '+esc(r.fixture)+' · '+(first?'First '+first:'Whole match')+'</b>'+button('Close','close56',1)+'</div>'+
+   note(r.raw+' of '+r.allIssues+' issued · '+r.unique+' unique targets · '+r.matches+' match · '+(r.scopes.map(p=>p.join(' / ')).join(' · ')||'See fixture for format'))+
+   note('Excluded · '+(rows(r.excluded).map(([k,v])=>k+' '+v).join(' · ')||'None'))+
+   note('Independent · unavailable in this single-feed ledger. No study credit.')+
+   group('Single source · timed',r.timed)+group('Observed only · event time unknown',r.observed)+
+   note('Compared by innings · '+rows(r.byInnings).map(([k,v])=>k+' → '+v).join(' / ')+' · '+r.receiptAfterExpiry+' untimed replies after expiry')+
+   table(['Horizon','n','MAE runs','Brier','Log loss'],rows(r.horizons).map(([k,v])=>[k,v.n,n(v.ae),n(v.brier),n(v.logLoss)]))+
+   note('First published attempt, including wides and no-balls. Any team wicket. Prefix baseline = (1 + wickets lost) / (20 + attempts). Ball totals 0, 1, 2, 3, 4, 6 or other. Multiclass Brier is a sum. Other horizons are descriptive. One match cannot establish calibration or a model improvement.')+
+   '<div class="majorBtns">'+controls+'</div>'+
+   r.entries.map(v=>fold('seq'+v.seq,'#'+v.seq+' · innings '+v.innings+' · attempt '+v.targetAttempt+' · '+(v.excluded||v.category),
+    '<pre style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(JSON.stringify(v,null,2))+'</pre>')).join('')+
+   (offset>0?go('Previous 10',first,offset-10):'')+(offset+10<r.raw?go('Next 10',first,offset+10):'')
+  if(!el.open)el.showModal()
+  el.scrollTop=0
+  el.querySelector('button')?.focus({preventScroll:true})
  }
  async function request(body){
   const requestStarted=performance.now()
@@ -411,6 +451,8 @@ export async function openMajor({esc,note,chip,panel,stat,title,table,guard,logi
    guard(async()=>{
     if(simple){const form=box.querySelector('[data-fixture-search]');if(form)delete form.dataset.draft}
     const d=b.dataset
+    if(!home&&d.close56)return b.closest('dialog')?.close()
+    if(!home&&d.audit56!==undefined)return inspect56(...d.audit56.split(',').map(Number))
     if(d.majorFilter&&filters.includes(d.majorFilter))return update({...query,page:1,filter:d.majorFilter,fixture:0})
     if(d.major==='clear')return update({page:1,filter:query.filter,fixture:0})
     if(d.majorPage)return update({...query,page:Number(d.majorPage)})

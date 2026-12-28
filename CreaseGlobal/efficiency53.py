@@ -154,7 +154,7 @@ def field_counts(f):
 # No URLs, account identifiers, player identity, text or provider bodies in this ledger.
 _REQUEST=ContextVar('major53',default=None)
 _LOG=logging.getLogger(__name__)
-_ADDITIVE='seen fixtures changed new repeated edits corrections gaps recovered fields profiles missing expected eligible eligibleOrigins shadow publications invalid scorecards withdrawals'.split()
+_ADDITIVE='seen fixtures changed new initialAttempts additionalAttempts repeated edits corrections gaps recovered fields profiles missing expected eligible eligibleOrigins shadow publications invalid scorecards withdrawals'.split()
 def purpose(c,action,k):
     if action=='detail':
         row=c.execute('select status from major_fixtures where id=?',(k,)).fetchone()
@@ -230,7 +230,11 @@ def attempts(row,prior):
     accepted=dict(zip(row['delivery_ids'],row['events'])) if row['consistent'] else {}
     overlap=before.keys() & accepted.keys()
     edits=sum(before[k]!=accepted[k] for k in overlap)
-    return dict(new=len(accepted)-len(overlap),repeated=len(overlap)-edits+row['duplicates'],edits=edits,
+    # The first retained prefix may include dozens of deliveries before startup.
+    # A later increment is an observed change, never proof of pre-event timing.
+    new=len(accepted)-len(overlap)
+    return dict(new=new,initialAttempts=0 if before else new,additionalAttempts=new if before else 0,
+        repeated=len(overlap)-edits+row['duplicates'],edits=edits,
         corrections=int(bool(row['changed'])),gaps=int(bool(row['gaps'])),usable=len(accepted))
 
 def card_changes(x,prior):
@@ -342,12 +346,20 @@ def report_yield(c,now,origin):
         return [a[math.ceil(p*len(a))-1] for p in (.5,.95)] if a else None
     totals=collections.Counter()
     for values in lanes.values():totals.update(values)
+    bulk=collections.Counter(calls=0,measured=0,bytes=0,bytesMeasured=0,emptyChecks=0,unchangedChecks=0)
+    for lane in ('Bulk discovery','Live sweep'):bulk.update(lanes.get(lane,{}))
+    # Older receipts lack the split. Keep those deliveries unclassified.
+    split=bulk['new']-bulk['initialAttempts']-bulk['additionalAttempts']
+    measured=bulk['measured']
+    bulkYield=dict(roll(bulk),unclassifiedAttempts=split,
+        additionalPerCall=round(bulk['additionalAttempts']/bulk['calls'],3)
+            if bulk['calls'] and not split and measured==bulk['calls'] else None)
     import collector34
     with collector34.LOCK:
         avoided={k[-1]:v for k,v in collector34.COUNTS.items() if k[:2]==('sportmonks','avoided53')}
     return dict(source='Sportmonks',sinceUTC=start,calls=totals['calls'],localReservations=origin.get('used'),
         processCacheHits=origin.get('cache_hits'),processMerged=origin.get('merged'),processAvoided=avoided,
-        supplierUnits=None,incrementalBill=None,totals=roll(totals),lanes={k:roll(v) for k,v in lanes.items()},
+        supplierUnits=None,incrementalBill=None,totals=roll(totals),bulkYield=bulkYield,lanes={k:roll(v) for k,v in lanes.items()},
         missing=dict(missing),perMatch={k:roll(v) for k,v in list(matches.items())[:100]},
         matchCount=len(matches),clipped=totals['calls']>=10000 or len(matches)>100,
         times={k:pct(samples[k]) for k in ('elapsedMs','parseMs','scoreCommitMs','editAgeMs','sourceMs')},

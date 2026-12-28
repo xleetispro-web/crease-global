@@ -81,7 +81,9 @@ class Yield(unittest.TestCase):
                     consistent=True,duplicates=1,changed=True,gaps=0)
         delta=e.attempts(update,old)
         self.assertEqual([delta[k] for k in ('new','edits','repeated','corrections')],[1,1,3,1])
-        self.assertEqual(e.attempts(dict(update,innings=2),old)['new'],4)
+        self.assertEqual((delta['initialAttempts'],delta['additionalAttempts']),(0,1))
+        restart=e.attempts(dict(update,innings=2),old)
+        self.assertEqual((restart['new'],restart['initialAttempts'],restart['additionalAttempts']),(4,4,0))
         self.assertEqual(e.attempts(dict(update,consistent=False),old)['new'],0)
 
     def test_changes_do_not_conflate_with_repeats(self):
@@ -120,11 +122,17 @@ class Yield(unittest.TestCase):
             self.assertNotIn(one['lineup'][0]['fullname'],json.dumps(stats))
             self.assertIsNone(view['vendorReset'])
             self.assertEqual(view['headerRemaining'],1999)
+            self.assertIsNone(view['sweepBudget']['datedBulkRemaining'])
+            self.assertIsNone(view['sweepBudget']['datedFixtureRemaining'])
+            self.assertEqual(view['sweepBudget']['localRemaining'],1197)
             self.assertEqual(stats['localReservations'],3)
             self.assertEqual(sent.call_count,3)
             got=stats['totals']
             self.assertEqual([got[k] for k in ('calls','bytes','new','repeated','noChange')],[3,sum(bodies),81,160,1])
             self.assertEqual(got['unchangedChecks'],1)
+            bulk=stats['bulkYield']
+            self.assertEqual([bulk[k] for k in ('initialAttempts','additionalAttempts','additionalPerCall','unclassifiedAttempts')],
+                             [80,1,.333,0])
             self.assertGreaterEqual(got['productiveOverlap'],1)
             self.assertEqual(got['publications'],3)
             self.assertEqual(got['eligibleOrigins'],3)

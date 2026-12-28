@@ -275,6 +275,23 @@ def _days(now,start,span):
     date=dt.datetime.fromtimestamp(now,dt.timezone.utc).date()+dt.timedelta(days=start)
     return date.isoformat(),(date+dt.timedelta(days=span)).isoformat()
 
+def sweep_budget(c,state,now,pages):
+    """Estimate the calls needed to finish a sweep. Only unexpired pages count.
+
+    The previous bulk size is a planning estimate. The actual response still
+    controls pagination and each page still requires a transport reservation.
+    """
+    current=c.execute("select page,started from major_pages where kind='live'").fetchone()
+    page=current[0] if current and 0<=now-current[1]<mm.TTL else 1
+    needed=max(1,pages-page+1)
+    left=state.get('remaining')
+    available,reset=h.available(c,'livescores',now)
+    local=left is not None and left<needed
+    vendor=available is not None and available<needed
+    return dict(previousPages=pages,nextPage=page,estimatedCalls=needed,
+        localRemaining=left,localReset=state.get('reset'),localShort=local,
+        datedBulkRemaining=available,bulkReset=reset,bulkShort=vendor)
+
 def due(c,cfg,now):
     """One HTTP page per pass. Live sweeps preempt catalogues and near-term card work."""
     other,delay=c.execute('select other,delay from major_pacing where id=1').fetchone()
@@ -282,32 +299,47 @@ def due(c,cfg,now):
     import collector34
     state=collector34.snapshot('sportmonks',now)
     if state['remaining']==0 or (state.get('detail',{}).get('retry') or 0)>now:return '',None
-    if cfg['next_live']<=now:
-        if h.available(c,'livescores',now)[0]==0:return '',None
-        return 'live',None
     pages=c.execute("select v_pages from cg_ext_collection35 where id='1'").fetchone()[0]
+    if cfg['next_live']<=now:
+        budget=sweep_budget(c,state,now,pages)
+        if budget['localShort'] or budget['bulkShort']:return '',None
+        return 'live',None
     if state['remaining'] is not None and state['remaining']<=pages:return '',None
+    # All auxiliary paths share the same transport. A late catalogue or
+    # repair can otherwise consume the next live slot via the owner gap.
+    if cfg['next_live']-now<max(5,state.get('detail',{}).get('gap') or 0):return '',None
+    if c.execute("select 1 from major_pages where kind='live' and started>? and started<=?",
+                 (now-mm.TTL,now)).fetchone():return '',None
+    action,params=_auxiliary(c,cfg,now,state,pages,other)
+    if action:
+        # Check the relevant resource before reserving a repair or marking
+        # a cohort attempted. Exhausted fixture headers must not delay live.
+        resource='leagues' if action=='leagues' else 'fixtures'
+        if h.available(c,resource,now)[0]==0:return '',None
+    return action,params
+
+def _auxiliary(c,cfg,now,state,pages,other):
     # Repairs take precedence over background catalogue work, but never
     # preempt a live sweep or consume its last reserved page. recovery21.reserve
     # still enforces rolling per-fixture and global backfill limits.
-    if cfg['next_live']-now>=5 and (state['remaining'] is None or state['remaining']>pages):
-        gap=c.execute("""select f.id from major_watch w join major_fixtures f using(id)
-            where f.status='Live' and w.due<=? and w.reason<>'' order by w.due limit 1""",(now,)).fetchone()
-        if gap:return 'detail',gap[0]
+    gap=c.execute("""select f.id from major_watch w join major_fixtures f using(id)
+        where f.status='Live' and w.due<=? and w.reason<>'' order by w.due limit 1""",(now,)).fetchone()
+    if gap:return 'detail',gap[0]
     # Urgent near-start detail has a separate small cadence, using the same
     # budget and reserve as other work. Do not defer the toss until a league refresh.
     left=state['remaining']
     spare=left is None or left>pages+max(4,math.ceil(left*.03))
     if not spare:return '',None
-    if cfg['next_live']-now>=5:
-        toss=c.execute("""select f.id from major_watch w join major_fixtures f using(id)
-            where f.status='Upcoming' and f.start between ? and ? and w.due<=?
-            order by f.start,w.due limit 1""",(now-1800,now+2700,now)).fetchone()
-        if toss and not c.execute("""select 1 from major_calls where resource='fixtures' and started>? limit 1""",
-            (now-60,)).fetchone():return 'detail',toss[0]
+    toss=c.execute("""select f.id from major_watch w join major_fixtures f using(id)
+        where f.status='Upcoming' and f.start between ? and ? and w.due<=?
+        order by f.start,w.due limit 1""",(now-1800,now+2700,now)).fetchone()
+    if toss:
+        if c.execute("select 1 from major_calls where resource='fixtures' and started>? limit 1",
+                     (now-60,)).fetchone():return '',None
+        return 'detail',toss[0]
     # An empty live endpoint must not keep an imminent game hidden behind
     # old result downloads. One current-day query, no repeated page-1 burst.
-    if (cfg['next_schedule']-now>180 and cfg['next_live']-now>=5 and
+    if (cfg['next_schedule']-now>180 and
             c.execute("select 1 from major_windows where first=-1 and due<=?",(now,)).fetchone() and
             c.execute("select 1 from major_poll where k=1 and n=0 and success between ? and ?",(now-180,now)).fetchone() and
             c.execute("select 1 from major_fixtures where status='Upcoming' and start between ? and ? limit 1",

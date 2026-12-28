@@ -62,11 +62,44 @@ class Evidence(unittest.TestCase):
             details,reason=q.trace_roster(f)
             out=c.service_roles(f,details)
             self.assertEqual(out['currentIds']['non_striker_id'],'00000002')
+            self.assertEqual(out['teams'][0],dict(name='A',provider=5,players=list(range(1,12))))
+            self.assertEqual(details[11]['teamId'],7)
             self.assertEqual(out['cohort'],'T20 / male / Domestic')
             self.assertIn('Missing',details[0]['sample'])
             self.assertIn('1/1 linked',out['prefix'])
             self.assertFalse(q.active(dict(f,role_ids54=[[2,12]]),q.roster(f)))
             self.assertNotIn('batter_id',f['events'][0])
+    def test_reviewed_partner_rotates_without_prior_history(self):
+        import engine_rules as rules
+        names={'P1':'00000001','P2':'00000002','P12':'0000000c','P13':'0000000d'}
+        last=dict(self.f['events'][0],runs=1,legal=True,wicket=False,batter_id=None,non_striker_id=None)
+        f=dict(self.f,events=[last],role_ids54=[[1,12]])
+        def issue(f):
+            roles,how=q.freeze_roles('key',{},f['events'],{},people=names,fixture=f)
+            self.assertTrue(how['reviewed'])
+            return q.linked({},f['events'],roles)[-1]
+        actual=issue(f)
+        self.assertEqual(actual['non_striker'],'P2')
+        self.assertEqual(rules.next_pair(actual,1,rules.rules('T20')),('00000002','00000001','0000000c'))
+        self.assertEqual(rules.next_pair(actual,6,rules.rules('T20')),('00000001','00000002',None))
+        self.assertIsNone(last['non_striker_id'])
+        changed=dict(f,events=[dict(last,bowler='P13',runs=0)],role_ids54=[[1,13]],last_roles=[1,2,13])
+        self.assertEqual(rules.next_pair(issue(changed),7,rules.rules('T20')),('00000001','00000002','0000000d'))
+        for bad in (dict(f,xi_confirmed=False),dict(f,role_ids54=[[2,12]]),dict(f,last_roles=[1,13,12]),
+                    dict(f,last_roles=[1,True,12]),dict(f,last_roles=[1,1,12]),dict(f,events=[dict(last,wicket=True)]),
+                    dict(f,lineup=[dict(x,substitute=x['player_id']==2) for x in f['lineup']])):
+            self.assertIsNone(issue(bad).get('non_striker_id'))
+        self.assertFalse(q.reviewed_partner(changed,f['events'],names))
+        self.assertFalse(q.reviewed_partner(f,f['events'],{'P2':'invalid'}))
+    def test_reviewed_partner_cannot_overwrite_collision_or_prefix(self):
+        names={'P2':'00000002'}
+        f=dict(self.f,events=[dict(self.f['events'][0],non_striker_id='00000003')])
+        ids,how=q.freeze_roles('key',{},f['events'],{},people=names,fixture=f)
+        self.assertFalse(how['reviewed'])
+        self.assertEqual(ids,{'non_striker_id':'00000003'})
+        ids,how=q.freeze_roles('key',{},self.f['events'],dict(bowler_id='00000002'),people=names,fixture=self.f)
+        self.assertEqual(ids,dict(non_striker='P2',non_striker_id='00000002'))
+        self.assertEqual(how['reason'],'Canonical role collision')
     def test_authoritative_roles(self):
         q.save([self.prior(d,i,'%08x'%i) for d in (1,2) for i in (1,2,12)],self.root)
         people=q.lookup(self.f,self.root)

@@ -25,10 +25,33 @@ function viewer(){
   const end=source.lastIndexOf('  refresh();');
   assert(end>=0);
   return Function('return '+source.slice(0,end)+
-   'return {detail,projected53,matchup53,checkpoint53,ahead47,sixth47,set:(v)=>{data=v;syncAt=performance.now()}};})();')()
+   'return {detail,projected53,matchup53,checkpoint53,ahead47,sixth47,roles54,quality54,numbers47,retryAfter,set:(v)=>{data=v;syncAt=performance.now()}};})();')()
 }
 """+program],cwd=ROOT,text=True,encoding='utf-8',capture_output=True,timeout=12)
         self.assertEqual(run.returncode,0,run.stderr[-1200:])
+
+    def test_next_roles_and_score_continuity(self):
+        self.run_js(r"""
+const v=viewer();v.set({now:100,until:300});
+const a={id:'sample',basis:{snapshot:'verified',score:41,wickets:2},innings:1,published:98,expires:135,reference52:'q1',
+ attempt:19,legal:18,unit:6,remaining:102,wicket:.03,
+ pulse:{id:'sample',roles:{striker:'A<',non_striker:'P&',bowler:'B'}}};
+const f={id:'111',status:'Live',format:'T20',received:97,innings:1,freshUntil:130,lane52:'Ready',revision52:'q1',forecast:a,
+ teams:['Red','Blue'],periods:[{team:'Red',runs:41,wickets:2,overs:'3.0'}]};
+const html=v.detail(f);
+assert(html.includes('A&lt;'));assert(html.includes('P&amp;'));assert(html.includes('Forecast issued'));
+assert(!v.roles54({...a,id:'other'}).includes('P&amp;'));
+for(const delta of [{revision52:'fixed'},{received:1},{pause:'Rain'},{revised:true},{forecast:null}]){
+ const clipped=v.detail({...f,...delta});assert(clipped.includes('41/2'));
+ assert(clipped.includes('Forecast unavailable'));assert(!clipped.includes('P&amp;'));assert(!clipped.includes('Team wicket'));
+}
+assert.equal(v.retryAfter({headers:{get:()=>'75'}}),75000);
+const labels=v.quality54({weight:0,form:{grade:'Limited'},venue:{grade:'Poor',balls:90,rate:80}},true);
+assert(labels.includes('Insufficient evidence'));assert(labels.includes('Less favorable'));assert(labels.includes('Batting · Venue only'));
+const runs={0:.35,1:.33,2:.12,3:.02,4:.11,6:.06,other:.01};
+assert(v.numbers47({...a,runs}).includes('Read its chance separately'));
+assert(!v.numbers47({...a,runs:{...runs,0:.18}}).includes('bins53'));
+""")
 
     def test_match_gates(self):
         self.run_js(r"""

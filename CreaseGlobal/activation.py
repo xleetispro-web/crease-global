@@ -223,6 +223,12 @@ def process(q,health):
     if action=='conditionScenario':
         import situation
         return situation.scenario(q)
+    if action=='audit56':
+        import audit56
+        check(set(q)=={'action','fixture','first','offset'})
+        with core.db() as c:
+            c.execute('pragma query_only=on')
+            return audit56.read(c,q['fixture'],q['first'],q['offset'])
     if action=='reviewCase':
         import review17
         check(set(q)=={'action','sample'} and q['sample'] in ('early','late','odi','pitch'))

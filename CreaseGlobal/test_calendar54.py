@@ -80,3 +80,63 @@ class Calendar(unittest.TestCase):
             self.assertEqual(fetch.call_count,1)
             self.assertEqual(fetch.call_args.args[:2],('livescores',net.FULL))
             self.assertTrue({'runs','balls.score','batting','bowling','lineup','venue'}<=set(net.FULL.split(',')))
+
+    def test_quota_for_whole_sweep_and_fresh_continuation(self):
+        c=self.c
+        c.execute("update cg_ext_collection35 set v_pages=3")
+        cfg=dict(live._ctl(c),next_live=T)
+        meter=dict(remaining=2,reset=T+500)
+        with patch('collector34.snapshot',return_value=meter):
+            self.assertEqual(live.due(c,cfg,T),('',None))
+            meter['remaining']=4
+            c.execute("insert into major_calls(resource,finished,remaining,reset) values('livescores',?,2,?)",(T,T+400))
+            self.assertEqual(live.due(c,cfg,T),('',None))
+            c.execute("insert into major_pages values('live',2,?,'null',0)",(T,))
+            meter['remaining']=2
+            self.assertEqual(live.due(c,cfg,T+1),('live',None))
+            self.assertEqual(live.due(c,cfg,T+live.mm.TTL),('',None))
+            meter['remaining']=3
+            self.assertEqual(live.due(c,cfg,T+400),('live',None))
+
+    def test_bulk_yield_legacy_and_unmeasured(self):
+        c=self.c
+        def bulk():return e.report_yield(c,T,{})['bulkYield']
+        self.assertIsNone(bulk()['additionalPerCall'])
+        e._write(c,dict(id=1,at=T,lane='Bulk discovery',status='OK',processed=True,new=40,bytes=200))
+        e._write(c,dict(id=2,at=T,lane='Live sweep',status='OK',processed=True,new=2,additionalAttempts=2,bytes=220))
+        e._write(c,dict(id=3,at=T,lane='Toss or XI',status='OK',processed=True,new=10,bytes=80))
+        result=bulk()
+        self.assertEqual([result[x] for x in ('calls','bytes','new','unclassifiedAttempts','additionalAttempts')],
+                         [2,420,42,40,2])
+        self.assertIsNone(result['additionalPerCall'])
+        e._write(c,dict(id=1,at=T,lane='Bulk discovery',status='OK',processed=True,new=40,initialAttempts=40))
+        self.assertEqual(bulk()['additionalPerCall'],1)
+        e._write(c,dict(id=4,at=T,lane='Live sweep',status='Request rejected'))
+        self.assertIsNone(bulk()['additionalPerCall'])
+
+    def test_no_auxiliary_job_steals_a_live_slot(self):
+        c=self.c
+        cfg=dict(live._ctl(c),next_schedule=T)
+        meter=dict(remaining=200,reset=T+900,detail=dict(gap=10))
+        with patch('collector34.snapshot',return_value=meter):
+            self.assertEqual(live.due(c,dict(cfg,next_live=T+8),T),('',None))
+            self.assertEqual(live.due(c,cfg,T),('schedule',(-14,28)))
+            c.execute("insert into major_pages values('live',2,?,'null',0)",(T,))
+            self.assertEqual(live.due(c,cfg,T),('',None))
+            self.assertEqual(live.due(c,cfg,T+live.mm.TTL),('schedule',(-14,28)))
+
+    def test_toss_queue_and_repair_respect_resource_limits(self):
+        c=self.c
+        cfg=live._ctl(c)
+        c.execute("update major_fixtures set start=?",(T+900,))
+        c.execute("insert into major_watch(id,due) values(1,?)",(T-2,))
+        c.execute("insert into major_calls(resource,started,finished) values('fixtures',?,?)",(T-1,T))
+        with patch('collector34.snapshot',return_value=dict(remaining=200,reset=T+900)):
+            self.assertEqual(live.due(c,cfg,T),('',None))
+            self.assertEqual(live.due(c,cfg,T+60),('detail',1))
+            c.execute("update major_fixtures set status='Live'")
+            c.execute("update major_watch set reason='Delivery gap'")
+            c.execute("update major_calls set remaining=0,reset=? where resource='fixtures'",(T+300,))
+            self.assertEqual(live.due(c,cfg,T+61),('',None))
+            self.assertEqual(live.due(c,dict(cfg,next_live=T),T+62),('live',None))
+            self.assertEqual(live.due(c,cfg,T+300),('detail',1))

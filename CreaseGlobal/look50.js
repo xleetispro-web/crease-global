@@ -245,6 +245,8 @@ function feed52(x){
  (alloc?'<h4>Prospective validation</h4><p>'+E(validation.policy)+'</p>'+alloc:'')+
  row('Feed',x.feed.state)+row('Last sweep age (s)',x.feed.age_seconds)+row('Local UTC day · used / cap',[q.utc,q.limit])+row('Remaining · app / provider header',[q.remaining,q.headerRemaining])+row('Local reset · UTC',q.reset)+row('Local reset · India',q.resetIST)+row('Supplier clock · latest bulk header',q.vendorAt)+row('Supplier reset · UTC',q.vendorReset)+row('Retry-After · UTC',q.vendorRetry)+
  row('Configured access ends · UTC',q.expiry)+row('Earliest local check · UTC',q.earliest)+row('Scheduler',q.hold)+
+ detail('Coverage budget · pages, balances and separate resets',q.sweepBudget)+
+ detail('Bulk yield · initial versus additional attempts',y?.bulkYield)+
  row('Current interval (s)',q.interval)+row('Active / quiet plan · seconds',[p?.activeSeconds,p?.quietSeconds])+row('Estimated playing minutes · shared pages',p?.windowSeconds?Math.ceil(p.windowSeconds/60):null)+
  row('Planned active calls / repair reserve / calendar reserve',[p?.projectedActiveCalls,p?.repairReserve,p?.calendarReserve])+
  detail('Current rolling allocation · estimates',p)+row('Coverage',q.cause)+row('Uncapped demand at this interval until reset',q.continuousDemandAtCurrentCadence)+row('Empty / unchanged pages since diagnostics',[n.emptyPages53,n.noChange53])+(q.quietWindow?detail('Quiet discovery · calendar and next start (UTC seconds)',q.quietWindow):'')+detail('UTC day by endpoint',q.utcEndpoints)+detail('17-hour estimate · shared pages and reserve',q.scenario)+

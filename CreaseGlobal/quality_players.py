@@ -10,7 +10,7 @@ import core,world,time
 MUTEX=threading.RLock()
 MAX=4*1024*1024
 VERSION='prior-roles-v1'
-MAPPING='verified-roles-v3'
+MAPPING='verified-roles-v4'
 ROLE_FIELDS=('batter_id','non_striker_id','bowler_id')
 FILENAME='player-links.json'
 def require(x):
@@ -162,7 +162,7 @@ def lookup(f,data=None,*,history=None,diagnostics=None):
                 'Fewer than four role observations' if counts[k,ticket]<4 else
                 'Conflicting reverse identity' if len(inv[next(iter(by[k]))])!=1 else '')
         if diagnostics is not None:
-            diagnostics.append(dict(provider=pid,name=name,dates=len(seen[k,ticket]),attempts=counts[k,ticket],
+            diagnostics.append(dict(provider=pid,name=name,teamId=tid,dates=len(seen[k,ticket]),attempts=counts[k,ticket],
                 registry=next(iter(by[k])) if not reason else None,
                 reason=reason or ('Established ID + new side fingerprint' if reuse else 'Verified prior roles')))
         if reason:continue
@@ -324,10 +324,28 @@ def prefix_evidence(f,people,verified):
     return (f'Current XI check: {matched}/{len(events)} linked pairs, {partial} partial, '
             f'{conflict} conflicts. Not a record of inputs used at issue.')
 
-def freeze_roles(key,m,balls,links,*,people=None):
+def reviewed_partner(f,balls,people):
+    """Recover the off-strike name only from the same delivery's confirmed crease IDs.
+    Normalized delivery events omit the partner name. A fixture review can identify
+    that player even if the prior-role file contains no records for this fixture.
+    """
+    try:
+        if (not people or not f or f.get('events')!=balls or balls[-1].get('wicket')
+                or balls[-1].get('non_striker') is not None):return {}
+        _,partner,_=f['last_roles']
+        if not positive(partner):return {}
+        name,team=lineup(f)[partner]
+        if name not in people:return {}
+        # Validate both other players, the side, the prefix IDs and the reviewed ID.
+        return active(f,{str(partner):[name,people[name],team]})
+    except (KeyError,ValueError,TypeError,IndexError,AttributeError):return {}
+
+def freeze_roles(key,m,balls,links,*,people=None,fixture=None):
     """One checked resolution for prediction, issue receipt, cache and review."""
     if people is None:people=world.reviewed_people(key,m)
     reviewed=world.map_reviewed(people,balls)
+    partner=reviewed_partner(fixture,balls,people)
+    if partner:reviewed=linked(m,reviewed,partner)
     b=reviewed[-1]
     fill,reason=reconcile(b,links)
     if fill and not checked_prior(people,links,b):

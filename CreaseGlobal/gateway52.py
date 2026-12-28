@@ -217,6 +217,15 @@ def report(c):
     settings=policy(c)
     import efficiency53
     detail=efficiency53.explain(c,now,sources,feed,settings)
+    # Local UTC planning and dated endpoint evidence have independent clocks.
+    # A bulk header without a reset never supplies a fixture allowance.
+    plan=detail.get('adaptive')
+    if plan:
+        budget=major_live.sweep_budget(c,sources['sportmonks'],now,plan['pages'])
+        budget['datedFixtureRemaining'],budget['fixtureReset']=major_http.available(c,'fixtures',now)
+        detail['sweepBudget']=budget
+        if (budget['localShort'] or budget['bulkShort']) and not (sources['sportmonks'].get('reason') or feed['error']):
+            detail['hold']='Waiting for enough allowance to finish the estimated live sweep'
     detail['learning']=efficiency53.learning(core.DATA,now)
     import transfer53
     detail['profiles']=transfer53.options()

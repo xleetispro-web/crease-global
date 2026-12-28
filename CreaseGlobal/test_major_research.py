@@ -94,6 +94,14 @@ class Research(unittest.TestCase):
                 self.assertTrue(trace['forecast'])
                 self.assertNotIn('inningsLedger',coord19.screen(replica,f,START+500,False))
                 self.assertEqual(coord19.issue_totals(replica,999),[])
+                import audit56
+                ledger=audit56.read(replica,111)
+                self.assertEqual(ledger['observed']['champion']['n'],1,ledger['excluded'])
+                self.assertEqual(ledger['scopes'],[('T20','male')])
+                self.assertIsNone(ledger['timed']['champion']['brier'])
+                self.assertEqual(ledger['entries'][0]['id'],info['history'][1]['trace']['forecast'])
+                self.assertEqual(ledger['entries'][0]['wicket'],0)
+                json.dumps(ledger,allow_nan=False)
                 saved=r._valid(r._row(replica,111))
                 saved['receipt54']['attempt']=13
                 with self.assertRaises(ValueError):coord19.issue_trace(r._row(replica,111),saved)
@@ -155,6 +163,12 @@ class Research(unittest.TestCase):
         self.assertEqual((m['scored'],m['forecasts']),(1,2))
         self.assertAlmostEqual(m['brier'],(q-1)**2)
         self.assertAlmostEqual(m['log_loss'],-math.log(q))
+        import audit56
+        ledger=audit56.read(self.c,111)
+        self.assertAlmostEqual(ledger['timed']['champion']['brier'],m['brier'])
+        self.assertAlmostEqual(ledger['timed']['champion']['logLoss'],m['log_loss'])
+        self.assertEqual(ledger['timed']['champion']['positive'],1)
+        self.assertIsNone(ledger['observed']['champion']['brier'])
         self.assertAlmostEqual(m['latency_seconds'],2.)
         self.assertEqual(m['calibration'][0]['rate'],1)
         self.assertEqual(m['ball']['n'],1)

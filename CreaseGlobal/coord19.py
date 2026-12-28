@@ -124,7 +124,9 @@ def service_roles(f,checks):
     owner=world.reviewed_people(key,m)
     players=people.lineup(f)
     roster={str(r['provider']):[r['name'],r['registry'],players[r['provider']][1]] for r in checks if r['registry']}
-    ids,how=people.freeze_roles(key,m,f['events'],people.active(f,roster),people=owner)
+    ids,how=people.freeze_roles(key,m,f['events'],people.active(f,roster),people=owner,fixture=f)
+    result['teams']=[dict(provider=tid,name=t,players=sorted(pid for pid,(_,side) in players.items() if side==tid))
+                     for tid,t in zip(f['team_ids'],f['teams'])]
     result.update(cohort=group,before=m['date'],reason=how['reason'],currentIds=ids,
                   roster=people.digest(roster),owner=how['ownerDigest'],
                   prefix=people.prefix_evidence(f,owner,roster))
