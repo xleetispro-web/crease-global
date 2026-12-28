@@ -28,6 +28,15 @@ class SameSite(unittest.TestCase):
         self.assertTrue(p['scores'])
         hosting.RUNNING=hosting.key(p)
         self.assertTrue(self.t.call(dict(op='policy35'))['instant'])
+    def test_limited_http_slots_rebind_only_with_approval(self):
+        for k in (0,True,33,500,'10'):
+            with self.assertRaises(ValueError):hosting.manage(self.t.g,dict(self.q,requestSlots=k))
+        p=hosting.manage(self.t.g,dict(self.q,requestSlots=4))['policy']
+        self.assertEqual(p['capacity'],4)
+        self.assertEqual(members44.grant(p)['at'],self.previous['at'])
+        self.assertTrue(open_results40.permit(p))
+        with self.assertRaises(ValueError):hosting.manage(self.t.g,self.q)
+
     def test_fails_closed(self):
         for v in (dict(rights=False),dict(accessRevision=0),dict(keepCustomers=1),dict(host='unknown.invalid')):
             with self.assertRaises(ValueError):hosting.manage(self.t.g,dict(self.q,**v))

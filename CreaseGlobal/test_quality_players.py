@@ -24,6 +24,17 @@ class Evidence(unittest.TestCase):
         f['xi_confirmed']=False
         self.assertIn('Confirmed XI',q.prefix_evidence(f,{},verified))
         self.assertIn('missing',q.prefix_evidence(self.f,{},verified))
+    def test_exact_id_typography_without_name_only_replacement(self):
+        f=dict(self.f,events=[dict(batter='p 1',bowler='P-12')],role_ids54=[[1,12]])
+        v={'1':['P1','aaaaaaa1',5],'12':['P12','aaaaaa12',7]}
+        self.assertEqual(q.active(f,v),dict(batter_id='aaaaaaa1',bowler_id='aaaaaa12'))
+        self.assertIn('1/1 linked',q.prefix_evidence(f,{},v))
+        for pid,label in [(None,'missing provider IDs'),(True,'missing provider IDs'),(40,'outside confirmed XI'),(2,'side or spelling')]:
+            trial=dict(f,role_ids54=[[pid,12]],last_roles=[pid,2,12])
+            self.assertEqual(q.active(trial,v),{})
+            self.assertIn(label,q.prefix_evidence(trial,{},v))
+        self.assertFalse(q.active(dict(f,events=[dict(batter='P',bowler='P12')]),v))
+
     def test_two_prior_dates(self):
         q.save([self.prior(1),self.prior(3)],self.root)
         self.assertFalse(q.lookup(self.f,self.root))

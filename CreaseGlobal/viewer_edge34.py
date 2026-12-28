@@ -111,6 +111,10 @@ def rescope(g,p,q):
             raise ValueError('Use an expiry within the current launch approval.')
         rights=hashlib.sha256(ref.encode()).hexdigest()
         p['until']=q['until']
+    slots=q.get('requestSlots',p['capacity'])
+    if type(slots) is not int or not 1<=slots<=32:
+        raise ValueError('Use 1–32 simultaneous HTTP requests for the free viewer.')
+    p['capacity']=slots
     p.update({k:q[k] for k in categories})
     a.pop('members44',None)
     a.update(secondary=False,rights=rights,at=int(time.time()))

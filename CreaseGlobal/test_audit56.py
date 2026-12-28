@@ -10,7 +10,7 @@ class Ledger(unittest.TestCase):
         r.init(self.db)
 
     def save(self,pos,runs=0,lost=0,legal=None,issue=True,event=None,seq=1,tag='',prev='',bad=False,
-             final=False,p=.3,inning=1):
+             final=False,p=.3,inning=1,app=None,roles=None):
         c=self.db
         at=1000.+c.execute('select count(*) from sm_shadow').fetchone()[0]*15.
         v=dict(identity='context',team='A',target=None,unit=6,limit=120,revision=seq,
@@ -19,6 +19,8 @@ class Ledger(unittest.TestCase):
                forecast=dict(wicket=p,engines=[dict(name='Bayesian',wicket=0.1)],
                              ball={k:float(k=='1') for k in a.BINS},
                              horizons={k:dict(unit='runs',value=3) for k in ('current','current_total','next','innings','checkpoint_1','5')}))
+        if app:v['app34']=app
+        if roles is not None:v['roles']=roles
         values=(1,seq,inning,pos,at,at+1,at+60,r._json(v))
         proof='x' if bad else r._digest(values)
         n=c.execute('insert into sm_shadow values(null,?,?,?,?,?,?,?,?,?)',(*values,proof)).lastrowid
@@ -71,6 +73,29 @@ class Ledger(unittest.TestCase):
         self.assertEqual(z['excluded']['Invalid issue witness'],1)
         self.assertIsNone(z['timed']['champion']['brier'])
         self.assertFalse(z['horizons'])
+
+    def test_one_snapshot_owns_all_pages(self):
+        import activation,core
+        for i in range(1,23):
+            self.save(i,app='old' if i<=12 else 'new',roles=dict(batter_id='a',bowler_id='b') if i<6 else None)
+        self.save(22,seq=2,p=.99,app='new')
+        self.db.commit()
+        q=dict(action='snapshot57',fixture=1,first=0,offset=0)
+        with patch.object(core,'db',return_value=self.db):
+            self.assertEqual(activation.process(dict(action='auditFixtures57'),None),dict(fixtures=[dict(fixture=1,count=23)]))
+            z=activation.process(q,None)
+            self.assertEqual(self.db.execute('pragma query_only').fetchone()[0],1)
+        self.assertEqual(z['raw'],23)
+        self.assertEqual(z['unique'],22)
+        self.assertEqual(z['roleCounts'],dict(recorded=5,pair=5,partner=0))
+        self.assertEqual(z['entries'],[d for off in (0,10,20) for d in a.read(self.db,1,0,off)['entries']])
+        self.assertEqual([v['chosen'] for v in z['editions']],[12,10])
+        self.assertEqual(sum(v['observed']['champion']['n'] for v in z['editions']),21)
+        self.assertEqual(z['entries'][-1]['excluded'],'Repeat or revised target')
+        self.assertIsNone(z['independent'])
+        self.assertEqual(z['snapshotId'],a.read(self.db,1,snapshot=True)['snapshotId'])
+        for args in ((0,0,0),(1,0,10),(1,1,0)):
+            with self.assertRaises(ValueError):a.read(self.db,*args,snapshot=True)
 
     def test_read_only_route(self):
         import activation,core

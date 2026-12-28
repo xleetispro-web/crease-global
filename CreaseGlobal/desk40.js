@@ -70,13 +70,13 @@ export async function open(view,ui){
      metrics({'Open results':d.open40?'Published':'Off','Host':p.primary,'Until':at(p.until)})+
      A(B('open40',d.open40?'Withdraw open results':'Publish open results',!d.open40))):'')+
    (p.online&&p.guests&&p.domains[p.primary]?.viewer34?P('Customer access',metrics({'Sign in':d.members44?.mode?'On':'Off','New accounts':d.members44?.registration?'Open':'Closed','Access':({mail:'Verified email',instant:'Instant free access',review:'Individual review'})[d.members44?.mode]||'Closed'})+
-    N('Free access only. Up to 500 accounts, subject to mailbox capacity. Allows up to 500 shared change listeners when scores are authorized. This is a ceiling, not a capacity guarantee. Supplier permissions and payment settings are unchanged. Changing coverage closes this access until reviewed again.')+
+    N('Free access only. Up to 500 accounts, subject to mailbox capacity. Shared change listeners have a separate ceiling of 500. Neither figure measures tested capacity. To preserve sign-in during coverage changes, reconfirm customer access in the same form.')+
     A(B('members44',d.members44?.mode?'Manage customer access':'Open customer access',true)+(d.members44?.mode?B('close44','Close customer access'):'')+(d.members44?.mode?'<a class="jump40" target="_blank" rel="noopener" href="https://'+E(p.primary)+'/account">Customer sign-in</a>':''))):'')+
    P('Domains',N('Custom domains need A and TXT checks. The generated sslip.io name uses a direct public interface, exact DNS and an ACME certificate instead. Keep the name pointed to this server for automatic renewal.')+
     A(B('addHost','Add domain',true)+B('refreshHost','Refresh')+B('closeHost','Stop public access',false,!p.online)+B('restartHost','Restart public hosting',false,!p.online)+B('backupHost','Back up settings')+B('rollbackHost','Restore previous settings',false,!d.backup))+rows)+
    P('Publication settings',N('Guest content requires current distribution permission for every selected category. Each public launch still requires the separate security, rights and capacity review. Payments remain off.')+
     form('policy44',inp('bind','Dedicated local IPv4',p.bind||local)+inp('public','Public DNS IPv4 · confirm NAT mapping',p.public||local)+
-     inp('capacity','Concurrent requests',p.capacity,'number','min="1" max="100000" required')+inp('rpm','Requests per IP per minute',p.rpm,'number','min="1" max="6000" required')+
+     inp('capacity',p.online&&p.domains[p.primary]?.viewer34?'Concurrent requests · edit in Change Sportmonks coverage':'Concurrent requests',p.capacity,'number',p.online&&p.domains[p.primary]?.viewer34?'min="1" max="32" readonly required':'min="1" max="100000" required')+inp('rpm','Requests per IP per minute',p.rpm,'number','min="1" max="6000" required')+
      inp('until','Guest distribution expires at start of date · UTC',p.until?new Date(p.until*1000).toISOString().slice(0,10):'','date')+
      Object.entries(flags).map(([k,label])=>tick(k,label,p[k])).join(''),'Save settings'))+
    P('Hosting activity',table(['Time','Event'],d.events.map(e=>[at(e.at),e.event]))))
@@ -91,7 +91,8 @@ export async function open(view,ui){
     tick('reviewed','I approve the free cohort, customer privacy notice, recovery and moderation on this host.',false)))
   on('close44',()=>confirmAction('Close customer access',current=>request({...cohort,current,enabled:false}),N('Keep guest access and all account records.')))
   on('scope43',()=>confirmAction('Sportmonks on '+p.primary,(current,v)=>request({op:'hosting44',action:'scope43',scope:p.domains[p.primary].viewer34.digest,host:p.primary,confirm:true,current,
-    keepCustomers:!!v.keep46,accessRevision:d.members44?.at||0,fixtures:!!v.fixtures,scores:!!v.scores,forecasts:!!v.forecasts,history:!!v.history,reference:v.ref43.trim(),rights:!!v.rights,until:Date.parse(v.until)/1000}),
+    requestSlots:Number(v.requestSlots),keepCustomers:!!v.keep46,accessRevision:d.members44?.at||0,fixtures:!!v.fixtures,scores:!!v.scores,forecasts:!!v.forecasts,history:!!v.history,reference:v.ref43.trim(),rights:!!v.rights,until:Date.parse(v.until)/1000}),
+    inp('requestSlots','Simultaneous HTTP requests · 1–32 · keep tested value',p.capacity,'number','min="1" max="32" required')+
     N('Sportmonks alone can supply live scores. Select both fixtures and scores within your coverage. Clear all categories to return to open results. Training is separate.')+
     tick('fixtures','List fixtures for all accessible competitions',p.fixtures)+tick('scores','Display scores, lineups and delivery details',p.scores)+tick('forecasts','Display derived forecasts',p.forecasts)+tick('history','Display completed results',p.history)+
     inp('until','Earlier of review date and permission expiry · UTC',new Date(p.until*1000).toISOString().slice(0,10),'date','required')+

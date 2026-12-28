@@ -124,7 +124,7 @@ export async function openMajor({esc,note,chip,panel,stat,title,table,guard,logi
     'Feed delayed · '+(d.last_error||d.status||'No successful live check yet')+'. Review the connection in APIs. Displaying the last known schedule.')+
     ' · Times use your selected time zone.'):''
   return (simple?summary:home?mast(d):controls(d))+
-   (home?'':button('Audit latest forecasts','audit56',0))+
+   (home?'':button('Audit latest forecasts','audit56',0)+button('Saved matches','fixtures57',1))+
    '<div class="tabs sectiontabs majorNav" aria-label="Filter by fixture status">'+
    (home?filters.slice(1):filters).map(k=>button((k==='Completed'?'Results':k)+(counts[k]!=null?' ('+counts[k]+')':''),'major-filter',k,query.filter===k?'active':'')).join('')+'</div>'+
    (home||simple?fold('search','Search and filters · IST',filter):filter)+(!simple&&(!home||counts.Live)?count:'')+
@@ -336,9 +336,9 @@ export async function openMajor({esc,note,chip,panel,stat,title,table,guard,logi
    (intelligence.length?panel('Match intelligence','<div class="majorText">'+table(['Module','Evidence'],intelligence)+'</div><a href="https://open-meteo.com/" rel="noopener noreferrer" target="_blank">Weather data by Open-Meteo</a>','pin'):'')+
    (simple?'</details>':'')
  }
- async function inspect56(id,first=0,offset=0){
+ async function inspect56(id,first=0,offset=0,full=false){
   if(home)return
-  const report=await request({action:'audit56',fixture:id,first,offset})
+  const report=await request(id===null?{action:'auditFixtures57'}:{action:full?'snapshot57':'audit56',fixture:id,first,offset})
   if(!box.isConnected)return
   let el=box.querySelector('dialog[data-ledger]')
   if(!el){
@@ -348,28 +348,55 @@ export async function openMajor({esc,note,chip,panel,stat,title,table,guard,logi
    el.addEventListener('close',()=>el.remove())
    box.append(el)
   }
+  if(id===null){
+   el.innerHTML=button('Close','close56',1)+note('Saved publications · Sportmonks · newest first')+
+    (report.fixtures.map(f=>button('#'+f.fixture+' · '+f.count+' issues','audit56',f.fixture)).join(' ')||note('No retained publications'))
+   if(!el.open)el.showModal()
+   el.scrollTop=0
+   return
+  }
   const r=report, rows=Object.entries, n=x=>Number.isFinite(x)?x.toFixed(6):'—'
   const go=(label,limit,page)=>button(label,'audit56',[r.fixture,limit,page].join(','))
   function group(label,z){
    const a=z.champion
-   if(!a.n)return note(label+' · Unavailable: no eligible samples')
+   if(!a.n)return note(label+' · Unavailable — 0 eligible samples')
    return '<h3>'+esc(label)+'</h3>'+note(a.n+' attempts · '+a.positive+' wickets / '+(a.n-a.positive)+' non-wickets · Brier '+n(a.brier)+' · log loss '+n(a.logLoss))+
     table(['Wicket · paired','n','Brier','Log loss','Same champion'],rows(z.engines).map(([name,v])=>[name,v.n,n(v.brier),n(v.logLoss),n(v.sameChampion.brier)]))+
     fold('bins56'+label,'Calibration · dependent samples',table(['From','n','Mean forecast','Observed'],z.calibration.map(b=>[n(b.fromInclusive),b.n,n(b.expected),n(b.positive/b.n)])))
   }
-  const controls=go('Whole match',0,0)+go('First 114 issues',114,0)
+  const controls=go('Whole match',0,0)+go('First 114 issues',114,0)+button('Saved matches','fixtures57',1)
+  const counts=r.roleCounts
+  const detail=z=>table(['Horizon','n','MAE runs','Brier','Log loss'],rows(z).map(([k,v])=>[horizon(k),v.n,n(v.ae),n(v.brier),n(v.logLoss)]))+
+   (z['5']?'':note('Next 5 overs · Unavailable — 0 eligible samples'))
+  const editions=(r.editions||[]).map((u,i)=>fold('version57'+i,
+    [u.app||'Unknown app',u.model||'Unknown model',u.engine,u.format,u.gender,u.issued+' issued',u.observed.champion.n+' observed',u.timed.champion.n+' timed'].filter(Boolean).join(' · '),
+    note('Release '+(u.release||'unrecorded')+' · '+u.chosen+' first targets. Excluded · '+JSON.stringify(u.excluded))+
+    group('Timed',u.timed)+group('Observed',u.observed)+detail(u.horizons))).join('')
+  if(full&&(!id||r.fixture!==id||r.raw!==r.allIssues||r.entries.length!==r.raw||
+     r.entries.some((x,i)=>i&&x.seq<=r.entries[i-1].seq)||!r.snapshotId))throw Error('Incomplete snapshot. Reopen this fixture.')
   el.innerHTML='<div class="row"><b>Sportmonks · '+esc(r.fixture)+' · '+(first?'First '+first:'Whole match')+'</b>'+button('Close','close56',1)+'</div>'+
    note(r.raw+' of '+r.allIssues+' issued · '+r.unique+' unique targets · '+r.matches+' match · '+(r.scopes.map(p=>p.join(' / ')).join(' · ')||'See fixture for format'))+
+   (r.raw?(full?note(r.entries.length+' issues read once · '+r.stateRows+' states · '+r.snapshotId.slice(0,16))+
+    button('Save private JSON','download57',1):button('Read whole ledger','full57',r.fixture)):'')+
+   (counts?note('At issue · '+counts.pair+' linked pairs · '+counts.partner+' partners · '+counts.recorded+' role records. Missing records are unknown.'):'')+
+   editions+
    note('Excluded · '+(rows(r.excluded).map(([k,v])=>k+' '+v).join(' · ')||'None'))+
    note('Independent · unavailable in this single-feed ledger. No study credit.')+
    group('Single source · timed',r.timed)+group('Observed only · event time unknown',r.observed)+
    note('Compared by innings · '+rows(r.byInnings).map(([k,v])=>k+' → '+v).join(' / ')+' · '+r.receiptAfterExpiry+' untimed replies after expiry')+
-   table(['Horizon','n','MAE runs','Brier','Log loss'],rows(r.horizons).map(([k,v])=>[k,v.n,n(v.ae),n(v.brier),n(v.logLoss)]))+
+   detail(r.horizons)+
    note('First published attempt, including wides and no-balls. Any team wicket. Prefix baseline = (1 + wickets lost) / (20 + attempts). Ball totals 0, 1, 2, 3, 4, 6 or other. Multiclass Brier is a sum. Other horizons are descriptive. One match cannot establish calibration or a model improvement.')+
    '<div class="majorBtns">'+controls+'</div>'+
-   r.entries.map(v=>fold('seq'+v.seq,'#'+v.seq+' · innings '+v.innings+' · attempt '+v.targetAttempt+' · '+(v.excluded||v.category),
+   (full?[]:r.entries).map(v=>fold('seq'+v.seq,'#'+v.seq+' · innings '+v.innings+' · attempt '+v.targetAttempt+' · '+(v.excluded||v.category),
     '<pre style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(JSON.stringify(v,null,2))+'</pre>')).join('')+
-   (offset>0?go('Previous 10',first,offset-10):'')+(offset+10<r.raw?go('Next 10',first,offset+10):'')
+   (offset>0?go('Previous 10',first,offset-10):'')+(!full&&offset+10<r.raw?go('Next 10',first,offset+10):'')
+  if(full)el.querySelector('[data-download57]').onclick=()=>{
+   const a=document.createElement('a')
+   a.href=URL.createObjectURL(new Blob([JSON.stringify(r)],{type:'application/json'}))
+   a.download='Crease-private-'+id+'-'+r.snapshotId.slice(0,16)+'.json'
+   a.click()
+   setTimeout(()=>URL.revokeObjectURL(a.href),10000)
+  }
   if(!el.open)el.showModal()
   el.scrollTop=0
   el.querySelector('button')?.focus({preventScroll:true})
@@ -452,6 +479,8 @@ export async function openMajor({esc,note,chip,panel,stat,title,table,guard,logi
     if(simple){const form=box.querySelector('[data-fixture-search]');if(form)delete form.dataset.draft}
     const d=b.dataset
     if(!home&&d.close56)return b.closest('dialog')?.close()
+    if(!home&&d.fixtures57)return inspect56(null)
+    if(!home&&d.full57)return inspect56(Number(d.full57),0,0,true)
     if(!home&&d.audit56!==undefined)return inspect56(...d.audit56.split(',').map(Number))
     if(d.majorFilter&&filters.includes(d.majorFilter))return update({...query,page:1,filter:d.majorFilter,fixture:0})
     if(d.major==='clear')return update({page:1,filter:query.filter,fixture:0})

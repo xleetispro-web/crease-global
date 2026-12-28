@@ -1,6 +1,8 @@
 """Private, on-demand reconciliation of sealed Sportmonks issues. No I/O beyond one fixture.
 The first committed issue owns each attempt, including illegal deliveries. No study credit.
 """
+import hashlib
+import json
 import math
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
@@ -53,7 +55,7 @@ def utc(t):
 def compact(v):
     # Release all bulky diagnostics while streaming the indexed ledger.
     z={k:v.get(k) for k in (*FIELDS,'terminal','prefix','prev34','event','clock','banked',
-        'model','scope56','lastId56','app34','state_id','mapping54','receipt54')}
+        'model','scope56','lastId56','app34','state_id','mapping54','receipt54','roles')}
     f=v.get('forecast') or {}
     z['p']={k:f.get(k) for k in ('review_id','wicket','engines','ball','method')}
     z['h']={k:{name:t.get(name) for name in ('unit','value','win2','tie','team1','team2')}
@@ -62,11 +64,13 @@ def compact(v):
     return z
 
 
-def read(c,fixture,first=0,offset=0):
+def read(c,fixture,first=0,offset=0,*,snapshot=False):
     import major_research as research
     if (type(fixture)!=int or not 0<=fixture<2**63 or type(first)!=int or
             not 0<=first<=1000000 or type(offset)!=int or not 0<=offset<=1000000):
         raise ValueError('Invalid audit range')
+    if snapshot and (not fixture or first or offset):
+        raise ValueError('A complete snapshot needs one explicit fixture')
     if not fixture:
         z=c.execute('select fixture from sm_shadow where seq=(select max(seq) from sm_publication)').fetchone()
         fixture=z[0] if z else 0
@@ -77,7 +81,7 @@ def read(c,fixture,first=0,offset=0):
         except (ValueError,TypeError,KeyError,AttributeError):
             v=None
         rows.append((tuple(r[:8])+(None,r[9],r[10]),v))
-    return evaluate(rows,fixture,first,offset)
+    return evaluate(rows,fixture,first,offset,snapshot=snapshot)
 
 
 def step(rows,i,conflict):
@@ -141,7 +145,33 @@ def cat(p,y,keys):
     return dict(value=p,actual=y,brier=sum((v-int(y==k))**2 for k,v in p.items()),logLoss=logloss(p[y]))
 
 
-def evaluate(rows,fixture,first,offset):
+def breakdown(items):
+    """Partition after first-publication selection, never select again by release."""
+    editions=defaultdict(list)
+    for d in items:
+        editions[tuple(d.get(k) for k in ('app','release','model','engine','format','gender'))].append(d)
+    out=[]
+    for (app,release,model,engine,fmt,gender),ds in editions.items():
+        horizons=defaultdict(list)
+        for d in ds:
+            if 'runOutcome' in d:horizons[d['category']+' ball'].append(d['runOutcome'])
+            for key,v in d.get('observedHorizons',{}).items():horizons[key].append(v)
+        out.append(dict(app=app,release=release,model=model,engine=engine,format=fmt,gender=gender,
+            issued=len(ds),firstSeq=ds[0]['seq'],lastSeq=ds[-1]['seq'],
+            chosen=sum(d['firstSeq']==d['seq'] for d in ds),
+            excluded=dict(Counter(d['excluded'] for d in ds if 'excluded' in d)),
+            timed=summary([d for d in ds if d.get('category')=='timed']),
+            observed=summary([d for d in ds if d.get('category')=='observed']),
+            horizons=metrics(horizons)))
+    return out
+
+
+def metrics(wins):
+    return {k:dict(n=len(data),**{m:mean([z[m] for z in data]) for m in ('ae','brier','logLoss') if m in data[0]})
+            for k,data in wins.items()}
+
+
+def evaluate(rows,fixture,first,offset,*,snapshot=False):
     import prospective54
     prefixes=defaultdict(set);issued=[];scopes=set()
     for i,(r,v) in enumerate(rows):
@@ -179,7 +209,12 @@ def evaluate(rows,fixture,first,offset):
                       firstSeq=rows[chosen[key]][0][0],receivedUTC=utc(r[5]),publishedUTC=utc(r[10]),
                       expiresUTC=utc(r[7]),source='Sportmonks',selected=f.get('wicket'))
         if v:
-            d.update(revision=v['revision'],identity=v['identity'],prefix=v['prefix'],last=v['clock'],
+            fmt,gender=v.get('scope56') or (ref.get('format'),ref.get('gender'))
+            roles=v.get('roles')
+            # Only record role coverage actually frozen at issue, never re-resolve past targets.
+            if isinstance(roles,dict):
+                d['linkedRoles']=[k for k in ('batter_id','non_striker_id','bowler_id') if roles.get(k)]
+            d.update(format=fmt,gender=gender,revision=v['revision'],identity=v['identity'],prefix=v['prefix'],last=v['clock'],
                      lastId=v.get('lastId56'),model=v['model'],app=v.get('app34'),method=f.get('method'),
                      engine=ref.get('engine'),release=ref.get('release'),state=v.get('state_id'),
                      providerUpdateUTC=utc(ref.get('stamp')),previousEventUTC=utc(v['event']),
@@ -203,17 +238,28 @@ def evaluate(rows,fixture,first,offset):
         if prospective54.six_ok(shadow,v['state_id'],r[10]):votes['Sixth Sense (shadow)']=shadow['probabilities'][-1]
         votes['Prefix baseline']=(1+x['lost'])/(20+r[4])
         d.update(category=label,wicket=wicket,votes=votes,legal=y['legal']-x['legal'],runs=int(runs),
-                 outcomeSeq=s[0],outcomeRevision=b['revision'],outcomePrefix=b['prefix'],
+                 outcomeSeq=s[0],outcomeRevision=b['revision'],outcomePrefix=b['prefix'],outcomeId=b.get('lastId56'),
                  outcomeUTC=utc(b['event']),outcomeReceivedUTC=utc(s[5]),afterExpiry=s[5]>r[7])
         groups[label].append(d);counts[r[3]]+=1
         z=cat(f.get('ball'),runs if runs in BINS else 'other',BINS)
         if z:d['runOutcome']=z;wins[label+' ball'].append(z)
         d['observedHorizons']=windows(rows,i,ends,finish,last)
         for k,z in d['observedHorizons'].items():wins[k].append(z)
-    detail={k:dict(n=len(data),**{m:mean([z[m] for z in data]) for m in ('ae','brier','logLoss') if m in data[0]})
-            for k,data in wins.items()}
-    return dict(fixture=fixture,allIssues=len(issued),raw=len(pool),unique=len(chosen),matches=int(bool(pool)),
+    all_entries=[led[i] for i in pool]
+    roles=[set(d['linkedRoles']) for d in all_entries if 'linkedRoles' in d]
+    result=dict(fixture=fixture,allIssues=len(issued),raw=len(pool),unique=len(chosen),matches=int(bool(pool)),
                 observed=summary(groups['observed']),timed=summary(groups['timed']),independent=None,
                 receiptAfterExpiry=sum(d['afterExpiry'] for d in groups['observed']),
-                byInnings=dict(counts),excluded=dict(errors),horizons=detail,scopes=sorted(scopes),
-                offset=offset,entries=[led[i] for i in pool[offset:offset+10]])
+                byInnings=dict(counts),excluded=dict(errors),horizons=metrics(wins),scopes=sorted(scopes),
+                editions=breakdown(all_entries),stateRows=len(rows),
+                roleCounts=dict(recorded=len(roles),pair=sum({'batter_id','bowler_id'}<=a for a in roles),
+                                partner=sum('non_striker_id' in a for a in roles)),
+                offset=offset,entries=all_entries if snapshot else all_entries[offset:offset+10])
+    if snapshot:
+        result['schema']='private-audit-57'
+        result['snapshotId']=hashlib.sha256(json.dumps([fixture,all_entries],sort_keys=True,
+            allow_nan=False,separators=(',',':')).encode()).hexdigest()
+        result['definitions']=dict(wicket='First published attempt, including illegal deliveries. Team dismissal.',
+            runs=list(BINS),brier='Binary squared error. Categorical sum over classes.',logLoss='Natural log, floor 1e-15',
+            source='Sportmonks only. Observed and multi-delivery horizons are descriptive. No independent credit.')
+    return result

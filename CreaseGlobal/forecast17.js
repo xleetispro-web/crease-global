@@ -349,7 +349,7 @@ export function auditPanel(ui,d,f){
    '<details class="box17" data-fold="mapping19"><summary>Identity evidence · '+sources.length+' linked XI players · '+esc(a.venue||'Ground unresolved')+'</summary>'+
    note('Current XI evidence and eligible profile samples. Issued inputs are frozen separately in Original issue evidence.')+
    (a.identity54?'<details><summary>Service file and roster evidence</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(JSON.stringify(a.identity54,null,2))+'</pre></details>':'')+
-   (list(a.rosterChecks).length?table(['Provider ID','Name','Role','Prior ID','Reviewed ID','Side dates','Side samples','Check','Profile before match'],a.rosterChecks.map(t=>[t.provider,t.name,t.roles||'—',t.registry||'—',t.reviewed||'—',t.dates,t.attempts,t.reason,t.sample||'—'])):
+   (list(a.rosterChecks).length?table(['Provider ID','Team ID','Name','Role','Prior ID','Reviewed ID','Side dates','Side samples','Check','Profile before match'],a.rosterChecks.map(t=>[t.provider,t.teamId||'—',t.name,t.roles||'—',t.registry||'—',t.reviewed||'—',t.dates,t.attempts,t.reason,t.sample||'—'])):
     sources.length?table(['Provider ID','Name','Cricsheet ID'],sources.map(t=>[t.provider,t.name,t.registry])):note(a.rosterHold||'No confirmed XI links for this fixture. No name-only fallback.'))+'</details>'
 }
 

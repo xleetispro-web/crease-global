@@ -10,7 +10,7 @@ import core,world,time
 MUTEX=threading.RLock()
 MAX=4*1024*1024
 VERSION='prior-roles-v1'
-MAPPING='verified-roles-v4'
+MAPPING='verified-roles-v5'
 ROLE_FIELDS=('batter_id','non_striker_id','bowler_id')
 FILENAME='player-links.json'
 def require(x):
@@ -223,6 +223,14 @@ def shadow_balls(balls,evidence):
 def roster(f):
     try:return lookup(f)
     except (ValueError,OSError,TypeError,KeyError,IndexError,AttributeError):return {}
+
+def same_role(players,pid,name,team):
+    # This comparison is only for a supplied numeric ID in a validated, unique XI.
+    # Normalise typography as in the prior side ticket. No initials or fuzzy search.
+    if not positive(pid) or pid not in players or players[pid][1]!=team:return False
+    try:return label(players[pid][0])==label(name)
+    except ValueError:return False
+
 def active(f,roster):
     if not roster or not f.get('events'):return {}
     last=f['events'][-1]
@@ -239,7 +247,7 @@ def active(f,roster):
             a,_,b=roles
         else:return {}
         if not positive(a) or not positive(b):return {}
-        if players[a]!=(last['batter'],batting) or players[b]!=(last['bowler'],fielding):return {}
+        if not same_role(players,a,last['batter'],batting) or not same_role(players,b,last['bowler'],fielding):return {}
         if len({v[1] for v in roster.values()})!=len(roster):return {}
         for pid,(name,person,team) in roster.items():
             if players[int(pid)]!=(name,team) or not re.fullmatch('[a-f0-9]{8}',person):return {}
@@ -305,10 +313,16 @@ def prefix_evidence(f,people,verified):
     except (KeyError,ValueError,TypeError,IndexError,StopIteration,AttributeError):
         return 'Confirmed XI and batting side required to check attempt IDs.'
     matched=conflict=partial=0
+    holds=defaultdict(int)
     for ball,ids in zip(events,pairs):
-        if (type(ids) is not list or len(ids)!=2 or not all(positive(i) for i in ids)
-              or players.get(ids[0])!=(ball.get('batter'),batting)
-              or players.get(ids[1])!=(ball.get('bowler'),other)):
+        if type(ids) is not list or len(ids)!=2 or not all(positive(i) for i in ids):
+            holds['invalid or missing provider IDs']+=1
+            continue
+        if any(pid not in players for pid in ids):
+            holds['outside confirmed XI']+=1
+            continue
+        if not same_role(players,ids[0],ball.get('batter'),batting) or not same_role(players,ids[1],ball.get('bowler'),other):
+            holds['side or spelling conflicts']+=1
             conflict+=1
             continue
         current=world.map_reviewed(people,[ball])[0]
@@ -316,13 +330,16 @@ def prefix_evidence(f,people,verified):
         fill,why=reconcile(current,links)
         if not checked_prior(people,links,current) or (links and why not in ('Verified missing roles','Reviewed roles agree')):
             conflict+=1
+            holds['reviewed identity conflicts']+=1
             continue
         now=dict(current,**fill)
         n=sum(bool(now.get(k)) for k in ('batter_id','bowler_id'))
         matched+=n==2
         partial+=n==1
+        if n==0:holds['no prior verified links']+=1
+    detail=' · '.join(f'{n} {why}' for why,n in holds.items())
     return (f'Current XI check: {matched}/{len(events)} linked pairs, {partial} partial, '
-            f'{conflict} conflicts. Not a record of inputs used at issue.')
+            f'{conflict} conflicts. {detail}. Not a record of inputs used at issue.')
 
 def reviewed_partner(f,balls,people):
     """Recover the off-strike name only from the same delivery's confirmed crease IDs.

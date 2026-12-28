@@ -223,12 +223,19 @@ def process(q,health):
     if action=='conditionScenario':
         import situation
         return situation.scenario(q)
-    if action=='audit56':
+    if action=='auditFixtures57':
+        check(set(q)=={'action'})
+        with core.db() as c:
+            c.execute('pragma query_only=on')
+            return dict(fixtures=[dict(fixture=f,count=n) for f,n in c.execute(
+                'select s.fixture,count(*) from sm_publication p join sm_shadow s on s.seq=p.seq '
+                'group by s.fixture order by max(s.seq) desc')])
+    if action in ('audit56','snapshot57'):
         import audit56
         check(set(q)=={'action','fixture','first','offset'})
         with core.db() as c:
             c.execute('pragma query_only=on')
-            return audit56.read(c,q['fixture'],q['first'],q['offset'])
+            return audit56.read(c,q['fixture'],q['first'],q['offset'],snapshot=action=='snapshot57')
     if action=='reviewCase':
         import review17
         check(set(q)=={'action','sample'} and q['sample'] in ('early','late','odi','pitch'))
