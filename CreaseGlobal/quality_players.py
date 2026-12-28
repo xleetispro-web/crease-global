@@ -35,6 +35,7 @@ def lineup(f):
         if x.get('substitute') is not False:continue
         pid=x['player_id'];team=x['team'];name=x['player']
         require(positive(pid) and team in teams and pid not in by_player and label(name) not in names)
+        if x.get('team_id') is not None:require(positive(x['team_id']) and x['team_id']==ids[teams.index(team)])
         names.add(label(name));by_player[pid]=(name,ids[teams.index(team)])
     require(all(sum(a[1]==t for a in by_player.values())==11 for t in ids))
     return by_player

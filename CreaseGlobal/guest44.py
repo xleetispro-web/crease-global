@@ -251,6 +251,10 @@ def _detail(c,key,status,scores,forecasts,active,now,history=False):
     if f.get('status')!=status or f.get('id')!=key:return
     import match_weather49
     result=match_weather49.attach(c,_card(f,scores),now,f)
+    if scores:
+        import match60
+        result['team60']=match60.roster(f)
+        if history:result['_snapshot60']=match60.stamp(f)
     if scores and status=='Live':
         import gateway52
         gateway52.decorate(result,f)
@@ -378,6 +382,10 @@ def read(p,key,query,now):
                         if live:return live
                     except (sqlite3.Error,KeyError,TypeError,ValueError,AttributeError):
                         pass
+                if key and key.startswith('w') and packet.get('match'):
+                    import match60
+                    item=packet['match']
+                    return dict(packet,match=match60.attach(item,match60.stamp(item),now))
                 return dict(packet)
             return
         if p.get('fixtures') is True:return
@@ -443,6 +451,10 @@ def read(p,key,query,now):
             if not card:return
         else:return
         card=card.copy()
+        sig=card.pop('_snapshot60',None)
+        if scores and sig and history:
+            import match60,open_results40
+            if open_results40.permit(p):card=match60.attach(card,sig,now)
         if scores and key and key.isdigit() and card.get('status') in ('Upcoming','Live'):
             import style50
             try:card['news50']=style50.reports(c,key,now)

@@ -82,10 +82,11 @@ def parse(raw,site,now):
         for field,label,unit,lo,hi,src in (
             ('air_temperature','air','celsius',-90,65,at),('dew_point_temperature','point','celsius',-110,65,at),
             ('relative_humidity','humidity','%',0,100,at),('wind_speed','wind','m/s',0,140,at),
+            ('wind_speed_of_gust','gust','m/s',0,160,at),
             ('cloud_area_fraction','cloud','%',0,100,at),('precipitation_amount','rain','mm',0,1000,rain),
             ('probability_of_precipitation','chance','%',0,100,rain)):
             v=src.get(field)
-            if units.get(field)==unit and num(v,lo,hi):row[label]=round(v*3.6 if label=='wind' else v,2)
+            if units.get(field)==unit and num(v,lo,hi):row[label]=round(v*3.6 if label in ('wind','gust') else v,2)
         if len(row)>2:rows[t]=row
     if not rows:raise ValueError()
     return dict(issued=issued,fetched=now,rows=list(rows.values()))

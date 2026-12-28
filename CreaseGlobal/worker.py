@@ -544,7 +544,8 @@ def monitor(health, stop=None):
             start_channel("CreaseCalendar",600,(("calendar43",open_match43.tick),),initial_delay=20)
         start_channel("CreaseOutcomes",15,(("outcomes34",intake31.auto_score),))
         import util35,evolution35,sources35,context35,deep36
-        start_channel("CreaseUtilization",30,(("util35",util35.tick),))
+        import match60
+        start_channel("CreaseUtilization",30,(("util35",util35.tick),("prematch60",match60.tick)))
         import manager35,auto37,relay38,offsite38,meta42
         start_channel("CreaseRelay",60,(("relay38",relay38.tick),),initial_delay=12)
         start_channel("CreaseOffsite",900,(("offsite38",offsite38.tick),),initial_delay=90)

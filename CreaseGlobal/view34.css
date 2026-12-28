@@ -614,3 +614,20 @@ td:nth-child(2){text-align:left}
  #board .pick54 .tag{white-space:normal}
  .foot54 .cta,.foot54 button{padding-inline:8px}
 }
+
+.teams60{container-type:inline-size}
+.roster60{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}
+.roster60 section,.ranking60{border:1px solid var(--line);border-radius:14px;padding:14px;overflow-wrap:anywhere}
+.roster60 p,.roster60 h4,.roster60 summary,.ranking60{font-size:13px;line-height:1.6;margin:9px 0}
+.roster60 ul{padding:0;list-style:none;margin:6px 0 0}
+.roster60 li{border-top:1px solid var(--line);padding:9px 0;font-size:14px}
+.roster60 summary,.roster60 small{display:block;color:var(--sub)}
+.roster60 summary{display:list-item;cursor:pointer;margin:3px 0}
+.strip60{display:flex;gap:5px;margin:8px 0}
+.strip60 span{border-radius:8px;background:var(--track);padding:4px 8px;font-size:12px;font-weight:750}
+.strip60 .win,.teams60 a{color:var(--lime)}
+.teams60 a:hover{text-decoration:underline}
+.book54 .finder54 form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px}
+.finder54 form input:first-child{grid-column:span 2}
+.finder54 form input:last-child{grid-column:span 2}
+@container (max-width:465px){.roster60{grid-template-columns:minmax(0,1fr)}}

@@ -81,10 +81,16 @@ def _entity(d, field, foreign=None):
         data = {}
     _require(type(data) is dict, 'Invalid included object')
     key = d.get(foreign or field + '_id')
+    if foreign=='player_id' and d.get(field+'_id') is not None:
+        alt=_id(d[field+'_id'])
+        _require(key is None or _id(key)==alt, 'Player reference conflict')
+        key=alt
     if key is not None:
         key = _id(key)
     if data:
-        related = _id(data.get('id'))
+        related = data.get('id')
+        if related is None and field in ('batsman','bowler'):related=key
+        related = _id(related)
         _require(key is None or key == related, 'Included object does not match its ID')
         key = related
     return key, data
@@ -192,11 +198,26 @@ def _players(d, row, teams):
     for p in _rows(d, 'lineup', 80):
         detail = p.get('lineup') or p.get('pivot') or p
         _require(type(detail) is dict, 'Invalid lineup')
-        pid = _id(p.get('id'))
+        refs=[_id(v) for v in (p.get('id'),p.get('player_id'),detail.get('player_id')) if v is not None]
+        if not refs:
+            # Current display text only. An unresolved row cannot confirm an XI
+            # or supply a participant to the history link or forecast path.
+            _require(_id(detail.get('fixture_id', row['id'])) == row['id'], 'Foreign lineup')
+            side=detail.get('team_id');name=_person(p)
+            if name and type(side) is int and side in teams:
+                row.setdefault('reported60',[]).append(dict(player=name,team=teams[side],
+                    substitute=_flag(detail.get('substitution')),captain=_flag(detail.get('captain')),
+                    keeper=_flag(detail.get('wicketkeeper'))))
+            explicit=False
+            continue
+        _require(len(set(refs))==1,'Lineup ID mismatch')
+        pid=refs[0]
         _require(pid not in seen, 'Duplicate lineup player')
         seen.add(pid)
         _require(_id(detail.get('fixture_id', row['id'])) == row['id'], 'Foreign lineup')
-        _require(_id(detail.get('player_id', pid)) == pid, 'Lineup ID mismatch')
+        position=p.get('position')
+        role=position.get('name') if isinstance(position,dict) else None
+        if role not in ('Batsman','Batter','Bowler','Allrounder','All-rounder','Wicketkeeper','Wicket-keeper'):role=''
         side = detail.get('team_id')
         if side is not None:
             side = _id(side)
@@ -208,7 +229,7 @@ def _players(d, row, teams):
             regular[side] += 1
         if name:
             row['lineup'].append(dict(player=name,player_id=pid,team=teams.get(side, ''),team_id=side,substitute=substitute,
-                                      battingstyle=_text(p.get('battingstyle'),80) or None,
+                                      role60=role,battingstyle=_text(p.get('battingstyle'),80) or None,
                                       bowlingstyle=_text(p.get('bowlingstyle'),80) or None,
                                       position_id=_possible(p.get('position_id'),MAX_ID),
                                       captain=_flag(detail.get('captain')), keeper=_flag(detail.get('wicketkeeper'))))
@@ -407,7 +428,11 @@ def _deliveries(d, row, teams, remember):
         event.update(seq=seq, batter=names['batsman'], bowler=names['bowler'])
         # Keep upstream role IDs separate from the original delivery digest.
         batter=player_ids['batsman']
-        crease=(item.get('batsman_one_on_creeze_id'),item.get('batsman_two_on_creeze_id'))
+        def crease_id(number):
+            fields=['batsman_'+number+'_on_'+suffix+'_id' for suffix in ('creeze','crease')]
+            refs=[item[k] for k in fields if item.get(k) is not None]
+            if refs and all(type(v) is int and v==refs[0] for v in refs):return refs[0]
+        crease=(crease_id('one'),crease_id('two'))
         partner=None
         if (all(type(x) is int and 0<x<=MAX_ID for x in crease) and crease[0]!=crease[1]
             and batter in crease and not event['wicket']):

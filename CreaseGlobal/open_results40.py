@@ -168,7 +168,8 @@ def read(key,query,now):
             if f['status'] in ('Upcoming','Scheduled'):
                 try:
                     a,_=files()
-                    f['ground']=ground43(a,f['venue'],datetime.fromtimestamp(f['start'],timezone.utc).date().isoformat())
+                    if f.get('format')=='T20':
+                        f['ground']=ground43(a,f['venue'],datetime.fromtimestamp(f['start'],timezone.utc).date().isoformat(),f.get('gender'))
                 except (ValueError,OSError,sqlite3.Error):pass
                 import match_weather49
                 from guest44 import _reader as guest_reader

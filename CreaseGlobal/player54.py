@@ -432,6 +432,8 @@ def present(rev,q,extra_rev=None):
     cutoff=datetime.fromisoformat(cut).replace(tzinfo=timezone.utc) if q.get('before') else now
     category=group.split(' / ')
     result['icc54']=_rank(extra,p,category,cutoff,now)
+    import match60
+    result['tables60']=match60.rankings(extra,p,category[1],cutoff,now)
     if other:result['cross54']=paired_card(rev,q,category,cut,extra,cutoff,now)
     if rows:
         pool=[r for r in player_rows(games,read_person(rev,p),cut)[0] if cohort(r[0])==group] if q.get('venue') else rows
@@ -448,19 +450,16 @@ def present(rev,q,extra_rev=None):
 def cached(rev,key,day,extra=None):
     q=json.loads(key)
     if q['action']=='find54':
-        term=clean(q['search'])
-        if not 2<=len(term)<=54:raise ValueError('search')
-        with connect(rev) as c:
-            hits=c.execute("""select token,label,latest,team from book where instr(search,?)>0
-              order by (lower(label)=?) desc,(instr(lower(label),?)>0) desc,latest desc,label limit 18""",(term,term,term)).fetchall()
-        return dict(results=hits)
+        import match60
+        return match60.find(rev,q)
     return present(rev,q,extra)
 
 def answer(q,site):
     if not open_results40.permit(site):return
     common={'action','player','before','cohort','league','season','venue','team','opposition','role','other','page','phase','ground','currentLeague'}
     if q.get('action')=='find54':
-        if set(q)!={'action','search'}:return
+        if 'search' not in q or set(q)-{'action','search','team','league','page'}:return
+        if type(q.get('page',0))!=int or not 0<=q.get('page',0)<=1000:return
     elif q.get('action')!='profile54' or set(q)-common or not TOKEN.fullmatch(str(q.get('player',''))):return
     if any(not isinstance(v,str) or len(v)>160 for k,v in q.items() if k!='page'):return
     if q.get('other') and (not TOKEN.fullmatch(q['other']) or q['other']==q.get('player')):return

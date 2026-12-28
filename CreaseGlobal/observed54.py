@@ -83,7 +83,7 @@ def icc_context(rows,grants,tok,group,asof,now):
                 if rank is not None or rating is not None:continue
                 status='Not eligible' if row.get('eligible') is False else 'Unranked'
             else:
-                if type(rank)!=int or rank<1 or type(rating) not in (float,int) or not 0<=rating<=1000:continue
+                if type(rank)!=int or rank<1 or (rating is not None and (type(rating) not in (float,int) or not 0<=rating<=1000)):continue
                 status='Ranked'
             pub=iso(row['published'])
             history.setdefault(pub,set()).add((rank,rating,status))

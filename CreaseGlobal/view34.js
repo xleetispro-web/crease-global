@@ -200,7 +200,7 @@
     return filterPage54(items).filter(f=>f.id&&!seen.has(f.id)&&seen.add(f.id)).map(f=>[f,sortKey(f)])
       .sort(([,a],[,b])=>{for(let i=0;i<a.length;i++)if(a[i]!==b[i])return a[i]-b[i];return 0}).map(([f])=>f)
   }
-  const mark54=f=>JSON.stringify([f.id,f.received,f.stamp,f.revision52,f.last52,f.teams,f.status,f.innings,f.periods,f.pause,f.displayStatus,f.result,f.start]);
+  const mark54=f=>JSON.stringify([f.id,f.received,f.stamp,f.revision52,f.last52,f.teams,f.status,f.innings,f.periods,f.pause,f.displayStatus,f.result,f.start,f.venue,f.toss,f.xi_confirmed]);
   function highlight54(f){
     const key=escape(f.id);
     return '<article class="pick54" data-pick="'+key+'">'+card(f)+
@@ -221,12 +221,66 @@
     const r=summaries54.get(f.id);
     return r?.mark===mark54(f)&&r.until>now()&&r.match?r.match:f
   }
+  function meeting60(f){
+    const h=f.brief60?.meetings;
+    if(!h?.n||!f.teams?.length)return '';
+    return 'Last '+h.n+' meeting'+(h.n===1?'':'s')+' · '+f.teams.map((t,i)=>t+' '+h.wins[i]).join(' – ')+' wins'
+  }
+  function xi60(f){return f.team60?.confirmed??(f.lineup?.length===22)}
+  function notes60(f){
+    const v=f.brief60,w=f.weather49,g=f.ground,t=now(),items=[];
+    if(f.toss)items.push('Toss · '+f.toss);
+    else if(f.status==='Upcoming')items.push('Toss pending');
+    if(v?.meetings?.n)items.push(meeting60(f)+' through '+v.meetings.through);
+    if(g?.n&&f.format==='T20')items.push('Venue · median '+g.median+' in '+g.n+' first innings through '+g.latest+' · historical, not a pitch report');
+    const start=w?.hours?.find(h=>h.slot===0&&Math.abs(h.valid-f.start)<=1800&&t<h.valid+3600&&h.fetched<=t);
+    if(w?.until>t&&w.start===f.start&&start&&Number.isFinite(start.air)){
+      items.push('Start · '+start.air+'°C'+(Number.isFinite(start.humidity)?' · '+start.humidity+'% humidity':'')+
+        ' · dew '+(start.rain>0?'unclear during rain':start.dew||'unknown')+' (estimate)')
+    }else if(f.status==='Upcoming')items.push('Match-hour weather and dew unknown');
+    return items
+  }
+  function key60(f){
+    return (f.brief60?.teams||[]).map(t=>{
+      const current=t.current.length>0, p=(current?t.current:t.previous)[0];
+      return [t.team,t.recent.length?t.recent.join(' ')+' (latest first)':'',p?(current?'In XI · ':'Previous appearance · ')+p.name+' · '+p.last.runs+' runs / '+p.last.wickets+' wkts in '+p.last.n+' games through '+p.through:''].filter(Boolean).join(' · ')
+    })
+  }
+  function teams60(f){
+    const b=f.brief60, roster=f.team60||{}, named=roster.players||f.lineup||[], checked=xi60(f);
+    if(!f.teams?.length)return zone('people','Teams &amp; Players',hint('Team list unavailable.'),'teams60');
+    const nameLink=(p,text)=>p?.token&&/^[a-f0-9]{18}$/.test(p.token)?
+      '<a class="link54" href="/#player='+p.token+'&amp;'+escape(new URLSearchParams({cohort:b.cohort,before:b.asOf}).toString())+'">'+escape(text)+'</a>':escape(text);
+    const stats=p=>p.last.runs+' runs · '+p.last.wickets+' wkts / '+p.last.n+' games';
+    const more=p=>'<details><summary>'+escape(stats(p))+'</summary>'+hint('Through '+escape(p.through))+
+      [[b.asOf.slice(0,4),p.year],['24 months',p.month24],['At this venue',p.venue]].map(([k,z])=>hint(escape(k)+' · '+(z.n?escape(z.runs+' runs · '+z.wickets+' wkts / '+z.n+' games'):'No sample'))).join('')+'</details>';
+    const field=(f.teams||[]).map((team,i)=>{
+      const list=named.filter(p=>p.team===team),t=b?.teams?.[i],form=t?.recent||[];
+      const title=(!list.length?(f.status==='Completed'?'Team list unavailable':'Awaiting current team list'):checked?'Confirmed playing XI':roster.squad?'Announced squad':'Reported players · XI unconfirmed');
+      const names=list.map(p=>{
+        const verified=t?.current.find(v=>v.listed===p.player);
+        return '<li><b>'+nameLink(verified,p.player)+'</b><small>'+join(p.role,p.captain?'Captain':'',p.keeper&&p.role!=='Wicketkeeper'?'WK':'',p.substitute?'Substitute':'',verified?.icc||'')+'</small>'+(verified?more(verified):'')+'</li>'
+      }).join('');
+      const past=!list.length&&(t?.previous||[]).length>0?'<h4>Previous match contributors</h4><small>'+escape(t.through)+' · Not today’s XI</small><ul>'+
+        t.previous.slice(0,3).map(p=>'<li><b>'+nameLink(p,p.name)+'</b>'+more(p)+'</li>').join('')+'</ul>':'';
+      return '<section><h3>'+escape(team)+'</h3>'+(form.length?'<div class="strip60">'+form.map(v=>'<span class="'+(v==='W'?'win':'')+'">'+escape(v)+'</span>').join('')+'</div><small>Latest first · '+escape(t.through)+'</small>':'')+
+        '<p>'+escape(title)+'</p>'+(names?'<ul>'+names+'</ul>':'')+past+'</section>'
+    }).join('');
+    const duel=b?.duels?.map(d=>hint(escape(d.batter+' v '+d.bowler+' · '+d.runs+' runs off '+d.balls+' · '+d.outs+' dismissals · 24m'))).join('');
+    const pairing=duel||(f.status==='Completed'?'No current pair after play.':checked?'Awaiting a verified active pair or direct history.':'Matchup follows confirmed players and verified history.');
+    return zone('people','Teams &amp; Players',(meeting60(f)?hint(escape(meeting60(f))+' · through '+escape(b.meetings.through)):'')+
+      '<div class="roster60">'+field+'</div>'+(roster.at?hint('Team list checked '+when(roster.at)):'')+
+      (b?hint(escape(b.cohort)+' · Cricsheet, latest five covered games per player · prepared '+when(b.preparedAt)+' · context only'):'')+
+      (member?'<a class="players54 link54" href="/#players">Players &amp; rankings →</a>':'<a href="/#players">Sign in for player profiles →</a>')+
+      (!(f.forecast?.pulse?.roles?.striker&&f.forecast?.pulse?.roles?.bowler)?'<div class="duels60"><h3>Matchup</h3>'+(duel||hint(pairing))+'</div>':''),'teams60')
+  }
   function brief54(f,a){
     if(f.status==='Completed')return f.awaiting50?'Awaiting verification':f.result||'Result unavailable';
     const w=a?.win;
     if(w?.chaser&&prob(w.reach))return w.chaser+' · '+pct47(w.reach).replace('&lt;','<').replace('&gt;','>')+' to reach the target in regulation';
     const rates=w&&!w.chaser&&w.team1&&w.team2&&rounded47([w.win1,w.win2,w.tie]);
     if(rates){for(const [k,v] of rates.entries())rates[k]=v.replace('&lt;','<').replace('&gt;','>');return w.team1+' '+rates[0]+' · '+w.team2+' '+rates[1]+' · Tie '+rates[2]}
+    if(['Upcoming','Scheduled'].includes(f.status))return meeting60(f)||'Team outlook awaits comparable evidence.'
     return 'Not enough evidence'
   }
   function key54(a){
@@ -243,7 +297,8 @@
   }
   // A bounded, same-origin read of the same public match projection. Never poll a provider.
   async function detail54(f){
-    if(replay||!data||document.hidden||disconnected||performance.now()<pauseDetail54||!['Live','Upcoming'].includes(f.status)||f.scheduleOnly||data.openData||delayed(f))return;
+    if(replay||!data||document.hidden||disconnected||performance.now()<pauseDetail54||!['Live','Upcoming'].includes(f.status)||delayed(f))return;
+    if((data.openData||f.scheduleOnly)&&(!/^w[a-f0-9]{12}$/.test(f.id)||opened54!==String(f.id)))return;
     const rec=summaries54.get(f.id),mark=mark54(f);
     if(rec?.mark===mark&&(rec.pending||rec.retry>now()))return;
     rec?.control.abort();
@@ -258,7 +313,7 @@
       const d=await res.json(),m=d.match;
       if(!data||summaries54.get(f.id)!==r||!Number.isFinite(d.until)||!Number.isFinite(d.now)||!m||String(m.id)!==String(f.id)||m.status!==f.status||d.until<=d.now+(performance.now()-sent)/1000)return;
       if(f.status==='Live'&&((f.revision52&&m.revision52!==f.revision52)||m.received!==f.received||f.innings!==m.innings||JSON.stringify(m.periods)!==JSON.stringify(f.periods)))return;
-      if(f.teams?.join('|')!==m.teams?.join('|'))return;
+      if(f.teams?.join('|')!==m.teams?.join('|')||f.start!==m.start||f.venue!==m.venue||f.toss!==m.toss)return;
       r.until=Math.min(d.until,data.until,m.forecast?.expires||Infinity,now()+(m.status==='Live'?90:300));
       r.match=m;r.retry=m.status==='Live'&&!m.forecast?now()+10:r.until
     }catch{}finally{
@@ -329,7 +384,7 @@
     const a=projected53(f),x=a&&a.pulse?.id===a.id?a.pulse:null;
     const experimental=a&&prob(a.wicket)?'Next attempt wicket · '+pct47(a.wicket):'';
     const live=f.status==='Live',pre=['Scheduled','Upcoming'].includes(f.status),final=f.status==='Completed';
-    const xi=f.lineup?.length===22?'Playing XIs confirmed':'Lineups unconfirmed';
+    const xi=xi60(f)?'Playing XIs confirmed':'Lineups unconfirmed';
     const state=final?(f.awaiting50?'Verification pending':f.result||'Match completed'):pre?
       (f.status==='Scheduled'?'Start unconfirmed':'Pre-match')+' · '+xi:
       delayed(f)?'Feed delayed. Forecast paused.':f.pause||f.reason||[x?.roles?.striker&&x.roles.striker+' on strike',x?.roles?.bowler&&x.roles.bowler+' bowling'].filter(Boolean).join(' · ')||'Awaiting a confirmed pair';
@@ -339,10 +394,11 @@
     if(check)notes.push('Reviewer · '+a.insight50.status+' · '+joinSafe50(a.insight50,language==='hi'));
     if(!notes.length){
       if(f.venue)notes.push('Ground · '+f.venue);
-      if(f.toss)notes.push('Toss · '+f.toss);
+      if(pre&&f.teams?.length&&!xi60(f))notes.push('Confirmed teams awaited.');
       if(!a)notes.push(final?'No forecast after play.':pre?'A checked pre-match model outlook is not available for this fixture.':'No eligible forecast at this revision.')
     }
-    const keys=key54(a),who=x?.roles,hasPair=who?.striker&&who?.bowler;
+    const keys=key54(a),context=notes60(f),who=x?.roles,hasPair=who?.striker&&who?.bowler;
+    if(!keys.length&&pre)keys.push(...key60(f));
     const block=(k,v)=>'<section><h3>'+k+'</h3>'+v+'</section>';
     const date=live&&!replay?(f.periods?.length?'Score received '+age53(f.received):'Live score unavailable'):matchDate(f);
     const pending=summaries54.get(f.id);
@@ -351,10 +407,12 @@
        block('Abhi · Now',escape(state))+
        block('Aage · Outlook',final?'Match ended':verdict+(experimental?hint(experimental):'')+(a?hint((replay?'Replay · Cricsheet':'Experimental · single source · issued '+age53(a.published))+
        (a.win?.chaser?' · Tie and no-result not estimated.':a.win?' · Regulation only, no result excluded.':'')):'') )+
-       block('Kyun · Why',notes.map(escape).join('<br>')+hint(check?'Review only · no extra model weight':'No eligible Sixth Sense review.'))+
+       (context.length?block('Observed context',context.filter(n=>!n.startsWith('Last ')||a?.win).map(escape).join('<br>')+hint('No extra model weight.')):'')+
+       (pre&&keys.length?block('Players to watch',keys.map(escape).join('<br>')):'')+
+       block('Kyun · Why',notes.map(escape).join('<br>')+hint(check?'Review only · no extra model weight':pre?'Historical context · no numerical review':'No eligible Sixth Sense review.'))+
        '<details class="insightRecords54"><summary>Players &amp; supporting records</summary>'+
-       block('Key players',keys.length?keys.map(t=>'<div>'+escape(t)+'</div>').join(''):'No measured lineup evidence yet.')+
-       block('Matchup',hasPair?escape(who.striker+' v '+who.bowler)+'<div data-pair54></div>':'Waiting for a confirmed striker and bowler.')+
+       (pre&&keys.length?'':block('Key players',keys.length?keys.map(t=>'<div>'+escape(t)+'</div>').join(''):'No measured lineup evidence yet.'))+
+       block('Matchup',hasPair?escape(who.striker+' v '+who.bowler)+'<div data-pair54></div>':f.brief60?.duels?.length?f.brief60.duels.map(d=>escape(d.batter+' v '+d.bowler+' · '+d.runs+'/'+d.balls+' balls, '+d.outs+' dismissals · 24m')).join('<br>'):'Waiting for a confirmed striker and bowler.')+
        hint('Player history, weather and news are context only. These cards add no model weight.')+'</details>';
     if(rows!==body.snapshot54){
       const open=body.querySelector('.insightRecords54')?.open;
@@ -405,7 +463,7 @@
   function rank54(rank,role=''){
     if(!rank)return 'ICC ranking unavailable · no dated record';
     const tags=(rank.categories||[]).filter(s=>!role||s.category.toLowerCase().startsWith(role));
-    const stamp=tags.map(s=>join(s.category,s.status==='Ranked'&&s.rank>0?'#'+s.rank:s.status,
+    const stamp=tags.map(s=>join(s.category,s.rank>0?(s.status==='Stale'?'Stale · last known ':'')+'#'+s.rank:s.status==='Not eligible'?'Not applicable':s.status,
       Number.isFinite(s.rating)?'Rating '+s.rating:'',s.day,s.change!=null?'Change '+(s.change>0?'+':'')+s.change:'')).join(' / ');
     return join(rank.label,rank.counterpart?'International context':'')+' · '+(stamp||escape(rank.status))
   }
@@ -639,7 +697,7 @@
     return panel('<div class="skyPlace49">'+switchClock+escape(f.venue)+'<span>Start · '+full(g.start)+'</span></div>'+
       bands+'<div class="skyScroll49" role="group" aria-label="Forecast hours at the ground">'+hours+'</div>'+
       '<div class="skyRead49" aria-live="polite"><span class="skyFace53" aria-hidden="true">'+glyph+'</span><strong>'+val(s.air,'°C')+'</strong><div><b>'+label+'</b><small>'+caption+'<br>'+full(s.valid)+'</small></div></div>'+
-      '<div class="skyCells49">'+block('Humidity',val(s.humidity,'%'))+block('Wind',val(s.wind,' km/h'))+block('Rain chance',rainLabel)+'</div>'+
+      '<div class="skyCells49">'+block('Humidity',val(s.humidity,'%'))+block('Wind',val(s.wind,' km/h')+(Number.isFinite(s.gust)?' · gust '+val(s.gust,' km/h'):''))+block('Rain chance',rainLabel)+'</div>'+
       '<div class="skyDew49 dew53"><span><span aria-hidden="true">🌿</span> Dew risk · estimate</span><b>'+(s.rain>0?'Rain · dew unclear':level)+'</b></div>'+share+
       hint((s.why?escape(s.why)+'. ':'')+(Number.isFinite(s.chance)?'':'Rain chance unavailable. ')+(Number.isFinite(s.rain)?'Forecast precipitation '+val(s.rain,' mm')+' · '+time(s.fromTime??s.valid)+'–'+time(s.end??(s.valid+3600))+'.':Number.isFinite(s.chance)?'Precipitation window '+time(s.fromTime??s.valid)+'–'+time(s.end??(s.valid+3600))+'.':''))+
       hint((disconnected?'Offline · saved forecast. ':'')+'Forecast checked '+age53(g.checked)+'. '+(g.checkInterval===3600?'Hourly checks during play. ':'')+'No verified ground observation. Dew risk is qualitative.')+
@@ -917,7 +975,7 @@
       explain('matrix53','Players, teams & evidence',counts+(cues?actors:'')+evidence47(x)),'matchup53');
   }
   function facts47(f,a){
-    const ground=f.ground;
+    const ground=f.format==='T20'?f.ground:null;
     const reports=f.origin==='bbl'&&f.status==='Completed'?(f.milestones||[]):[];
     const news=reports.map(m=>hint(join('Reported milestone',m.player,m.team,m.balls+'-ball century'))+
       hint('<a href="https://en.wikipedia.org/wiki/2026%E2%80%9327_Big_Bash_League_season" rel="noreferrer">BBL season report</a> · updated '+when(m.revision)+' · checked '+when(m.checked)+' · context only.')).join('');
@@ -971,7 +1029,7 @@
     if(evidence)return evidence;
     if(a&&check54(a))return joinSafe50(a.insight50,language==='hi');
     if(f.status==='Live'&&(f.pause||f.revised||delayed(f)))return 'Waiting for a fresh, consistent score.';
-    if(f.status==='Upcoming')return f.toss||((f.lineup||[]).length===22?'Playing XIs received.':'Awaiting toss and confirmed XIs.');
+    if(f.status==='Upcoming')return f.toss||meeting60(f)||(xi60(f)?'Playing XIs received.':'Awaiting toss and confirmed XIs.');
     return f.status==='Completed'?f.result||'Play complete.':'Waiting for a verified reading.'
   }
   function quick54(f,a,why){
@@ -1016,14 +1074,14 @@
     const glance='<button type="button" class="angle54" aria-label="Open Sixth Sense match insight" data-insight="'+escape(f.id)+'" aria-haspopup="dialog">'+CG50.spark('Sixth Sense',28)+'<span><b>Sixth Sense</b><small>'+escape(angleLine54(f,a))+'</small></span>'+icon('next')+'</button>';
     const lead=profile?roles54(a)+'<div class="coverage54">'+historical+paceLine54(f,a)+'</div>'+chase48(f)+quick54(f,a,why)+glance+(a?numbers47(a,why):'')+
       extra.matchup+(a||f.lastOver?over47(f,a):'')+(a?ahead47(f,a):'')+result:
-      (note?glance+zone('calendar','Match status',hint(note)+(f.origin==='bbl'?'<a href="https://www.cricket.com.au/matches/series/CA%3A4691" target="_blank" rel="noreferrer">Cricket Australia ↗</a>':'')):'')+watch+
+      glance+(note?zone('calendar','Match status',hint(note)+(f.origin==='bbl'?'<a href="https://www.cricket.com.au/matches/series/CA%3A4691" target="_blank" rel="noreferrer">Cricket Australia ↗</a>':'')):'')+watch+
       (f.status==='Completed'&&!extra.hasSheet?zone('news','Scorecard',hint('No detailed scorecard in this source.')):'')+
       (f.origin&&f.origin!=='cricsheet'?hint('Wikipedia contributors · '+(f.sourceRevision?'Page revised '+when(f.sourceRevision):'Selected calendar')):'');
     const summary=profile?sixth47(f,a,why):'';
     const heading=f.awaiting50?hint('Result awaiting verification. Estimates are frozen.'):f.status==='Completed'?hint('Match ended · Live predictions closed.'):f.status==='Upcoming'&&f.start?hint(stage50(f)+when(f.start)+' · <span data-start50="'+Number(f.start)+'"></span>'):'';
     return route+selector+scoreboard(f)+heading+
       '<nav class="jump50" aria-label="Match sections">'+links.map(([k,l])=>'<button data-jump="'+k+'">'+l+'</button>').join('')+'</nav>'+
-      '<div class="columns '+(profile?'live53':'facts53')+'"><div class="stack">'+lead+
+      '<div class="columns '+(profile?'live53':'facts53')+'"><div class="stack">'+lead+teams60(f)+
       (profile&&a?'':summary+extra.details)+'</div><aside class="stack">'+
       extra.conditions+(profile&&a?summary+extra.details:'')+'</aside></div>';
   }
@@ -1094,10 +1152,6 @@
   }
   function players(f) {
     const info=[];
-    if (f.lineup?.length) {
-      info.push('<h3>Confirmed lineups</h3>'+f.teams.map(name=>'<p><strong>'+escape(name)+'</strong> · '+
-        f.lineup.filter(r=>r.team===name).map(r=>escape(r.player)).join(', ')+'</p>').join(''));
-    }
     for (const type of ['batting','bowling']) {
       const batting=type==='batting', rows=f[type];
       if (!rows?.length) continue;
@@ -1146,7 +1200,7 @@
     if(id){
       const panels=[...board.querySelectorAll('.panel')];
       const find=r=>panels.find(el=>r.test(el.querySelector('h2')?.textContent||''));
-      const targets={session:board.querySelector('.sessions53'),matchup:board.querySelector('.matchup53'),insight:find(/Sixth Sense/),pulse:find(/MatchPulse/),forecast:find(/Next (?:ball|delivery)|Forecast|Next attempt/i),score:find(/Scorecard/),timeline:board.querySelector('[data-keep="balls"]'),players:board.querySelector('[data-keep="sheet53"]')||board.querySelector('[data-keep="matrix53"]')||find(/Match pattern/),conditions:find(/Match Weather/),stories:find(/Team news/)};
+      const targets={session:board.querySelector('.sessions53'),matchup:board.querySelector('.matchup53')||board.querySelector('.duels60'),insight:board.querySelector('.angle54')||find(/Sixth Sense/),pulse:find(/MatchPulse/),forecast:find(/Next (?:ball|delivery)|Forecast|Next attempt/i),score:find(/Scorecard/),timeline:board.querySelector('[data-keep="balls"]'),players:board.querySelector('.teams60')||board.querySelector('[data-keep="sheet53"]')||board.querySelector('[data-keep="matrix53"]')||find(/Match pattern/),conditions:find(/Match Weather/),stories:find(/Team news/)};
       board.querySelectorAll('[data-jump]').forEach(b=>{const t=targets[b.dataset.jump];if(!t){b.remove();return}t.id='target-'+b.dataset.jump;t.tabIndex=-1;t.style.scrollMarginTop='12px'})
     }
     if(id&&data.match)attachPair54(board,data.match,projected53(data.match));
@@ -1291,7 +1345,7 @@
         events(false);
         for(const r of summaries54.values())r.control.abort();
         summaries54.clear();
-        const message=res.status===403?'Public access to this coverage is restricted.':
+        const message=res.status===403?'Live coverage is not published for this match. Check the calendar for available fixtures and results.':
           res.status===401?'Sign in to check your account access.':res.status===404?'This match is no longer listed.':
           'Match information is temporarily unavailable. Retrying automatically.';
         board.innerHTML=last=zone('radio','Coverage unavailable',hint(message)+
@@ -1355,6 +1409,7 @@
     nav.insertAdjacentHTML('beforeend','<a class="players54" href="/#players">Players</a>');
     const modal=document.createElement('dialog');
     modal.className='book54';modal.setAttribute('aria-labelledby','p54head');document.body.append(modal);
+    let team60='',league60='';
     let query={},seq=0,request=null,origin,focus,tab='Overview',data,search='',result='';
     const h=escape;
     const value=n=>n==null?'–':h(n);
@@ -1377,7 +1432,7 @@
       modal.showModal()
     }
     function accountHint54(){
-      ++seq;request?.abort();result='';search='';data=null;
+      ++seq;request?.abort();result='';search='';team60=league60='';data=null;
       render('<div class="finder54"><small>PLAYER INTELLIGENCE</small><h2>Sign in to explore player profiles</h2>'+
         lines('Compare recent form, matchups and venue records with your Crease account.')+'<a class="cta" href="/account">My account</a></div>');
     }
@@ -1385,7 +1440,7 @@
     function directory(){
       if(guestConfirmed54())return accountHint54();
       ++seq;request?.abort();
-      render('<div class="finder54"><small>CRICKET ARCHIVE</small><h2>Find a player</h2><form><input aria-label="Player, team or league" required maxlength="54" minlength="2" placeholder="Name, team or league" value="'+h(search)+'"><button>Search</button></form>'+lines('Search by a recorded name, team or competition. Each profile keeps the formats separate.')+'<div id="hits54">'+result+'</div></div>');
+      render('<div class="finder54"><small>CRICKET ARCHIVE</small><h2>Find a player</h2><form><input aria-label="Player, team or league" required maxlength="54" minlength="2" placeholder="Name, alias or public ID" value="'+h(search)+'"><button>Search</button><input name="team" aria-label="Team filter" maxlength="64" placeholder="Team · optional" value="'+h(team60)+'"><input name="league" aria-label="League filter" maxlength="64" placeholder="League · optional" value="'+h(league60)+'"></form>'+lines('Search by a recorded name, team or competition. Each profile keeps the formats separate.')+'<div id="hits54">'+result+'</div></div>');
       modal.querySelector('input').focus()
     }
     async function fetch54(body,done){
@@ -1417,7 +1472,7 @@
       const d=data,s=d.totals,p=d.periods,k=query.role||'B',b=k==='B',opts=d.options;
       const letters=d.name.split(/\s+/).filter((_,i,a)=>!i||i===a.length-1).map(v=>v[0]).join('');
       let ui='<section class="bio54"><div class="avatar54" aria-label="Portrait unavailable. Initials shown.">'+h(letters)+'</div><div><small>'+h(d.cohort.toUpperCase())+'</small><h2>'+h(d.name)+'</h2>'+
-      lines(h([d.latest?.team,d.latest?.season,s.games+' matches',s.fromDay&&s.fromDay+' – '+s.through].filter(Boolean).join(' · ')))+'</div></section>'+
+      lines('ID · '+h(d.player))+lines(h([d.latest?.team,d.latest?.season,s.games+' matches',s.fromDay&&s.fromDay+' – '+s.through].filter(Boolean).join(' · ')))+'</div></section>'+
       '<div class="filters54">'+select('cohort','Format & division',Object.entries(d.cohorts).map(([k,v])=>[k,k+' ('+v+')']),d.cohort,false)+
       select('league','Competition',opts.league,query.league)+select('season','Season',opts.season,query.season)+'</div>'+
       '<div class="rail54">'+['Overview','Form','Matchups','Grounds','History'].map(v=>chip(v,v,tab===v)).join('')+'</div>'+
@@ -1436,7 +1491,8 @@
           ui+=rows([['Listed style',sty.style,'Checked '+sty.seen+' · profile only']])+
             '<a href="https://www.wikidata.org/wiki/'+sty.entity+'" rel="noopener noreferrer" target="_blank">Wikidata · CC0</a>'
         }
-        if(d.icc54)ui+='<h3>International rankings</h3>'+lines(rank54(d.icc54));
+        if(d.tables60?.length)ui+='<h3>ICC · International context · '+(d.tables60[0].gender==='female'?'Women':d.tables60[0].gender==='male'?'Men':'Category unavailable')+'</h3>'+d.tables60.map(r=>'<section class="ranking60">'+rank54(r)+'</section>').join('');
+        else if(d.icc54)ui+='<h3>International rankings</h3>'+lines(rank54(d.icc54));
         else if(d.rankings?.length){
           ui+='<h3>ICC · dated records</h3>'+rows(d.rankings.map(r=>[r.category,
             r.rank==null?'Unranked':'#'+r.rank+' · '+r.rating,r.day+(r.change==null?'':' · '+(r.change>0?'+':'')+r.change)]))
@@ -1486,12 +1542,19 @@
       ui+=lines('Historical evidence · Display only · 0 model weight. Covered records, not full career totals. '+(d.fresh?'Updated ':'Stale snapshot · ')+h(d.refreshed)+'. <a href="https://cricsheet.org/licensing/" rel="noopener noreferrer" target="_blank">Cricsheet · ODC-By 1.0</a>');
       render(ui)
     }
+    function search60(page=0){
+      fetch54({action:'find54',search,team:team60,league:league60,page},d=>{
+        const nav=(n,txt)=>'<button type="button" data-list60="'+n+'">'+txt+'</button>';
+        result=d.results.map(([k,n,day,team])=>'<button class="hit54" data-player="'+h(k)+'"><b>'+h(n)+'</b><small>'+h(team+' · '+day)+'<br>'+h(k)+'</small></button>').join('')||lines(d.more?'No joint match on this page.':'No verified match in this archive.');
+        result+='<div class="role54">'+(page?nav(page-1,'Previous'):'')+(d.more?nav(page+1,'Next matches'):'')+'</div>';
+        modal.querySelector('#hits54').innerHTML=result;
+        modal.querySelector('.content54').scrollTop=0
+      })
+    }
     modal.addEventListener('submit',e=>{
       e.preventDefault();search=modal.querySelector('input').value.trim();if(search.length<2)return;
-      fetch54({action:'find54',search},d=>{
-        result=d.results.map(([k,n,day,team])=>'<button class="hit54" data-player="'+h(k)+'"><b>'+h(n)+'</b><small>'+h(team+' · '+day)+'</small></button>').join('')||lines('No verified match in this archive.');
-        modal.querySelector('#hits54').innerHTML=result
-      })
+      team60=e.target.elements.team.value.trim();league60=e.target.elements.league.value.trim();
+      search60()
     });
     modal.addEventListener('change',e=>{
       const filter=e.target.dataset.filter;if(!filter)return;
@@ -1504,6 +1567,7 @@
       const a=btn.dataset,key=a.view;
       if('close' in a){modal.close();return}
       if('search' in a){++seq;request?.abort();directory();return}
+      if(a.list60!=null)return search60(Number(a.list60));
       if(a.player)return selectPlayer({player:a.player});
       if(a.pair)return selectPlayer({...query,other:a.pair},'Matchups');
       if(!key||!data)return;
@@ -1517,7 +1581,7 @@
       const a=e.target.closest('a.players54,a.link54');if(!a||e.metaKey||e.ctrlKey||e.shiftKey)return;
       e.preventDefault();show();
       if(a.classList.contains('players54'))directory();
-      else selectPlayer(Object.fromEntries(new URLSearchParams(a.hash.slice(1))),'Matchups')
+      else {const target=Object.fromEntries(new URLSearchParams(a.hash.slice(1)));selectPlayer(target,target.other?'Matchups':'Overview')}
     });
     function playerLocation(){
       if(/^#player=[a-f0-9]{18}(?:&|$)/.test(location.hash)){
