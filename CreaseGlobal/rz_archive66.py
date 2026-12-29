@@ -1,6 +1,6 @@
 """Explicit paired channels. An ignore file that permits status alone is a real hold."""
 import contextlib,datetime,json,os,shutil,sqlite3,time
-import roanuz66 as r,rz_events66 as ev,sync35 as wire
+import roanuz66 as r,rz_events66 as ev,sync35 as wire,rz_match69 as mx
 from roanuz66 import digest,put,get,remove,add,listing,check,day
 def directory():
     path=r.core.DATA/'roanuz66'
@@ -93,6 +93,11 @@ def server_tick(c,cfg,t):
                         remove(c,'batch:'+h);add(c,'acked')
                 put(c,'delivered',out['ticket'],min(keep,out['until']));remove(c,'flight')
                 put(c,'receipt',a['report'],min(keep,out['until']));out=None
+                for mid,value in a.get('context69',{}).items():
+                    m=get(c,'summary:'+r.key(mid))
+                    if not m or value['scope']!=mx.cohort(m):continue
+                    until=min(keep,out['until'],value['until'])
+                    if until>t:put(c,'facts69:'+mid,dict(value,until=until),until)
                 for mid,value in a.get('duels',{}).items():
                     m=get(c,'summary:'+r.key(mid))
                     if not m or value['keys']!=[m.get('striker'),m.get('bowler')] or m['start']!=value['start']:continue
@@ -100,7 +105,10 @@ def server_tick(c,cfg,t):
                     view=get(c,'view:'+m['id'])
                     if view and view.get('summary')==m['revision']:
                         view['data']['duel64']=value['duel'];put(c,'view:'+m['id'],view,r.bound(s,t))
-    if out and out['until']>t+120 and wire.exchange_path(cfg,'roan66').exists():return 'Waiting for durable laptop receipt'
+    if out and out['until']>t+120 and wire.exchange_path(cfg,'roan66').exists():
+        # An old signed app frame cannot be imported after an upgrade. Reissue from pending rows.
+        frame,_=wire._frame(wire.exchange_path(cfg,'roan66'),'roan66',cfg)
+        if frame['app']==wire.sha((r.core.ROOT/'FILES.sha256').read_bytes()):return 'Waiting for durable laptop receipt'
     parts={};size=0
     for name,b in c.execute("select id,v_body from cg_ext_roanuz66 where id glob 'batch:*' and v_end>? order by v_at,id limit 512",(t+120,)):
         item=r.unpack(b)
@@ -111,7 +119,11 @@ def server_tick(c,cfg,t):
     if not parts:return 'No eligible batch waiting'
     until=min(r.bound(s,t),keep,min(v['keep'] for v in parts.values()))
     ticket=digest(parts)
-    wire.release('roan66',dict(ticket=ticket,items=parts),cfg,until)
+    # Aggregate telemetry only. Never send auth settings, tokens or raw response logs.
+    metrics={k[6:]:n for k,n in c.execute("select id,v_count from cg_ext_roanuz66 where id glob 'count:*'")
+             if k[6:] in ('requests','unique','corrections','duplicates','embeddedOverHits','inlineCommentOvers','sharedFixturePages','forecasts','bytes','socketMessages','retries','failures','acked','unverifiedOutcomes','purpose.balls','purpose.match','purpose.winning','purpose.commentary')}
+    health=dict(counts=metrics,observed=t,winning=get(c,'cap:winning','Unverified'))
+    wire.release('roan66',dict(ticket=ticket,items=parts,usage69=health),cfg,until)
     with c:put(c,'flight',dict(ticket=ticket,hashes=list(parts),until=until),until)
     return 'Encrypted channel staged. Waiting for laptop receipt'
 def server(stop):
@@ -259,6 +271,7 @@ def duel(c,m):
         league=stats([x for x in records if m['tour'] and x['tour']==m['tour']]))
     d['selected24']=d['year24']
     d['recent66']=[v['5'] for v in forms]
+    d['windows69']=[{k:v[k] for k in ('5','10','20','year','24m')} for v in forms]
     return dict(start=m['start'],keys=keys,duel=d)
 def laptop(cfg):
     check(cfg.get('role')=='Laptop' and cfg.get('transfer') and not (r.core.DATA/'server35.flag').exists())
@@ -286,7 +299,9 @@ def laptop(cfg):
                 for item in p['items'].values():
                     if item['mid']:put(c,'todo:'+r.key(item['mid']),True,item['keep'])
             archive(c,p,t)
-            pairs={}
+            if p.get('usage69'):
+                with c:put(c,'usage69',p['usage69'],manifest['expires'])
+            pairs={};extras={}
             for name,*_ in list(listing(c,'todo:')):
                 mid=name[5:]
                 try:
@@ -297,6 +312,18 @@ def laptop(cfg):
                         remove(c,name)
                 except (KeyError,ValueError,TypeError,IndexError):
                     with c:put(c,'hold:'+mid,'Incomplete or unresolved identity',manifest['expires']);remove(c,name)
+            # Current and near-term context can ride a normal encrypted receipt, including after upgrade.
+            if p['items'] and any(i.get('schema')==66 for i in p['items'].values()):
+                with c:
+                    candidates=[]
+                    for packed,e in c.execute("select v_body,v_end from cg_ext_roanuz66 where id glob 'snap:*:match' and v_end>?",(t,)):
+                        entry=r.unpack(packed)['value']
+                        if entry['status']=='Live' or abs(entry['start']-t)<2*86400:candidates.append((entry,e))
+                    for match,until in sorted(candidates,key=lambda pair:(pair[0]['status']!='Live',abs(pair[0]['start']-t)))[:32]:
+                        try:
+                            info=mx.context(c,match,t)
+                            if info:extras[match['mid']]=dict(info,until=until)
+                        except (sqlite3.Error,OSError,AttributeError,ValueError,KeyError,TypeError):continue
             # Commit + independent readback precede the acknowledgement.
             with contextlib.closing(connect()) as checkdb:
                 check(all(get(checkdb,'seen:'+h) for h in p['items']))
@@ -304,7 +331,7 @@ def laptop(cfg):
             verified=sum(bool(x.get('permanent')) for _,x,*_ in listing(c,'link:'))
             report=dict(at=t,verified=verified,path=str(directory()),bytes=(directory()/'research.sqlite').stat().st_size,free=shutil.disk_usage(directory()).free,
                 eligible=c.execute("select coalesce(sum(v_count),0) from cg_ext_roanuz66 where id glob 'eligible:*'").fetchone()[0],**status)
-            wire.release('receipt66',dict(ticket=p['ticket'],rows=len(p['items']),report=report,duels=pairs),cfg,manifest['expires'])
+            wire.release('receipt66',dict(ticket=p['ticket'],rows=len(p['items']),report=report,duels=pairs,context69=extras),cfg,manifest['expires'])
             with c:put(c,'imported',p['ticket'],manifest['expires'])
         if channels_ready():
             run_learning(c)

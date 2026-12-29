@@ -5,7 +5,7 @@ import core,vault
 
 TABLE='cg_ext_roanuz66'
 BASE='api.sports.roanuz.com'
-CAPS=('fixtures','featured','match','balls','commentary','rankings','lineup','squad','push',
+CAPS=('fixtures','featured','match','winning','balls','commentary','rankings','lineup','squad','push',
       'history','player stats','team stats','venue stats','bulk export','news')
 FLAGS=('display','forecast','transfer','training','push','commentary','rankings','included')
 LOCK=threading.RLock()
@@ -47,6 +47,9 @@ def put(c,k,v,end=0,n=0,at=None):
     check(len(data)<MAX)
     c.execute('insert or replace into cg_ext_roanuz66(id,v_body,v_at,v_end,v_count) values(?,?,?,?,?)',
               (k,data,time.time() if at is None else at,end,n))
+    # One indexed stream generation for every viewer. Never scan the fixture archive on a heartbeat.
+    if k.startswith(('fixture:', 'view:', 'before69:', 'context69:')):
+        put(c,'bump69',True)
 def remove(c,k):c.execute('delete from cg_ext_roanuz66 where id=?',(k,))
 def listing(c,prefix):
     for k,b,t,end,n in c.execute('select id,v_body,v_at,v_end,v_count from cg_ext_roanuz66 where id glob ? order by id',(prefix+'*',)):
@@ -66,6 +69,7 @@ def endpoint(project,kind,args):
     if kind=='rankings':
         check(len(a)==3 and a[0] in ('t20','oneday','test') and a[1] in ('male','female') and a[2] in ('batsman','bowler','all_rounder'))
         return base+'rankings/player-rankings/c__board__icc__c2ab7ee61/'+'/'.join(a)+'/'
+    if kind=='winning' and len(a)==1:return base+'match/'+a[0]+'/winning-probability/'
     check(kind in ('match','balls','commentary') and a)
     return base+'match/'+a[0]+'/'+('' if kind=='match' else ('ball-by-ball/' if kind=='balls' else 'commentary/')+('/'.join(a[1:])+'/' if len(a)>1 else ''))
 def http(host,route,body=None,headers=None,timeout=10):

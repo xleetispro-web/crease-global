@@ -175,6 +175,109 @@ class Trial(unittest.TestCase):
         self.assertEqual(push.decode(gzip.compress(r.enc(value))),value)
         with self.assertRaises(ValueError):push.decode(b'[]')
         with self.assertRaises(ValueError):push.notice(self.c,self.s,set(),value)
+    def sample_pull(self,mid='case1'):
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        self.enterContext(patch.object(r.core,'DATA',Path(self.enterContext(TemporaryDirectory()))))
+        balls={}
+        for n in range(1,12):
+            ref='e'+str(n)
+            balls[ref]=dict(key=ref,innings='a_1',batting_team='a',overs=[(n-1)//6,(n-1)%6+1],entry_time=self.t-25+n,
+                ball_type='normal',batsman=dict(player_key='A',runs=1),non_striker_key='B',bowler=dict(player_key='C'),
+                team_score=dict(ball_count=1,runs=1,extras=0,is_wicket=False),ball_play_status='played',comment='example only')
+        return dict(key=mid,format='test',gender='male',status='started',start_at=self.t-900,play_status='in_play',metric_group='MG100',
+            teams={k:dict(key=k,name=k) for k in 'ab'},players={k:dict(player=dict(key=k,name=k)) for k in 'ABC'},
+            play=dict(innings_order=['a_1'],live=dict(innings='a_1',last_ball_key='e11',striker_key='A',non_striker_key='B',bowler_key='C'),
+                innings={'a_1':dict(score=dict(runs=11,balls=11),wickets=0)},related_balls=balls))
+    def test_match_and_socket_share_verified_prefix(self):
+        import rz_live66
+        c=self.c;s=dict(self.s,transfer=True,keep=self.t+8000,display=True,commentary=True)
+        r.put(c,'scope',s)
+        for mid in ('rest','socket'):
+            data=self.sample_pull(mid)
+            if mid=='socket':
+                r.put(c,'live:'+mid,dict(mid=mid),self.t+300)
+                for _ in range(2):push.notice(c,s,{mid},dict(data=data))
+            else:
+                for _ in range(2):collector.accept(c,s,'match',[mid],data,self.t)
+            self.assertTrue(r.get(c,'complete:'+mid))
+            self.assertFalse([v for _,v,*_ in r.listing(c,'task:') if v['args'][:1]==[mid]])
+            self.assertEqual(len(list(r.listing(c,'over:'+mid+':'))),2)
+            packet=rz_live66.detail(c,s,events.ident(mid),self.t+2)['match']
+            self.assertEqual(packet['last52']['runs'],1)
+            self.assertEqual(packet['currentRoles66'],dict(striker='A',non_striker='B',bowler='C'))
+            self.assertNotIn('currentRoles66',rz_live66.detail(c,s,events.ident(mid),self.t+100)['match'])
+            self.assertNotIn('forecast',packet)
+            self.assertNotIn('last52',rz_live66.detail(c,s,events.ident(mid),self.t+100)['match'])
+            self.assertNotIn('example only',str(packet))
+        self.assertEqual(r.status(c)['metrics']['unique'],22)
+    def test_sparse_and_corrected_match(self):
+        c=self.c;s=dict(self.s,transfer=True,keep=self.t+8000,display=True,commentary=True)
+        d=self.sample_pull();page=[v for v in d['play']['related_balls'].values() if v['overs'][0]==0]
+        del d['play']['related_balls']['e2']
+        collector.accept(c,s,'match',['case1'],d,self.t)
+        self.assertFalse(r.get(c,'complete:case1'))
+        self.assertFalse(r.get(c,'over:case1:a_1_2'))
+        collector.over(c,s,'balls',['case1','FIRST-OVER'],dict(over=dict(index=dict(innings='a_1',over_number=1),balls=page),next_over_key='a_1_2'),self.t+2)
+        self.assertTrue(r.get(c,'complete:case1'))
+        self.assertFalse(r.get(c,'task:'+r.digest(['balls',['case1','a_1_2']])))
+        d['play']['innings']['a_1']['score']['runs']=19
+        collector.accept(c,s,'match',['case1'],d,self.t+3)
+        self.assertFalse(r.get(c,'complete:case1'))
+    def test_optional_card_isolated(self):
+        d=self.sample_pull();d['weather']='Rain shower';d['venue']=dict(city='City',geolocation='12.33,77.1')
+        d['players']['A']['score']={'1':dict(batting=dict(score=dict(runs=11,balls=11,innings_index='a_1')))}
+        m=events.summary(d);card=events.support(d,m)
+        self.assertEqual(card['players']['A']['1']['batting']['runs'],11)
+        self.assertEqual(card['venue']['position'],[12.33,77.1])
+        self.assertNotIn('example only',str(card))
+        self.assertNotIn('weather',m)
+        d['venue']['geolocation']='nan,77'
+        self.assertNotIn('position',events.support(d,m)['venue'])
+        collector.accept(self.c,self.s,'match',['case1'],d,self.t)
+        self.assertFalse(list(r.listing(self.c,'batch:')))
+        self.assertFalse(r.get(self.c,'card:case1'))
+    def test_nonempty_month_consumed_once(self):
+        c=self.c;t=self.t
+        s=dict(self.s,transfer=True,since=t-90*86400,keep=t+8000)
+        r.put(c,'scope',s)
+        args=[r.day(t)[:7],'1'];code='task:'+r.digest(['history',args])
+        collector.cards(c,s,'fixtures',args,dict(matches=[self.sample_pull()],next_page_key='2'),t)
+        r.enqueue(c,'history',args,t,6)
+        with patch.object(r,'fetch',side_effect=AssertionError('duplicate monthly read')) as mock:
+            collector.perform(c,s,code,r.get(c,code),6,t+1)
+            mock.assert_not_called()
+        self.assertFalse(r.get(c,code))
+        self.assertTrue(r.get(c,'task:'+r.digest(['history',[args[0],'2']])))
+    def test_stumps_no_busy_poll(self):
+        r.put(self.c,'summary:rest',dict(status='Live',phase='stumps',group='MG100',mid='rest'))
+        self.assertEqual(collector.interval(self.c,'match',['rest'],self.t),300)
+        r.put(self.c,'summary:rest',dict(status='Live',phase='in_play',group='MG100',mid='rest'))
+        self.assertEqual(collector.interval(self.c,'match',['rest'],self.t),5)
+    def test_stream_hint_is_shared(self):
+        r.put(self.c,'fixture:69',{})
+        stamp=r.get(self.c,'bump69')
+        self.assertTrue(stamp)
+    def test_regulation_and_chase_are_distinct(self):
+        import rz_match69 as mx
+        m=dict(format='T20',status='Live',phase='in_play',teams=['A','B'],periods=[{}],received=1)
+        w=dict(win1=.54,win2=.45,tie=.01,team1='A',team2='B')
+        p=dict(id='a',reference52='b',published=1,expires=90,win=w)
+        self.assertEqual(mx.outlook(m,p,20)['prob'],[.54,.45,.01])
+        self.assertIsNone(mx.outlook(m,p,76))
+        self.assertIsNone(mx.outlook(dict(m,format='Test'),p,20))
+        self.assertIsNone(mx.outlook(m,dict(p,win=dict(w,tie=0)),20))
+        m['periods'].append({})
+        self.assertIsNone(mx.outlook(m,p,20))
+        self.assertEqual(mx.outlook(m,dict(p,win=dict(chaser='B',reach=.67)),20)['kind'],'reach')
+    def test_revised_target_only_uses_confirmed_allocation(self):
+        import rz_match69 as mx
+        m=dict(format='T20',status='Live',current='b',periods=[{},dict(runs=124,legal=98,innings='b')],target={'runs':132},reduced=True,overs=[20,0])
+        p={};mx.header(m,p)
+        self.assertNotIn('allocation69',p)
+        m['target']['balls']=102;mx.header(m,p)
+        self.assertEqual(p['equation'],dict(required=8,remaining=4))
+        self.assertTrue(p['allocation69']['revised'])
     def test_countdown(self):
         c=self.c
         self.q['settings']['end']=''

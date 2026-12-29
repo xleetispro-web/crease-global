@@ -301,7 +301,12 @@ class Hub:
                 import gateway52,guest44
                 cfg=guest44._source(c,time.time())
                 wake=gateway52.tick(c) if cfg and p.get('scores') and 'sportmonks' in viewer_edge34.sources(p) else None
-            return (hosting44.key(p),*row,mark,wake,(cfg or {}).get('enabled'),(cfg or {}).get('last_live'))
+                extra=None
+                import rz_live66
+                if rz_live66.grant(c,p,time.time()):
+                    hit=c.execute("select v_at from cg_ext_roanuz66 where id='bump69'").fetchone()
+                    extra=hit[0] if hit else None
+            return (hosting44.key(p),*row,mark,wake,(cfg or {}).get('enabled'),(cfg or {}).get('last_live'),extra)
     async def visitor(self,raw,r,w):
         # Calendar subscribers get hints only. A numeric topic requires a current score grant.
         g=self.server.gateway

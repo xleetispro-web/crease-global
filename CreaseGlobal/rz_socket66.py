@@ -41,7 +41,7 @@ def notice(c,s,joined,message):
             prev=r.get(c,'summary:'+mid)
             if prev and prev['periods'] and m['periods'] and (len(prev['periods']),prev['periods'][-1]['legal'])>(len(m['periods']),m['periods'][-1]['legal']):
                 r.enqueue(c,'match',[mid],now,0)
-            else:collector.board(c,s,m,now)
+            else:collector.accept_match(c,s,m,body,now)
         else:
             r.enqueue(c,'match',[mid],now,0)
         r.put(c,'socket:'+mid,dict(last=now,hash=stamp),now+90)

@@ -393,7 +393,10 @@ export async function open(view,ui){
      y.training?'Historical evaluation · '+y.training:'Waiting for training',
      y.recent68||'',a.left!=null?a.left+' requests left':''].filter(Boolean).join(' · '))+'</small>':''
    const issue=info.saved&&s.transfer&&info.channel&&/held|allows|permission|paired server/i.test(info.channel)?N('Laptop sync needs attention. '+info.channel):''
-   const display=status+line+issue
+   const measured=info.saved&&m.requests?N([m.requests+' upstream calls',(m.unique||0)+' distinct deliveries',
+       (m.duplicates||0)+' duplicate deliveries',(m.corrections||0)+' corrected',(m.embeddedOverHits||0)+' embedded overs',
+       (m.sharedFixturePages||0)+' schedule pages reused','Win series · '+(info.capabilities?.winning||'not checked')].join(' · ')):''
+   const display=status+line+measured+issue
    if(!full){rzBox.querySelector('[data-rz-status]').innerHTML=display;return}
    const secured=info.saved?'autocomplete="off" placeholder="Saved · leave blank to keep"':'autocomplete="off" required'
    rzBox.innerHTML='<div data-rz-status>'+display+'</div>'+

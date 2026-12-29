@@ -12,6 +12,10 @@ PREFIX='sky49:'
 # Exact ground names in the public fixture ledger. Coordinates from the named
 # stadium pages, rounded to four decimals as required by Locationforecast.
 GROUNDS={
+ 'SuperSport Park, Centurion':(-25.8597,28.1953,'Africa/Johannesburg'),
+ 'Hagley Oval, Christchurch':(-43.5340,172.6190,'Pacific/Auckland'),
+ 'Senwes Park, Potchefstroom':(-26.6957,27.1008,'Africa/Johannesburg'),
+ 'Shere Bangla National Stadium, Mirpur':(23.8069,90.3636,'Asia/Dhaka'),
  'Junction Oval, Melbourne':(-37.8558,144.9800,'Australia/Melbourne'),
  'Windsor Park, Roseau, Dominica':(15.3019,-61.3842,'America/Dominica'),
  'Barabati Stadium, Cuttack':(20.4811,85.8686,'Asia/Kolkata'),
@@ -34,6 +38,11 @@ GROUNDS={
  "Lord's, London":(51.5294,-.1727,'Europe/London'),
 }
 def location(f):
+    if f.get('ground') and f.get('mid'):
+        import rz_match69
+        site=rz_match69.SITES.get(f['ground'],(None,None))[1]
+        if site in GROUNDS:return site
+        return None
     name=f.get('venue')
     if f.get('origin') in ('bbl','tour'):
         return name if name in GROUNDS else None
@@ -115,7 +124,7 @@ def interval(start,now,live=False):
 
 def usable(f,now):
     return f.get('status') in ('Live','Upcoming','Scheduled') and not f.get('dateOnly') and (
-        num(f.get('start'),now-span(f)*3600,now+172800)) and not f.get('displayStatus')
+        num(f.get('start'),now-(6*86400 if f.get('format')=='Test' and f.get('status')=='Live' else span(f)*3600),now+172800)) and not f.get('displayStatus')
 
 def key(site):
     return PREFIX+hashlib.sha256(str(GROUNDS[site]).encode()).hexdigest()[:16]
@@ -124,6 +133,8 @@ def project(doc,f,site,now):
     """Use only forecasts already available by each slot. Keep earlier issued hours."""
     if not usable(f,now):return
     start=f['start'];lat,lon,zone=GROUNDS[site]
+    if f.get('format')=='Test' and f.get('status')=='Live' and now-start>10*3600:
+        start=math.floor(now/3600)*3600
     frames=[g for g in doc.get('history',[]) if 0<g['issued']<=g['fetched']<=now]
     if not frames:return
     latest=doc.get('checked',frames[-1]['fetched'])
@@ -264,6 +275,12 @@ def tick():
                     items.extend(json.loads(r[0]) for r in c.execute(
                         "select summary from major_fixtures where status in ('Live','Upcoming') and start between ? and ? order by start limit 512",
                         (now-36000,now+172800)))
+        try:
+            import rz_live66,roanuz66
+            with core.db() as c:
+                if rz_live66.grant(c,p,now):
+                    items.extend(m for _,m,_,end,_ in roanuz66.listing(c,'fixture:') if end>now and m.get('status') in ('Live','Upcoming'))
+        except (sqlite3.Error,ValueError,KeyError):pass
         grouped={}
         for f in items:
             if usable(f,now) and (site:=location(f)):grouped.setdefault(site,[]).append(f)

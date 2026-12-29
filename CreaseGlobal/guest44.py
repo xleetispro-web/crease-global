@@ -170,7 +170,13 @@ def _signature(f):
     # Cross-source deduplication needs two unambiguous teams, start, ground, format and division.
     # Merely matching names or dates is insufficient, particularly for double-headers.
     names=sorted(v.casefold().strip() for v in f['teams'])
-    values=[*names,f.get('venue'),f.get('format'),f.get('gender')]
+    venue=(f.get('venue') or '').casefold().strip()
+    gender=f.get('gender')
+    if gender=='female':names=sorted(re.sub(r' (?:women|w)$','',n) for n in names)
+    if venue=='senwes sport park':venue='senwes park'
+    if gender=='Unknown' and f.get('league')=='Super Smash' and venue and set(names)<={'auckland aces','canterbury kings','central stags','otago volts','wellington firebirds','northern brave'}:
+        gender='male'
+    values=[*names,venue,f.get('format'),gender]
     if (len(names)==2 and f.get('start') and all(v and v.casefold() not in
             ('unknown','tbd','unconfirmed','to be announced') for v in values)):
         return (f['start'],*(v.casefold().strip() for v in values))
@@ -237,7 +243,7 @@ def _select(cards,query,history,now):
         if not re.fullmatch('[1-9][0-9]{0,5}',page):raise ValueError()
         filtered=[r for r in items if r['status']==phase and (not fmt or r.get('format')==fmt)
                   and (not team or any(team in name.casefold() for name in r['teams']))]
-        filtered.sort(key=lambda r:((r.get('start') or 0)*(-1 if phase=='Completed' else 1),r['id']))
+        filtered.sort(key=lambda r:(int(phase=='Live' and r.get('format') not in ('T20','ODI','T20I')), (r.get('start') or 0)*(-1 if phase=='Completed' else 1),r['id']))
         count=len(filtered)
         pages=max(1,(count+_PAGE-1)//_PAGE)
         page=min(int(page),pages)
@@ -361,6 +367,9 @@ def scheduled_match46(p,calendar,now):
     if packet and str(packet['match'].get('id'))==hits[0] and matches(packet['match']):return packet
 
 def read(p,key,query,now):
+    if key and query.startswith('notes69='):
+        import rz_live66
+        return rz_live66.public(p,key,query,now,None)
     baseline=_existing66(p,key,query,now)
     try:
         import rz_live66
@@ -558,10 +567,13 @@ def page(env,respond):
     import style50
     # Paid forecast eligibility is evaluated by the member endpoint only.
     if (connections62.ticket(p).get('connection62') and not connections62.public_forecasts(p)
-            and (out.get('match') or {}).get('forecast') and not out.get('openData')):
+            and ((out.get('match') or {}).get('forecast') or (out.get('match') or {}).get('outlook69')) and not out.get('openData')):
         card=dict(out['match'])
         card.pop('forecast',None)
+        card.pop('outlook69',None)
         out=dict(out,match=dict(card,locked=True))
+    if out.get('sections') and connections62.ticket(p).get('connection62') and not connections62.public_forecasts(p):
+        out=dict(out,sections={k:dict(v,items=[{a:b for a,b in item.items() if a!='outlook69'} for item in v['items']]) for k,v in out['sections'].items()})
     if (out.get('match') or {}).get('forecast'):
         with _reader() as c:
             if not style50.policy(c)['reviewer']:

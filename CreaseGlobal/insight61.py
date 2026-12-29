@@ -64,7 +64,7 @@ def bind(f,phase):
         fc=f.get('forecast') or {}
         # The digest is local. Neither licensed scores nor numerical output
         # are sent to Gemini. Only the verified reviewer selection is joined.
-        situation=[period,f.get('revision52'),f.get('last52'),f.get('crease64'),roles,
+        situation=[period,f.get('revision52'),f.get('scoreRevision69'),f.get('currentRoles66'),f.get('need69'),f.get('last52'),f.get('crease64'),roles,
                    fc.get('id'),fc.get('reference52'),fc.get('basis'),fc.get('published'),
                    f.get('equation'),f.get('pause'),phase_inputs(f),f.get('revised'),
                    (f.get('equation') or {}).get('target'),f.get('corrections'),f.get('batting_team')]
@@ -383,6 +383,11 @@ def run(cfg):
             for k,t in c.execute("""select id,start from major_fixtures where status in ('Upcoming','Live','Completed')
                    and start between ? and ? and (status='Live' or start>?) order by start limit 256""",(now-518400,now+172800,now-43200)):
                 ids[str(k)]=t
+            import rz_live66,roanuz66
+            if rz_live66.grant(c,p,now):
+                for _,item,_,end,_ in roanuz66.listing(c,'fixture:'):
+                    if end>now and item['status'] in ('Live','Upcoming') and now-518400<item['start']<=now+172800:
+                        ids[item['id']]=item['start']
     with HOOK:
         for k,(v,_,auth) in list(READY.items()):
             if k not in ids or v['expires']<=now or auth!=consent(cfg):READY.pop(k,None)

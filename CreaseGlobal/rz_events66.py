@@ -2,7 +2,7 @@
 from roanuz66 import check,key,epoch,digest,day
 import re
 FORMATS={'t20':'T20','oneday':'ODI','test':'Test','t10':'T10','firstclass':'First-class','lista':'List A'}
-PHASE={'started':'Live','completed':'Completed','not_started':'Upcoming','cancelled':'Completed','abandoned':'Completed'}
+PHASE={'started':'Live','completed':'Completed','not_started':'Upcoming','cancelled':'Completed','abandoned':'Completed','postponed':'Completed'}
 def label(x):
     if not isinstance(x,str):return ''
     return ' '.join(re.sub('[<>\\x00-\\x1f]',' ',x).split())[:130]
@@ -48,6 +48,8 @@ def summary(d):
         periods.append(dict(innings=i,team=m['teams'][int(i[0]=='b')],runs=number(points['runs']),
             wickets=number(r['wickets'],10),legal=n,overs=str(n//6)+'.'+str(n%6),done=r.get('is_completed') is True))
     phase=label(d.get('play_status'))
+    if type(play.get('day_number'))is int and 1<=play['day_number']<=10:m['dayNumber']=play['day_number']
+    if d['status'] in ('cancelled','abandoned','postponed'):m['resultStatus']=d['status']
     if m['status']=='Live':check(periods or not live)
     m.update(people=people,squad=squads,xi=xi if confirmed else [],phase=phase,toss='',
         result=label((play.get('result') or {}).get('msg')),periods=periods,overs=play.get('overs_per_innings'),
@@ -73,6 +75,65 @@ def event(b,inn):
         boundary=bool(a.get('is_four') or a.get('is_six')),
         dismissed=wicket.get('player_key'),kind=label(wicket.get('wicket_type')),legal=legal,
         wide=int(typ=='wide'),noball=int(typ=='no_ball'))
+def support(d,m):
+    """Private scorecard evidence, as seen. Kept separate from prediction revisions and training."""
+    def obj(x):return x if isinstance(x,dict) else {}
+    def array(x):return x if isinstance(x,list) else []
+    def stats(x,fields):
+        import math
+        return {k:v for k,v in obj(x).items() if k in fields.split() and type(v) in (float,int) and 0<=v<1e8 and math.isfinite(v)}
+    def person(x):return x if isinstance(x,str) and x in m['people'] else None
+    play=obj(d.get('play'));v=obj(d.get('venue'));review=obj(d.get('data_review'))
+    card=dict(mid=m['mid'],players={},innings={},roles={},related=[],venue=dict(city=label(v.get('city')),
+        country=label(obj(v.get('country')).get('name'))),weather=label(d.get('weather')),
+        review={k:b for k,b in review.items() if k in ('score','players','playing_xi','venue','result','good_to_close') and type(b)is bool})
+    geo=v.get('geolocation')
+    if isinstance(geo,str) and len(geo)<90:
+        try:
+            lat,lon=map(float,geo.split(','))
+            if -90<=lat<=90 and -180<=lon<=180:card['venue']['position']=[lat,lon]
+        except ValueError:pass
+    for side in 'ab':
+        sq=obj(obj(d.get('squad')).get(side))
+        card['roles'][side]={k:person(sq.get(k)) for k in ('captain','keeper') if person(sq.get(k))}
+    for pid,row in obj(d.get('players')).items():
+        if not person(pid):continue
+        for n,parts in obj(obj(row).get('score')).items():
+            if not re.fullmatch('[1-9][0-9]?',str(n)):continue
+            a={}
+            for role in ('batting','bowling','fielding'):
+                part=obj(obj(parts).get(role));score=part if role=='fielding' else obj(part.get('score'))
+                line=stats(score,'runs balls fours sixes dot_balls strike_rate ones twos threes fives wickets economy extras maiden_overs catches stumpings runouts runout_direct_hits runout_assists')
+                if not line:continue
+                if score.get('innings_index') in {x['innings'] for x in m['periods']}:line['innings']=score['innings_index']
+                for k,fields in [('balls_breakup','wides no_balls dot_balls fours sixes'),('wickets_breakup','bowled caught lbw stumping')]:
+                    if split:=stats(score.get(k),fields):line[k]=split
+                dismissal=obj(part.get('dismissal'))
+                if dismissal.get('wicket_type'):
+                    line['dismissal']=dict(kind=label(dismissal['wicket_type']),bowler=person(dismissal.get('bowler_key')),
+                        **stats(dismissal,'team_runs wicket_number'))
+                a[role]=line
+            if a:card['players'].setdefault(pid,{})[str(n)]=a
+    for per in m['periods']:
+        inn=per['innings'];z=obj(obj(play.get('innings')).get(inn))
+        info={k:[p for p in array(z.get(k))[:32] if person(p)] for k in ('batting_order','bowling_order','wicket_order')}
+        info.update(extras=stats(z.get('extra_runs'),'extra bye leg_bye wide no_ball penalty'),balls=stats(z.get('balls_breakup'),'balls dot_balls wides no_balls'),
+            scoring=stats(z.get('score_breakup_detail'),'ones twos threes fours fives sixes four_boundaries six_boundaries'),partnerships=[])
+        for pair in array(z.get('partnerships'))[:32]:
+            z1=obj(pair);ids=[person(z1.get('player_'+side+'_key')) for side in 'ab']
+            score=stats(z1.get('score'),'runs balls fours sixes run_rate')
+            if all(ids) and ids[0]!=ids[1] and score:info['partnerships'].append(dict(players=ids,score=score,closed=z1.get('is_completed') is True))
+        card['innings'][inn]=info
+    # Highlights are sparse. They are NOT an alternative delivery ledger.
+    for ref,b in obj(play.get('related_balls')).items():
+        if not isinstance(b,dict) or b.get('key')!=ref or b.get('innings') not in {p['innings'] for p in m['periods']}:continue
+        try:
+            e=event(b,b['innings'])
+            card['related'].append(dict(innings=b['innings'],**e))
+        except (KeyError,TypeError,ValueError,OverflowError):continue
+    card['related'].sort(key=lambda e:(e['entry'],e['id']))
+    return card
+
 def page(d):
     r=d['over'];i=r['index'];inn=key(i['innings']);n=number(i['over_number'],10000)
     check(re.fullmatch('[ab]_[1-9][0-9]?',inn) and n and isinstance(r['balls'],list))

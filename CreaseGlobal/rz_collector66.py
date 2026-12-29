@@ -1,6 +1,6 @@
 """One persistent v5 queue for the whole service. No upstream work on visitor threads."""
 import datetime,random,re,shutil,threading,time,contextlib
-import roanuz66 as r,rz_events66 as ev
+import roanuz66 as r,rz_events66 as ev,rz_match69 as mx
 from roanuz66 import check,key,put,get,remove,listing,enqueue,add,digest,day
 MAX_BUFFER=256*1024*1024
 SERIAL=threading.Lock()
@@ -21,6 +21,12 @@ def bundle(c,s,k,body,t,mid='',original=None):
     put(c,'batch:'+stamp,item,end)
 def purge(c,t):
     window=r.WINDOW68 if r.scope(c).get('rolling68') else 172800
+    if not get(c,'catchup69') and r.active_term(r.scope(c),t):
+        # Seed only recent scorecards that predate the compact card projection.
+        for _,v,_,until,_ in listing(c,'fixture:'):
+            if until>t and t-86400<=v['start']<=t+172800 and v['format'] in ('ODI','T20') and not get(c,'card:'+v['mid']):
+                enqueue(c,'match',[v['mid']],t,2 if v['status']!='Completed' else 4)
+        put(c,'catchup69',True)
     late=c.execute("select count(*) from cg_ext_roanuz66 where id glob 'batch:*' and v_at<?",(t-window,)).fetchone()[0]
     if late:r.state(c,buffer='Offline beyond buffer window. Checking outstanding receipts.',overdue=late)
     else:r.state(c,buffer='Within buffer window',overdue=0)
@@ -29,6 +35,13 @@ def purge(c,t):
         add(c,'expiredUnacknowledged',lost)
         r.state(c,overdue=0,buffer='Expired before receipt · check the laptop connection.')
     c.execute("delete from cg_ext_roanuz66 where v_end>0 and v_end<=? and id not glob 'task:*' and id not glob 'infer:*'",(t,))
+def advance_history(c,s,args,nxt,t):
+    if len(args)==1:enqueue(c,'history',[args[0],'1'],t,6)
+    elif nxt:enqueue(c,'history',[args[0],str(nxt)],t,6)
+    else:
+        prev=(datetime.date.fromisoformat(args[0]+'-01')-datetime.timedelta(days=1)).isoformat()[:7]
+        if prev>=day(s['since'])[:7]:enqueue(c,'history',[prev],t,6)
+
 def cards(c,s,k,args,d,t):
     rows=ev.calendar(d);valid=0
     for raw in rows:
@@ -45,18 +58,19 @@ def cards(c,s,k,args,d,t):
             if not (s['since'] and m['start']>=s['since'] or dist>=-86400):continue
             if get(c,'finished:'+mid):continue
             enqueue(c,'match',[mid],t,5 if dist<-86400 else 2)
-        elif m['status']=='Live':enqueue(c,'match',[mid],t,0)
+        elif m['status']=='Live':enqueue(c,'match',[mid],t,0 if m['format'] in ('T20','ODI') else 2)
         elif dist<172800 and dist>-86400:enqueue(c,'match',[mid],t,2)
         elif dist>=172800:enqueue(c,'match',[mid],m['start']-172800,3)
     group=len(args)>1
     nxt=d.get('next_page_key') or (d.get('month') or {}).get('next_page_key')
-    if group and nxt:
-        check(str(nxt).isdigit() and int(nxt)>int(args[1]))
-        enqueue(c,k,[args[0],str(nxt)],t,6 if k=='history' else 3)
-    elif k=='history':
-        prev=(datetime.date.fromisoformat(args[0]+'-01')-datetime.timedelta(days=1)).isoformat()[:7]
-        if not group:enqueue(c,k,[args[0],'1'],t,6)
-        if group and prev>=day(s['since'])[:7]:enqueue(c,k,[prev],t,6)
+    if group and nxt:check(str(nxt).isdigit() and int(nxt)>int(args[1]))
+    # History and scheduled monthly fixtures share exactly the same v5 resource.
+    # Keep only a pagination cursor, not a second copy of a provider response.
+    if k=='fixtures' and args and valid==len(rows) and permitted(s,'history',t):
+        put(c,'monthCursor:'+digest(args),dict(next=str(nxt) if group and nxt else None),min(t+10800,r.bound(s,t)))
+    if group and nxt and k!='history':
+        enqueue(c,k,[args[0],str(nxt)],t,3)
+    if k=='history':advance_history(c,s,args,nxt,t)
     if valid:
         add(c,'fixtureRows',valid)
         if k=='history':r.state(c,historyMonth=args[0])
@@ -72,14 +86,25 @@ def cards(c,s,k,args,d,t):
                     a=[fmt,sex,role]
                     if not get(c,'rank:'+digest(a)):enqueue(c,'rankings',a,t,4)
     return valid
-def board(c,s,m,t):
+def board(c,s,m,t,card=None):
     mid=m['mid'];before=get(c,'summary:'+mid)
     if before and before['status']=='Completed' and m['status']!='Completed':return
     change=not before or before['revision']!=digest(m)
     ttl=r.bound(s,t)
     visible=m['start']>=t-7*86400
+    extra=None;changed_card=False
+    if card and (s['display'] or s['transfer']):
+        # No change to the score revision or model inputs for a commentary/card-only edit.
+        stamp=digest(card)
+        changed_card=stamp!=get(c,'cardHash:'+mid)
+        if changed_card or change:
+            put(c,'cardHash:'+mid,stamp,ttl)
+            put(c,'card:'+mid,dict(value=card,revision=digest(m),observed=t,expires=ttl),ttl)
+            add(c,'cardsExtracted')
+        if s['commentary']:extra={'scorecard':card}
+    if s['transfer'] and (change or changed_card and extra):
+        bundle(c,s,'match',m,t,mid,extra)
     if change:
-        if s['transfer']:bundle(c,s,'match',m,t,mid)
         add(c,'matchChanges')
         if m['status']=='Live':r.state(c,lastChange=t)
     if m['xi']:put(c,'cap:lineup','Confirmed XI received')
@@ -93,6 +118,8 @@ def board(c,s,m,t):
         put(c,'live:'+mid,dict(mid=mid,group=m['group']),min(ttl,t+1900))
         r.state(c,updated=t)
     else:remove(c,'live:'+mid)
+    if m['status']=='Upcoming' and m['format'] in ('T20','ODI') and s.get('forecast') and t<m['start']<=t+172800:
+        if change or not get(c,'before69:'+mid):put(c,'pre69:'+mid,dict(mid=mid,revision=digest(m)),min(ttl,m['start']))
     if m['group']!='MG100' or not m['periods'] or m['status']=='Upcoming':
         if m['status']=='Completed':put(c,'finished:'+mid,'Scorecard only',r.retention(s,t) or ttl)
         return
@@ -105,7 +132,7 @@ def reconcile(c,s,mid,t):
     m=get(c,'summary:'+mid)
     if not m:return
     live=m['status']=='Live'
-    priority=1 if live else 5
+    priority=(1 if m['format'] in ('T20','ODI') else 3) if live else 5
     prefix='over:'+mid+':'
     pages=[x for _,x,*_ in listing(c,prefix)]
     if not pages:
@@ -155,13 +182,17 @@ def reconcile(c,s,mid,t):
         bundle(c,s,'closed',dict(revision=m['revision'],sha=digest(seq),size=sum(map(len,seq.values()))),t,mid)
     if live or get(c,'pending:'+mid):
         put(c,'infer:'+mid,dict(rev=rev,mid=mid),ttl)
-def over(c,s,k,args,d,t):
+def over(c,s,k,args,d,t,defer=False):
     mid=args[0];m=get(c,'summary:'+mid)
     if not m:
         enqueue(c,'match',[mid],t,2);return False
     p=ev.page(d);cursor=p['innings']+'_'+str(p['over'])
     check(len(args)==1 or args[1]==cursor or args[1]=='FIRST-OVER' and p['over']==1 and p['innings']==m['periods'][0]['innings'])
+    note='commentSeen:'+digest([mid,cursor])
     if k=='commentary':
+        if get(c,'over:'+mid+':'+cursor,{}).get('balls')!=p['balls']:return False
+        mx.store_over(c,s,mid,p,d['over']['balls'],t)
+        put(c,note,digest(p['balls']),r.bound(s,t))
         rows=[{a:b[a] for a in ('key','comment','shot_type','delivery_line','bowling_speed','updated_time') if a in b} for b in d['over']['balls']]
         if any(b.get('comment') for b in rows):
             bundle(c,s,'commentary',rows,t,mid);return True
@@ -193,40 +224,105 @@ def over(c,s,k,args,d,t):
             bundle(c,s,'over',p,t,mid,raw)
     add(c,'duplicates',len(fresh)-new-corrected)
     put(c,name,p,r.bound(s,t))
-    if s['commentary'] and not any(b.get('comment') for b in d['over']['balls']):
-        enqueue(c,'commentary',[mid,cursor],t,5)
+    mx.store_over(c,s,mid,p,d['over']['balls'],t)
+    if s['commentary'] and s['transfer'] and fresh:
+        signature=digest(p['balls'])
+        if any(b.get('comment') for b in d['over']['balls']):
+            remove(c,'task:'+digest(['commentary',[mid,cursor]]))
+            if get(c,note)!=signature:
+                if old and old.get('balls')==p['balls']:
+                    rows=[{a:b[a] for a in ('key','comment','shot_type','delivery_line','bowling_speed','updated_time') if a in b} for b in d['over']['balls']]
+                    bundle(c,s,'commentary',rows,t,mid)
+                add(c,'inlineCommentOvers')
+                put(c,note,signature,r.bound(s,t))
+        elif get(c,note)!=signature:enqueue(c,'commentary',[mid,cursor],t,5)
+    if defer:return bool(fresh)
+    # Recheck uncommitted highlights only once the preceding API page has arrived.
+    pending=get(c,'tail:'+mid)
+    if pending and pending['revision']==m.get('revision') and pending['expires']>t and cursor==pending['after']:
+        remove(c,'tail:'+mid)
+        if reuse(c,s,m,pending['balls'],t):return bool(fresh)
     if p['next'] and p['next']!=cursor and not get(c,'over:'+mid+':'+p['next']):
-        fetch_page(c,mid,p['next'],t,1 if m['status']=='Live' else 5)
+        # Finish a regulation scorecard before starting more partial ones.
+        fetch_page(c,mid,p['next'],t,(1 if m['format'] in ('T20','ODI') else 3) if m['status']=='Live' else 4 if ev.standard(m) else 5)
     else:reconcile(c,s,mid,t)
     return bool(fresh)
 def embedded(c,s,m,related,t):
-    inn=m['current'];n=m['periods'][-1]['legal'];num=(n+5)//6
-    if not n or not related[m['last']]['team_score']['ball_count']:return
-    old=[v for _,v,*_ in listing(c,'over:'+m['mid']+':')]
-    if any(p['innings']==inn and p['over']>num for p in old):return
-    group=[b for b in related.values() if b.get('innings')==inn and b.get('overs') and b['overs'][0]==num-1]
-    if not group or m['last'] not in {b['key'] for b in group}:return
-    cursor=inn+'_'+str(num)
-    candidate=dict(over=dict(index=dict(innings=inn,over_number=num),balls=group))
-    page=ev.page(candidate)
-    prev=[p for p in old if p['innings']!=inn or p['over']!=num]
-    ev.reconcile(m,[*prev,page])
-    if page['balls'][-1]['id']!=m['last']:return
-    over(c,s,'balls',[m['mid'],cursor],candidate,t)
-    if get(c,'complete:'+m['mid']):
-        for a in (cursor,'FIRST-OVER'):
-            remove(c,'task:'+digest(['balls',[m['mid'],a]]))
-        add(c,'embeddedOverHits')
+    # A Match response may contain multiple whole overs OR just selected highlights.
+    # Never turn a partial over into a deletion, infer an extra or fill a gap from totals.
+    mid=m['mid'];inn=m['current']
+    if not m['periods'] or inn!=m['periods'][-1]['innings']:return
+    if related[m['last']].get('innings')!=inn:return
+    groups={}
+    for ref,b in related.items():
+        if not isinstance(b,dict) or b.get('key')!=ref:continue
+        pos=b.get('overs')
+        if not isinstance(pos,list) or not pos or type(pos[0])is not int or not 0<=pos[0]<10000:continue
+        if b.get('innings')!=inn:continue
+        groups.setdefault(pos[0]+1,[]).append(b)
+    existing={(v['innings'],v['over']):v for _,v,*_ in listing(c,'over:'+mid+':')}
+    pages={};legal=m['periods'][-1]['legal']
+    for num,group in sorted(groups.items()):
+        idx=(inn,num)
+        candidate=dict(over=dict(index=dict(innings=inn,over_number=num),balls=group))
+        p=ev.page(candidate)
+        if not p['balls'] or sum(e['legal'] for e in p['balls'])!=min(6,max(0,legal-6*(num-1))):continue
+        old=existing.get(idx,{})
+        fresh={e['id']:e for e in p['balls']}
+        if any(e['id'] not in fresh or e['updated']>fresh[e['id']]['updated'] for e in old.get('balls',[])):continue
+        if p['balls']==old.get('balls'):continue
+        existing[idx]=p;pages[num]=candidate
+    if not pages:return
+    try:seq=ev.reconcile(m,existing.values())
+    except ValueError:
+        # This cache is private and short-lived. It can never publish/settle a partial over.
+        if s['transfer'] and s['commentary'] and min(pages)>1 and len(r.enc(related))<=256*1024:
+            until=min(t+75,r.bound(s,t))
+            put(c,'tail:'+mid,dict(revision=digest({k:v for k,v in m.items() if k not in ('revision','received')}),
+                after=inn+'_'+str(min(pages)-1),expires=until,balls=related),until)
+        raise
+    if not seq[inn] or seq[inn][-1]['id']!=m['last']:return
+    remove(c,'tail:'+mid)
+    for num,candidate in pages.items():
+        cursor=inn+'_'+str(num)
+        over(c,s,'balls',[mid,cursor],candidate,t,defer=True)
+        remove(c,'task:'+digest(['balls',[mid,cursor]]))
+    reconcile(c,s,mid,t)
+    if get(c,'complete:'+mid):
+        remove(c,'task:'+digest(['balls',[mid,'FIRST-OVER']]))
+        add(c,'embeddedOverHits',len(pages))
+        return True
+
+def reuse(c,s,m,related,t):
+    try:return embedded(c,s,m,related,t)
+    except (KeyError,TypeError,IndexError,ValueError,AttributeError,OverflowError):
+        add(c,'partialEmbedded')
+        return False
+
+def accept_match(c,s,m,d,t):
+    mid=m['mid'];prev=get(c,'summary:'+mid)
+    if prev and prev['status']=='Completed' and m['status']!='Completed':return
+    play=d.get('play') or {};related=play.get('related_balls') or {}
+    card=None
+    if s['transfer'] or s['display']:
+        try:
+            card=ev.support(d,m)
+            if len(r.enc(card))>512*1024:
+                card=None;add(c,'largeOptionalCards')
+        except (KeyError,TypeError,ValueError,IndexError,OverflowError):add(c,'badOptionalCards')
+    board(c,s,m,t,card)
+    mx.provider_check(c,s,m,t)
+    if m['status']=='Live' and m['group']=='MG100' and m.get('current') and isinstance(related,dict) and m.get('last') in related:
+        reuse(c,s,m,related,t)
 def accept(c,s,k,args,d,t):
     if k in ('fixtures','featured','history'):ok=cards(c,s,k,args,d,t)
     elif k=='match':
         m=ev.summary(d);check(m['mid']==args[0])
-        board(c,s,m,t);ok=True
-        # Use the Match API's embedded recent deliveries when the resulting prefix reconciles.
-        related=(d.get('play') or {}).get('related_balls') or {}
-        if m['status']=='Live' and m['group']=='MG100' and m.get('last') in related and m.get('current'):
-            try:embedded(c,s,m,related,t)
-            except (KeyError,TypeError,IndexError,ValueError):add(c,'partialEmbedded')
+        accept_match(c,s,m,d,t);ok=True
+    elif k=='winning':
+        series=mx.series(d)
+        if series:put(c,'comparison69:'+args[0],dict(series,received=t),r.bound(s,t))
+        ok=bool(series)
     elif k=='rankings':
         check([d['format'],d['gender'],d['role']]==args and d['association']['key']=='c__board__icc__c2ab7ee61')
         ok=d.get('ranks') and r.epoch(d['release_date'])<=t and all(v['rank']>0 and key(v['player']['key']) for v in d['ranks'])
@@ -246,10 +342,12 @@ def interval(c,k,args,t):
     if m['status']=='Upcoming':return min(max(60,m['start']-t),3600 if m['start']-t<86400 else 10800)
     if m['status']=='Live':
         if m['group']!='MG100':return 900
+        # Keep socket notifications active. Stumps is a scheduled overnight pause.
+        if m.get('phase')=='stumps':return 300
         return 60 if get(c,'socket:'+m['mid'],{}).get('last',0)>t-60 else 5
 def permitted(s,k,t):
     return (r.active_term(s,t)
-        and (k!='rankings' or s['rankings']) and (k!='history' or s['since'] and s['transfer'])
+        and (k!='winning' or s.get('forecast')) and (k!='rankings' or s['rankings']) and (k!='history' or s['since'] and s['transfer'])
         and (k!='commentary' or s['commentary'] and s['transfer']))
 def perform(c,s,code,job,priority,t):
     k,args=job['k'],job['args']
@@ -257,6 +355,15 @@ def perform(c,s,code,job,priority,t):
     probe=k=='fixtures' and not args and not get(c,'probe:'+s['pin'])
     if not permitted(s,k,t) and not probe:return
     if get(c,'cap:'+k)=='Denied':return
+    if k=='history' and args:
+        hit=c.execute('select v_body from cg_ext_roanuz66 where id=? and v_end>?',('monthCursor:'+digest(args),t)).fetchone()
+        if hit:
+            with r.LOCK,c:
+                if r.scope(c)!=s or not permitted(s,k,t):return
+                remove(c,code)
+                advance_history(c,s,args,r.unpack(hit[0])['next'],t)
+                add(c,'sharedFixturePages')
+            return
     if meta.get('next',0)>t:
         with c:enqueue(c,k,args,meta['next'],priority,True)
         return
@@ -285,9 +392,15 @@ def perform(c,s,code,job,priority,t):
             hint=(data or {}).get('cache') or {}
             seconds=max(int(age[1]) if age else 0,int(hint.get('max_age') or 0),5 if k in ('balls','match') else 0)
             if k in ('match','fixtures','featured','balls'):
-                put(c,'etag:'+code,dict(next=now+seconds,etag=h.get('etag') or (meta.get('etag') if data is None else None)),r.bound(s,now))
+                # Only quoted HTTP validators are safe for conditional requests.
+                etag=h.get('etag')
+                if not etag and isinstance(hint.get('etag'),str) and re.fullmatch(r'(W/)?"[!#-~]{1,230}"',hint['etag']):
+                    etag=hint['etag']
+                put(c,'etag:'+code,dict(next=now+seconds,etag=etag or (meta.get('etag') if data is None else None)),r.bound(s,now))
             if ttl and permitted(s,k,now):
-                enqueue(c,k,args,now+max(ttl,seconds),0 if k=='match' and ttl<=900 else 2)
+                active=get(c,'summary:'+args[0],{}) if k=='match' else {}
+                fast=active.get('status')=='Live' and active.get('format') in ('T20','ODI')
+                enqueue(c,k,args,now+max(ttl,seconds),0 if fast else 2)
             if not permitted(s,k,t):
                 r.state(c,state='Needs attention',reason='Connection checked. Save & Connect to start the included feed.')
             elif any(get(c,'cap:'+name)=='Data received' for name in ('fixtures','match','featured')):
@@ -301,7 +414,9 @@ def perform(c,s,code,job,priority,t):
             account=get(c,'account',{})
             if what in ('HTTP 403','HTTP 404','HTTP 400','HTTP 402') or job['tries']>=6 and priority>=3:
                 remove(c,code)
-                if what=='HTTP 402':put(c,'scope',dict(s,blocked='Account access requires review. No purchase made.'))
+                if what=='HTTP 402':
+                    if k=='winning':put(c,'cap:winning','Unavailable in project')
+                    else:put(c,'scope',dict(s,blocked='Account access requires review. No purchase made.'))
             else:
                 job['tries']+=1;add(c,'retries')
                 due=max(time.time()+min(3600,2**min(12,job['tries']))+random.random(),account.get('retry',0))

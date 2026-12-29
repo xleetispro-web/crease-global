@@ -712,3 +712,42 @@ html:not([data-motion=off]) .roster60 li:focus-within .role62{animation:gold62 .
 @media(max-width:520px){.crease64{padding:12px}.person64{flex-direction:column;align-items:flex-start;gap:5px}.avatar64{width:30px;height:30px;font-size:12px}.person64 b{font-size:14px}.head64 small{max-width:58%;text-align:right}.crease64 summary{font-size:12px}.versus64{align-items:start}.versus64>span{align-self:center}}
 .front64 .angle54>.spark50{flex:0 0 38px;width:38px;height:38px;place-items:center}
 .front64 .angle54>span:not(.spark50){min-width:0}
+
+/* The live hub inherits the four CG50 palettes. */
+#board .hub69{display:grid;grid-template-columns:minmax(0,1.38fr) minmax(0,1fr);align-items:start;gap:16px}
+.hub69 .stack,.hub69 aside,.sheet69{min-width:0}
+.tabs69,.face69,.avg69,.people69{display:flex;align-items:center;gap:8px}
+.tabs69{margin:12px 0 16px;padding:5px;background:var(--surface);border-radius:18px;border:1px solid var(--line);overflow:auto}
+#board .tabs69 button{border:0;background:transparent;color:var(--sub);border-radius:13px;padding:10px 12px;min-height:42px;white-space:nowrap;flex:1;font-size:14px;font-weight:650}
+#board .tabs69 button[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 13%,var(--surface));color:var(--accent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 40%,transparent)}
+#board .tabs69 button:hover,#board .name69:hover{color:var(--accent);text-decoration:underline}
+#board .tabs69 button:focus-visible,#board .name69:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+#board .win69,#board .spark69{background:linear-gradient(115deg,color-mix(in srgb,var(--accent) 7%,var(--surface)),var(--surface) 76%);border:1px solid var(--line);border-radius:18px;padding:18px;display:grid;gap:9px}
+#board .spark69{grid-template-columns:36px minmax(0,1fr) 16px;text-align:left;align-items:center;white-space:normal;gap:14px}
+.spark69 b,.time69,.avg69 strong,.reason69{color:var(--accent)}
+#board .spark69 strong{display:block;font-size:clamp(17px,1.6vw,22px);line-height:1.35;margin:6px 0;font-weight:620;color:var(--text)}
+#board .spark69 small,.win69 small,.avg69 small,.sheet69 small,.person69 small,.ball69 small,.under69{display:block;line-height:1.5;color:var(--sub);font-size:13px}
+#board .spark69 .reason69{color:var(--accent);margin-top:8px}
+.win69>div{display:grid;align-items:center;grid-template-columns:minmax(70px,1fr) 34% 76px;gap:10px}
+.win69 strong{text-align:right;font-size:19px;font-variant-numeric:tabular-nums}
+.win69 progress{width:100%;height:7px;border:0;accent-color:var(--accent);appearance:none}
+.win69 progress::-webkit-progress-bar{background:var(--line);border-radius:9px}
+.win69 progress::-webkit-progress-value{background:var(--accent);border-radius:9px;transition:width .3s}
+#board .win69.small69{padding:10px;font-size:13px;gap:4px}.small69 strong{font-size:14px}
+#board .time69{display:block;line-height:1.4;font-weight:600;margin-top:7px;font-variant-numeric:tabular-nums}
+.avg69{gap:14px}.avg69 strong{font-size:34px;letter-spacing:-1px}
+.head69 summary{color:var(--accent);cursor:pointer;padding:10px 0}
+.face69{justify-content:space-between;align-items:start}.person69{display:grid;gap:5px;flex:1;justify-items:start}
+.person69:last-child{text-align:right;justify-items:end}.under69{margin:12px 0 6px;border-block:1px solid var(--line);padding:10px 0}
+#board .name69{padding:0;border:0;border-radius:4px;min-height:32px;background:none;color:var(--text);font:inherit;font-weight:650;text-align:inherit;white-space:normal;overflow-wrap:anywhere}
+.people69{flex-wrap:wrap;margin-bottom:20px}#board .people69 .name69{border:1px solid var(--line);padding:9px 12px;border-radius:14px}
+.table69{overflow:auto;max-width:100%;margin-block:12px}
+.sheet69 table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.sheet69 td,.sheet69 th{text-align:right;padding:10px 7px;border-bottom:1px solid var(--line)}
+.sheet69 th:first-child{position:sticky;left:0;text-align:left;background:var(--surface);min-width:108px;max-width:300px}
+.sheet69 thead{color:var(--sub)}.sheet69 .active69 th:before{content:'● ';color:var(--accent)}
+.ball69{display:grid;align-items:start;grid-template-columns:44px 32px minmax(0,1fr);gap:12px;border-bottom:1px solid var(--line);padding:16px 0;line-height:1.5;overflow-wrap:anywhere}
+.ball69 strong{border-radius:10px;padding:4px 0;background:var(--line);text-align:center}.ball69 .out69{color:var(--warning)}.ball69 .rope69{color:var(--accent)}
+#board .new69{position:sticky;top:70px;z-index:1}
+@media(max-width:780px){#board .hub69{grid-template-columns:minmax(0,1fr)}#board .tabs69 button{font-size:12px;padding:9px 4px}.tabs69{gap:2px;padding:3px}.sheet69 td,.sheet69 th{padding:9px 4px;font-size:13px}#board .spark69{padding:14px;gap:9px}.sheet69 th:first-child{min-width:90px}}
+@media(prefers-reduced-motion:reduce){.win69 progress::-webkit-progress-value{transition:none}}
