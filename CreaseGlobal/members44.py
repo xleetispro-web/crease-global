@@ -155,6 +155,15 @@ def answer(c,person,q,p,trace=None):
     fid=q['fixture']
     if trace is not None:trace['crease.match54']=('members44','fixture')
     if type(fid)is not int or not 0<fid<2**53:return
+    import connections62
+    if connections62.ticket(p):
+        # The account router applies the member registration setting to a
+        # copy of the site. Check coverage on the original signed ticket.
+        import hosting44
+        signed=hosting44.read()['policy']
+        if not connections62.same(p,signed) or signed['primary']!=p['primary']:return
+        p=connections62.effective(signed,c)
+    else:p=connections62.effective(p,c)
     if not p.get('fixtures'):
         if trace is not None:trace['crease.match54']=('members44','fixtures_off')
         return
@@ -179,4 +188,7 @@ def answer(c,person,q,p,trace=None):
             card['reason']='Forecast expired or unavailable. Waiting for the next checked update.'
         elif fc.get('insight50') and not style50.policy(c)['reviewer']:
             card['forecast']=dict(fc,insight50=None)
+    if connections62.ticket(p):
+        import hosting44
+        if not connections62.same(p,connections62.effective(hosting44.read()['policy'])):return
     return dict(match=card,access=plan)

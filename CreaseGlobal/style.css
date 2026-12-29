@@ -545,3 +545,8 @@ nav{min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}nav::-web
  .ownerSite .provider46 button{padding:10px 12px}
 }
 @media(max-width:365px){.ownerSite .provider46 form{grid-template-columns:minmax(0,1fr)}}
+
+/* Private connection cards */
+.connHead62{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;justify-content:space-between}.connHead62 strong{font-size:1.15rem}.connHead62 span{font-size:.85rem;font-weight:650}
+.connection62>summary,.provider46>details>summary{padding:12px 0;cursor:pointer;font-weight:650}.connection62>summary{color:var(--gold,currentColor)}
+.provider46>output:not(:empty){display:block;padding:.65rem;border-inline-start:3px solid currentColor}.provider46 details{overflow-wrap:anywhere}.connection62 input,.connection62 select{min-width:0;max-width:100%}

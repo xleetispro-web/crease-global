@@ -642,3 +642,38 @@ td:nth-child(2){text-align:left}
 .why61 li{line-height:1.5;margin:0 0 10px}
 .why61 li::marker{color:var(--lime);font-weight:750}
 .why61 summary:focus-visible,.roster60 summary:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+
+/* 62 · feedback is decorative and independent of scoring. */
+.team62,.role62,.xi62{display:flex;align-items:center;gap:.48rem}
+.role62{display:inline-flex;vertical-align:middle;gap:2px;color:var(--accent);margin-right:.32rem}
+.role62 svg,.drop62{width:1.05rem;height:1.15rem;vertical-align:middle}
+.xi62{border-inline-start:2px solid var(--line);padding:.45rem .7rem;margin:0 0 .8rem;font-size:.875rem;font-weight:600}
+.xi62[data-confirmed=true]{border-color:var(--accent)}
+.pulse62,.breeze62,.wx62{display:inline-block}
+.pulse62{border-radius:100%;width:.44rem;height:.44rem;margin-inline-end:.38rem;background:currentColor}
+.runs62{display:inline-block;font-variant-numeric:tabular-nums;border-radius:.25rem}
+.drop62{margin-right:.25rem;stroke:currentColor;stroke-width:1.7;fill:none;opacity:.85}
+.drop62[data-risk=High],.drop62[data-risk=Moderate]{color:var(--accent);fill:color-mix(in srgb,currentColor 28%,transparent)}
+.drop62[data-risk=High]{fill:color-mix(in srgb,currentColor 58%,transparent)}
+.cap54 .spark50,.angle54 .spark50{position:relative;isolation:isolate}
+.cap54 .spark50:after,.angle54 .spark50:after{content:'';position:absolute;pointer-events:none;inset:-5px;border-radius:50%;background:radial-gradient(closest-side,#c9deff33,transparent);z-index:-1}
+.why61 summary,.edge54 summary{min-height:44px;align-content:center;cursor:pointer}
+:where(button,summary,a,[tabindex]):focus-visible{outline:2px solid currentColor;outline-offset:3px}
+:where(button,summary):active{filter:brightness(.9)}
+@keyframes mist62{50%{transform:translate3d(3px,-1px,0)}}
+@keyframes rain62{50%{transform:translateY(2px)}}
+@keyframes gold62{50%{transform:rotate(10deg) scale(1.055)}}
+@keyframes ring62{0%,100%{opacity:.85}50%{opacity:.48;transform:scale(1.25)}}
+@keyframes reveal62{from{transform:translateY(3px);opacity:.64}}
+@keyframes runs62{20%{background:color-mix(in srgb,var(--accent) 22%,transparent);transform:translateY(-1px)}}
+@media (prefers-reduced-motion:no-preference){
+html:not([data-motion=off]) .wx62[data-sky=cloud]:not([data-settled62]),html:not([data-motion=off]) .breeze62{animation:mist62 2.4s ease-in-out 2}
+html:not([data-motion=off]) .wx62[data-sky=rain]:not([data-settled62]){animation:rain62 1.7s ease-in-out 2}
+html:not([data-motion=off]) .wx62[data-sky=sun]:not([data-settled62]){animation:gold62 3s ease-in-out 2}
+html:not([data-motion=off]) .pulse62{animation:ring62 2s ease-in-out 2}
+html:not([data-motion=off]) :is(.cap54,.angle54) .spark50:not([data-settled62]):after{animation:ring62 2.2s ease-in-out 2}
+html:not([data-motion=off]) :is(.why61[open] ol,.edge54[open]>:not(summary),.xi62.fx50){animation:reveal62 .22s ease-out}
+html:not([data-motion=off]) .runs62.fx50{animation:runs62 .56s ease-out}
+}
+.spark50[data-settled62] svg{animation:none!important}
+@media (max-width:560px){.link54,.cap54 button,.angle54,[data-extend54]{min-height:44px}.role62 svg{width:.9rem}}

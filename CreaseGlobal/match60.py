@@ -75,7 +75,10 @@ def roster(f):
     rows=(f.get('lineup') or [])+(f.get('reported60') or [])
     if len(side)!=2 or not rows:return {}
     valid=[r for r in rows if r.get('team') in side and r.get('player')]
-    xi=bool(f.get('xi_confirmed') is True and len(rows)==len(valid) and
+    xi=bool(f.get('xi_confirmed') is True and len(rows)==len(valid) and len(set(side))==2 and
+            len({(r['team'],r['player'].strip().casefold()) for r in valid})==len(valid) and
+            (not any('player_id' in r for r in valid) or
+             len({r['player_id'] for r in valid if type(r.get('player_id')) is int and r['player_id']>0})==len(valid)) and
             all(type(r.get('substitute')) is bool for r in rows) and
             all(sum(r['team']==t and not r['substitute'] for r in valid)==11 for t in side))
     players=[]
@@ -227,7 +230,8 @@ def attach(card,sig,now):
 def tick():
     import hosting44,guest44,open_match43
     if not (core.DATA/'server35.flag').is_file():return
-    p=hosting44.read()['policy'];now=time.time()
+    import connections62
+    p=connections62.effective(hosting44.read()['policy']);now=time.time()
     if not archive.permit(p):return
     entries=list(open_match43.snapshot(now)[0].values())
     if p.get('fixtures') and p.get('scores') and p.get('history') and 'sportmonks' in p.get('sources34',()):
@@ -235,10 +239,10 @@ def tick():
             if guest44._source(c,now):
                 entries.extend(json.loads(s) for (s,) in c.execute(
                     """select coalesce(detail,summary) from major_fixtures where status in ('Upcoming','Live')
-                    and start between ? and ? order by start limit 256""",(now-5*86400,now+172800)))
+                    and start between ? and ? order by start limit 256""",(now-6*86400,now+172800)))
     due=[v for v in entries if (v.get('status') in ('Upcoming','Scheduled','Live') or
          v.get('status')=='Completed' and v.get('origin') in ('tour','bbl') and (v.get('start') or 0)>now-43200) and
-         v.get('start') and now-5*86400<=v['start']<=now+172800]
+         v.get('start') and now-6*86400<=v['start']<=now+172800]
     count=errors=0;start=time.monotonic()
     for f in sorted(due,key=lambda a:(a['status']!='Live',abs(a['start']-now))):
         try:

@@ -338,7 +338,9 @@ def kernel(env,start):
                     if not person:return respond('401 Unauthorized',{})
                     if path=='/api' and q=={'op':'home'}:
                         d=accounts40.summary(c,person)
-                        d.update(checkout=False,ads=False,members44=True,push43=False,live=bool(site.get('fixtures') and site.get('scores')),account=person['name'],
+                        import connections62,hosting44
+                        current=connections62.effective(hosting44.read()['policy'],c)
+                        d.update(checkout=False,ads=False,members44=True,push43=False,live=bool(current.get('fixtures') and current.get('scores')),account=person['name'],
                                  tier='Premium' if d['premium'] else 'Free')
                         return respond('200 OK',d)
                     env['crease.match54']=('members44','action')

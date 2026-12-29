@@ -291,7 +291,7 @@ async function submit(f){
  if(confirm&&!window.confirm(confirm))return
  const b=f.querySelector('button[type=submit]'),o=f.querySelector('output')
  if(b.disabled)return
- b.disabled=true;o.textContent='Checking…'
+ b.disabled=true;f.setAttribute('aria-busy','true');o.setAttribute('role','status');o.dataset.state='pending';o.textContent='Checking…'
  try{
   if(op==='signup'&&!values.code)values.code=''
   if(values.code)values.code=values.code.trim()
@@ -302,9 +302,13 @@ async function submit(f){
   if(op==='signup')return entry('login',f.dataset.review?'Registration received. Sign in once your account is active.':'Email verified. Sign in to continue.')
   if(op==='change'||op==='reset')return entry('login','Password updated. Sign in again.')
   if(op==='delete')return entry('login','Your deletion request has been submitted.')
-  return go(account)
- }catch(e){o.textContent=reportError(op,e)}
- finally{b.disabled=false}
+  await go(account)
+  if(op==='rename'){
+   const node=document.createElement('p');node.className='saved62';node.setAttribute('role','status');node.textContent='✓ Profile saved';
+   document.querySelector('main')?.prepend(node)
+  }
+ }catch(e){o.dataset.state='error';o.setAttribute('role','alert');o.textContent=reportError(op,e)}
+ finally{b.disabled=false;f.removeAttribute('aria-busy')}
 }
 async function action(b){
  const k=b.dataset.action

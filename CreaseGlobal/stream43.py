@@ -281,6 +281,8 @@ class Hub:
             p=hosting44.read()['policy']
         valid(p and viewer_edge34.ticket(g,p) and hosting44.key(p)==hosting44.RUNNING
               and not p['maintenance'] and p.get('guests') and p.get('online'))
+        import connections62
+        p=connections62.effective(p)
         if env and env.get('crease.match52'):
             valid(p.get('stream') and p.get('fixtures') and p.get('scores') and 'sportmonks' in p.get('sources34',()))
         if not p.get('fixtures'):
@@ -331,6 +333,9 @@ class Hub:
         p=hosting44.read()['policy']
         valid(viewer_edge34.ticket(g,p) and hosting44.key(p)==hosting44.RUNNING and guest44.permitted(p,time.time())
               and p['fixtures'] and p['scores'] and 'sportmonks' in viewer_edge34.sources(p))
+        import connections62
+        effective=connections62.effective(p)
+        valid(effective.get('scores') and effective.get('fixtures'))
         public=dict(p,payments=False,stream=True,sources34=viewer_edge34.sources(p))
         out={}
         for k in keys:

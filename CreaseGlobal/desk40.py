@@ -117,7 +117,8 @@ def overview34(c):
     import health47
     result={'at':now,'resources':health47.report()}
     try:
-        policy=hosting44.read()['policy']
+        import connections62
+        policy=connections62.effective(hosting44.read()['policy'],c)
         host=policy.get('primary')
         domain=policy.get('domains',{}).get(host,{})
         ready=bool(policy['online'] and not policy['maintenance'] and host and hosting44.verified(policy)
@@ -162,9 +163,10 @@ def overview34(c):
         result['feed']=None
     return result
 
-def provider34(c,q):
+def provider34(c,q,gateway=None):
     """Restricted owner adapter. Return only display fields, never the saved key or its binding."""
     import activation,channels44,collector34,meteo_live,news_weather
+    import connections62
     names=sorted(set(channels44.HOSTS.values()))
     keyed=(*activation.NAMES,'gemini')
     def snapshot(name):
@@ -190,6 +192,7 @@ def provider34(c,q):
                 row.update(project=('prepaid' if ai['prepaid'] else 'free') if cfg else None,
                            verified=bool(ai['verified']),enabled=bool(ai['enabled']),gemini_status=ai['status'])
             if name=='sportmonks':
+                row['publication']=connections62.describe(c)
                 for key in ('quiet','earliest','complete','pages','measured','play_seconds','header_retry'):
                     if type(detail.get(key)) in (int,float):row['detail'][key]=detail[key]
                 row['detail']['vendor']=[n if type(n) in (int,float) else None for n in (detail.get('vendor') or [])[:5]]
@@ -219,6 +222,15 @@ def provider34(c,q):
     if action=='test':check(name in ('sportradar','opencricket'))
     if action=='save':
         fields.update(('secret','daily'))
+        if 'agreement' in q:
+            check(name=='sportmonks' and gateway is not None)
+            fields.add('agreement')
+        if 'term' in q:
+            fields.add('term')
+            check(name=='sportmonks' and isinstance(q['term'],dict) and set(q['term'])=={'verified','reference','expiry','previous'})
+        if 'station' in q:
+            fields.add('station')
+            check(name=='openmeteo' and q['station'] in meteo_live.CATALOG)
         check(type(q.get('daily')) is int and 1<=q['daily']<=100000000)
         check(type(q.get('secret')) is str and len(q['secret'])<=512)
         if 'mode' in q:
@@ -242,10 +254,30 @@ def provider34(c,q):
             report=collector34.test_schedule(name)
             a.edit(c,'Provider '+name+' · test')
             return dict(diagnostic=dict(http=report['http'],reason=str(report['count'])+' fixtures on this page'))
+        notice=''
         if action=='save':
+            if 'agreement' in q:connections62.check_agreement(q['agreement'])
+            if 'term' in q:
+                import major_http
+                with c:major_http.record_term(c,q['term'])
             if name in keyed and (name!='openmeteo' or q['secret']):
                 collector34.save(name,q['secret'],q['daily'],q.get('mode'))
             else:collector34.set_daily(name,q['daily'])
+            if name in ('sportmonks','sportradar','gemini','openmeteo','metnorway'):
+                c.commit()
+                try:
+                    if q.get('agreement',{}).get('kind')=='private':
+                        connections62.apply(gateway,q['agreement'],c)
+                        notice='Public supplier coverage withdrawn.'
+                    else:
+                        notice=connections62.validate(name,snapshot(name),q.get('station'))
+                        if 'agreement' in q:
+                            connections62.apply(gateway,q['agreement'],c,probed=notice.startswith('Connected · live response'))
+                            notice+=' Website coverage saved for this host.'
+                except activation.Problem as e:
+                    notice='Needs attention · '+str(e)[:164]
+                except (KeyError,OSError,sqlite3.Error,TypeError,ValueError,RuntimeError):
+                    notice='Needs attention · check access dates, DNS and the last service response. No new grant confirmed.'
         elif action=='remove':collector34.remove(name)
         else:collector34.action(name,action)
         a.edit(c,'Provider '+name+' · '+action)
@@ -254,7 +286,7 @@ def provider34(c,q):
         raise PairField(str(exc)[:200]) from None
     except (OSError,sqlite3.Error):
         raise PairField('Protected storage is unavailable. Check disk space and Windows permissions, then refresh before retrying.') from None
-    return dict(provider=snapshot(name))
+    return dict(provider=snapshot(name),notice=notice)
 
 def dispatch(c,q,env,gateway):
     op=q['op']
@@ -264,7 +296,7 @@ def dispatch(c,q,env,gateway):
     if op in ('appearance50','branding50','publish50','undo50','diagnose50','poster50','citation50','media50'):
         import style50
         return style50.owner(c,q)
-    if op=='provider34':return provider34(c,q)
+    if op=='provider34':return provider34(c,q,gateway)
     if q=={'op':'overview34'}:return overview34(c)
     if op=='summary':
         check(q['view']in ('Admin','Operations','Intelligence','Budget','Training','EngineHealth'))

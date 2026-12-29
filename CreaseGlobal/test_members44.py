@@ -100,7 +100,9 @@ class Cohort(unittest.TestCase):
             row,=[r for r in health47.match_receipts() if r['requestId']==self.headers['X-Crease-Request-Id']]
             self.assertEqual((row['component'],row['reason']),(component,reason))
             return body
-        with patch.object(guest44,'read',return_value=None) as reader:
+        # An old ticket alone must fail closed on an unconfigured installation.
+        self.assertEqual(check(403,'members44','fixtures_off'),{})
+        with patch('connections62.active',return_value={'pin':'unit'}),patch.object(guest44,'read',return_value=None) as reader:
             self.assertEqual(check(403,'guest44','no_projection'),{})
             reader.return_value={'match':{'id':70811}}
             self.assertEqual(check(200,'members44','served')['match'],{'id':70811})

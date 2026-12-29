@@ -31,6 +31,7 @@ def scope(p):
     fields='primary bind public capacity rpm until fixtures scores forecasts history research canonical guests registration'.split()
     grant=p['domains'][p['primary']]['viewer34']
     v=[[k,p[k]]for k in fields]+[names(p),sources(p),grant['redirect'],grant['rights'],grant['at']]
+    if 'connection62' in grant:v.append(grant['connection62'])
     return hashlib.sha256(json.dumps(v,separators=(',',':'),sort_keys=True).encode()).hexdigest()
 
 def ticket(g,p):
@@ -83,7 +84,7 @@ def launch(g,p,q):
     host.validate(p)
     host.preflight(g,p)
 
-def rescope(g,p,q):
+def rescope(g,p,q,*,connection=None):
     """Change publication on the already verified host without changing the proxy or its trust."""
     import hosting44 as h,open_results40
     if not ticket(g,p) or p['maintenance'] or not h.ownership(p,p['primary']):
@@ -118,6 +119,12 @@ def rescope(g,p,q):
     p.update({k:q[k] for k in categories})
     a.pop('members44',None)
     a.update(secondary=False,rights=rights,at=int(time.time()))
+    a.pop('connection62',None)
+    if connection:
+        import connections62
+        if not rights or not all(q[k]==v for k,v in connections62.fields(connection['kind']).items()):
+            raise ValueError('Connection and approved categories differ.')
+        a['connection62']=connection
     a['digest']=scope(p)
     if keep:
         # Same host only, with explicit reconfirmation and no extension of access.

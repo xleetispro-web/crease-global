@@ -98,3 +98,7 @@ output:empty{display:none}
 .choices47 a:hover{background:var(--hover)}
 .gateway35 .mast35{background:radial-gradient(ellipse at bottom right,#185157,transparent 70%),linear-gradient(120deg,#0c1a2b,#1b2f48)}
 .gateway35 .mast35 .eyebrow35{color:#c3f86a}
+
+.saved62{font-weight:650;padding:.65rem .9rem;border-inline-start:3px solid var(--accent)}
+@media(prefers-reduced-motion:no-preference){html:not([data-motion=off]) .saved62{animation:ack62 .24s ease-out}}
+@keyframes ack62{from{opacity:.65;transform:translateY(2px)}}

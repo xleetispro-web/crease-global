@@ -362,6 +362,8 @@ def scheduled_match46(p,calendar,now):
 
 def read(p,key,query,now):
     """Bounded public projection. Never invoke the intake queue, inference, or owner intelligence."""
+    import connections62
+    p=connections62.effective(p,now=now)
     scores=p.get('scores') is True
     forecasts=scores and p.get('forecasts') is True
     history=p.get('history') is True
@@ -503,7 +505,8 @@ def guest_index(env,respond,p,path):
 def page(env,respond):
     import health47
     health47.sample()
-    p=env['crease.site']
+    import connections62
+    p=connections62.effective(env['crease.site'])
     now=time.time()
     if not permitted(p,now):return respond('503 Service Unavailable',{})
     if env['PATH_INFO'] in ('/','/robots.txt','/sitemap.xml') and env.get('crease.external'):
@@ -526,7 +529,8 @@ def page(env,respond):
     if not permitted(p,at):return respond('503 Service Unavailable',{})
     if out.get('openData') or p.get('domains',{}).get(p.get('primary'),{}).get('viewer34'):
         import hosting44,open_results40
-        current=hosting44.read()['policy']
+        current=connections62.effective(hosting44.read()['policy'])
+        if not connections62.same(p,current):return respond('503 Service Unavailable',{})
         if (not permitted(current,at) or (out.get('openData') and not open_results40.permit(current))
             or current.get('primary')!=p.get('primary')
             or current['domains'][current['primary']]['viewer34']!=p['domains'][p['primary']]['viewer34']):
@@ -537,6 +541,11 @@ def page(env,respond):
             import open_results40
             out['archiveAvailable']=open_results40.permit(p)
     import style50
+    # Paid forecast eligibility is evaluated by the member endpoint only.
+    if connections62.ticket(p).get('connection62') and (out.get('match') or {}).get('forecast') and not out.get('openData'):
+        card=dict(out['match'])
+        card.pop('forecast',None)
+        out=dict(out,match=dict(card,locked=True))
     if (out.get('match') or {}).get('forecast'):
         with _reader() as c:
             if not style50.policy(c)['reviewer']:

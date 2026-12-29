@@ -84,6 +84,7 @@ class Checks(unittest.TestCase):
             self.assertEqual(m.dispatch(cfg,self.j),'cached')
             reserve.assert_called_once()
     def test_cap(self):
+        self.enterContext(patch.object(core,'DATA',Path(self.enterContext(tempfile.TemporaryDirectory()))))
         with patch.object(nw.worker,'enabled',return_value=True),patch.object(nw,'_config',return_value=dict(enabled=True)),\
              patch.object(nw,'_report',return_value=dict(verified=True,audit=dict(blocked_by='Monthly Gemini allowance',prior_meter=False))),\
              patch.object(m,'transport') as transport,patch.object(nw.queue22,'enabled',return_value=False):

@@ -62,10 +62,8 @@ export async function open(view,ui){
       Object.entries(d.samples40||{}).filter(([,r])=>r.samples).map(([s,r])=>N(at(r.start)+' – '+at(r.end)+' · '+r.samples+' intervals · host CPU '+r.cpu+'% mean / '+r.peak+'% peak · '+r.free+' MiB available · disk '+r.disk+' GiB free · service CPU '+r.seconds+' s · process writes '+r.write+' MiB · '+r.threads+' threads')).join('')+A(B('measure40','Refresh samples')))+
    P('Free visitor website',N(p.online?'Verify HTTPS externally. You can change primary coverage here while the viewer stays configured.':'A temporary name needs this server’s direct public IPv4 and a free TCP 443. Open TCP 80 only for redirects. Private admin stays on loopback. No account, payments or research study required.')+
     A(B('launch34','Launch visitor website',true,p.online))+(p.online&&p.primary?N('https://'+p.primary+'/'):'')+
-    N('Use only approved distribution categories. With no categories selected the site opens without supplier data.'))+
-   (p.online&&p.guests&&p.domains[p.primary]?.viewer34?P('Customer data',metrics({'Primary fixtures':p.fixtures?'On':'Off','Live scores':p.scores?'On':'Off','Forecasts':p.forecasts?'On':'Off','Supplier results':p.history?'On':'Off','Open archive':d.open40?'On':'Off'})+
-     N('Private collection, training and public display are separate. Scores do not require a second provider or a completed accuracy study.')+
-     A(B('scope43','Change Sportmonks coverage',true))):'')+
+    N('Starts with the open viewer. The provider connection controls verified coverage.'))+
+   (p.online&&p.guests&&p.domains[p.primary]?.viewer34?P('Customer data',N('Website coverage follows the verified connection. Existing access and subscription rules still apply.')+link('Manage connections','/budget')):'')+
    (p.online&&p.guests&&!p.fixtures&&p.domains[p.primary]?.viewer34?P('Open cricket results',N('Separate from supplier permissions. Publish the verified local Cricsheet archive with attribution and a selection of dated fixtures from Wikipedia. No live scores, private data, research, customer accounts or payments.')+
      metrics({'Open results':d.open40?'Published':'Off','Host':p.primary,'Until':at(p.until)})+
      A(B('open40',d.open40?'Withdraw open results':'Publish open results',!d.open40))):'')+
@@ -76,7 +74,7 @@ export async function open(view,ui){
     A(B('addHost','Add domain',true)+B('refreshHost','Refresh')+B('closeHost','Stop public access',false,!p.online)+B('restartHost','Restart public hosting',false,!p.online)+B('backupHost','Back up settings')+B('rollbackHost','Restore previous settings',false,!d.backup))+rows)+
    P('Publication settings',N('Guest content requires current distribution permission for every selected category. Each public launch still requires the separate security, rights and capacity review. Payments remain off.')+
     form('policy44',inp('bind','Dedicated local IPv4',p.bind||local)+inp('public','Public DNS IPv4 · confirm NAT mapping',p.public||local)+
-     inp('capacity',p.online&&p.domains[p.primary]?.viewer34?'Concurrent requests · edit in Change Sportmonks coverage':'Concurrent requests',p.capacity,'number',p.online&&p.domains[p.primary]?.viewer34?'min="1" max="32" readonly required':'min="1" max="100000" required')+inp('rpm','Requests per IP per minute',p.rpm,'number','min="1" max="6000" required')+
+     inp('capacity',p.online&&p.domains[p.primary]?.viewer34?'Concurrent requests · managed hosting':'Concurrent requests',p.capacity,'number',p.online&&p.domains[p.primary]?.viewer34?'min="1" max="32" readonly required':'min="1" max="100000" required')+inp('rpm','Requests per IP per minute',p.rpm,'number','min="1" max="6000" required')+
      inp('until','Guest distribution expires at start of date · UTC',p.until?new Date(p.until*1000).toISOString().slice(0,10):'','date')+
      Object.entries(flags).map(([k,label])=>tick(k,label,p[k])).join(''),'Save settings'))+
    P('Hosting activity',table(['Time','Event'],d.events.map(e=>[at(e.at),e.event]))))
@@ -90,27 +88,15 @@ export async function open(view,ui){
     (d.members44?.mode==='mail'?N('Email verification stays enabled.'):tick('instant','Instant free access · sign in on signup and accept eligible pending sign-ins',d.members44?.mode==='instant'))+
     tick('reviewed','I approve the free cohort, customer privacy notice, recovery and moderation on this host.',false)))
   on('close44',()=>confirmAction('Close customer access',current=>request({...cohort,current,enabled:false}),N('Keep guest access and all account records.')))
-  on('scope43',()=>confirmAction('Sportmonks on '+p.primary,(current,v)=>request({op:'hosting44',action:'scope43',scope:p.domains[p.primary].viewer34.digest,host:p.primary,confirm:true,current,
-    requestSlots:Number(v.requestSlots),keepCustomers:!!v.keep46,accessRevision:d.members44?.at||0,fixtures:!!v.fixtures,scores:!!v.scores,forecasts:!!v.forecasts,history:!!v.history,reference:v.ref43.trim(),rights:!!v.rights,until:Date.parse(v.until)/1000}),
-    inp('requestSlots','Simultaneous HTTP requests · 1–32 · keep tested value',p.capacity,'number','min="1" max="32" required')+
-    N('Sportmonks alone can supply live scores. Select both fixtures and scores within your coverage. Clear all categories to return to open results. Training is separate.')+
-    tick('fixtures','List fixtures for all accessible competitions',p.fixtures)+tick('scores','Display scores, lineups and delivery details',p.scores)+tick('forecasts','Display derived forecasts',p.forecasts)+tick('history','Display completed results',p.history)+
-    inp('until','Earlier of review date and permission expiry · UTC',new Date(p.until*1000).toISOString().slice(0,10),'date','required')+
-    inp('ref43','Existing agreement or consent reference · no keys','','text','maxlength="180"')+
-    (d.members44?.at?tick('keep46','Reconfirm current free sign-in and registration on this domain until the selected expiry. Leaving this off closes sign-in.',false):'')+
-    tick('rights','The selected uses, competitions and dates are covered for this site.',false)))
   on('open40',()=>change(d.open40?'holdOpen40':'publishOpen40',d.open40?'Withdraw open results':'Publish open results',{},N('Only the attributed open-data section on this domain changes. Supplier categories stay unchanged.')))
   on('refreshHost',()=>location.reload())
   on('launch34',()=>confirmAction('Launch the free viewer',(current,v)=>request({op:'hosting44',action:'publishGuest',current,confirm:true,
-   bind:v.bind.trim(),temporary:!!v.temporary,redirect:!!v.redirect,reference:v.reference.trim(),rights:!!v.rights,
-   fixtures:!!v.fixtures,scores:!!v.scores,forecasts:!!v.forecasts,history:!!v.history,secondary:!!v.secondary,until:Date.parse(v.until)/1000}),
+   bind:v.bind.trim(),temporary:!!v.temporary,redirect:!!v.redirect,reference:'',rights:false,
+   fixtures:false,scores:false,forecasts:false,history:false,secondary:false,until:Date.parse(v.until)/1000}),
    inp('bind','Dedicated IPv4',p.bind||local,'text','required')+
    tick('temporary','Use the generated crease-IP.sslip.io address',!p.primary)+tick('redirect','Redirect HTTP to HTTPS on unused TCP 80',false)+
    inp('until','Review date or earlier rights expiry · UTC',new Date(Date.now()+30*86400000).toISOString().slice(0,10),'date','required')+
-   more('Authorized public data',tick('fixtures','List Sportmonks fixtures',false)+tick('secondary','Include licensed Sportradar and OpenCricket schedules',false)+tick('scores','Scores and player details',false)+
-   tick('forecasts','Forecasts',false)+tick('history','Completed match results',false)+
-   inp('reference','Written distribution permission reference · no secrets','','text','maxlength="180"')+
-   tick('rights','I verified public use of the selected feed categories for every included competition through this date.',false))))
+   N('Provider coverage is managed once under Connections.')))
   on('closeHost',()=>change('close','Stop public access and registration'))
   on('addHost',()=>change('add','Add domain',{},inp('hostname','DNS hostname','','text','required maxlength="253"')))
   for(const a of ['restart','backup','rollback'])on(a+'Host',()=>change(a,a==='rollback'?'Restore previous settings with public access off':a+' public hosting'))
@@ -338,7 +324,7 @@ export async function open(view,ui){
       site.maintenance?'Turn off maintenance in Domains when ready.':!site.guests?'Review guest access in Domains.':
       (site.state||'No successful HTTPS check')+'. Review DNS and certificate status in Domains.','/hosting','Domains',!ready)
     if(site)add('Public coverage',site.scores?'Scores enabled':site.fixtures?'Fixtures only':'Provider off',
-     (site.fixtures?'Owner scope · ':'Domains → Sportmonks coverage has no fixture grant. Approve only covered categories. Quota reset does not publish scores. ')+(site.forecasts?'Forecasts enabled':'No public forecast')+' · Concurrent requests '+site.capacity+' · per IP '+(site.rpm??'—')+'/min','/hosting','Review access')
+     (site.fixtures?'Owner scope · ':'Review website coverage in Connections. ')+(site.forecasts?'Forecasts enabled':'No public forecast')+' · Concurrent requests '+site.capacity+' · per IP '+(site.rpm??'—')+'/min','/hosting','Review access')
     if(resources)add('Server resources',resources.rss+' MiB in use',
       'Sampled peak '+resources.peak+' MiB · '+resources.points+' samples over '+resources.seconds+'s · host CPU '+(resources.host??'pending')+'% · app CPU '+(resources.app??'pending')+'% · '+at(resources.at),'/feeds','Matches')
     const traffic=resources?.traffic
@@ -399,7 +385,7 @@ export async function open(view,ui){
   const names={sportmonks:'Sportmonks',sportradar:'Sportradar',gemini:'Gemini',openmeteo:'Open-Meteo',metnorway:'MET Norway · public weather',
    openai:'OpenAI',groq:'Groq',anthropic:'Anthropic',telegram:'Telegram',opencricket:'OpenCricket',gnews:'GNews',
    bbc:'BBC',hindustan:'Hindustan Times',akashvani:'Akashvani',cricinfo:'Cricinfo'}
-  const main=['sportmonks','sportradar','gemini','metnorway']
+  const main=['sportmonks','sportradar','gemini','openmeteo','metnorway']
   const ai=['openai','groq','anthropic']
   const read=()=>desk({op:'provider34',action:'status'})
   const research=async data=>{
@@ -420,9 +406,10 @@ export async function open(view,ui){
   const rows=initial.providers.filter(i=>Object.hasOwn(names,i.name))
   const featured=i=>main.includes(i.name)||i.key==='Saved'||i.key==='Locked'||i.limit!=null||i.last_attempt||profile(i.name)?.saved
   const list=items=>'<div class="cards46">'+items.map(i=>'<article class="provider46" data-provider34="'+i.name+'"></article>').join('')+'</div>'
+  const keys62=k=>['sportmonks','sportradar','gemini','openmeteo','metnorway'].includes(k)
   const ordered=main.map(k=>rows.find(i=>i.name===k)).filter(Boolean).concat(rows.filter(i=>!main.includes(i.name)&&featured(i)))
-  render('APIs','<div class="status50"><output id="receipt34" role="status"></output>'+B('refreshAPI','Refresh usage')+'</div>'+
-   '<section id="sources40" aria-label="API switches"></section>'+list(ordered)+more('Other providers',list(rows.filter(i=>!featured(i))))+
+  render('Connections','<div class="status50"><output id="receipt34" role="status"></output>'+B('refreshAPI','Refresh usage')+'</div>'+
+   list(ordered.filter(i=>keys62(i.name)))+'<section id="sources40" aria-label="Source details"></section>'+more('Other connections',list(rows.filter(i=>!ordered.includes(i)||!keys62(i.name))))+
    '<details id="advanced34" class="fold40"><summary>Advanced · budget and permissions</summary>'+
    (b?.saved48&&(b.saved48[0]>b.ceiling||b.saved48[1]>b.gemini)?N('A higher saved budget is on hold. The limits below apply until the owner explicitly changes them. Provider invoices are separate.'):'')+
    (b?N('Estimated this month ₹'+b.estimated+' of ₹'+b.cap+' · '+b.level+'. Your provider invoice determines the actual charge.'):'')+
@@ -492,6 +479,7 @@ export async function open(view,ui){
   function applyStatus(i){
    const area=card(i.name)
    if(!area)return
+   if(!area.querySelector('details[open]')&&!area.contains(document.activeElement)){build(i);return}
    area.querySelector('.readings34').innerHTML=stats(i)
    area.querySelector('.detail34').innerHTML=technical(i)
   }
@@ -518,14 +506,24 @@ export async function open(view,ui){
     (saved?'Saved · leave blank to keep':k==='openmeteo'?'Optional for free use':'Enter a key')+'"'):''
    const cap=inp('daily',k==='sportradar'?'Local daily safety cap · see Automatic checks for Cricket v2 usage':'Daily limit',i.limit??'','number','inputmode="numeric" min="1" max="100000000" step="1" required')
    const route=model?'#advanced34':rss||k==='gemini'||k==='openmeteo'?'/news-weather':'/api-setup'
-   area.innerHTML='<div class="readings34">'+stats(i)+'</div>'+
-    (k==='sportmonks'&&i.major?N('Private collection ends '+new Date(i.termEnd*1000).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST. Renewal, public coverage and learning are separate.')+B('term48','Record existing term'):'')+
+   const publication=i.publication
+   const attention=i.unavailable?'Check the last response.':i.paused?'Collection paused.':i.remaining===0?'Waiting for allowance reset.':
+    i.reason||(publication?.host&&!publication.supported.fixtures?(publication.kind==='private'?'Record website coverage if included in your order.':'Check the order date and successful collection.'):'')
+   const state=i.unavailable?'Unavailable':attention||(!i.last_ok&&!i.verified)?'Needs attention':'Connected'
+   const issue=attention||(!i.last_ok&&!i.verified?'Waiting for the first successful check.':'')
+   const opened=!!area.querySelector('.connection62[open]')
+   const slots=publication?Object.entries(publication.supported).filter(([,v])=>v).map(([k])=>k).join(', '):''
+   area.innerHTML='<header class="connHead62"><strong>'+E(name)+'</strong><span>'+E(state)+'</span></header>'+
+    N('Last success '+at(i.last_ok)+(i.remaining!=null?' · '+fmt(i.remaining)+' local requests left':'')+(i.reset?' · Reset '+at(i.reset):''))+
+    (issue?N(issue):'')+(slots?N('Website · '+slots):'')+
+    '<output role="status"></output><details class="connection62" '+(opened?'open':'')+'><summary>Edit connection</summary>'+
+    (k==='sportmonks'&&i.major?N('Private collection through '+new Date(i.termEnd*1000).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST.'): '')+
     (k==='metnorway'?N('Open stadium forecast · no key · CC BY 4.0 · cached by location. No model adjustment.'): '')+
     (model&&!authorized?N('Choose permitted tasks and model costs in Advanced before connecting this provider.'):'')+
     form('connect-'+k,'<div class="apiFields34">'+key+cap+'</div>'+
      '<div class="actions wrap">'+(masked&&saved?B('edit-'+k,'Edit'):'')+
      (k!=='metnorway'&&(!model||authorized)?B('test-'+k,'Test connection'):'')+'</div>','Save')+
-    '<output role="status"></output>'+more('Advanced',A(B('hold-'+k,i.paused?'Resume':'Pause')+
+    '</details>'+more('Usage & diagnostics','<div class="readings34">'+stats(i)+'</div>'+A(B('hold-'+k,i.paused?'Resume':'Pause')+
       (saved||i.key==='Locked'?B('remove-'+k,'Remove key'):''))+
      '<div class="detail34">'+technical(i)+'</div>'+link('Review permissions',route))
    const formEl=area.querySelector('form'),keyEl=formEl.elements.secret,limit=formEl.elements.daily,feedback=area.querySelector('output')
@@ -549,7 +547,7 @@ export async function open(view,ui){
     ++version
     build(result.provider)
     await switches40(await read())
-    area.querySelector('output').textContent=msg
+    area.querySelector('output').textContent=result.notice||msg
     clearTimeout(timer);timer=setTimeout(refresh,60000)
    }
    submit('connect-'+k,v=>{
@@ -559,14 +557,22 @@ export async function open(view,ui){
     const major=k==='sportmonks'&&!i.major
     const permission=gemini?'<label>Existing Gemini project<select name="mode" required><option value="">Choose project mode</option>'+
      '<option value="free">Free only</option><option value="prepaid">Authorized existing credits</option></select></label>'+
-     N('Authorize approved, de-identified news cues and synthetic tests until disabled. Existing credits may incur charges. Free requests may be used to improve Google services. Test the saved connection before processing.'):
-     major?N('Confirm existing private Sportmonks Major access. Use Record existing term for a verified current subscription. Private collection only.'):
+     N('Authorize approved, de-identified news cues and synthetic tests until disabled. Existing credits may incur charges. Free requests may be used to improve Google services. The saved project is validated before use.'):
+     major?N('Confirm existing private Sportmonks Major access. Use a confirmed term when required. Private collection only.'):
      authorized?N('Preserve the approved tasks for '+p.model+'. A replacement key requires another capability check.'):
      N('Existing permissions and subscription restrictions still apply.')
+    const order=k==='sportmonks'&&i.major?more('Record existing term · only if changed',inp('reference','Order reference · no credentials','','text','maxlength="80"')+inp('expiry','Private access through · IST','','datetime-local')+tick('confirmedTerm','I verified this subscription term.',false)):''
+    const coverage=publication?.host&&publication.scope?
+     '<label>Agreement for '+E(publication.host)+'<select name="coverage"><option value="">Keep existing coverage</option><option value="schedule">Schedules only</option><option value="live">Schedules and live scorecards</option><option value="results">Scorecards including results</option><option value="liveModel">Live scorecards and member forecasts</option><option value="complete">Scorecards, results and member forecasts</option><option value="private">Withdraw website coverage</option></select></label>'+
+     more('Website agreement details',N('For a new scope enter the order or consent covering these uses for this site. Scorecards include players and deliveries. No training rights are inferred.')+inp('ref62','Agreement reference · no keys','','text','maxlength="180"')+inp('end62','Coverage through · IST','','datetime-local')+tick('allow62','I confirm this scope and its dates, or withdrawal.',false)):''
+    const weatherCheck=k==='openmeteo'?'<label>Private noncommercial validation<select name="station"><option value="">Keep current checks</option>'+initial.venues.map(v=>'<option>'+E(v)+'</option>').join('')+'</select></label>':''
     confirmAction('Save '+name,async(current,q)=>{
      const args={daily,secret:keyEl?.value.trim()||''}
      if(gemini)args.mode=q.mode
      if(major)args.mode='major'
+     if(q.expiry||q.reference||q.confirmedTerm)args.term={previous:i.termEnd,reference:q.reference.trim(),expiry:q.expiry,verified:q.confirmedTerm==='on'}
+     if(q.coverage)args.agreement={host:publication.host,scope:publication.scope,customer:publication.customer,kind:q.coverage,reference:q.ref62.trim(),end:q.end62,attest:q.allow62==='on'}
+     if(q.station)args.station=q.station
      if(authorized&&args.secret){
       const data=await research({op:'save',provider:k,version:p.version,model:p.model,tasks:p.tasks,authorized:true,
         monthly:p.monthly,daily:p.daily,per:p.per,secret:args.secret,current,confirm:true})
@@ -574,19 +580,27 @@ export async function open(view,ui){
       args.secret=''
      }
      return action('save',current,args)
-    },N(fmt(daily)+' requests per day. '+(newKey?'Save the entered credential.':saved?'Keep the saved credential.':'')+' No subscription changes.')+permission,
+    },N(fmt(daily)+' requests per day. '+(newKey?'Save the entered credential.':saved?'Keep the saved credential.':'')+' One included validation request may be used. No subscription changes.')+permission+order+coverage+weatherCheck,
     done(name+' settings saved.'))
+    const choice=modal.querySelector('[name=coverage]')
+    if(choice){
+     const box=modal.querySelector('[name=allow62]').closest('details')
+     const sync=()=>{
+      box.open=!!choice.value;box.hidden=!choice.value
+      for(const field of ['ref62','end62']){
+       const input=box.querySelector('[name='+field+']')
+       input.required=!!choice.value&&choice.value!=='private'
+       input.closest('label').hidden=!input.required
+      }
+      box.querySelector('[name=allow62]').required=!!choice.value
+     }
+     choice.onchange=sync;sync()
+    }
    })
    const withCleanForm=fn=>()=>{
     if(keyEl?.value||limit.value!==limit.defaultValue){feedback.textContent='Save your edits first or clear them to use the saved settings.';return}
     fn()
    }
-   if(k==='sportmonks'&&i.major)on('term48',withCleanForm(()=>confirmAction('Existing Sportmonks access',
-    (current,q)=>action('term48',current,{previous:i.termEnd,reference:q.reference,expiry:q.expiry,verified:q.confirmedTerm==='on'}),
-    N('Use the confirmed end of your existing Cricket term. This does not buy, renew, publish, resume a paused connection or grant training rights.')+
-    inp('reference','Order reference only · no API keys','','text','required minlength="4" maxlength="80"')+
-    inp('expiry','Access stops at this time in India','','datetime-local','required')+
-    tick('confirmedTerm','I verified this active subscription and the expiry in IST.',false),done('Private access window updated.'))))
    on('hold-'+k,withCleanForm(()=>{
     const verb=i.paused?'resume':'pause'
     confirmAction((i.paused?'Resume ':'Pause ')+name,current=>action(verb,current),
@@ -696,7 +710,7 @@ export async function open(view,ui){
      (k==='metnorway'?'':B('probe40-'+k,'Test',false,!!i.paused||i.unavailable)))+'</td></tr>'
    }
    const items=keys40.map(k=>sources.find(i=>i.name===k)).filter(Boolean)
-   centre.innerHTML='<div id="stadium53">'+weather53(settings)+'</div>'+P('API switches & permissions',N('Requests control each connection. Automatic collection and Gemini use have separate permissions. Turning a source off keeps its saved key. '+
+   centre.innerHTML='<div id="stadium53">'+weather53(settings)+'</div>'+more('Readers, pauses & automatic checks',N('Requests control each connection. Automatic collection and Gemini use have separate permissions. Turning a source off keeps its saved key. '+
       (!setup?'News settings unavailable. Refresh to retry.':setup.offline?'Offline mode is on.':setup.daily?'Shared scheduling is on.':'Shared scheduling is off.'))+
      '<div style="overflow:auto"><table><thead><tr><th>Source</th><th>Requests</th><th>Processing</th><th>Controls</th></tr></thead><tbody>'+items.map(row).join('')+'</tbody></table></div>'+
      A(B('checks40','Check permitted sources',true)+B('reload40','Refresh switches')+(setup?B('poll40','Shared polling'):''))
@@ -708,9 +722,9 @@ export async function open(view,ui){
       j.tokens.join(' / ')+' tokens',j.estimate!=null?'₹'+j.estimate.toFixed(3)+' estimate':'Cost not confirmed',
       j.reads+' shared reads this process',j.snapshot,...j.sources].join(' · '))).join('')
     centre.insertAdjacentHTML('beforeend',P('Match explanations',N([ai.enabled?editor.status:'Disabled',reason,
-      (editor.ready||0)+' cached',(editor.due||0)+' due',editor.success?'Last success '+at(editor.success):'No recent completion'].filter(Boolean).join(' · '))+jobs))
+      (editor.ready||0)+' cached',(editor.due||0)+' due',editor.success?'Last success '+at(editor.success):'No recent completion'].filter(Boolean).join(' · '))+more('Request history',jobs)))
    }
-   if(setup?.weather61?.length)centre.insertAdjacentHTML('beforeend',P('Public stadium checks',setup.weather61.map(r=>N(
+   if(setup?.weather61?.length)centre.insertAdjacentHTML('beforeend',more('Public stadium checks',setup.weather61.map(r=>N(
     [r.site,r.checked?'Checked '+at(r.checked):'Waiting',r.http61?'HTTP '+r.http61:'',r.error,
       r.retry?'Retry after '+at(r.retry):'',r.expires61?'Expires '+at(r.expires61):''].filter(Boolean).join(' · '))).join('')))
    const done40=async msg=>{

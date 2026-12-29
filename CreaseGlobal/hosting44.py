@@ -153,7 +153,7 @@ def record(event):
         LOG.append(dict(at=time.time(),event=event))
         del LOG[:-40]
 
-def manage(g,q):
+def manage(g,q,*,connection=None):
     action=q.get('action','status')
     with LOCK:
         d=read()
@@ -208,7 +208,7 @@ def manage(g,q):
                 members44.update(g,p,q)
             elif action=='scope43':
                 import viewer_edge34
-                viewer_edge34.rescope(g,p,q)
+                viewer_edge34.rescope(g,p,q,connection=connection)
             elif action=='publishGuest':
                 import viewer_edge34
                 viewer_edge34.launch(g,p,q)
