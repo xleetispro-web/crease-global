@@ -209,7 +209,7 @@
     return filterPage54(items).filter(f=>f.id&&!seen.has(f.id)&&seen.add(f.id)).map(f=>[f,sortKey(f)])
       .sort(([,a],[,b])=>{for(let i=0;i<a.length;i++)if(a[i]!==b[i])return a[i]-b[i];return 0}).map(([f])=>f)
   }
-  const mark54=f=>JSON.stringify([f.id,f.received,f.stamp,f.revision52,f.last52,f.currentRoles66,f.teams,f.status,f.innings,f.periods,f.pause,f.displayStatus,f.result,f.start,f.venue,f.toss,f.xi_confirmed]);
+  const mark54=f=>JSON.stringify([f.id,f.received,f.stamp,f.revision52,f.last52,f.currentRoles66,f.teams,f.status,f.innings,f.periods,f.pause,f.displayStatus,f.result,f.start,f.venue,f.toss,f.xi_confirmed,f.sheet69?.confirmed,f.ground69?.n,f.history71?.before,f.coverage71?.issued]);
   function highlight54(f){
     const key=escape(f.id);
     return '<article class="pick54" data-pick="'+key+'">'+card(f)+
@@ -1251,8 +1251,9 @@
     if(!values||(!chase&&(!f.teams.includes(w.team1)||!f.teams.includes(w.team2)||w.team1===w.team2)))return '';
     const names=chase?[w.chaser]:[w.team1,w.team2,'Tie'];
     const title=chase?'Reach the target':f.status==='Upcoming'?'Pre-match · win in regulation':'Win in regulation';
-    const meta=mini?'':'<small>Crease · '+age53(a?.published||o?.issued)+' · No result excluded'+(chase?' · Tie not estimated separately':' · Before tie-break')+'</small>';
-    return '<div class="win69 '+(mini?'small69':'')+'"><b>'+title+'</b>'+names.map((n,i)=>'<div><span>'+escape(n)+'</span><progress aria-label="'+escape(n)+'" max="1" value="'+ps[i]+'"></progress><strong>'+values[i]+'</strong></div>').join('')+meta+'</div>'
+    const leader=!mini&&!chase?(w.win1===w.win2?'Level':names[w.win1>w.win2?0:1]+' ahead'):'';
+    const meta=mini?'':'<small>Crease · '+(chase?'chase model':'match-1')+' · '+age53(a?.published||o?.issued)+' · No result excluded'+(chase?' · Tie not estimated separately':' · Before tie-break')+'</small>';
+    return '<div class="win69 '+(mini?'small69':'')+'"><b>'+title+'</b>'+(leader?'<small>'+escape(leader)+'</small>':'')+names.map((n,i)=>'<div><span class="symbol71">'+(i<2&&!mini?crest(n):'')+escape(n)+'</span><progress aria-label="'+escape(n)+'" max="1" value="'+ps[i]+'"></progress><strong>'+values[i]+'</strong></div>').join('')+meta+'</div>'
   }
   function reasons69(f,a){
     const p=f.periods?.at(-1),x=f.currentRoles66, left=f.allocation69?.remaining, g=f.ground69;
@@ -1262,14 +1263,21 @@
     const r=[];
     if(f.need69>0&&left>0)r.push(f.need69+' from '+left+' balls · '+decimal(f.need69*6/left)+' per over needed');
     if(p)r.push(p.team+' '+p.runs+'/'+p.wickets+' after '+p.overs+' overs');
+    if(p&&a?.win&&Number.isFinite(left))r.push((10-p.wickets)+' wickets left · '+left+' balls remaining');
     if(x?.striker)r.push(x.striker+' on strike'+(x.bowler?' against '+x.bowler:' · bowler pending'));
     if(f.toss)r.push(f.toss);
     if(f.status==='Upcoming')r.push(f.sheet69?.confirmed||xi60(f)?'Playing XIs confirmed':'Playing XI not announced');
-    if(g)r.push(g.n+' earlier first innings here averaged '+g.avg+' runs');
+    if(g&&g.until>now())r.push(g.n===1?'Only one previous innings here · '+g.avg+' runs':g.n+' earlier first innings here averaged '+g.avg+' runs');
     if(f.weatherNote69)r.push('Reported conditions · '+f.weatherNote69.text);
     return r.slice(0,3)
   }
   function glance69(f,a){
+    const w=a?.win;
+    if(w?.chaser&&prob(w.reach))return w.chaser+' · '+pct47(w.reach).replace('&lt;','<').replace('&gt;','>')+' to reach target';
+    if(w&&prob(w.win1)&&prob(w.win2)){
+      const i=w.win1>=w.win2?0:1,values=rounded47([w.win1,w.win2,w.tie]);
+      if(values)return (w.win1===w.win2?'Level':(i?w.team2:w.team1)+' · '+values[i]+' to win in regulation')
+    }
     if(a?.windows?.['5']?.runs!=null&&a.remaining>=30)return angleLine54(f,a);
     if(a?.over?.runs!=null)return 'This over · '+decimal(a.over.runs)+' more runs projected';
     if(a&&prob(a.wicket))return 'Next delivery · '+pct47(a.wicket).replace('&lt;','<').replace('&gt;','>')+' wicket chance';
@@ -1281,26 +1289,38 @@
   }
   function insight69(f,a){
     const first=glance69(f,a);
-    const why=reasons69(f,a).filter(x=>x!==first).slice(0,2);
-    return '<button type="button" class="angle54 spark69" data-insight="'+escape(f.id)+'" aria-haspopup="dialog" aria-label="Open Sixth Sense match insight">'+CG50.spark('Sixth Sense',34)+'<span><b>Sixth Sense</b><strong>'+escape(first)+'</strong><small>'+escape(why.join(' · ')||'Match context')+'</small><small class="reason69">'+(a?'Forecast · '+age53(a.published):'Match facts')+' · Why?</small></span>'+icon('next')+'</button>'
+    const why=reasons69(f,a).filter(x=>x!==first).slice(0,3);
+    return '<button type="button" class="angle54 spark69" data-insight="'+escape(f.id)+'" aria-haspopup="dialog" aria-label="Open Sixth Sense match insight">'+CG50.spark('Sixth Sense',34)+'<span><b>Sixth Sense</b><strong>'+escape(first)+'</strong><small>'+escape(why.join(' · ')||'Match context')+'</small><small class="reason69">'+(a?'Forecast · '+age53(a.published):'Match facts')+(a?.win?' · Match context shown separately':'')+' · Why?</small></span>'+icon('next')+'</button>'
   }
   const people69=f=>f.sheet69?.players||[];
   function link69(p,name){
     return p?'<button type="button" class="name69" data-person69="'+escape(p)+'">'+escape(name)+'</button>':escape(name)
   }
+  let lastPair71='';
   function matchup69(f){
-    if(f.status!=='Live'||f.pause||delayed(f))return '';
-    if(pair64(f))return duel64(f);
+    if(f.status!=='Live'||f.pause||delayed(f)||disconnected||f.revised)return '';
     const ids=f.active69,x=f.currentRoles66;
+    if((!ids||!x)&&pair64(f))return duel64(f);
     if(!x||!ids)return roles54(null,f);
+    const key=[f.id,ids.striker,ids.bowler].join('|'),changed=key!==lastPair71&&motion54();lastPair71=key;
     const who=(role,k)=>{
       const name=x[k],p=people69(f).find(v=>v.id===ids[k]),skill=(k==='striker'?p?.hand:p?.style)||'';
       const initials=name?name.split(/\s+/).slice(0,2).map(v=>v[0]).join(''):'…';
-      return '<div class="person69"><span class="avatar64">'+escape(initials)+'</span><small>'+role+'</small>'+link69(p?.id,name||'Awaiting confirmation')+'<small>'+escape(skill.replaceAll('_',' '))+'</small></div>'
+      const s=f.sheet69?.sheets?.at(-1),bat=k==='striker',n=(bat?s?.bat:s?.bowl)?.find(z=>z.id===ids[k]);
+      const form=p?.form71?.['5']||f.duel64?.windows69?.[bat?0:1]?.['5'];
+      const recent=form?.n?'Last '+form.n+' · '+(bat?form.runs+' runs':form.wickets+' wickets'):'';
+      const line=n&&Number.isInteger(n.runs)&&Number.isInteger(n.balls)?(bat?n.runs+' off '+n.balls:Number.isInteger(n.wickets)?n.wickets+'/'+n.runs+' · '+Math.floor(n.balls/6)+'.'+(n.balls%6)+' ov':''):'';
+      return '<div class="person69"><span class="avatar64">'+escape(initials)+'</span><small>'+role+'</small>'+link69(p?.id,name||'Awaiting confirmation')+'<small>'+escape(skill.replaceAll('_',' '))+'</small><strong>'+escape(line)+'</strong>'+badges71(p,f.format)+(recent?'<small>'+escape(recent)+'</small>':'')+'</div>'
     };
-    const d=f.duel64,q=d?.overall;
-    return '<section class="panel head69"><div class="face69">'+who('Striker','striker')+'<small>vs</small>'+who('Bowler','bowler')+'</div><div class="under69">'+escape(x.non_striker?'Non-striker · '+x.non_striker:'Partner pending')+'</div><details data-keep="pair69"><summary>'+escape(d?.label||'Limited data')+(q?.balls?' · '+q.runs+' runs / '+q.balls+' balls · '+q.dismissals+' out':' · Why?')+'</summary>'+
-      hint(escape(d?.why||'No verified same-format sample for these two players.'))+(d?[['selected24','24 months'],['league','This competition'],['venue','This ground']].map(([k,l])=>d[k]?.balls?hint(l+' · '+d[k].runs+' runs / '+d[k].balls+' balls · '+d[k].dismissals+' out'):'').join(''):'')+'</details></section>'
+    const d=f.duel64,q=d?.overall,split=f.direct71||{};
+    const cases=Object.entries(split).filter(([,v])=>v.balls>0);
+    const line=v=>v.runs+' runs / '+v.balls+' balls · '+v.dismissals+' out';
+    const current=cases.length===1?cases[0][1]:q;
+    const figures=(cases.length&&f.history71?hint(escape(f.format)+' · since '+escape(f.history71.since)):'')+cases.map(([k,v])=>hint(escape(k)+' · '+line(v))).join('');
+    const extras=d?[['selected24','24 months'],['league','This competition'],['venue','This ground']].map(([k,l])=>d[k]?.balls?hint(l+' · '+line(d[k])):'').join(''):'';
+    const note=d?.why||(cases.length?'Recorded meetings · limited evidence for an advantage.':'No verified same-format sample for these two players.');
+    const non=people69(f).find(v=>v.id===ids.non_striker);
+    return '<section class="panel head69"><div class="face69'+(changed?' change71':'')+'">'+who('Striker','striker')+'<small>VS</small>'+who('Bowler','bowler')+'</div><div class="under69">'+(x.non_striker?'Non-striker · '+link69(non?.id,x.non_striker):'Partner pending')+'</div><details data-keep="pair69"><summary>'+escape(d?.label||'Limited data')+(current?.balls?' · '+line(current):' · Why?')+'</summary>'+hint(escape(note))+figures+extras+'</details></section>'
   }
   function score69(f){
     const sheets=f.sheet69?.sheets||[];
@@ -1326,38 +1346,65 @@
       rows.filter(b=>!seen.has(b.tag)&&seen.add(b.tag)).map(b=>'<article class="ball69" data-ball69="'+escape(b.tag)+'"><b>'+escape(b.over)+'</b><strong class="'+(b.out?'out69':b.boundary?'rope69':'')+'">'+(b.out?'W':b.wide?'Wd':b.nb?'Nb':b.runs)+'</strong><div><small>'+escape(b.team)+(b.hasText?'':' · delivery')+'</small>'+escape(b.words)+'</div></article>').join('')+
       (error69?hint(escape(error69)):'')+(frozen.older69&&!error69?'<button data-more69="1" '+(busy69?'disabled':'')+'>'+(busy69?'Loading…':'Older overs')+'</button>':'')+'</section>'
   }
-  function players69(f){
-    const all=people69(f),p=all.find(x=>x.id===player69);
-    const rank=f.format==='T20'?'T20I':f.format;
+  function badges71(p,fmt,full=false){
+    const wanted=fmt==='T20'?'T20I':fmt;
+    const list=(p?.icc71?.length?p.icc71:(p?.rank||[]).map(z=>({...z,fmt:wanted}))).filter(z=>z.fmt===wanted||full);
+    const names={batsman:'Bat',batter:'Bat',bowler:'Bowl',all_rounder:'All-round',allrounder:'All-round'};
+    return list.map(z=>'<small class="badge71">ICC '+escape(z.fmt)+' '+escape(names[z.role]||z.role.replaceAll('_',' '))+' #'+z.rank+' <time>'+escape(z.asof)+'</time></small>').join('')
+  }
+  function spotlight71(f){
+    const news=(f.news71||[]).filter(z=>z.link.startsWith('https://www.icc-cricket.com/'));
+    return '<section class="panel sheet69"><h2>Team news</h2>'+(news.map(z=>'<article class="note71"><small>'+escape(z.date)+' · '+escape(z.source)+'</small><p>'+escape(z.text)+'</p><a rel="noopener noreferrer" target="_blank" href="'+escape(z.link)+'">Read at '+escape(z.source)+' ↗</a></article>').join('')||hint('No verified team update for this fixture yet.'))+hint('Reports are context. Selection follows the confirmed XI.')+'</section>'
+  }
+  function audit71(f){
+    const c=f.coverage71,u=f.lab71;
+    if(!c&&!u&&!f.preHold71)return '';
+    return '<details class="panel audit71" data-keep="audit71"><summary>Forecast record · '+(c?c.issued+' issued':'Awaiting play')+'</summary>'+
+      hint('Roanuz · '+(delayed(f)?'Last known state':'Last feed receipt')+' '+age53(f.received))+
+      (c?hint('Next delivery · '+c.observed+' observed after forecast / '+c.attempts+' deliveries · '+c.pending+' pending · '+c.missed+' missed · '+c.withdrawn+' withdrawn')+
+        hint('Independent settlements not available in this feed.')+
+        (c.n?hint('Wicket Brier · '+c.descriptive.toFixed(5)+' on '+c.n+' comparisons · lower is better. Timing unverified, descriptive only.'):hint('No scored sample yet.')):hint('Evaluation begins with supported deliveries.'))+
+      (u?hint('Research · '+escape(u.state)+' · receipt '+age53(u.at))+(u.fits||[]).map(v=>hint(escape(v.group)+' · '+v.added+' deliveries in research fit · uncalibrated')).join(''):hint('Training receipt unavailable.'))+
+      hint('Research fits stay outside the published model.')+'</details>'
+  }
+  function players69(f,overview=false){
+    const all=people69(f),p=!overview&&all.find(x=>x.id===player69),confirmed=f.sheet69?.confirmed;
+    const role=v=>[v.captain?'Captain':'',v.keeper?'Wicketkeeper':'',v.hand?.replaceAll('_',' '),v.style?.replaceAll('_',' ')].filter(Boolean).join(' · ');
+    const chosen=v=>confirmed?(v.selected71===false?'Squad':'Playing XI'):'Squad';
     let details='';
     if(p){
       const at=p.id===f.active69?.striker?0:p.id===f.active69?.bowler?1:-1,hist=f.duel64?.windows69?.[at];
-      details='<section class="panel sheet69"><h2>'+escape(p.name)+'</h2>'+hint(join(f.teams[p.side],p.captain?'Captain':'',p.keeper?'Wicketkeeper':'',p.hand?.replaceAll('_',' '),p.style?.replaceAll('_',' ')))+
-        (p.rank||[]).map(z=>hint('ICC '+escape(rank)+' ranking · '+escape(z.role.replaceAll('_',' '))+' #'+z.rank+' · '+escape(z.asof))).join('')+
-        (hist?[['5','Last 5'],['10','Last 10'],['20','Last 20'],['year','Year to date'],['24m','Last 24 months']].map(([k,l])=>hist[k]?.n?hint(l+' · '+hist[k].n+' matches · '+(at===0?hist[k].runs+' runs':hist[k].wickets+' wickets')):'').join(''):'')+'</section>'
+      const scope=f.history71;
+      details='<section class="panel sheet69 bio71" tabindex="-1"><small>'+escape(f.teams[p.side])+' · '+chosen(p)+'</small><h2>'+escape(p.name)+'</h2>'+hint(escape(role(p)))+
+        badges71(p,f.format,true)+(p.form71&&Object.keys(p.form71).length?
+        '<h3>Recent form · '+escape(f.format)+' · '+escape(scope?.scope||'Same format')+'</h3>'+
+        (scope?hint('Available matches from '+escape(scope.since)+' · before '+escape(scope.before)):'')+
+        Object.values(p.form71).filter((v,i,a)=>!i||v.n!==a[i-1].n).map(v=>'<p>Last '+v.n+' · <b>'+v.runs+' runs</b> / '+v.balls+' balls'+(v.legal?' · <b>'+v.wickets+' wickets</b> / '+v.legal+' legal balls':'')+'</p>').join(''):
+        hist?[['5','Last 5'],['10','Last 10'],['20','Last 20'],['year','Year to date'],['24m','Last 24 months']].map(([k,l])=>hist[k]?.n?hint(l+' · '+hist[k].n+' matches · '+(at===0?hist[k].runs+' runs':hist[k].wickets+' wickets')):'').join(''):hint('No verified form sample for this player.'))+'</section>'
     }
-    return details+(all.length?'<section class="panel sheet69"><h2>'+(f.sheet69.confirmed?'Playing XI':'Squads')+'</h2>'+(f.sheet69.confirmed?'':hint('Playing XI not announced'))+f.teams.map((team,i)=>'<h3>'+escape(team)+'</h3><div class="people69">'+all.filter(v=>v.side===i).map(v=>link69(v.id,v.name)+(v.captain?' ©':'')).join('')+'</div>').join('')+'</section>':teams60(f)||hint('Playing XI not announced'))
+    return details+(all.length?'<section class="panel sheet69 squad71"><h2>'+(confirmed?'Playing XI & squads':'Squads')+'</h2>'+(confirmed?hint('Confirmed players first'):hint('Playing XI not announced'))+'<div class="teams71">'+f.teams.map((team,i)=>'<section><h3 class="team62">'+crest(team)+escape(team)+'</h3>'+all.filter(v=>v.side===i).map((v,j,group)=>(v.selected71===false&&group[j-1]?.selected71!==false?'<h3>Other squad members</h3>':'')+'<button type="button" data-person69="'+escape(v.id)+'" class="roster71"><b>'+escape(v.name)+'</b><small>'+escape([chosen(v),role(v)].filter(Boolean).join(' · '))+'</small>'+badges71(v,f.format)+'</button>').join('')+'</section>').join('')+'</div></section>':teams60(f)||hint('Playing XI not announced'))
   }
   function venue69(f){
     const g=f.ground69;
     if(!f.venue&&!g)return '';
-    return zone('venue',escape(f.venue||'Ground'),g&&g.until>now()?'<div class="avg69"><strong>'+g.avg+'</strong><div>First-innings average · previous 24 months<small>'+escape(g.format)+' · '+(g.gender==='female'?'Women':'Men')+' · all competitions · '+g.n+' innings'+(g.n<8?' · limited sample':'')+'</small></div></div>'+
-      hint(escape(g.first)+' – '+escape(g.last)+' · covered games only'+(g.archive?' · Cricsheet':'')+(g.extra?' · Roanuz':'')):hint('No matching two-year sample available.'))
+    return zone('venue',escape(f.venue||'Ground'),g&&g.until>now()?'<div class="avg69"><strong>'+g.avg+'</strong><div>Average first-innings score · previous 24 months<small>'+escape(g.format)+' · '+(g.gender==='female'?'Women':'Men')+' · '+(g.international71?'internationals':'all competitions')+' · '+g.n+' innings'+(g.n<8?' · limited sample':'')+'</small></div></div>'+
+      (g.typical71?hint('Middle half · '+g.typical71.join('–')+' runs · '+g.wickets71+' wickets on average'):'')+hint(escape(g.start||g.first)+' – before '+escape(g.before||g.last)+' · covered games only'+(g.archive?' · Cricsheet':'')+(g.extra?' · Roanuz':'')):hint('No matching two-year sample available.'))
   }
   function premium69(f,a,route,toss,heading,extra,classic){
-    const names=['Overview','Scorecard','Commentary','Players'];
+    const names=['Overview','Scorecard','Commentary','Players','News'];
     const tabs='<nav class="tabs69 nav69" aria-label="Match views">'+names.map(v=>'<button data-view69="'+v+'" aria-pressed="'+(v===tab69)+'">'+v+'</button>').join('')+'</nav>';
     let body='';
     if(tab69==='Scorecard')body=score69(f);
     else if(tab69==='Commentary')body=notes69(f);
     else if(tab69==='Players')body=players69(f);
+    else if(tab69==='News')body=spotlight71(f);
     else{
       const x=f.weatherNote69;
       const sky=f.weather49?weather49(f,null):zone('weather','Weather',x?'<strong>'+escape(x.text.replace('|',' · '))+'</strong>'+hint('Provider report received '+age53(x.received)+' · forecast time and dew unconfirmed'):hint('Match-hour forecast unavailable · dew unknown'));
-      const win=win69(f,a);
-      body='<div class="hub69"><div class="stack">'+win+insight69(f,a)+matchup69(f)+
+      const win=win69(f,a)||(f.preHold71?hint(escape(f.preHold71)):'');
+      body='<div class="hub69"><div class="stack">'+win+matchup69(f)+insight69(f,a)+
         (a?quick54(f,a,'')+numbers47(a,'')+over47(f,a)+ahead47(f,a):f.status==='Live'&&!f.pause?hint(escape(delayed(f)?'Last known score · estimates paused.':f.reason||'Win estimate unavailable.')):'')+
-        '</div><aside class="stack">'+toss+venue69(f)+sky+(a?classic:'')+'</aside></div>'
+        '</div><aside class="stack">'+toss+venue69(f)+sky+audit71(f)+(a?classic:'')+'</aside></div>'+(f.status==='Upcoming'?players69(f,true):'')
     }
     return route+scoreboard(f)+(heading||'<div class="time69">'+minute69(f)+'</div>')+tabs+panel62(f)+body
   }
@@ -1369,7 +1416,7 @@
       if(k.inn69!==undefined)innings69=Number(k.inn69);
       if(tab69==='Commentary'){reading69=null;older69=[];error69='';busy69=false}
       paint();const v=board.querySelector('[data-view69="'+tab69+'"]');v?.focus({preventScroll:true});
-      if(k.person69||k.latest69)v?.scrollIntoView({block:'nearest'});return;
+      if(k.person69){const bio=board.querySelector('.bio71');bio?.focus({preventScroll:true});bio?.scrollIntoView({block:'start'})}else if(k.latest69)v?.scrollIntoView({block:'nearest'});return;
     }
     if(!k.more69||busy69)return;
     if(!reading69)reading69={...f,offset69:3};
@@ -1517,12 +1564,12 @@
     const activeTab=focused.dataset?.screen, activeDetail=focused.closest('details')?.dataset.keep;
     const inFilters=filters.contains(focused);
     const sel=inFilters&&focused.tagName==='INPUT'?[focused.selectionStart,focused.selectionEnd]:null;
-    const hold69=tab69==='Commentary'?[...board.querySelectorAll('[data-ball69]')].find(n=>n.getBoundingClientRect().top>=0):null;
+    const hold69=[...board.querySelectorAll(tab69==='Commentary'?'[data-ball69]':'.roster71')].find(n=>n.getBoundingClientRect().top>=0&&n.getBoundingClientRect().top<innerHeight);
     const anchor69=hold69?.getBoundingClientRect().top;
     const priorMarks=new Map([...board.querySelectorAll('[data-insight] .spark50')].map(n=>[n.closest('[data-insight]').dataset.insight,n]));
     const weatherPos=board.querySelector('.wx62');
     board.innerHTML=last=html;
-    if(hold69&&scrollY>210){const el=board.querySelector('[data-ball69="'+hold69.dataset.ball69+'"]');if(el)scrollBy(0,el.getBoundingClientRect().top-anchor69)}
+    if(hold69&&scrollY>210){const el=board.querySelector(hold69.dataset.ball69?'[data-ball69="'+hold69.dataset.ball69+'"]':'.roster71[data-person69="'+hold69.dataset.person69+'"]');if(el)scrollBy(0,el.getBoundingClientRect().top-anchor69)}
     if(focused.dataset?.view69)board.querySelector('[data-view69="'+focused.dataset.view69+'"]')?.focus({preventScroll:true});
     for(const mark of board.querySelectorAll('[data-insight] .spark50')){
       const old=priorMarks.get(mark.closest('[data-insight]').dataset.insight);

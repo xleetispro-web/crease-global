@@ -134,6 +134,14 @@ def packet(f,now):
         require(number(ground['median'],0,1000) and number(ground['n'],5,100))
         add('ground',[ground['n'],ground['median']],
             f"Ground ka first-innings median {ground['median']:g} · {ground['n']} games",'Cricsheet',ground['latest'])
+    prior=f.get('ground69') or {}
+    if (prior and not ground and prior.get('format')==fmt and prior.get('gender')==f.get('gender')
+            and prior.get('archive')==prior.get('n') and prior.get('extra')==0 and prior.get('until',0)>now
+            and prior.get('last','9999')<cut and number(prior.get('n'),1,1000) and number(prior.get('avg'),0,1000)):
+        end=min(end,prior['until'])
+        note=' · limited sample' if prior['n']<8 else ''
+        add('venue71',[prior['n'],prior['avg']],
+            f"First innings average {prior['avg']:g} · {prior['n']} innings{note}",'Cricsheet',prior['last'])
     met=f.get('weather49') or {}
     if met.get('source')=='MET Norway' and met.get('start')==f['start'] and met['checked']<=now<met['until']:
         hours=[r for r in met['hours'] if r['issued']<=r['fetched']<=now and r['issued']<=r['valid']
@@ -277,7 +285,7 @@ def context_revision(f):
     w=f.get('weather49') or {}
     b=f.get('brief60') or {}
     return code([w.get('checked'),w.get('start'),w.get('until'),w.get('hours'),b.get('asOf'),b.get('through'),
-                 b.get('meetings'),f.get('ground'),[t.get('through') for t in b.get('teams',[])]])
+                 b.get('meetings'),f.get('ground'),{k:v for k,v in (f.get('ground69') or {}).items() if k!='until'},[t.get('through') for t in b.get('teams',[])]])
 
 def publish(j,rec):
     ids=selected(j,rec['selection'])
@@ -303,7 +311,7 @@ def attach(f,now):
         if any(r['source']=='MET Norway' for r in v['facts']):
             w=f.get('weather49') or {}
             if now>=w.get('until',0) or w.get('checked',0)>v['cutoff']:return f
-        if any(r['source']=='Cricsheet' and r['id']!='ground' for r in v['facts']) and not f.get('brief60'):return f
+        if any(r['source']=='Cricsheet' and r['id'] not in ('ground','venue71') for r in v['facts']) and not f.get('brief60'):return f
         if any(r['id']=='ground' for r in v['facts']) and not f.get('ground'):return f
         with HOOK:
             if len(HITS)>512:HITS.pop(next(iter(HITS)))

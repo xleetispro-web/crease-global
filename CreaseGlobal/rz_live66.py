@@ -1,5 +1,6 @@
 """Commit the score before inference. Only publish complete, still-current prefixes."""
 import time,contextlib,sqlite3,math,re
+import match71 as cx
 import roanuz66 as r,rz_events66 as ev,rz_match69 as mx
 from roanuz66 import digest,put,get,remove,add,listing,check
 def score(m,t):
@@ -109,7 +110,11 @@ def public(p,mid,query,t,old):
             if k in pool:continue
             twin=seen.get(g._signature(v))
             if twin:
-                if pool[twin].get('periods') or not v['periods']:continue
+                original=pool[twin]
+                if original['status']=='Completed' and v['status']!='Completed':continue
+                if v['status']=='Upcoming' and original['status']!='Upcoming':continue
+                if original.get('periods') and not v['periods']:continue
+                if original.get('periods') and v['status']=='Live' and v.get('freshUntil',0)<=t and original.get('freshUntil',0)>t:continue
                 del pool[twin];seen.pop(g._signature(v),None)
             pool[k]=v
         return g._select(pool,query,True,t)
@@ -117,7 +122,8 @@ def model(m,seq,revision):
     import core,review17,forecast34,oversight,six29
     last=ev.rows(m,seq)[-1];bb=last.pop('balls')
     trace={};mark=time.perf_counter()
-    result,probe=review17.run(last,bb,True,trace)
+    model_row=cx.outcome_inputs(m,last)
+    result,probe=review17.run(model_row,bb,True,trace)
     if not result:return dict(held=trace.get('hold') or 'Outside model support',trace=trace)
     a,b=result;now=time.time()
     cur=m['periods'][-1];bank=0;legal=cur['legal'];left=6*m['overs'][0]-legal
@@ -133,11 +139,12 @@ def model(m,seq,revision):
     state=dict(id=revision,innings=last['number'],format=m['format'],batting=last['team'],teams=m['teams'],score=cur['runs'],
         wickets=cur['wickets'],current=bank,remaining=left,legal=cur['legal'],unit=6,target=last['target'])
     doc=dict(state=state,rows=rows,generated_at=now,published=now,expires=min(now+65,m['received']+75),
-        forecast_id=stamp,cutoff=m['received'],match=a.get('match'),version=review17.VERSION,
+        forecast_id=stamp,cutoff=m['received'],match=cx.restore(m,a.get('match')),version=review17.VERSION,
         joint=dict(wicket=a['probs']['wicket']),proof=dict(model=dict(version=core.MODEL),selected=dict(method=a['wicket_method'])))
     visitor=forecast34.targets(doc,len(bb))
     visitor['reference52']=revision
-    votes=[{k:v.get(k) for k in ('name','wicket','weight')} for v in a['engines']]
+    votes=[{k:v.get(k) for k in ('name','wicket','weight','version')} for v in a['engines']]
+    for vote in votes:vote['version']=vote.get('version') or core.MODEL
     try:
         sixth=six29.forecast(last,bb,revision,True)
         if sixth.get('probabilities'):
@@ -200,13 +207,22 @@ def infer(c,mid):
             visitor=out['forecast']=response['view']
             visitor['published']=now;visitor['expires']=min(visitor['expires'],s['end'] or visitor['expires'])
             context=dict(rev=rev,inn=inn,n=len(bb),prefix=digest(bb))
-            put(c,'audit:'+rev,dict(response,**context,published=now,source='Roanuz',mid=mid),r.bound(s,now))
+            put(c,'audit:'+rev,dict(response,**context,published=now,source='Roanuz',mid=mid,
+                scoreRevision=m['revision'],cutoff=m['received'],lastDelivery=m.get('last'),gender=m['gender'],
+                format=m['format'],timing='not independently verified',state=dict(runs=cur['runs'],wickets=cur['wickets'],
+                legal=cur['legal'],target=m.get('target'),remaining=x['remaining'],ordinal=len(seq))),r.bound(s,now))
+            # Export the original issue independently of settlement. Never reconstruct a missing prediction.
+            if s.get('transfer') and s.get('forecast'):
+                from rz_collector66 import bundle
+                bundle(c,s,'issue71',get(c,'audit:'+rev),now,mid)
             put(c,'pending:'+mid,context,r.bound(s,now))
             put(c,'publication69:'+mid+':'+rev,dict(context,format=m['format'],model=response['version'],published=now,
                 observed=m['received'],horizons=[k for k in ('win','runs','wicket','over','windows','inningsTotal') if k in visitor],
                 outcome='regulation incl tie' if len(seq)==1 else 'reach target in regulation'),r.bound(s,now))
             add(c,'forecasts');r.state(c,lastInference=now,inferenceMs=response['elapsedMs'],sixth=response['sixth'],model=response['version'])
         elif response:r.state(c,inferenceHold=response.get('held') or 'Stale state')
+        if s.get('forecast') and m['format'] in ('T20','ODI','Test'):
+            cx.account(c,m,seq,now,s,rev,out.get('forecast'),(response or {}).get('held'))
         put(c,'view:'+m['id'],out,r.bound(s,now));remove(c,'infer:'+mid)
 def run(stop):
     while not stop.is_set():

@@ -1,5 +1,6 @@
 """One persistent v5 queue for the whole service. No upstream work on visitor threads."""
 import datetime,random,re,shutil,threading,time,contextlib
+import match71 as cx
 import roanuz66 as r,rz_events66 as ev,rz_match69 as mx
 from roanuz66 import check,key,put,get,remove,listing,enqueue,add,digest,day
 MAX_BUFFER=256*1024*1024
@@ -34,6 +35,14 @@ def purge(c,t):
             if v['format'] not in ('T20','ODI') or not v.get('periods'):continue
             if not get(c,'card:'+v['mid']):enqueue(c,'match',[v['mid']],t,3)
         put(c,'missingCard70',True)
+    if not get(c,'warm71') and r.active_term(r.scope(c),t):
+        for _,v,_,expires,_ in listing(c,'summary:'):
+            if expires<=t or v['status']!='Upcoming' or not -7200<v['start']-t<7200:continue
+            cx.remember(c,v,t,expires)
+            if v['format'] in ('T20','ODI') and v.get('group')=='MG100':
+                enqueue(c,'match',[v['mid']],t,1)
+                put(c,'pre69:'+v['mid'],dict(mid=v['mid'],revision=v['revision']),min(expires,v['start']))
+        put(c,'warm71',True)
     late=c.execute("select count(*) from cg_ext_roanuz66 where id glob 'batch:*' and v_at<?",(t-window,)).fetchone()[0]
     if late:r.state(c,buffer='Offline beyond buffer window. Checking outstanding receipts.',overdue=late)
     else:r.state(c,buffer='Within buffer window',overdue=0)
@@ -99,6 +108,7 @@ def board(c,s,m,t,card=None):
     change=not before or before['revision']!=digest(m)
     ttl=r.bound(s,t)
     visible=m['start']>=t-7*86400
+    if visible:cx.remember(c,m,t,ttl)
     extra=None;changed_card=False
     if card and (s['display'] or s['transfer']):
         # No change to the score revision or model inputs for a commentary/card-only edit.
@@ -187,7 +197,7 @@ def reconcile(c,s,mid,t):
         if not get(c,'finished:'+mid):add(c,'completed')
         put(c,'finished:'+mid,rev,r.retention(s,t) or ttl)
         bundle(c,s,'closed',dict(revision=m['revision'],sha=digest(seq),size=sum(map(len,seq.values()))),t,mid)
-    if live or get(c,'pending:'+mid):
+    if live or get(c,'pending:'+mid) or get(c,'coverage71:'+mid):
         put(c,'infer:'+mid,dict(rev=rev,mid=mid),ttl)
 def over(c,s,k,args,d,t,defer=False):
     mid=args[0];m=get(c,'summary:'+mid)
@@ -346,7 +356,11 @@ def interval(c,k,args,t):
     if k!='match':return
     m=get(c,'summary:'+args[0])
     if not m:return
-    if m['status']=='Upcoming':return min(max(60,m['start']-t),3600 if m['start']-t<86400 else 10800)
+    if m['status']=='Upcoming':
+        delta=m['start']-t
+        if m.get('group')=='MG100' and m['format'] in ('T20','ODI') and -7200<delta<3600:
+            return 15 if -600<delta<180 else 90 if delta>0 else 120
+        return min(max(60,delta),3600 if delta<86400 else 10800)
     if m['status']=='Live':
         if m['group']!='MG100':return 900
         # Keep socket notifications active. Stumps is a scheduled overnight pause.

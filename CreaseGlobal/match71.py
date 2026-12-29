@@ -1,0 +1,170 @@
+"""Scoped cricket evidence. Shared public fields, laptop history, prospective samples."""
+import datetime,math,sqlite3,time
+from collections import defaultdict
+import roanuz66 as r
+from roanuz66 import day,digest,get,put,listing
+
+# Official series identifiers checked against the two dated fixtures, never by venue alone.
+SERIES='a-rz--cricket--icc--tour-fsafricablwkep-findiavlaxld-T20--2026-1eLX'
+VENUE='c__stadium__senwes_park__53594'
+NATIONS={'indw':('India Women','India'),'rsaw':('South Africa Women','South Africa')}
+NEWS=[
+ ('2026-12-28','Shafali Verma finished the Benoni chase unbeaten on 61. India lead the T20I series 1–0.',
+  'https://www.icc-cricket.com/tournaments/icc-women-s-champions-trophy-2027/news/focus-on-champions-trophy-as-india-look-to-seal-south-africa-t20is'),
+ ('2026-12-25','South Africa · Kayla Reyneke and Eliz-Mari Marx ruled out of the series. Suné Luus and Caitlin Wyngaard joined the squad.',
+  'https://www.icc-cricket.com/news/south-africa-lose-duo-to-injury-on-eve-of-india-t20i-series')]
+def listed(m):
+    return (m.get('tour')==SERIES and m.get('format')=='T20' and m.get('gender')=='female'
+        and set(m.get('ids',()))==set(NATIONS) and m['ground']==VENUE
+        and day(m['start']) in ('2026-12-29','2026-12-30'))
+def news(m,t):
+    if not listed(m):return []
+    return [dict(date=d,source='ICC',text=txt,link=url) for d,txt,url in NEWS if d<day(min(m['start'],t))]
+def canonical(m):
+    ids=m.get('ids') or []
+    return (m.get('gender')=='female' and len(ids)==2 and set(ids)==set(NATIONS)
+        and all(NATIONS[k][0]==n for k,n in zip(ids,m['teams'],strict=True)))
+def outcome_inputs(m,row):
+    if not canonical(m):return row
+    # Canonical team names are internal to the women's model partition.
+    idx=dict(NATIONS.values())
+    meta=dict(row,teams=[idx[x] for x in m['teams']],scope='International')
+    if row.get('team'):meta['team']=idx[row['team']]
+    if m.get('ground')==VENUE:meta['venue']='Senwes Park, Potchefstroom'
+    return meta
+def restore(m,w):
+    if not w or not canonical(m):return w
+    aliases={b:a for a,b in NATIONS.values()}
+    return {k:(aliases.get(v,v) if k in ('team1','team2','chaser') else v) for k,v in w.items()}
+
+def rankings(c,m,t):
+    # One most recent release per discipline. Do not resurrect a dropped player from older releases.
+    tables={}
+    for _,ds,_,ttl,_ in listing(c,'rankings:'):
+        if ttl<=t or ds.get('gender')!=m['gender'] or ds.get('role') not in ('batsman','bowler','all_rounder'):continue
+        fmt={'t20':'T20I','oneday':'ODI','test':'Test'}.get(ds.get('format'))
+        if not fmt:continue
+        at=r.epoch(ds['release_date']);k=(fmt,ds['role'])
+        if at<=min(t,m['start']) and at>tables.get(k,(0,))[0]:tables[k]=(at,ttl,ds['ranks'])
+    out=defaultdict(list)
+    for (fmt,role),(at,ttl,rows) in tables.items():
+        for x in rows:
+            p=x['player']['key']
+            if p in m['people'] and type(x['rank']) is int and x['rank']>0:
+                out[p].append(dict(fmt=fmt,role=role,at=at,until=ttl,rank=x['rank']))
+    return dict(out)
+
+def history(c,m,t):
+    # Never open the historical archive on a viewer request. Cache the small squad matrix on the laptop.
+    import world
+    cutoff=day(min(m['start'],t));pid={}
+    for side in (m.get('squad') or [])+(m.get('xi') or []):
+        for p in side:
+            v=get(c,'link:'+p,{})
+            if v.get('permanent') and not v.get('conflict') and v.get('end',0)>t and v.get('asof','')<cutoff:
+                pid[p]=v['permanent']
+    if not pid or len(set(pid.values()))!=len(pid) or len(pid)>90:return {}
+    key='profiles71:'+digest([m['format'],m['gender'],m['ground'],cutoff,pid])
+    cached=get(c,key)
+    if cached and cached['until']>t:return cached
+    un=min(t+3600,*[get(c,'link:'+p)['end'] for p in pid])
+    hist=defaultdict(list);pairs={};rev={q:p for p,q in pid.items()}
+    lo=datetime.date.fromisoformat(cutoff)
+    try:lo=lo.replace(year=lo.year-2)
+    except ValueError:lo=lo.replace(year=lo.year-2,day=28)
+    scope='International' if canonical(m) else ''
+    ids=sorted(rev);games=defaultdict(set);meta={}
+    with world.database() as db:
+        sql="""select s.pid,s.r,s.b,s.wkts,s.legal,g.id,g.date,g.scope,g.vid from stats s join games g using(id)
+             where s.pid in ("""+','.join('?'*len(ids))+""") and g.format=? and g.gender=? and g.end<? and g.date>=?
+             and g.reason='' order by g.end desc,g.id desc"""
+        for q in db.execute(sql,(*ids,m['format'],m['gender'],cutoff,lo.isoformat())):
+            if scope and q['scope']!=scope:continue
+            if not q['scope']:continue
+            games[q['id']].add(q['pid']);meta[q['id']]=q['scope']
+            hist[rev[q['pid']]].append((q['r'],q['b'],q['wkts'],q['legal']))
+    forms={}
+    for p,items in hist.items():
+        forms[p]={}
+        for n in (5,10,20):
+            a=items[:n];forms[p][str(n)]=dict(n=len(a),runs=sum(v[0]for v in a),balls=sum(v[1]for v in a),wickets=sum(v[2]for v in a),legal=sum(v[3]for v in a))
+    # Restrict head-to-head reads to games containing opponents from this roster.
+    sides={pid[p]:i for i,sq in enumerate(m.get('squad') or []) for p in sq if p in pid}
+    for game,players in games.items():
+        if len({sides[p] for p in players if p in sides})<2:continue
+        try:raw=world.raw(game)
+        except (KeyError,ValueError,OSError,sqlite3.Error):continue
+        registry=raw['info'].get('registry',{}).get('people',{})
+        for inn in raw['innings']:
+            if inn.get('super_over'):continue
+            for over in inn.get('overs',[]):
+                for b in over.get('deliveries',[]):
+                    a,z=registry.get(b['batter']),registry.get(b['bowler'])
+                    if a not in sides or z not in sides or sides[a]==sides[z]:continue
+                    row=pairs.setdefault(digest([rev[a],rev[z]]),{})
+                    a1=row.setdefault(meta[game],dict(balls=0,runs=0,dismissals=0))
+                    a1['balls']+=int('wides' not in b.get('extras',{}))
+                    a1['runs']+=b['runs']['batter']
+                    a1['dismissals']+=sum(x.get('player_out')==b['batter'] and x['kind'] in ('bowled','caught','caught and bowled','lbw','stumped','hit wicket') for x in b.get('wickets',[]))
+    obj=dict(forms=forms,pairs=pairs,until=un,since=lo.isoformat(),before=cutoff,scope=scope or 'Same format')
+    put(c,key,obj,un)
+    return obj
+
+def contextual(c,m,t):
+    context={}
+    try:context['icc']=rankings(c,m,t)
+    except (KeyError,TypeError,ValueError):pass
+    if m['format'] in ('T20','ODI') and t-12*3600<=m['start']<=t+12*3600 and m['status'] in ('Upcoming','Live'):
+        try:context['profile']=history(c,m,t)
+        except (ValueError,KeyError,TypeError,sqlite3.Error,OSError):pass
+    return context
+
+def roster(c,m,t):
+    # A score-only update or an XI-only update may omit the announced reserves.
+    if not m.get('people') or not m.get('ids'):return m
+    mid=m['mid'];k='roster71:'+mid
+    v=get(c,k)
+    if not v or v['until']<=t or v['who']!=digest(m['ids']):return m
+    full=[list(dict.fromkeys([*a,*b])) for a,b in zip(m.get('squad') or m.get('xi') or [[],[]],v['squad'])]
+    return dict(m,squad=full,people={**v['people'],**m['people']})
+def remember(c,m,t,end):
+    if m['status']=='Upcoming' and m.get('ids') and m.get('squad') and not m.get('xi') and all(m['squad']):
+        put(c,'roster71:'+m['mid'],dict(who=digest(m['ids']),squad=m['squad'],people=m['people'],until=end),end)
+def performance(c,m,x,t):
+    report=get(c,'receipt',{})
+    state=report.get('training')
+    if state in ('Waiting','Running','Evaluating','Completed') and 0<=t-report.get('at',0)<7200:
+        x['lab71']=dict(state=state,at=report['at'],fits=[dict(group=v['group'],added=v['added'])
+            for v in report.get('fits71',[]) if v.get('expires',0)>t and type(v.get('added')) is int and
+            v.get('group') in ('T20/female','T20/male','ODI/female','ODI/male')])
+    a=get(c,'coverage71:'+m['mid'],{})
+    if a:
+        x['coverage71']={k:a[k]for k in ('attempts','issued','missed','withdrawn','observed','unverified','pending','descriptive','n') if k in a}
+    if x.get('forecast') and x.get('outlook69'):
+        x['forecast']['displayVersion71']='match-1' if x['outlook69']['kind']=='regulation' else 'Chase'
+def account(c,m,seq,t,s,revision,issued,reason):
+    # First valid published forecast per target. A later correction voids that target if the prefix changes.
+    mid=m['mid'];base='sample71:'+mid+':';end=r.bound(s,t)
+    existing={k[len(base):]:v for k,v,_,e,_ in listing(c,base) if e>t}
+    total=sum(map(len,seq.values()));pending=0;withdrawn=0;observed=0;loss=[];issued_count=0
+    for suffix,v in existing.items():
+        balls=seq.get(v['inn'],[])
+        if len(balls)<v['n'] or digest(balls[:v['n']])!=v['hash']:
+            withdrawn+=1;continue
+        issued_count+=1
+        if len(balls)==v['n']:
+            if m['status']=='Live' and m.get('current')==v['inn'] and not m['periods'][-1]['done']:pending+=1
+            continue
+        target=balls[v['n']];observed+=1
+        if target['entry']>v['at'] and v.get('p') is not None:loss.append((v['p']-int(target['wicket']))**2)
+    if issued:
+        inn=m['current'];bb=seq[inn];stamp=inn+':'+str(len(bb)+1)
+        if stamp not in existing:
+            put(c,base+stamp,dict(inn=inn,n=len(bb),hash=digest(bb),at=t,rev=revision,p=issued.get('wicket')),end)
+            pending+=1;issued_count+=1
+    counts=dict(attempts=total,issued=issued_count,missed=max(0,total-observed),observed=observed,
+                unverified=observed,withdrawn=withdrawn,pending=pending,n=len(loss))
+    if loss:counts['descriptive']=round(sum(loss)/len(loss),7)
+    put(c,'coverage71:'+mid,counts,end)
+    if not issued and not get(c,'withheld71:'+revision):
+        put(c,'withheld71:'+revision,dict(mid=mid,observed=t,attempts=total,reason=reason or 'No eligible revision'),end)

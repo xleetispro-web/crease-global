@@ -735,7 +735,7 @@ html:not([data-motion=off]) .roster60 li:focus-within .role62{animation:gold62 .
 .win69 progress::-webkit-progress-value{background:var(--accent);border-radius:9px;transition:width .3s}
 #board .win69.small69{padding:10px;font-size:13px;gap:4px}.small69 strong{font-size:14px}
 #board .time69{display:block;line-height:1.4;font-weight:600;margin-top:7px;font-variant-numeric:tabular-nums}
-.avg69{gap:14px}.avg69 strong{font-size:34px;letter-spacing:-1px}
+.avg69{gap:14px;flex-wrap:wrap}.avg69 strong{font-size:34px;letter-spacing:-1px;white-space:nowrap;flex:0 0 auto}.avg69>div{min-width:0;flex:1 1 142px}
 .head69 summary{color:var(--accent);cursor:pointer;padding:10px 0}
 .face69{justify-content:space-between;align-items:start}.person69{display:grid;gap:5px;flex:1;justify-items:start}
 .person69:last-child{text-align:right;justify-items:end}.under69{margin:12px 0 6px;border-block:1px solid var(--line);padding:10px 0}
@@ -751,3 +751,33 @@ html:not([data-motion=off]) .roster60 li:focus-within .role62{animation:gold62 .
 #board .new69{position:sticky;top:70px;z-index:1}
 @media(max-width:780px){#board .hub69{grid-template-columns:minmax(0,1fr)}#board .tabs69 button{font-size:12px;padding:9px 4px}.tabs69{gap:2px;padding:3px}.sheet69 td,.sheet69 th{padding:9px 4px;font-size:13px}#board .spark69{padding:14px;gap:9px}.sheet69 th:first-child{min-width:90px}}
 @media(prefers-reduced-motion:reduce){.win69 progress::-webkit-progress-value{transition:none}}
+
+/* Shared match evidence, inherited themes, restrained changes only on a new pair. */
+#board .teams71{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:10px 0}
+#board .teams71>section{min-width:0}
+#board .teams71 h3{font-size:16px;line-height:1.38}
+#board .roster71{display:block;text-align:left;width:100%;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;color:inherit;padding:14px 4px;min-height:54px;white-space:normal;overflow-wrap:anywhere}
+#board .roster71:hover,#board .roster71:focus-visible{background:color-mix(in srgb,var(--accent) 6%,transparent)}
+#board .roster71:focus-visible,#board .audit71 summary:focus-visible{outline:2px solid var(--accent)}
+#board .badge71{display:inline-flex;flex-wrap:wrap;gap:2px 6px;background:color-mix(in srgb,var(--accent) 9%,var(--surface));color:var(--accent);font-size:12px;font-weight:700;border-radius:7px;padding:4px 7px;margin:5px 4px 0 0;max-width:100%;line-height:1.4;white-space:normal}
+#board .badge71 time{color:var(--sub);font-size:11px;font-weight:500}
+#board .head69 .person69{min-width:0;flex-basis:0;overflow-wrap:anywhere;word-break:normal}
+#board .head69 .person69>*{min-width:0;white-space:normal;max-width:100%}
+#board .person69 .avatar64{width:42px;height:42px}
+#board .person69 strong{font-size:14px;line-height:1.4;min-height:20px;font-variant-numeric:tabular-nums}
+#board .person69 .name69{min-height:40px}
+#board .note71{border-top:1px solid var(--line);padding:15px 0;line-height:1.5}
+#board .note71 a{display:inline-block;color:var(--accent);padding:10px 0;text-decoration:underline}
+#board .audit71 summary{cursor:pointer;line-height:1.5;padding:6px 0;font-weight:700}
+#board .squad71{margin-top:16px}
+#board .bio71{scroll-margin-top:100px}
+#board .nav69 button{min-height:44px}
+#board .win69>div>span{overflow-wrap:anywhere}
+@media(max-width:610px){#board .teams71{grid-template-columns:minmax(0,1fr)}#board .nav69{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;padding:4px}#board .nav69 button{grid-column:span 2;font-size:12px;min-width:0;padding:4px 1px}#board .nav69 button:nth-child(n+4){grid-column:span 3}#board .win69>div{grid-template-columns:minmax(0,1fr) 23% 64px;gap:5px}#board .win69 strong{font-size:16px}}
+@media(max-width:355px){#board .nav69 button{font-size:11px}}
+@media(prefers-reduced-motion:no-preference){html:not([data-motion=off]) .change71{animation:change71 .36s ease-out both}}
+@keyframes change71{from{opacity:.7;transform:translateY(3px)}to{opacity:1;transform:none}}
+#board .win69 .symbol71{display:flex;align-items:center;gap:6px;min-width:0}
+#board .symbol71 .crest{flex:0 0 23px;width:23px;height:25px;font-size:9px}
+#board:has(.nav69){padding-bottom:calc(120px + env(safe-area-inset-bottom))}
+#board .roster71,#board .nav69~* button{scroll-margin-bottom:125px}

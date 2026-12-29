@@ -1,5 +1,6 @@
 """Projection of a single accepted score. Network work is confined to the collector."""
 import datetime as dt,json,math,re,time
+import match71 as cx
 import roanuz66 as r
 from roanuz66 import digest,get,put,listing,day
 from rz_events66 import label
@@ -25,13 +26,15 @@ def ground(c,m,t):
     fmt=m['format']
     if fmt not in cap or not m.get('ground'):return
     hi=min(day(t),day(m['start']));lo=cutoff(m['start'])
-    key='ground69:'+digest([m['ground'],m['gender'],fmt,hi,lo])
+    international=cx.canonical(m)
+    key='ground71:'+digest([m['ground'],m['gender'],fmt,hi,lo,international])
     cached=get(c,key)
     if cached and t<cached['until']:return cached
     sample=[];fingerprints=set();excluded=0
     if vid:
         with world.database() as db:
-            for g in db.execute('select id,date,innings,reason,result from games where vid=? and format=? and gender=? and date>=? and date<? and "end"<? order by date,id',(vid,fmt,m['gender'],lo,hi,hi)):
+            for g in db.execute('select id,date,innings,reason,result,scope from games where vid=? and format=? and gender=? and date>=? and date<? and "end"<? order by date,id',(vid,fmt,m['gender'],lo,hi,hi)):
+                if international and g['scope']!='International':continue
                 inn=json.loads(g['innings'])
                 if not inn:continue
                 f=inn[0];fingerprints.add((g['date'],f[1],f[2],f[3]))
@@ -39,7 +42,7 @@ def ground(c,m,t):
                     excluded+=1;continue
                 if (cap[fmt] and (f[3]>cap[fmt] or f[3]!=cap[fmt] and f[2]!=10)) or (fmt=='Test' and f[2]!=10 and not f[5]):
                     excluded+=1;continue
-                sample.append((g['date'],f[1]))
+                sample.append((g['date'],f[1],f[2]))
     n=len(sample);end=t+3600
     for prefix in ('eligible:','recent:'):
         for _,item,_,expires,_ in listing(c,prefix):
@@ -48,13 +51,18 @@ def ground(c,m,t):
             if not row or row['keep']<=t:continue
             v=row['value']
             if v.get('ground')!=m['ground'] or v['status']!='Completed' or v.get('reduced') or v.get('target',{}).get('dl_applied'):continue
+            if international and not cx.canonical(v):continue
             f=v['periods'][0];fp=(item['day'],f['runs'],f['wickets'],f['legal'])
             if fp in fingerprints or not f['done'] or f['legal']!=cap[fmt] and f['wickets']!=10:continue
-            fingerprints.add(fp);sample.append((item['day'],f['runs']));end=min(end,expires,row['keep'])
+            fingerprints.add(fp);sample.append((item['day'],f['runs'],f['wickets']));end=min(end,expires,row['keep'])
     if sample:
         sample.sort()
-        result=dict(n=len(sample),avg=round(sum(x[1] for x in sample)/len(sample),1),first=sample[0][0],last=sample[-1][0],
+        result=dict(n=len(sample),international71=international,avg=round(sum(x[1] for x in sample)/len(sample),1),first=sample[0][0],last=sample[-1][0],
             start=lo,before=hi,archive=n,extra=len(sample)-n,excluded=excluded,until=end,format=fmt,gender=m['gender'])
+        if len(sample)>=8:
+            scores=sorted(x[1] for x in sample)
+            result.update(wickets71=round(sum(x[2] for x in sample)/len(sample),1),
+                          typical71=[scores[(len(scores)-1)//4],scores[3*(len(scores)-1)//4]])
         put(c,key,result,end)
         return result
 def associations(c,m,t):
@@ -73,7 +81,8 @@ def associations(c,m,t):
     return ranks
 def context(c,m,t):
     a=ground(c,m,t);ranks=associations(c,m,t)
-    if a or ranks:return dict(scope=cohort(m),ground=a,ranks=ranks)
+    more=cx.contextual(c,m,t)
+    if a or ranks or any(more.values()):return dict(scope=cohort(m),ground=a,ranks=ranks,**more)
 def identity(m):
     return digest({k:v for k,v in m.items() if k not in ('revision','received')})
 def outlook(m,forecast,t):
@@ -143,15 +152,21 @@ def notes(c,m,s,t,offset=0):
 def public_card(m,card,context,t):
     people=m['people'];ids={p:digest(['rz',p])[:18] for p in people}
     players=[];stats=card.get('players',{})
-    for i,side in enumerate(m['xi'] or m['squad']):
+    for i,side in enumerate(m['squad'] or m['xi']):
+        selected=m['xi'][i] if m.get('xi') else []
+        side=list(dict.fromkeys([*selected,*side]))
         for p in side:
             if p not in people:continue
             v=people[p];style=v.get('style')
+            if isinstance(style,dict):style=' · '.join(label(style.get(k)).replace('_',' ') for k in ('arm','pace','bowling_type') if style.get(k))
             if isinstance(style,list):style=' / '.join(label(z) for z in style)
             rank=[dict(role=k,rank=x['rank'],asof=day(x['at'])) for k,x in context.get('ranks',{}).get(p,{}).items() if x['until']>t]
+            badges=[dict(fmt=a['fmt'],role=a['role'],rank=a['rank'],asof=day(a['at'])) for a in context.get('icc',{}).get(p,[]) if a['until']>t]
+            profile=context.get('profile') or {}
+            forms=profile.get('forms',{}).get(p) if profile.get('until',0)>t else None
             roles=card.get('roles',{}).get('ab'[i],{})
             players.append(dict(id=ids[p],side=i,name=v['name'],hand=label(v.get('bat')),style=label(style),
-                rank=rank,captain=p==roles.get('captain'),keeper=p==roles.get('keeper')))
+                rank=rank,icc71=badges,form71=forms,selected71=(p in selected if selected else None),captain=p==roles.get('captain'),keeper=p==roles.get('keeper')))
     names={k:v['name'] for k,v in people.items()}
     sheets=[]
     for per in m['periods']:
@@ -184,7 +199,11 @@ def decorate(c,s,m,x,t):
     if g and t<g['until']:x['ground69']=g
     raw=get(c,'card:'+m['mid'],{})
     card=raw.get('value',{}) if raw.get('revision')==rev and raw.get('expires',0)>t else {}
-    x['sheet69']=public_card(m,card,ctx,t)
+    x['sheet69']=public_card(cx.roster(c,m,t),card,ctx,t)
+    x['news71']=cx.news(m,t)
+    profile=ctx.get('profile') or {}
+    if profile.get('until',0)>t:
+        x['history71']=dict(since=profile['since'],before=profile['before'],scope=profile['scope'])
     if card.get('weather'):x['weatherNote69']=dict(text=card['weather'],received=raw['observed'])
     x['notes69']=notes(c,m,s,t)
     x['older69']=bool(x['notes69'] and sum((p['legal']+5)//6 for p in m['periods'])>3)
@@ -192,11 +211,18 @@ def decorate(c,s,m,x,t):
     if roles:
         active={k:digest(['rz',m[v]])[:18] for k,v in [('striker','striker'),('non_striker','partner'),('bowler','bowler')] if k in roles and m.get(v)}
         x['active69']=active
+        if 'history71' in x and 'striker' in active and 'bowler' in active:
+            pair=profile.get('pairs',{}).get(digest([m['striker'],m['bowler']]))
+            if pair:x['direct71']=pair
         duel=get(c,'duel:'+m['mid'],{})
         if duel.get('keys')==[m.get('striker'),m.get('bowler')] and duel.get('start')==m['start'] and s.get('transfer'):
             x['duel64']=duel['duel']
     title=home(c,m,s,t) if m['status']=='Upcoming' else outlook(m,x.get('forecast'),t)
     if title:x['outlook69']=title
+    if s.get('forecast'):
+        cx.performance(c,m,x,t)
+        if m['status']=='Upcoming' and not title:
+            x['preHold71']='Pre-match outlook held. Waiting for supported live evidence.'
     import match_weather49
     import insight61
     return insight61.attach(match_weather49.attach(c,x,t,m),t)
@@ -205,7 +231,8 @@ def precompute(c,key):
     j=get(c,key);s=r.scope(c);m=get(c,'summary:'+j['mid']);t=time.time()
     with c:r.remove(c,key)
     if not m or m['revision']!=j['revision'] or m['status']!='Upcoming' or m['start']<=t or not s.get('forecast') or not r.allowed(s,t):return
-    a=match_forecast.forecast(dict(m,origin='Live',date=day(m['start']),target=None),[])
+    a=match_forecast.forecast(cx.outcome_inputs(m,dict(m,origin='Live',date=day(m['start']),target=None)),[])
+    a=cx.restore(m,a)
     now=time.time()
     if r.scope(c)!=s or get(c,'summary:'+j['mid'],{}).get('revision')!=j['revision'] or now>=m['start']:return
     end=min(r.bound(s,t),m['start'])

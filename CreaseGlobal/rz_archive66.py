@@ -1,5 +1,6 @@
 """Explicit paired channels. An ignore file that permits status alone is a real hold."""
 import contextlib,datetime,json,os,shutil,sqlite3,time
+import match71 as cx
 import roanuz66 as r,rz_events66 as ev,sync35 as wire,rz_match69 as mx
 from roanuz66 import digest,put,get,remove,add,listing,check,day
 def directory():
@@ -154,10 +155,13 @@ def archive(c,p,t):
             if i.get('rolling68'):check(end<=i['observed']+r.WINDOW68)
             check(h==digest([i['project'],k,mid,v,i['original']]))
             if get(c,'seen:'+h):continue
-            check(k in ('match','over','rankings','closed','commentary','evaluation'))
+            check(k in ('match','over','rankings','closed','commentary','evaluation','issue71'))
             put(c,'seen:'+h,True,end)
             if i['original']:put(c,'raw:'+h,i['original'],end)
-            if k in ('rankings','commentary','evaluation'):
+            if k in ('evaluation','issue71') and mid:
+                if cx.listed(get(c,'snap:'+r.key(mid)+':match',{}).get('value',{})):
+                    put(c,'prospective71:'+mid,True,end)
+            if k in ('rankings','commentary','evaluation','issue71'):
                 put(c,k+':'+h,v,end);continue
             changed.add(r.key(mid))
             path='snap:'+mid+':'+k
@@ -215,6 +219,7 @@ def materialize(c,mid,t):
     rolling=all(x.get('rolling68') for x in [summary,closed,*pages])
     if not all(x['training'] for x in [summary,closed,*pages]):reason='Training not granted'
     elif m['start']>closed['observed'] or m['start']>t:reason='Future match'
+    elif cx.listed(m) or get(c,'prospective71:'+mid):reason='Prospective cohort protected'
     elif recent and not rolling:reason='Prospective cohort protected'
     elif not ev.standard(m) or len(seq)!=2:reason='Unsupported match structure'
     elif get(c,'game:'+stamp,mid)!=mid:reason='Possible duplicate match'
@@ -330,7 +335,7 @@ def laptop(cfg):
                     for packed,e in c.execute("select v_body,v_end from cg_ext_roanuz66 where id glob 'snap:*:match' and v_end>?",(t,)):
                         entry=r.unpack(packed)['value']
                         if entry['status']=='Live' or abs(entry['start']-t)<2*86400:candidates.append((entry,e))
-                    for match,until in sorted(candidates,key=lambda pair:(pair[0]['status']!='Live',abs(pair[0]['start']-t)))[:32]:
+                    for match,until in sorted(candidates,key=lambda pair:(pair[0]['status'] not in ('Upcoming','Live'),pair[0]['format'] not in ('T20','ODI'),abs(pair[0]['start']-t)))[:32]:
                         try:
                             info=mx.context(c,match,t)
                             if info:extras[match['mid']]=dict(info,until=until)
@@ -340,7 +345,9 @@ def laptop(cfg):
                 check(all(get(checkdb,'seen:'+h) for h in p['items']))
             status=get(c,'work',{})
             verified=sum(bool(x.get('permanent')) for _,x,*_ in listing(c,'link:'))
-            report=dict(at=t,verified=verified,path=str(directory()),bytes=(directory()/'research.sqlite').stat().st_size,free=shutil.disk_usage(directory()).free,
+            fits=[{k:v[k] for k in ('group','added','matches','completed')} | {'expires': end} for _,v,_,end,_ in listing(c,'freshFit:')
+                  if end>t and v.get('completed',0)<=t and all(k in v for k in ('group','added','matches','completed'))]
+            report=dict(at=t,verified=verified,fits71=fits,path=str(directory()),bytes=(directory()/'research.sqlite').stat().st_size,free=shutil.disk_usage(directory()).free,
                 eligible=c.execute("select coalesce(sum(v_count),0) from cg_ext_roanuz66 where id glob 'eligible:*'").fetchone()[0],**status)
             wire.release('receipt66',dict(ticket=p['ticket'],rows=len(p['items']),report=report,duels=pairs,context69=extras),cfg,manifest['expires'])
             with c:put(c,'imported',p['ticket'],manifest['expires'])
