@@ -182,20 +182,34 @@ def request(site,doc):
     with closing(worker.DirectTLS(HOST,ip)) as conn:
         conn.request('GET',PRODUCT+f'?lat={lat:.4f}&lon={lon:.4f}',headers=hdr)
         res=conn.getresponse()
+        doc['http61']=res.status
+        def header(name):
+            try:
+                v=parsedate_to_datetime(res.getheader(name))
+                if v.tzinfo is not None:return v.timestamp()
+            except (ValueError,OverflowError,TypeError,AttributeError,OSError):pass
+        expires=header('Expires')
+        doc['expires61']=expires
+        now=time.time()
+        wait=res.getheader('Retry-After') or ''
+        retry=now+int(wait) if wait.isdigit() and len(wait)<=9 else header('Retry-After')
+        doc['floor']=max(now+900,expires or 0,retry or 0)
         if res.status not in (200,304):raise ValueError('Provider hold')
         raw=res.read(1000001)
         if len(raw)>1000000:raise ValueError()
         now=time.time()
-        doc['floor']=max(now+900,parsedate_to_datetime(res.getheader('Expires')).timestamp())
         if res.status==304:
-            if not doc.get('history'):raise ValueError()
+            if 'If-Modified-Since' not in hdr or not doc.get('history') or now-doc['history'][-1]['issued']>=86400:
+                doc.pop('modified',None)
+                raise ValueError('Missing usable cached representation')
         else:
             frame=parse(raw,site,now)
-            if res.getheader('Last-Modified'):
-                doc['modified']=parsedate_to_datetime(res.getheader('Last-Modified')).timestamp()
-            else:doc.pop('modified',None)
             history=[v for v in doc.get('history',[]) if v['fetched']>=now-72*3600]
             if history and history[-1]['issued']>frame['issued']:raise ValueError()
+            # Never pair an older cached body with the validator of a rejected response.
+            modified=header('Last-Modified')
+            if modified and 0<modified<=now:doc['modified']=modified
+            else:doc.pop('modified',None)
             if not history or frame['rows']!=history[-1]['rows'] or frame['issued']!=history[-1]['issued']:
                 history.append(frame)
             doc['history']=history[-36:]
@@ -212,7 +226,7 @@ def update(site,fixtures,now):
         if doc.get('marker')!=marker:period=min(3600,period)
         if now<max(doc.get('floor',0),doc.get('retry',0),doc.get('checked',0)+period):return False
         if not permit(c,now):return False
-        doc.update(attempt=now,retry=now+1800)
+        doc.update(attempt=now,retry=now+1800,http61=None,expires61=None)
         c.execute('insert into usage values(?,?,?,?)',(worker.day(),HOST,0,now))
         diary.put(c,k,doc,now+72*3600)
     try:
@@ -221,10 +235,21 @@ def update(site,fixtures,now):
         doc.update(marker=marker,retry=0)
     except Exception as e:
         count=min(5,doc.get('errors',0)+1)
-        doc.update(errors=count,retry=now+min(21600,900*2**count),error=type(e).__name__)
+        doc.update(errors=count,retry=max(doc.get('floor',0),now+min(21600,900*2**count)),error=type(e).__name__)
     with core.db() as c:
         diary.put(c,k,doc,now+72*3600)
     return True
+
+def diagnostics(c,now):
+    results=[]
+    try:
+        for site in GROUNDS:
+            doc=diary.get(c,key(site),now)
+            if not doc:continue
+            results.append(dict(site=site,**{k:doc.get(k) for k in
+                ('checked','attempt','errors','error','floor','retry','modified','http61','expires61')}))
+    except (sqlite3.Error,ValueError,KeyError,TypeError):pass
+    return sorted(results,key=lambda v:-(v['attempt'] or 0))
 
 def tick():
     if not allowed() or not LOCK.acquire(False):return {'status':'Off'}

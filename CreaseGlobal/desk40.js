@@ -701,6 +701,18 @@ export async function open(view,ui){
      '<div style="overflow:auto"><table><thead><tr><th>Source</th><th>Requests</th><th>Processing</th><th>Controls</th></tr></thead><tbody>'+items.map(row).join('')+'</tbody></table></div>'+
      A(B('checks40','Check permitted sources',true)+B('reload40','Refresh switches')+(setup?B('poll40','Shared polling'):''))
      +'<output id="result40" role="status" style="white-space:pre-line"></output>')
+   const editor=ai?.editor61
+   if(editor){
+    const reason=ai.audit?.blocked_by||editor.reason
+    const jobs=(editor.jobs||[]).slice(0,4).map(j=>N([at(j.at),j.match,j.model,j.result,j.ms+' ms',
+      j.tokens.join(' / ')+' tokens',j.estimate!=null?'₹'+j.estimate.toFixed(3)+' estimate':'Cost not confirmed',
+      j.reads+' shared reads this process',j.snapshot,...j.sources].join(' · '))).join('')
+    centre.insertAdjacentHTML('beforeend',P('Match explanations',N([ai.enabled?editor.status:'Disabled',reason,
+      (editor.ready||0)+' cached',(editor.due||0)+' due',editor.success?'Last success '+at(editor.success):'No recent completion'].filter(Boolean).join(' · '))+jobs))
+   }
+   if(setup?.weather61?.length)centre.insertAdjacentHTML('beforeend',P('Public stadium checks',setup.weather61.map(r=>N(
+    [r.site,r.checked?'Checked '+at(r.checked):'Waiting',r.http61?'HTTP '+r.http61:'',r.error,
+      r.retry?'Retry after '+at(r.retry):'',r.expires61?'Expires '+at(r.expires61):''].filter(Boolean).join(' · '))).join('')))
    const done40=async msg=>{
     if(!centre.isConnected)return
     const current=await read()

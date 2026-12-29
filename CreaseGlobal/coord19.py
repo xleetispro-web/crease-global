@@ -111,6 +111,14 @@ def service_roles(f,checks):
         except OSError:files[path.name]=None
     result=dict(files=files,dataRoot=people.digest(str(core.DATA))[:12],mapping=people.MAPPING)
     try:
+        history=people.stored(core.DATA)
+        result['priorEvidence']=dict(digest=people.digest(history)[:16],games=len(history),
+          conflicts=sum(bool(x.get('conflict')) for x in history.values()),
+          reasons={key:sum((r.get('reason') or 'Verified')==key for r in checks)
+                   for key in sorted({r.get('reason') or 'Verified' for r in checks})})
+    except (OSError,KeyError,ValueError,AttributeError,TypeError):
+        result['priorEvidence']=dict(error='Unverified local identity evidence')
+    try:
         rev=p.revision(core.ROOT/'open54.sqlite',p.PIN)
         result['profilePin']=rev[2][:12]
     except (ValueError,OSError):

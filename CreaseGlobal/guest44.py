@@ -385,7 +385,8 @@ def read(p,key,query,now):
                 if key and key.startswith('w') and packet.get('match'):
                     import match60
                     item=packet['match']
-                    return dict(packet,match=match60.attach(item,match60.stamp(item),now))
+                    import insight61
+                    return dict(packet,match=insight61.attach(match60.attach(item,match60.stamp(item),now),now))
                 return dict(packet)
             return
         if p.get('fixtures') is True:return
@@ -476,6 +477,9 @@ def read(p,key,query,now):
                 clean=pulse.copy()
                 clean.pop('localPair54',None)
                 card['forecast']=dict(card['forecast'],pulse=clean)
+        if scores and history and key and key.isdigit():
+            import insight61
+            card=insight61.attach(card,now)
         return dict(match=card)
 
 def guest_index(env,respond,p,path):

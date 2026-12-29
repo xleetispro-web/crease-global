@@ -631,3 +631,14 @@ td:nth-child(2){text-align:left}
 .finder54 form input:first-child{grid-column:span 2}
 .finder54 form input:last-child{grid-column:span 2}
 @container (max-width:465px){.roster60{grid-template-columns:minmax(0,1fr)}}
+.angle54 .credit61,.editor61 b,.why61 summary{color:var(--lime);font-weight:700}
+.angle54 .credit61{display:block;margin-top:6px;font-size:12px;letter-spacing:.025em}
+.readBody54 .editor61{border:1px solid var(--line);border-radius:15px;margin:6px 0 12px;padding:14px;background:linear-gradient(125deg,color-mix(in srgb,var(--lime) 7%,transparent),transparent);overflow-wrap:anywhere}
+.editor61>div{display:flex;align-items:baseline;justify-content:space-between;gap:7px;flex-wrap:wrap;font-size:13px}
+.editor61 p{font-weight:650;line-height:1.48;margin:10px 0 0}
+.editor61 small,.why61 small{display:block;color:var(--sub);font-size:12px}
+.why61 summary,.roster60 summary{min-height:44px;box-sizing:border-box;padding:10px 0;cursor:pointer}
+.why61 ol{padding-inline-start:22px;margin:0 0 14px}
+.why61 li{line-height:1.5;margin:0 0 10px}
+.why61 li::marker{color:var(--lime);font-weight:750}
+.why61 summary:focus-visible,.roster60 summary:focus-visible{outline:2px solid var(--lime);outline-offset:2px}

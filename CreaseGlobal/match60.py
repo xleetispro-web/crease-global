@@ -104,6 +104,7 @@ def form(rev,token,cut,cohort,venue):
     rows=[r for r in atlas.player_rows(games,atlas.read_person(rev,token),cut)[0] if atlas.cohort(r[0])==cohort]
     if not rows or token not in names:return
     return dict(token=token,name=names[token],through=rows[0][0][0],last=summary(rows[:5]),
+        windows={str(n):summary(rows[:n]) for n in (3,10,20)},
         year=summary([r for r in rows if r[0][0][:4]==cut[:4]]),
         month24=summary([r for r in rows if r[0][0]>=atlas.years(cut,2)]),
         venue=summary([r for r in rows if venue and r[0][8]==venue]))
@@ -235,7 +236,8 @@ def tick():
                 entries.extend(json.loads(s) for (s,) in c.execute(
                     """select coalesce(detail,summary) from major_fixtures where status in ('Upcoming','Live')
                     and start between ? and ? order by start limit 256""",(now-5*86400,now+172800)))
-    due=[v for v in entries if v.get('status') in ('Upcoming','Scheduled','Live') and
+    due=[v for v in entries if (v.get('status') in ('Upcoming','Scheduled','Live') or
+         v.get('status')=='Completed' and v.get('origin') in ('tour','bbl') and (v.get('start') or 0)>now-43200) and
          v.get('start') and now-5*86400<=v['start']<=now+172800]
     count=errors=0;start=time.monotonic()
     for f in sorted(due,key=lambda a:(a['status']!='Live',abs(a['start']-now))):

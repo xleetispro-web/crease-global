@@ -253,7 +253,7 @@
       '<a class="link54" href="/#player='+p.token+'&amp;'+escape(new URLSearchParams({cohort:b.cohort,before:b.asOf}).toString())+'">'+escape(text)+'</a>':escape(text);
     const stats=p=>p.last.runs+' runs · '+p.last.wickets+' wkts / '+p.last.n+' games';
     const more=p=>'<details><summary>'+escape(stats(p))+'</summary>'+hint('Through '+escape(p.through))+
-      [[b.asOf.slice(0,4),p.year],['24 months',p.month24],['At this venue',p.venue]].map(([k,z])=>hint(escape(k)+' · '+(z.n?escape(z.runs+' runs · '+z.wickets+' wkts / '+z.n+' games'):'No sample'))).join('')+'</details>';
+      [...Object.entries(p.windows||{}).map(([k,z])=>['Last '+k,z]),[b.asOf.slice(0,4),p.year],['24 months',p.month24],['At this venue',p.venue]].map(([k,z])=>hint(escape(k)+' · '+(z.n?escape(z.runs+' runs · '+z.wickets+' wkts / '+z.n+' games'):'No sample'))).join('')+'</details>';
     const field=(f.teams||[]).map((team,i)=>{
       const list=named.filter(p=>p.team===team),t=b?.teams?.[i],form=t?.recent||[];
       const title=(!list.length?(f.status==='Completed'?'Team list unavailable':'Awaiting current team list'):checked?'Confirmed playing XI':roster.squad?'Announced squad':'Reported players · XI unconfirmed');
@@ -273,6 +273,22 @@
       (b?hint(escape(b.cohort)+' · Cricsheet, latest five covered games per player · prepared '+when(b.preparedAt)+' · context only'):'')+
       (member?'<a class="players54 link54" href="/#players">Players &amp; rankings →</a>':'<a href="/#players">Sign in for player profiles →</a>')+
       (!(f.forecast?.pulse?.roles?.striker&&f.forecast?.pulse?.roles?.bowler)?'<div class="duels60"><h3>Matchup</h3>'+(duel||hint(pairing))+'</div>':''),'teams60')
+  }
+  function review61(f){
+    const v=f.editor61, t=now();
+    if(replay||!v||v.weight!==0||!v.facts?.length||!(v.cutoff<=v.generated&&v.generated<=t&&t<v.expires)||
+       f.status==='Live'&&(delayed(f)||f.pause||!f.freshUntil||f.freshUntil<=t))return null;
+    return v
+  }
+  function evidence61(f){
+    const v=review61(f);
+    const evidence=v?v.facts.map(r=>[r.text,r.source+' · '+r.asOf]):[...notes60(f),...key60(f)].slice(0,4).map(t=>[t,'']);
+    if(!evidence.length||replay)return '';
+    const tag=v?'Gemini · evidence selection':'Local match read';
+    const stamp=v?when(v.generated):f.brief60?.preparedAt?when(f.brief60.preparedAt):'';
+    return '<section class="editor61"><div><b>'+tag+'</b><small>'+stamp+'</small></div><p>'+escape(evidence[0][0])+'</p>'+
+       '<details class="why61"><summary>Why this read?</summary>'+(evidence[0][1]?'<small>'+escape(evidence[0][1])+'</small>':'')+'<ol>'+evidence.slice(1).map(([text,src])=>'<li>'+escape(text)+(src?'<small>'+escape(src)+'</small>':'')+'</li>').join('')+
+       '</ol>'+hint('Context only · no change to model probabilities.'+(v?' Inputs through '+when(v.cutoff):''))+'</details></section>'
   }
   function brief54(f,a){
     if(f.status==='Completed')return f.awaiting50?'Awaiting verification':f.result||'Result unavailable';
@@ -405,6 +421,7 @@
     const verdict=pending?.pending&&!a?'Checking this score…':pending?.denied?'Public match details unavailable.':!a&&live?escape(f.reason||'No current forecast.'):escape(brief54(f,a));
     const rows='<div class="pair">'+(replay?tag('Historical replay'):pill(f))+'<small>'+date+'</small></div><div class="teams">'+score(f)+'</div>'+hint(media(f))+
        block('Abhi · Now',escape(state))+
+       evidence61(f)+
        block('Aage · Outlook',final?'Match ended':verdict+(experimental?hint(experimental):'')+(a?hint((replay?'Replay · Cricsheet':'Experimental · single source · issued '+age53(a.published))+
        (a.win?.chaser?' · Tie and no-result not estimated.':a.win?' · Regulation only, no result excluded.':'')):'') )+
        (context.length?block('Observed context',context.filter(n=>!n.startsWith('Last ')||a?.win).map(escape).join('<br>')+hint('No extra model weight.')):'')+
@@ -416,8 +433,10 @@
        hint('Player history, weather and news are context only. These cards add no model weight.')+'</details>';
     if(rows!==body.snapshot54){
       const open=body.querySelector('.insightRecords54')?.open;
+      const whyOpen=body.querySelector('.why61')?.open;
       const focused=body.contains(document.activeElement);
       body.snapshot54=rows;body.innerHTML=rows;
+      if(whyOpen&&body.querySelector('.why61'))body.querySelector('.why61').open=true;
       const records=body.querySelector('.insightRecords54');
       if(open)records.open=true;
       records.ontoggle=position54;
@@ -516,7 +535,7 @@
   function badge54(d,changed=false){
     const e=d.edge,side={'Batter edge':'↗','Bowler edge':'↘',Balanced:'=','Limited evidence':'?'};
     const label=Object.hasOwn(side,e?.label)?e.label:'Limited evidence';
-    return '<details class="edge54'+(changed&&motion54()?' shift54':'')+'"><summary><i aria-hidden="true">'+side[label]+'</i>'+escape(label)+' <small>Why?</small></summary>'+
+    return '<details class="edge54'+(changed&&motion54()?' shift54':'')+'"><summary><i aria-hidden="true">'+side[label]+'</i>'+escape(label.replace(' edge',' advantage'))+' <small>Why?</small></summary>'+
       small54(join(d.scope,'24m',e?.legal+' legal balls',e?.games+' matches'))+small54(escape(e?.reason))+
       small54(escape(e?.criteria))+'</details>'
   }
@@ -1071,7 +1090,8 @@
     const links=[['forecast','Forecast'],['session','Checkpoints'],['matchup','Matchup'],['conditions','Conditions'],['pulse','MatchPulse'],['insight','Sixth Sense'],['score','Scorecard'],['timeline','Timeline'],['players','Players'],['stories','News']];
     const extra=facts47(f,a);
     const historical=replay?hint('Historical replay · Cricsheet · no live accuracy claim.'):a?tag('Experimental · single source'):'';
-    const glance='<button type="button" class="angle54" aria-label="Open Sixth Sense match insight" data-insight="'+escape(f.id)+'" aria-haspopup="dialog">'+CG50.spark('Sixth Sense',28)+'<span><b>Sixth Sense</b><small>'+escape(angleLine54(f,a))+'</small></span>'+icon('next')+'</button>';
+    const review=review61(f);
+    const glance='<button type="button" class="angle54" aria-label="Open Sixth Sense match insight" data-insight="'+escape(f.id)+'" aria-haspopup="dialog">'+CG50.spark('Sixth Sense',28)+'<span><b>Sixth Sense</b><small>'+escape(!a&&review?review.facts[0].text:angleLine54(f,a))+'</small><small class="credit61">'+(review?'Gemini · '+when(review.generated)+' · Why?':'Local review · See evidence')+'</small></span>'+icon('next')+'</button>';
     const lead=profile?roles54(a)+'<div class="coverage54">'+historical+paceLine54(f,a)+'</div>'+chase48(f)+quick54(f,a,why)+glance+(a?numbers47(a,why):'')+
       extra.matchup+(a||f.lastOver?over47(f,a):'')+(a?ahead47(f,a):'')+result:
       glance+(note?zone('calendar','Match status',hint(note)+(f.origin==='bbl'?'<a href="https://www.cricket.com.au/matches/series/CA%3A4691" target="_blank" rel="noreferrer">Cricket Australia ↗</a>':'')):'')+watch+

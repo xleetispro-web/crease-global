@@ -62,7 +62,9 @@ def _report(c,now,cfg):
             a=rows[0]
             info.update(last=a['finished'] or a['started'],status=g.MESSAGES.get(a['code'],'Check interrupted'),
                         code=a['code'],inputs=a['input_tokens'],outputs=a['output_tokens'])
-            valid=next((z for z in rows if z['kind']=='probe' or z['code'] in ('access','model','key','denied')),None)
+            valid=c.execute("""select code,started from nw_attempts where account=? and started>=?
+                  and (kind='probe' or code in ('access','model','key','denied')) order by id desc limit 1""",
+                  (cfg['pin'],cfg['since'])).fetchone()
             info['verified']=bool(valid and valid['code']=='ok' and (not queue22.enabled(cfg) or valid['started']>=cfg['queue_since']))
     info['provider_mode']=worker.policy29.rpd(cfg)
     info['audit']=credit.status(c,cfg,now)
@@ -71,14 +73,14 @@ def _report(c,now,cfg):
         info['language_report']=language17.report(c,cfg)
     return info
 
-def _reserve(cfg,manual,snip):
+def _reserve(cfg,manual,snip,*,insight=False):
     import gemini_live as g
     if worker.offline() or _config()!=cfg or (not manual and (not cfg['enabled'] or not worker.enabled())):raise ValueError()
     if snip and not _valid(snip):raise ValueError()
     if credit.mode(cfg):
         with core.db() as c:
             c.execute('begin immediate')
-            uid=credit.charge(c,cfg,'probe' if manual else 'extract',time.time())
+            uid=credit.charge(c,cfg,'insight61' if insight else 'probe' if manual else 'extract',time.time())
             if snip:
                 digest=_fingerprint(snip)
                 c.execute('insert into nw_dispatch values(?,?,?)',(digest,uid,time.time()))
@@ -96,7 +98,7 @@ def _reserve(cfg,manual,snip):
     else:worker.reserve(g.HOST)
     with core.db() as c:
         uid=c.execute('insert into nw_attempts(account,kind,started,code) values(?,?,?,?)',
-                         (cfg['pin'],'probe' if manual else 'extract',now,'pending')).lastrowid
+                         (cfg['pin'],'insight61' if insight else 'probe' if manual else 'extract',now,'pending')).lastrowid
         if snip:c.execute('insert into nw_dispatch values(?,?,?)',(_fingerprint(snip),uid,now))
         return uid
 
@@ -190,13 +192,23 @@ def _call(cfg,s=None):
     return code
 
 def run():
-    import rss_live,gemini_live as g
+    import rss_live,gemini_live as g,insight61
     if not worker.enabled() or not LOCK.acquire(False):return {'status':'Off'}
     try:
         cfg=_config()
-        if not cfg.get('enabled'):return {'status':'Off'}
+        if not cfg.get('enabled'):
+            insight61.clear('Automatic Gemini analysis disabled')
+            return {'status':'Off'}
         with core.db() as c:
             info=_report(c,time.time(),cfg)
+        if not info['verified'] or info['audit']['blocked_by']:
+            insight61.status(status='Configured',reason=str(info['audit']['blocked_by'] or 'Verified probe required'))
+        elif not info['audit']['prior_meter'] or credit.mode(cfg):
+            try:
+                result=insight61.run(cfg)
+                if result:return result
+            except Exception as exc:
+                insight61.status(status='Failed',reason=type(exc).__name__)
         if queue22.enabled(cfg):
             items={}
             for s in rss_live.snippets()[:100]:
@@ -312,7 +324,7 @@ def review(q):
     live_validation.publish(key)
 
 def report():
-    import meteo_live,rss_live
+    import meteo_live,rss_live,insight61
     now=time.time()
     cfg=_config()
     with core.db() as c:
@@ -323,6 +335,9 @@ def report():
         info=dict(ai=_report(c,now,cfg),clock=now,queue=_queue(c,now),matches=active,offline=worker.offline(),
             budget={k:budget[k] for k in ('month','cap','estimated','remaining','level','alert','alert_inr','fixed','reserved','uncommitted','gemini')},
             daily=worker.setting(c),used=worker.general_calls(c),provider_mode=worker.policy29.active())
+        info['ai']['editor61']=insight61.receipt(c,now)
+        import match_weather49
+        info['weather61']=match_weather49.diagnostics(c,now)
     try:
         import sqlite3,intel38
         with core.db() as c:
@@ -434,6 +449,8 @@ def control(q,health):
         check(a=={'confirm':True} and a['confirm'] is True)
         check(LOCK.acquire(False),"News analysis is busy. Retry later.")
         try:
+            import insight61
+            insight61.clear('Automatic Gemini analysis disabled')
             if op=='geminiRemove':
                 src.read(_path())
                 src.commit(_path(),{})
