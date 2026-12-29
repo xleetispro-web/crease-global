@@ -92,12 +92,18 @@ def server_tick(c,cfg,t):
                         put(c,'ack:'+h,True,item['keep'])
                         remove(c,'batch:'+h);add(c,'acked')
                 put(c,'delivered',out['ticket'],min(keep,out['until']));remove(c,'flight')
-                put(c,'receipt',a['report'],min(keep,out['until']));out=None
-                for mid,value in a.get('context69',{}).items():
-                    m=get(c,'summary:'+r.key(mid))
-                    if not m or value['scope']!=mx.cohort(m):continue
-                    until=min(keep,out['until'],value['until'])
-                    if until>t:put(c,'facts69:'+mid,dict(value,until=until),until)
+                lease=min(keep,out['until'],ack[0]['expires'])
+                put(c,'receipt',a['report'],lease)
+                # Optional context must never undo a verified batch receipt.
+                facts=a.get('context69')
+                for mid,value in (facts.items() if isinstance(facts,dict) else ()):
+                    try:
+                        m=get(c,'summary:'+r.key(mid))
+                        if not m or not isinstance(value,dict) or value.get('scope')!=mx.cohort(m):continue
+                        until=min(lease,value['until'])
+                        if until>t:put(c,'facts69:'+mid,dict(value,until=until),until)
+                    except (ValueError,TypeError,KeyError):
+                        add(c,'invalidContext')
                 for mid,value in a.get('duels',{}).items():
                     m=get(c,'summary:'+r.key(mid))
                     if not m or value['keys']!=[m.get('striker'),m.get('bowler')] or m['start']!=value['start']:continue
@@ -105,6 +111,7 @@ def server_tick(c,cfg,t):
                     view=get(c,'view:'+m['id'])
                     if view and view.get('summary')==m['revision']:
                         view['data']['duel64']=value['duel'];put(c,'view:'+m['id'],view,r.bound(s,t))
+            out=None
     if out and out['until']>t+120 and wire.exchange_path(cfg,'roan66').exists():
         # An old signed app frame cannot be imported after an upgrade. Reissue from pending rows.
         frame,_=wire._frame(wire.exchange_path(cfg,'roan66'),'roan66',cfg)
@@ -284,15 +291,19 @@ def laptop(cfg):
         except ValueError:m=None
         if m:
             manifest,p=m
+            previous=None
             if get(c,'imported')==p['ticket']:
+                # A resubmitted ticket may be identical across app versions. Do not
+                # trust an old receipt. Revalidate seen rows and rebuild it below.
+                try:previous=wire.receive('receipt66',cfg)
+                except ValueError:pass
+            if previous and previous[1].get('ticket')==p['ticket'] and previous[1].get('rows')==len(p['items']):
                 status=get(c,'work',{})
                 if channels_ready():run_learning(c)
                 if status!=get(c,'work',{}) or get(c,'lastReport')!=get(c,'work',{}):
-                    previous=wire.receive('receipt66',cfg)
-                    if previous and previous[1].get('ticket')==p['ticket']:
-                        entry=previous[1];entry['report'].update(at=t,**get(c,'work',{}))
-                        wire.release('receipt66',entry,cfg,manifest['expires'])
-                        with c:put(c,'lastReport',get(c,'work',{}),manifest['expires'])
+                    entry=previous[1];entry['report'].update(at=t,**get(c,'work',{}))
+                    wire.release('receipt66',entry,cfg,manifest['expires'])
+                    with c:put(c,'lastReport',get(c,'work',{}),manifest['expires'])
                 return
             with c:
                 # Save pending IDs before archive commit, so an interrupted import can resume.

@@ -27,6 +27,13 @@ def purge(c,t):
             if until>t and t-86400<=v['start']<=t+172800 and v['format'] in ('ODI','T20') and not get(c,'card:'+v['mid']):
                 enqueue(c,'match',[v['mid']],t,2 if v['status']!='Completed' else 4)
         put(c,'catchup69',True)
+    if not get(c,'missingCard70') and r.active_term(r.scope(c),t):
+        # One bounded repair of recent, visible scorecards. Reuse existing jobs.
+        for _,v,_,until,_ in listing(c,'fixture:'):
+            if until<=t or v.get('status')!='Completed' or not t-86400<=v['start']<=t:continue
+            if v['format'] not in ('T20','ODI') or not v.get('periods'):continue
+            if not get(c,'card:'+v['mid']):enqueue(c,'match',[v['mid']],t,3)
+        put(c,'missingCard70',True)
     late=c.execute("select count(*) from cg_ext_roanuz66 where id glob 'batch:*' and v_at<?",(t-window,)).fetchone()[0]
     if late:r.state(c,buffer='Offline beyond buffer window. Checking outstanding receipts.',overdue=late)
     else:r.state(c,buffer='Within buffer window',overdue=0)
@@ -368,7 +375,15 @@ def perform(c,s,code,job,priority,t):
         with c:enqueue(c,k,args,meta['next'],priority,True)
         return
     try:
-        data,h=r.fetch(c,s,k,args,meta.get('etag'))
+        validator=meta.get('etag')
+        if k=='match' and (s.get('display') or s.get('transfer')):
+            # A pre-upgrade validator covers the remote object, not our projection.
+            # Respect max-age and the scheduler but request a body if none is usable.
+            card=get(c,'card:'+args[0],{})
+            old=get(c,'summary:'+args[0],{})
+            if card.get('expires',0)<=t or card.get('revision')!=old.get('revision'):
+                validator=None
+        data,h=r.fetch(c,s,k,args,validator)
         now=time.time()
         with r.LOCK,c:
             if s!=r.scope(c) or not r.allowed(s,now):return

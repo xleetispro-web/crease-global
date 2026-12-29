@@ -254,6 +254,37 @@ class Trial(unittest.TestCase):
         self.assertEqual(collector.interval(self.c,'match',['rest'],self.t),300)
         r.put(self.c,'summary:rest',dict(status='Live',phase='in_play',group='MG100',mid='rest'))
         self.assertEqual(collector.interval(self.c,'match',['rest'],self.t),5)
+    def test_bound_receipt_commits_before_next_flight(self):
+        import rz_archive66 as a,rz_match69 as mx
+        c=self.c;t=self.t
+        s=dict(self.s,paused=False,transfer=True,keep=t+600)
+        m=dict(ground='G',format='T20',gender='male',start=t)
+        x=dict(scope=mx.cohort(m),until=t+540,ranks={})
+        out=dict(ticket='t',hashes=['h'],until=t+400)
+        ack=dict(report={'at':t},ticket='t',rows=1,context69={'mid':x,'other':dict(x,scope='wrong'),'bad':dict(x,until=None)})
+        for k in ack['context69']:r.put(c,'summary:'+k,m,t+800)
+        r.put(c,'flight',out);r.put(c,'batch:h',dict(keep=t+800),t+800);c.commit()
+        with patch.object(a,'drop_expired'),patch.object(a,'route',return_value=True),patch.object(r,'scope',return_value=s),patch.object(a.wire,'receive',return_value=({'expires':t+500},ack)):
+            for _ in range(2):self.assertEqual(a.server_tick(c,dict(role='Server',transfer=True),t),'No eligible batch waiting')
+        self.assertIsNone(r.get(c,'flight'))
+        self.assertEqual(r.get(c,'facts69:mid')['until'],t+400)
+        self.assertIsNone(r.get(c,'facts69:other'))
+        self.assertTrue(r.get(c,'ack:h'))
+        self.assertIsNone(r.get(c,'batch:h'))
+        self.assertEqual(c.execute("select v_count from cg_ext_roanuz66 where id='count:acked'").fetchone()[0],1)
+    def test_conditional_read_requires_scorecard(self):
+        c=self.c;t=self.t;mid='card70'
+        s=dict(self.s,paused=False,display=True)
+        job=dict(k='match',args=[mid],due=t,tries=0)
+        r.put(c,'summary:'+mid,dict(revision='new',status='Completed'))
+        r.put(c,'etag:job',dict(next=t+900,etag='v1'))
+        with patch.object(r,'scope',return_value=s),patch.object(r,'fetch',return_value=(None,{})) as f:
+            collector.perform(c,s,'job',job,3,t);f.assert_not_called()
+            for old,expect in [('old',None),('new','v1')]:
+                r.put(c,'card:'+mid,dict(revision=old,expires=t+600))
+                r.put(c,'etag:job',dict(next=t-1,etag='v1'))
+                collector.perform(c,s,'job',job,3,t)
+                self.assertEqual(f.call_args.args[-1],expect)
     def test_stream_hint_is_shared(self):
         r.put(self.c,'fixture:69',{})
         stamp=r.get(self.c,'bump69')
