@@ -508,7 +508,7 @@ export async function open(view,ui){
    const route=model?'#advanced34':rss||k==='gemini'||k==='openmeteo'?'/news-weather':'/api-setup'
    const publication=i.publication
    const attention=i.unavailable?'Check the last response.':i.paused?'Collection paused.':i.remaining===0?'Waiting for allowance reset.':
-    i.reason||(publication?.host&&!publication.supported.fixtures?(publication.kind==='private'?'Record website coverage if included in your order.':'Check the order date and successful collection.'):'')
+    i.reason||(publication?.host&&!publication.supported.fixtures?(publication.kind==='private'?'Private feed connected. Free match scores are off. Open Edit connection and choose Save to change this.':'Check the order date and successful collection.'):'')
    const state=i.unavailable?'Unavailable':attention||(!i.last_ok&&!i.verified)?'Needs attention':'Connected'
    const issue=attention||(!i.last_ok&&!i.verified?'Waiting for the first successful check.':'')
    const opened=!!area.querySelector('.connection62[open]')
@@ -547,7 +547,9 @@ export async function open(view,ui){
     ++version
     build(result.provider)
     await switches40(await read())
-    area.querySelector('output').textContent=result.notice||msg
+    const current=result.provider?.publication
+    area.querySelector('output').textContent=(result.notice||msg)+(current?.host?
+     (current.supported?.scores?' Free live scores are on.':' Free live scores are off.'):'')
     clearTimeout(timer);timer=setTimeout(refresh,60000)
    }
    submit('connect-'+k,v=>{
@@ -561,17 +563,20 @@ export async function open(view,ui){
      major?N('Confirm existing private Sportmonks Major access. Use a confirmed term when required. Private collection only.'):
      authorized?N('Preserve the approved tasks for '+p.model+'. A replacement key requires another capability check.'):
      N('Existing permissions and subscription restrictions still apply.')
-    const order=k==='sportmonks'&&i.major?more('Record existing term · only if changed',inp('reference','Order reference · no credentials','','text','maxlength="80"')+inp('expiry','Private access through · IST','','datetime-local')+tick('confirmedTerm','I verified this subscription term.',false)):''
+    const order=k==='sportmonks'&&i.major?more('Only if your plan was extended',inp('expiry','New end time · IST','','datetime-local')+tick('confirmedTerm','I verified this subscription term.',false)):''
     const coverage=publication?.host&&publication.scope?
-     '<label>Agreement for '+E(publication.host)+'<select name="coverage"><option value="">Keep existing coverage</option><option value="schedule">Schedules only</option><option value="live">Schedules and live scorecards</option><option value="results">Scorecards including results</option><option value="liveModel">Live scorecards and member forecasts</option><option value="complete">Scorecards, results and member forecasts</option><option value="private">Withdraw website coverage</option></select></label>'+
-     more('Website agreement details',N('For a new scope enter the order or consent covering these uses for this site. Scorecards include players and deliveries. No training rights are inferred.')+inp('ref62','Agreement reference · no keys','','text','maxlength="180"')+inp('end62','Coverage through · IST','','datetime-local')+tick('allow62','I confirm this scope and its dates, or withdrawal.',false)):''
+     '<label>Free live scores on '+E(publication.host)+'<select name="coverage"><option value="">'+(publication.supported?.scores?'Keep showing scores':'Keep scores private')+'</option>'+
+     (!publication.supported?.scores?'<option value="live">Show free live scores to everyone</option>':'')+
+     (publication.kind!=='private'?'<option value="private">Stop showing provider data</option>':'')+'</select></label>'+
+     '<div data-access63 hidden>'+tick('allow62','I confirm my plan allows these match updates on this website for the current access period.',false)+
+     N('Includes fixtures, toss, teams and scores. Uses the saved access period. No charge to viewers.')+'</div>':''
     const weatherCheck=k==='openmeteo'?'<label>Private noncommercial validation<select name="station"><option value="">Keep current checks</option>'+initial.venues.map(v=>'<option>'+E(v)+'</option>').join('')+'</select></label>':''
     confirmAction('Save '+name,async(current,q)=>{
      const args={daily,secret:keyEl?.value.trim()||''}
      if(gemini)args.mode=q.mode
      if(major)args.mode='major'
-     if(q.expiry||q.reference||q.confirmedTerm)args.term={previous:i.termEnd,reference:q.reference.trim(),expiry:q.expiry,verified:q.confirmedTerm==='on'}
-     if(q.coverage)args.agreement={host:publication.host,scope:publication.scope,customer:publication.customer,kind:q.coverage,reference:q.ref62.trim(),end:q.end62,attest:q.allow62==='on'}
+     if(q.expiry||q.confirmedTerm)args.term={previous:i.termEnd,expiry:q.expiry,verified:q.confirmedTerm==='on'}
+     if(q.coverage)args.agreement={host:publication.host,scope:publication.scope,customer:publication.customer,kind:q.coverage,attest:q.coverage==='private'||q.allow62==='on'}
      if(q.station)args.station=q.station
      if(authorized&&args.secret){
       const data=await research({op:'save',provider:k,version:p.version,model:p.model,tasks:p.tasks,authorized:true,
@@ -584,15 +589,11 @@ export async function open(view,ui){
     done(name+' settings saved.'))
     const choice=modal.querySelector('[name=coverage]')
     if(choice){
-     const box=modal.querySelector('[name=allow62]').closest('details')
+     const box=modal.querySelector('[data-access63]')
      const sync=()=>{
-      box.open=!!choice.value;box.hidden=!choice.value
-      for(const field of ['ref62','end62']){
-       const input=box.querySelector('[name='+field+']')
-       input.required=!!choice.value&&choice.value!=='private'
-       input.closest('label').hidden=!input.required
-      }
-      box.querySelector('[name=allow62]').required=!!choice.value
+      box.hidden=choice.value!=='live'
+      const allow=box.querySelector('[name=allow62]')
+      allow.checked=false;allow.required=!box.hidden
      }
      choice.onchange=sync;sync()
     }

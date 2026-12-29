@@ -244,7 +244,7 @@
   function notes60(f){
     const v=f.brief60,w=f.weather49,g=f.ground,t=now(),items=[];
     if(f.toss)items.push('Toss · '+f.toss);
-    else if(f.status==='Upcoming')items.push('Toss pending');
+    else if(f.status==='Upcoming')items.push(f.scheduleOnly?'Toss unavailable':'Toss pending');
     if(v?.meetings?.n)items.push(meeting60(f)+' through '+v.meetings.through);
     if(g?.n&&f.format==='T20')items.push('Venue · median '+g.median+' in '+g.n+' first innings through '+g.latest+' · historical, not a pitch report');
     const start=w?.hours?.find(h=>h.slot===0&&Math.abs(h.valid-f.start)<=1800&&t<h.valid+3600&&h.fetched<=t);
@@ -1142,7 +1142,7 @@
       '</div><div class="choices">'+(innings53===2?[33,57,64,67]:[18,33,57,62,64,67,90]).map(n=>choice('stage',String(n),Math.floor(n/6)+'.'+n%6+' ov',String(point))).join('')+'</div></div>':'';
     const result=replay?explain('actual'+point,'Reveal actual outcome',hint('Next delivery · '+escape(data.actual.runs)+(data.actual.runs===1?' run · ':' runs · ')+(data.actual.wicket?'wicket':'no wicket')+'. Innings finished on '+escape(data.actual.innings)+'.')+'<a href="/guest/match/'+encodeURIComponent(f.id)+'">View full scorecard</a>'):'';
     const watch=member&&!replay&&catalogue.includes(f.id.slice(1))?'<a class="cta" href="#replay">'+icon('play')+'Explore model replay</a>':'';
-    const note=f.status==='Scheduled'?'Start time passed. Play and scores are unconfirmed.':f.status==='Upcoming'?f.scheduleOnly?'Schedule only · live coverage unconfirmed.':xi60(f)?'Teams confirmed. Awaiting play.':'Toss and team updates will appear here.':'';
+    const note=f.status==='Scheduled'?'Start time passed. Play and scores are unconfirmed.':f.status==='Upcoming'?f.scheduleOnly?'Calendar only · toss, teams and live scores are unavailable on this page.':xi60(f)?'Teams confirmed. Awaiting play.':'Toss and team updates will appear here.':'';
     const profile=live||replay;
     const links=[['forecast','Forecast'],['session','Checkpoints'],['matchup','Matchup'],['conditions','Conditions'],['pulse','MatchPulse'],['insight','Sixth Sense'],['score','Scorecard'],['timeline','Timeline'],['players','Players'],['stories','News']];
     const extra=facts47(f,a);
@@ -1155,8 +1155,10 @@
       (f.status==='Completed'&&!extra.hasSheet?zone('news','Scorecard',hint('No detailed scorecard in this source.')):'')+
       (f.origin&&f.origin!=='cricsheet'?hint('Wikipedia contributors · '+(f.sourceRevision?'Page revised '+when(f.sourceRevision):'Selected calendar')):'');
     const summary=profile?sixth47(f,a,why):'';
+    const tossLine=f.toss&&!f.scheduleOnly&&['Upcoming','Live'].includes(f.status)?
+      '<div class="toss63" role="status"><i class="coin63" aria-hidden="true">🪙</i><span><b>Toss</b> '+escape(f.toss)+'</span>'+(xi60(f)?'<span><i class="kit63" aria-hidden="true">🏏</i> Playing XI confirmed</span>':'')+'</div>':'';
     const heading=f.awaiting50?hint('Result awaiting verification. Estimates are frozen.'):f.status==='Completed'?hint('Match ended · Live predictions closed.'):f.status==='Upcoming'&&f.start?hint(stage50(f)+when(f.start)+' · <span data-start50="'+Number(f.start)+'"></span>'):'';
-    return route+selector+scoreboard(f)+heading+panel62(f)+
+    return route+selector+scoreboard(f)+tossLine+heading+panel62(f)+
       '<nav class="jump50" aria-label="Match sections">'+links.map(([k,l])=>'<button data-jump="'+k+'">'+l+'</button>').join('')+'</nav>'+
       '<div class="columns '+(profile?'live53':'facts53')+'"><div class="stack">'+lead+teams60(f)+
       (profile&&a?'':summary+extra.details)+'</div><aside class="stack">'+
@@ -1350,7 +1352,12 @@
     }
   }
   function signal50(previous,next){
-    if(!previous||replay||document.hidden||disconnected)return;
+    if(replay||document.hidden||disconnected)return;
+    if(!previous&&next?.match?.toss&&!next.match.scheduleOnly&&document.documentElement.dataset.motion!=='off'&&!board.dataset.firstToss63){
+      board.dataset.firstToss63='1';
+      board.querySelector('.coin63')?.classList.add('arrive63')
+    }
+    if(!previous)return;
     const flash=(selector,event)=>{
       const node=board.querySelector(selector);
       if(!node||document.documentElement.dataset.motion==='off')return;
@@ -1360,7 +1367,8 @@
     if(previous.sections?.Live?.count!==next.sections?.Live?.count)flash('.tabs','status');
     const f=next.match,p=previous.match;
     if(!f||p?.id!==f.id||delayed(f))return;
-    if(!xi60(p)&&xi60(f)&&f.status!=='Completed')flash('.xi62','lineup');
+    if(f.toss&&f.toss!==p.toss)flash('.toss63','status');
+    if(!xi60(p)&&xi60(f)&&f.status!=='Completed'){flash('.xi62','lineup');flash('.kit63','lineup')}
     if(p.status!==f.status||p.pause!==f.pause)flash('.scoreboard','status');
     if(f.weather49?.checked> (p.weather49?.checked||0))flash('.sky49','weather');
     if(f.news50?.[0]?.published>(p.news50?.[0]?.published||0))flash('#target-stories','news');
@@ -1433,7 +1441,7 @@
       if (!res.ok) throw Error();
       const update=await res.json();
       if (version!==epoch) return;
-      if(!replay&&/^w[0-9a-f]{12}$/.test(id)&&update.mode==='provider'&&update.match?.status==='Live'&&
+      if(!replay&&/^w[0-9a-f]{12}$/.test(id)&&update.mode==='provider'&&['Upcoming','Live'].includes(update.match?.status)&&
          /^\d{1,15}$/.test(update.match.id)&&!update.openData){
         location.replace('/guest/match/'+update.match.id+location.hash);return
       }

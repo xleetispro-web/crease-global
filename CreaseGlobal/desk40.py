@@ -227,7 +227,10 @@ def provider34(c,q,gateway=None):
             fields.add('agreement')
         if 'term' in q:
             fields.add('term')
-            check(name=='sportmonks' and isinstance(q['term'],dict) and set(q['term'])=={'verified','reference','expiry','previous'})
+            check(name=='sportmonks' and isinstance(q['term'],dict) and set(q['term']) in (
+                {'verified','reference','expiry','previous'},{'verified','expiry','previous'}))
+            if 'reference' not in q['term']:
+                q['term']=dict(q['term'],reference='Owner confirmation '+str(time.time_ns()))
         if 'station' in q:
             fields.add('station')
             check(name=='openmeteo' and q['station'] in meteo_live.CATALOG)

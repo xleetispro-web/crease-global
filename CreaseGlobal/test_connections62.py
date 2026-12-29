@@ -24,6 +24,24 @@ class Projection(unittest.TestCase):
                reference='offline reference',end=datetime.fromtimestamp(self.now+300,live_costs.IST).strftime('%Y-%m-%dT%H:%M'))
         cx.apply(self.g,q,self.db,**kwargs)
         return host.read()['policy']
+    def test_free_site_uses_current_term(self):
+        d=cx.describe(self.db)
+        x=dict(host=d['host'],scope=d['scope'],customer=d['customer'],kind='live',attest=True)
+        for bad in (dict(x,attest=False),dict(x,attest=1),dict(x,kind='complete'),dict(x,kind='liveModel'),dict(x,host='wrong')):
+            with self.assertRaises(activation.Problem):cx.apply(self.g,bad,self.db)
+        self.assertFalse(cx.describe(self.db)['supported']['scores'])
+        cx.apply(self.g,x,self.db)
+        d=cx.describe(self.db)
+        self.assertEqual(d['supported'],cx.fields('live'))
+        self.assertEqual(d['end'],min(d['reviewEnd'],self.cfg['until']))
+        self.assertFalse(cx.effective(host.read()['policy'],self.db,d['end'])['scores'])
+        self.assertFalse(cx.describe(self.db)['supported']['forecasts'])
+        self.cfg['pin']='replaced'
+        self.assertFalse(cx.describe(self.db)['supported']['scores'])
+        self.cfg['pin']='local'
+        cx.apply(self.g,dict(x,scope=d['scope'],kind='private'),self.db)
+        self.assertFalse(cx.describe(self.db)['supported']['scores'])
+
     def test_access(self):
         db=self.db
         self.assertFalse(cx.effective(self.p,db)['fixtures'])

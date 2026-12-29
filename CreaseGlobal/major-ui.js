@@ -316,6 +316,7 @@ export async function openMajor({esc,note,chip,panel,stat,title,table,guard,logi
    (d.last_error?warning('Last issue · '+d.last_error):'')+
    note([league(f),f.venue,clock(f.start)].filter(Boolean).join(' · '))+
    (f.score?'<div class="majorScore">'+esc(f.score)+'</div>':'')+
+   (f.toss||f.xi_confirmed?note([f.toss?'Toss · '+f.toss:'',f.xi_confirmed?'Playing XI confirmed':'Playing XI not announced','Received '+clock(f.received)].filter(Boolean).join(' · ')):'')+
    (home?'':button('Forecast audit','audit56',f.id))+
    (!home&&f.status==='Live'&&Number.isSafeInteger(f.published)&&f.published>=0?
     note('Whole match · '+f.published+' private publications retained'+(Number.isSafeInteger(f.publication_sequences)&&f.publication_sequences>1?' across '+f.publication_sequences+' sequences':'')+'. Includes earlier issues, even when ineligible for scoring.'):'')+

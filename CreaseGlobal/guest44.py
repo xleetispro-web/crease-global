@@ -347,18 +347,18 @@ def scheduled_match46(p,calendar,now):
     teams=norm(calendar['teams'])
     if len(set(teams))!=2:return
     def matches(x):
-        return (x.get('status')=='Live' and str(x.get('id','')).isdigit()
+        return (x.get('status') in ('Upcoming','Live') and str(x.get('id','')).isdigit()
             and x.get('start')==calendar['start'] and x.get('format')==calendar['format']
             and x.get('gender')==calendar['gender'] and norm(x.get('teams',()))==teams)
     with _reader() as c:
         c.execute('begin')
         cfg=_source(c,now)
         if not cfg or not cfg.get('enabled'):return
-        hits=[str(i) for i,s in c.execute("select id,summary from major_fixtures where status='Live'")
+        hits=[str(i) for i,s in c.execute("select id,summary from major_fixtures where start=? and status in ('Upcoming','Live')",(calendar['start'],))
               if (f:=json.loads(s)).get('id')==i and matches(f)]
     if len(hits)!=1:return
     packet=read(p,hits[0],'',now)
-    if packet and matches(packet['match']):return packet
+    if packet and str(packet['match'].get('id'))==hits[0] and matches(packet['match']):return packet
 
 def read(p,key,query,now):
     """Bounded public projection. Never invoke the intake queue, inference, or owner intelligence."""

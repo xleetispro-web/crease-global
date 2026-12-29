@@ -63,14 +63,25 @@ class Calendar(unittest.TestCase):
         p=dict(scores=True,fixtures=True,sources34=['sportmonks'])
         f=dict(cal,id=12,status='Live',teams=['Beta','Alpha'],scheduleOnly=False)
         with closing(sqlite3.connect(':memory:'))as c:
-            c.execute('create table major_fixtures(id,summary,status)')
+            c.execute('create table major_fixtures(id,summary,status,start default 1234)')
             with patch.object(guest44,'_reader',return_value=c),patch.object(guest44,'_source',return_value=dict(enabled=True)),patch.object(guest44,'read',return_value=dict(match=f)):
-                c.execute("insert into major_fixtures values(12,?,'Live')",(json.dumps(f),))
+                c.execute("insert into major_fixtures(id,summary,status) values(12,?,'Live')",(json.dumps(f),))
                 c.commit()
                 self.assertFalse(guest44.scheduled_match46(dict(p,scores=False),cal,1234))
                 self.assertFalse(guest44.scheduled_match46(p,dict(cal,gender='female'),1234))
                 self.assertEqual(guest44.scheduled_match46(p,cal,1234)['match'],f)
-                c.execute("insert into major_fixtures values(15,?,'Live')",(json.dumps(dict(f,id=15)),))
+                f.update(status='Upcoming',toss='Alpha · bowling')
+                c.execute("update major_fixtures set status='Upcoming',summary=?",(json.dumps(f),))
+                c.commit()
+                self.assertEqual(guest44.scheduled_match46(p,cal,1200)['match']['toss'],f['toss'])
+                for q in (dict(p,scores=False),dict(p,fixtures=False),dict(p,sources34=[])):
+                    self.assertIsNone(guest44.scheduled_match46(q,cal,1200))
+                for q in (dict(cal,start=1233),dict(cal,dateOnly=True),dict(cal,format='ODI')):
+                    self.assertIsNone(guest44.scheduled_match46(p,q,1200))
+                f['id']=11
+                self.assertIsNone(guest44.scheduled_match46(p,cal,1200))
+                f['id']=12
+                c.execute("insert into major_fixtures(id,summary,status) values(15,?,'Live')",(json.dumps(dict(f,id=15,status='Live')),))
                 c.commit()
                 self.assertFalse(guest44.scheduled_match46(p,cal,1234))
     def test_monitor_rejects_private_endpoint(self):

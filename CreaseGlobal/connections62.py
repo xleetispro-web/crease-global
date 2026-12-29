@@ -75,7 +75,11 @@ def check_agreement(x):
     from datetime import datetime
     import live_costs
     check=activation.check
-    check(isinstance(x,dict) and set(x)=={'host','scope','customer','kind','reference','end','attest'},'Refresh the connection.')
+    simple={'host','scope','customer','kind','attest'}
+    check(isinstance(x,dict) and set(x) in (simple,simple|{'reference','end'}),'Refresh the connection.')
+    if set(x)==simple:
+        check(x['attest'] is True and x['kind'] in ('live','private'),'Confirm free score display or withdrawal for this site.')
+        return None
     check(type(x['kind']) is str and x['kind'] in SCOPES and type(x['attest']) is bool and x['attest'],'Confirm the applicable agreement or withdrawal.')
     if x['kind']=='private':return 0
     check(type(x['reference']) is str and 3<=len(x['reference'].strip())<=180 and x['reference'].isprintable(),'Enter the existing agreement reference.')
@@ -88,6 +92,8 @@ def apply(g,x,c,*,probed=False):
     import hosting44,major_http
     until=check_agreement(x)
     pin=major_http.pin(core.DATA)
+    simple=until is None
+    if simple:until=x['kind']=='live'
     if until:
         cfg=active(c,time.time())
         # A valid probe may precede the first scheduled collection. Store
@@ -101,6 +107,15 @@ def apply(g,x,c,*,probed=False):
     with hosting44.LOCK:
         d=describe(c)
         activation.check(d['host'] and d['scope'] and (d['host'],d['scope'],d['customer'])==(x['host'],x['scope'],x['customer']),'Site or access changed. Refresh before saving.')
+        if simple:
+            # This records the owner's authenticated declaration. It is not a vendor
+            # response, and carries no rights to forecasts, bulk history or training.
+            import math
+            now=time.time()
+            end=min(d['reviewEnd'],cfg['until'],major_http.deadline(core.DATA,c)) if until else 0
+            activation.check(not until or (math.isfinite(end) and now<int(end)<=now+367*86400),'Current site or provider access has ended.')
+            until=int(end)
+            x=dict(x,reference='Owner confirmation for free live scorecards '+str(time.time_ns()) if until else '')
         evidence=dict(kind=x['kind'],until=until,host=d['host'],pin=pin) if until else None
         cmd=dict(action='scope43',host=d['host'],scope=d['scope'],accessRevision=d['customer'],
                  keepCustomers=bool(d['customer']),reference=x['reference'],confirm=True,rights=True,
