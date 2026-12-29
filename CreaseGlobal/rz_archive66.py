@@ -17,6 +17,36 @@ def connect():
     c.execute('create index if not exists expiry66 on cg_ext_roanuz66(v_end)')
     c.commit()
     return c
+def trial_signal(c,t):
+    s=r.scope(c);term=get(c,'terms67',{})
+    if (s.get('transfer') and not s.get('paused') and s.get('keep',0)>t and s.get('included')
+        and term.get('namespace')==s['namespace'] and term.get('keep')==s['keep']
+        and term.get('agreement')=='included-v67'):
+        return int(s['keep'])
+    return 0
+def enable_trial_channels(cfg,until):
+    """Allow only the two signed package names on the original dedicated direct pair.
+    Do not rewrite custom rules, other folders or program/firewall settings."""
+    if not cfg.get('transfer') or type(until)is not int or until<=time.time():return False
+    root=wire.exchange_path(cfg,'roan66').parent
+    p=root/'.stignore';marker=root/'.stfolder'
+    if not marker.is_dir() or marker.is_symlink() or marker.is_junction():return False
+    if not p.is_file() or p.is_symlink() or p.is_junction() or p.stat().st_nlink!=1 or p.stat().st_size>512:return False
+    base=['!/disk38-Server.cg35','!/disk38-Laptop.cg35','*']
+    updated=base[:2]+['!/roan66.cg35','!/receipt66.cg35','*']
+    old=p.read_bytes()
+    if old.decode('utf-8-sig').splitlines()==updated:return True
+    if old.decode('utf-8-sig').splitlines()!=base:return False
+    for channel in ('roan66','receipt66'):
+        target=wire.exchange_path(cfg,channel)
+        if target.exists():wire._frame(target,channel,cfg)
+    # Preserve private prior config outside Exchange. Never expand a customized allowlist.
+    back=wire.local()/'direct-before-roanuz67.txt'
+    if back.is_symlink() or back.is_junction():return False
+    if not back.exists():wire.save(back,old)
+    if back.read_bytes()!=old or p.read_bytes()!=old:return False
+    wire.save(p,('\n'.join(updated)+'\n').encode('ascii'))
+    return p.read_bytes().decode().splitlines()==updated
 def route(cfg):
     for k in ('receipt66','roan66'):wire.exchange_path(cfg,k)
     ignore=wire.exchange_path(cfg,'receipt66').parent/'.stignore'
@@ -38,7 +68,8 @@ def server_tick(c,cfg,t):
     drop_expired(cfg,'roan66',t)
     if not s or not s.get('transfer'):return 'Transfer not authorized'
     if s['paused'] or s['keep']<=t:return 'Paused or retention expired'
-    if not route(cfg):return 'Pair allows status only. Allow roan66.cg35 and receipt66.cg35 on both devices.'
+    if not route(cfg) and not enable_trial_channels(cfg,trial_signal(c,t)):
+        return 'Pair allows status only. Check the dedicated direct connection.'
     out=get(c,'flight')
     try:ack=wire.receive('receipt66',cfg)
     except ValueError:ack=None

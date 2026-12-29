@@ -22,21 +22,21 @@ const adminPath=location.pathname.replace(/\/$/,'')
 const adminSite=adminPath==='/admin'||adminPath.startsWith('/admin/')
 const destinations={
  Analytics:['/analytics','SEO & Visitor Analytics'],Intelligence:['/intelligence','Cricket Intelligence'],
- Assistant:['/assistant','Gemini Admin Assistant'],Admin:['','Overview'],Users:['/users','Users & Subscriptions'],Security:['/account/security','Settings'],Pitch:['/pitch-library','Pitch library'],Budget:['/budget','Connections'],Activation:['/api-setup','API setup & coverage'],Major:['/feeds','Matches'],
+ Assistant:['/assistant','Gemini Admin Assistant'],Admin:['','Overview'],Users:['/users','Users & Subscriptions'],Security:['/account/security','Settings'],Pitch:['/pitch-library','Pitch library'],Budget:['/budget','Connections'],Roanuz:['/roanuz','Roanuz'],Activation:['/api-setup','API setup & coverage'],Major:['/feeds','Matches'],
  NewsWeather:['/news-weather','News & weather'],Laboratory:['/validation','Validation & spend'],
  EngineHealth:['/engines','AI Engines & Workers'],Training:['/training','AI Training'],Players:['/players','Player intelligence'],Updates:['/updates','Software Updates'],Records:['/records','Records used'],
  Hosting:['/hosting','Domain & Hosting'],Matches:['/archive','Archive & evidence'],Accounts:['/accounts','Accounts'],Operations:['/operations','Workers & Backups']
 }
 const destination=Object.keys(destinations).find(k=>'/admin'+destinations[k][0]===adminPath)||'Admin'
-const primary40=['Admin','Users','Analytics','EngineHealth','Training','Intelligence','Assistant','Operations','Budget','Updates','Security','Hosting']
+const primary40=['Admin','Users','Analytics','EngineHealth','Training','Intelligence','Assistant','Operations','Budget','Roanuz','Updates','Security','Hosting']
 const sections40=['Home','Live','Upcoming','Results','Premium','My Account']
 let active40
 function sidebar(){
  const y=$('#ownerNav')
  if(!y)return
  const menu=[
- ['Admin','Overview','grid'],['Major','Matches','wave'],['Users','Users & subscriptions','users'],['Budget','Connections','swap'],['EngineHealth','AI & live accuracy','wave'],['Updates','Backups & updates','grid'],['Security','Security & settings','shield']]
- const section=({Admin:'Admin',Users:'Users',Updates:'Updates',Operations:'Updates',Major:'Major',Matches:'Major',Laboratory:'EngineHealth',EngineHealth:'EngineHealth',Intelligence:'EngineHealth',Training:'EngineHealth',Activation:'Budget',Budget:'Budget',NewsWeather:'Budget'})[destination]||'Security'
+ ['Admin','Overview','grid'],['Major','Matches','wave'],['Users','Users & subscriptions','users'],['Budget','Connections','swap'],['Roanuz','Roanuz','wave'],['EngineHealth','AI & live accuracy','wave'],['Updates','Backups & updates','grid'],['Security','Security & settings','shield']]
+ const section=({Admin:'Admin',Users:'Users',Updates:'Updates',Operations:'Updates',Major:'Major',Matches:'Major',Laboratory:'EngineHealth',EngineHealth:'EngineHealth',Intelligence:'EngineHealth',Training:'EngineHealth',Activation:'Budget',Budget:'Budget',Roanuz:'Roanuz',NewsWeather:'Budget'})[destination]||'Security'
  y.innerHTML='<div class="adminBadge">CREASE / ADMIN</div>'+menu.map(([key,label,glyph,hash=''])=>'<a href="/admin'+destinations[key][0]+hash+'"'+(section===key?' aria-current="page"':'')+'>'+icon(glyph,16)+E40(label)+'</a>').join('')
  if(window.CG50)y.insertAdjacentHTML('beforeend','<button type="button" data-owner50="feed52">Feed efficiency &amp; scale</button><button type="button" data-owner50="brand">'+window.CG50.icon('paint',16)+' Branding &amp; Experience</button><button type="button" data-owner50="review">'+window.CG50.spark('Sixth Sense · Reviewer',18)+' Sixth Sense</button>')
  function E40(v){return esc(v)}

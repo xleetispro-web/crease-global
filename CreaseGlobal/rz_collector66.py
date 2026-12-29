@@ -261,6 +261,13 @@ def perform(c,s,code,job,priority,t):
         with r.LOCK,c:
             if s!=r.scope(c) or not r.allowed(s,now):return
             remove(c,code)
+            if probe and not permitted(s,k,t):
+                # A key-only connection test never queues or persists match content.
+                check(data is not None)
+                valid=bool(ev.calendar(data['data']))
+                put(c,'probe:'+s['pin'],dict(at=now,fixtures=valid))
+                r.state(c,state='Connection checked',reason='Enter the trial end when included uses are confirmed.',lastSuccess=now)
+                return
             if data is None:
                 add(c,'cacheHits')
                 if k=='match' and (m:=get(c,'summary:'+args[0])):
@@ -277,7 +284,7 @@ def perform(c,s,code,job,priority,t):
             if ttl and permitted(s,k,now):
                 enqueue(c,k,args,now+max(ttl,seconds),0 if k=='match' and ttl<=900 else 2)
             if not permitted(s,k,t):
-                r.state(c,state='Needs attention',reason='Set the confirmed trial end and included access once.')
+                r.state(c,state='Needs attention',reason='Connection checked. Save the trial end to start included services.')
             elif any(get(c,'cap:'+name)=='Data received' for name in ('fixtures','match','featured')):
                 r.state(c,state='Connected',reason='',lastSuccess=now)
             else:r.state(c,state='Connecting',reason='Authenticated. Waiting for non-empty match data.')

@@ -2,6 +2,24 @@
 import json,sqlite3,time,unittest,os
 from unittest.mock import patch
 import roanuz66 as r,rz_collector66 as collector,rz_events66 as events,rz_socket66 as push
+class Transport(unittest.TestCase):
+    def test_https_dispatch(self):
+        from unittest.mock import MagicMock
+        import http.client
+        link=MagicMock()
+        reply=link.getresponse.return_value
+        reply.status=200
+        reply.read.return_value=b'{}'
+        with patch.object(http.client,'HTTPSConnection',return_value=link) as connect:
+            result=r.http(r.BASE,'/offline/',b'{}',{})
+            self.assertEqual(result,(200,{},b'{}',2))
+            self.assertEqual(connect.call_args.args,(r.BASE,))
+            self.assertTrue(connect.call_args.kwargs['context'].check_hostname)
+            link.request.assert_called_once_with('POST','/offline/',b'{}',{})
+            link.close.assert_called_once()
+            with self.assertRaises(ValueError):r.http('untrusted.invalid','/offline/')
+            self.assertEqual(connect.call_count,1)
+
 class Trial(unittest.TestCase):
     def setUp(self):
         self.c=c=sqlite3.connect(':memory:')
@@ -13,6 +31,51 @@ class Trial(unittest.TestCase):
             secret=os.urandom(24).hex(),settings=dict.fromkeys(r.FLAGS,False))
         self.q['settings'].update(end=t+7200,since='',keep='',reset='',allowance=None,included=True)
         with c:self.s=r.assign(c,self.q,'example.invalid',t)
+    def test_activation67(self):
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        import rz_archive66 as archive
+        c=self.c
+        c.execute("delete from cg_ext_roanuz66")
+        q={k:v for k,v in self.q.items() if k!='settings'}
+        q.update(action='connect67',until='',retain='',confirmedUses=False)
+        s=r.connect67(c,q,'example.invalid',self.t)
+        self.assertFalse(any(s[k] for k in r.FLAGS))
+        self.assertEqual(archive.trial_signal(c,self.t),0)
+        with self.assertRaises(ValueError):
+            r.connect67(c,dict(q,confirmedUses=True),'example.invalid',self.t)
+        code='task:'+r.digest(['fixtures',[]])
+        with patch.object(r,'fetch',return_value=({'data':{}},{})),patch.object(events,'calendar',return_value=[{}]):
+            collector.perform(c,s,code,r.get(c,code),1,time.time())
+        self.assertEqual(r.status(c)['state'],'Connection checked')
+        self.assertFalse(list(r.listing(c,'fixture:')))
+        r.connect67(c,q,'example.invalid',self.t)
+        self.assertEqual(r.status(c)['state'],'Connection checked')
+        end=int(self.t+7200)
+        q.update(until=str(end),confirmedUses=True,secret='',project='')
+        s=r.connect67(c,q,'example.invalid',self.t)
+        self.assertTrue(all(s[k] for k in r.FLAGS))
+        self.assertEqual(archive.trial_signal(c,self.t),end)
+        self.assertEqual(archive.trial_signal(c,end+1),0)
+        self.assertGreater(s['since'],0)
+        self.assertIn('history',[r.get(c,row[0])['k'] for row in c.execute("select id from cg_ext_roanuz66 where id glob 'task:*'")])
+        with TemporaryDirectory() as folder,patch.object(r.core,'DATA',Path(folder)):
+            root=Path(folder)/'Exchange'
+            (root/'.stfolder').mkdir(parents=True)
+            cfg=dict(folder=str(root),transfer=True)
+            rules=root/'.stignore'
+            rules.write_bytes(b'!custom\n*\n')
+            self.assertFalse(archive.enable_trial_channels(cfg,end))
+            self.assertEqual(rules.read_bytes(),b'!custom\n*\n')
+            original=b'!/disk38-Server.cg35\n!/disk38-Laptop.cg35\n*\n'
+            rules.write_bytes(original)
+            self.assertFalse(archive.enable_trial_channels(cfg,0))
+            self.assertTrue(archive.enable_trial_channels(cfg,end))
+            self.assertTrue(archive.enable_trial_channels(cfg,end))
+            self.assertTrue(archive.route(cfg))
+            self.assertEqual(rules.read_text().splitlines()[2:],['!/roan66.cg35','!/receipt66.cg35','*'])
+            self.assertEqual((archive.wire.local()/'direct-before-roanuz67.txt').read_bytes(),original)
+
     def test_private(self):
         self.assertNotIn(self.s['api'].encode(),self.c.execute("select v_body from cg_ext_roanuz66 where id='scope'").fetchone()[0])
         self.assertNotIn(self.s['project'].encode(),r.enc(r.status(self.c)))

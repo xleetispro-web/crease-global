@@ -574,6 +574,13 @@ def storage(c,cfg,now,reply=False):
                 sample=json.loads(file.read_bytes())
                 for k in ('check','fit','evaluation','fits'):
                     if type(sample.get(k))==int and sample[k]>=0:meter[k]=sample[k]
+        if role=='Server':
+            try:
+                import rz_archive66
+                with closing(rz_archive66.r.nowdb()) as private:
+                    until=rz_archive66.trial_signal(private,now)
+                if until:meter['rzUntil67']=until
+            except Exception:pass
         wire.release(local,meter,cfg,now+AGE)
         with c:
             setmark(c,'disk_at',now)
@@ -585,8 +592,13 @@ def storage(c,cfg,now,reply=False):
         import receipt48
         metrics={k:v for k,v in d.items() if k in receipt48.KEYS}
         check(not metrics or (role=='Server' and receipt48.valid(metrics)))
-        check({'free','bytes','pending','nonce','echo','archived'}<=set(d)-set(metrics)<={'free','bytes','pending','nonce','echo','archived','check','fit','evaluation','fits'} and all(type(v)==int and 0<=v<2**121 for v in d.values()))
+        check({'free','bytes','pending','nonce','echo','archived'}<=set(d)-set(metrics)<={'free','bytes','pending','nonce','echo','archived','check','fit','evaluation','fits','rzUntil67'} and all(type(v)==int and 0<=v<2**121 for v in d.values()))
         if meta['stamp']>get(c,'peer',{}).get('at',0):
+            if role=='Laptop' and d.get('rzUntil67',0)>now and d.get('echo')==get(c,'nonce') and now-1800<meta['stamp']<=now+60:
+                try:
+                    import rz_archive66
+                    rz_archive66.enable_trial_channels(cfg,d['rzUntil67'])
+                except Exception:pass
             with c:
                 if d['echo']==get(c,'nonce'):setmark(c,'roundtrip',meta['stamp'])
                 setmark(c,'peer',dict(d,role=other,at=meta['stamp']))

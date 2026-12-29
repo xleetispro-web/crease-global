@@ -1,5 +1,5 @@
 """Private Roanuz v5 control plane. Only the server collector performs network I/O."""
-import contextlib,datetime as dt,email.utils,hashlib,http.client,json,math,os,random,re,shutil,sqlite3,ssl,threading,time,zlib
+import contextlib,datetime as dt,email.utils,hashlib,http.client as transport,json,math,os,random,re,shutil,sqlite3,ssl,threading,time,zlib
 from pathlib import Path
 import core,vault
 
@@ -71,7 +71,7 @@ def endpoint(project,kind,args):
 def http(host,route,body=None,headers=None,timeout=10):
     # No redirects or proxy forwarding. Never place the API key or token in a query.
     check(host in (BASE,'socket.sports.roanuz.com'))
-    conn=http.client.HTTPSConnection(host,timeout=timeout,context=ssl.create_default_context())
+    conn=transport.HTTPSConnection(host,timeout=timeout,context=ssl.create_default_context())
     try:
         conn.request('GET' if body is None else 'POST',route,body,headers or {})
         resp=conn.getresponse()
@@ -173,18 +173,56 @@ def status(c):
              queue=c.execute("select count(*) from cg_ext_roanuz66 where id glob 'task:*'").fetchone()[0],
              storage=dict(path=str(core.DATA/'crease.db'),used=c.execute('pragma page_count').fetchone()[0]*c.execute('pragma page_size').fetchone()[0],free=shutil.disk_usage(core.DATA).free if core.DATA.is_dir() else None))
     return h
+def connect67(c,q,host,now):
+    # The owner enters dates only for the complete included-use agreement.
+    # No grant is inferred from successful authentication or a populated fixture feed.
+    check(set(q)=={'op','action','provider','current','confirm','project','secret','until','retain','confirmedUses'})
+    old=scope(c)
+    check(all(type(q[k]) is str for k in ('project','secret','until','retain')))
+    check(type(q['confirmedUses'])is bool and q['confirmedUses']==bool(q['until']))
+    same=old and (not q['project'].strip() or q['project'].strip()==old['project'])
+    check(not old or same,'Use the existing project for this connection.')
+    if q['confirmedUses']:
+        end=epoch(q['until']);keep=epoch(q['retain']) if q['retain'] else end
+        check(end>now and keep>=end,'Check the trial end and permitted retention dates.')
+        # A rolling 24-month starting point is a request cursor, not proof of historical depth.
+        point=dt.date.fromisoformat(day(now))
+        try:since=point.replace(year=point.year-2)
+        except ValueError:since=point.replace(year=point.year-2,day=28)
+        settings=dict(end=end,keep=keep,since=since.isoformat(),**dict.fromkeys(FLAGS,True))
+    elif same:
+        check(not q['retain'])
+        settings=dict(end=old['end'],keep=old['keep'],since=day(old['since']) if old.get('since') else '',
+                      **{k:old[k] for k in FLAGS})
+        if settings['display']:check(old['host']==host)
+    else:
+        check(not q['retain'])
+        settings=dict(end='',keep='',since='',**dict.fromkeys(FLAGS,False))
+    settings.update(allowance=None,reset='')
+    data={k:q[k] for k in ('op','provider','project','secret','confirm','current')}
+    s=assign(c,dict(data,action='save',settings=settings),host,now)
+    cached=get(c,'probe:'+s['pin'])
+    if not s['included'] and cached:
+        state(c,state='Connection checked',reason='Enter the trial end when included uses are confirmed.',
+              lastSuccess=cached.get('at') if isinstance(cached,dict) else None)
+    if q['confirmedUses']:
+        put(c,'terms67',dict(at=now,agreement='included-v67',end=s['end'],keep=s['keep'],namespace=s['namespace']))
+        for k in CAPS:
+            if get(c,'cap:'+k)=='Denied':remove(c,'cap:'+k)
+    return s
 def owner(c,q):
     import activation,accounts40 as acct,hosting44
     if q.get('action')=='status':
         activation.check(set(q)=={'op','action','provider'})
         return status(c)
-    activation.check(q.get('confirm') is True and q.get('action') in ('save','pause','resume'))
+    activation.check(q.get('confirm') is True and q.get('action') in ('save','connect67','pause','resume'))
     acct.reauth(c,q.get('current'))
     with LOCK,c:
         init(c)
-        if q['action']=='save':
+        if q['action'] in ('save','connect67'):
             p=hosting44.read()['policy']
-            assign(c,q,p.get('primary') if p.get('online') else None,time.time())
+            save=connect67 if q['action']=='connect67' else assign
+            save(c,q,p.get('primary') if p.get('online') else None,time.time())
         else:
             activation.check(set(q)=={'action','op','current','confirm','provider'})
             s=scope(c);check(s)

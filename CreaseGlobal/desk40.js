@@ -302,7 +302,7 @@ export async function open(view,ui){
  }
  if(view==='Admin'){
   let timer,busy=false
-  render('Overview','<div id="overview34" aria-live="polite"></div>')
+  render('Overview',links(['Roanuz','/roanuz'])+'<div id="overview34" aria-live="polite"></div>')
   const box=root.querySelector('#overview34')
   const refresh=async()=>{
    if(!box.isConnected||busy)return
@@ -380,6 +380,61 @@ export async function open(view,ui){
   }
   await refresh()
   return {dispose(){clearTimeout(timer)}}
+ }
+  function provider66(info,full=false){
+   if(!info)return
+   const s=info.scope||{},a=info.account||{},m=info.metrics||{},y=info.sync||{}
+   const rzBox=root.querySelector('#rz66')
+   const india=t=>t?new Date(t*1000).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',hour12:false})+' IST':'Not reported'
+   const status=(view==='Roanuz'?'':'<h2>Roanuz</h2>')+'<p role="status"><b>'+E(info.state)+'</b>'+
+    (info.saved?' · '+E(info.mode||'Waiting for match'):'')+'</p>'+(info.reason?N(info.reason):'')
+   const line=info.saved&&s.included?'<small>'+E([
+     (m.completed||0)+' matches',(m.unique||0)+' deliveries',
+     y.training||'Waiting for training',s.end?'Ends '+india(s.end):''].filter(Boolean).join(' · '))+'</small>':''
+   const issue=info.saved&&s.transfer&&info.channel&&/held|allows|permission|paired server/i.test(info.channel)?N('Laptop sync needs attention. '+info.channel):''
+   const display=status+line+issue
+   if(!full){rzBox.querySelector('[data-rz-status]').innerHTML=display;return}
+   const secured=info.saved?'autocomplete="off" placeholder="Saved · leave blank to keep"':'autocomplete="off" required'
+   rzBox.innerHTML='<div data-rz-status>'+display+'</div>'+
+    form('connect66','<div class="inputs46">'+inp('project','Project Key','','password',secured)+inp('secret','API Key','','password',secured)+'</div>',
+     'Save & Connect')+(info.saved?A(B('hold66',info.state==='Paused'?'Resume':'Pause')):'')
+   submit('connect66',v=>{
+    const activate=!s.included||Date.now()/1000>=s.end||v.project.trim()
+    const terms=activate?N('Leave the dates empty to test the connection only.')+
+     inp('until67','Trial ends · India time','','datetime-local')+
+     inp('keep67','Optional · data use ends later · India time','','datetime-local')+
+     N('By entering an end time and confirming, I confirm that my included plan allows match push, history, rankings, commentary, public scores and estimates, encrypted transfer to my paired laptop and research training. Data use stops at trial end unless a later permitted date is supplied.') :
+     N('Your existing trial dates and access will stay unchanged.')
+    confirmAction('Connect Roanuz',(current,entry)=>{
+     if(entry.keep67&&!entry.until67)throw Error('Enter the trial end first.')
+     const stamp=v=>v?v+':00+05:30':''
+     return desk({op:'provider34',provider:'roanuz',action:'connect67',confirm:true,current,
+      project:v.project,secret:v.secret,until:stamp(entry.until67),retain:stamp(entry.keep67),confirmedUses:!!entry.until67})
+    },terms,next=>provider66(next,true))
+   })
+   on('hold66',()=>confirmAction('Change Roanuz collection',current=>desk({op:'provider34',provider:'roanuz',
+     action:info.state==='Paused'?'resume':'pause',current,confirm:true}),'',next=>provider66(next,true)))
+  }
+
+ if(view==='Roanuz'){
+  render('Roanuz','<article class="provider46" id="rz66"><p role="status">Checking saved settings…</p></article>')
+  const card=root.querySelector('#rz66')
+  let timer
+  const sync=async()=>{
+   clearTimeout(timer)
+   if(!card.isConnected)return
+   try{
+    if(document.hidden||modal.open)return
+    const result=await desk({op:'provider34',provider:'roanuz',action:'status'})
+    if(card.isConnected&&!modal.open)provider66(result,!card.querySelector('#connect66'))
+   }catch{
+    if(!card.isConnected)return
+    const out=card.querySelector('[data-rz-status]')||card
+    out.textContent='Unable to read connection status. Check your private session.'
+   }finally{if(card.isConnected)timer=setTimeout(sync,20000)}
+  }
+  await sync()
+  return ()=>clearTimeout(timer)
  }
  if(view==='Budget'){
   const names={sportmonks:'Sportmonks',sportradar:'Sportradar',gemini:'Gemini',openmeteo:'Open-Meteo',metnorway:'MET Norway · public weather',
@@ -654,50 +709,6 @@ export async function open(view,ui){
   }
   rows.forEach(build)
   const rzBox=root.querySelector('#rz66')
-  function provider66(info,full=false){
-   if(!info)return
-   const s=info.scope||{},a=info.account||{},m=info.metrics||{},y=info.sync||{}
-   const status='<h2>Roanuz · Cricket</h2><p role="status"><b>'+E(info.state)+'</b> · '+E(info.mode||'Waiting for match')+'</p>'+
-    (info.reason?N(info.reason):'')+
-    metrics({'Last live check':india(info.updated),'Collection ends':india(s.end),'Requests sent':m.requests||0,
-     'Reported balance':a.headerLeft??'Unknown','Matches reconciled':m.completed||0,'Unique deliveries':m.unique||0,
-     'Laptop receipt':india(y.at),'Pending batches':info.pending||0,'Training':y.training||'Waiting'})
-   const details=table(['Capability','Evidence'],Object.entries(info.capabilities||{}))+
-    table(['Counter','Measured'],Object.entries(m))+
-    [['Last error',info.lastError],['Transport',info.transport],['Exchange',info.channel],['Buffer',info.buffer],['Token expiry',india(info.tokenEnd)],
-     ['Allowance remaining',a.left],['Quota reset',india(a.reset)],['Last inference',india(info.lastInference)],
-     ['Sixth Sense',info.sixth],['Inference hold',info.inferenceHold],['Training hold',y.reason],['Verified crosswalks',y.verified],['Training rows eligible',y.eligible],['Server database',info.storage?.path],
-     ['Database bytes',info.storage?.used],['Free bytes',info.storage?.free],['Laptop archive',y.path],['Archive bytes',y.bytes],
-     ['Laptop free bytes',y.free],['Last completed fit',india(y.completed)]].filter(v=>v[1]!=null).map(v=>N(v.join(' · '))).join('')
-   if(!full){rzBox.querySelector('[data-rz-status]').innerHTML=status;rzBox.querySelector('[data-rz-more]').innerHTML=details;return}
-   const flags={included:'Automatic collection uses included, hard-limited requests only. No paid overages.',
-    push:'Included match push via secure Socket.IO',display:'Public scores and lineups on this site',
-    forecast:'Public model estimates on this site',transfer:'Encrypted laptop transfer and storage',training:'Offline research and training',
-    commentary:'Commentary retrieval and retention',rankings:'Included ICC player rankings'}
-   const iso=x=>x?new Date(x*1000).toISOString():''
-   const date=(k,label,x)=>inp(k,label,iso(x),'text','placeholder="YYYY-MM-DDThh:mm:ss+05:30"')
-   const secured=info.saved?'autocomplete="off" placeholder="Saved · leave blank to keep"':'autocomplete="off" required'
-   rzBox.innerHTML='<div data-rz-status>'+status+'</div>'+N('Automatic — no additional app request cap. No automatic renewal.')+
-    form('connect66','<div class="inputs46">'+inp('project','Project Key','','password',secured)+inp('secret','API Key','','password',secured)+'</div>'+
-    N('Save once for an access check. For continuous collection enter the actual expiry and included scope under Advanced.')+
-    more('Advanced · trial, permissions and diagnostics',
-     N('Only enable uses covered by this account. Times require a UTC offset. Leave allowance blank to keep the last reading.')+
-     date('end','Confirmed trial or subscription end',s.end)+
-     Object.entries(flags).map(([k,l])=>tick(k,l,!!s[k])).join('')+
-     date('keep','Authorized retention end',s.keep)+inp('since','History from · optional',iso(s.since).slice(0,10),'date')+
-     inp('allowance','New provider balance · requests remaining','','number','min="0" step="1"')+date('reset','Reset for new balance')+
-     '<div data-rz-more>'+details+'</div>'),'SAVE & CONNECT')+
-     (info.saved?A(B('hold66',info.state==='Paused'?'Resume Roanuz':'Pause Roanuz')):'')
-   submit('connect66',v=>{
-    const settings={end:v.end.trim(),keep:v.keep.trim(),since:v.since,reset:v.reset.trim(),allowance:v.allowance===''?null:Number(v.allowance)}
-    for(const k of Object.keys(flags))settings[k]=!!v[k]
-    confirmAction('Save & connect Roanuz',current=>desk({op:'provider34',provider:'roanuz',action:'save',
-     confirm:true,current,project:v.project,secret:v.secret,settings}),N('Use the saved scope once for the account. Existing providers and models stay unchanged.'),
-     next=>provider66(next,true))
-   })
-   on('hold66',()=>confirmAction('Change Roanuz collection',current=>desk({op:'provider34',provider:'roanuz',
-     action:info.state==='Paused'?'resume':'pause',current,confirm:true}),'',next=>provider66(next,true)))
-  }
   provider66(initial.roanuz,true)
   const centre=root.querySelector('#sources40')
   const keys40=['sportmonks','sportradar','gemini','openmeteo','metnorway','cricinfo','akashvani','hindustan','bbc']
