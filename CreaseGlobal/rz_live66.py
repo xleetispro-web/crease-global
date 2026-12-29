@@ -1,0 +1,178 @@
+"""Commit the score before inference. Only publish complete, still-current prefixes."""
+import time,contextlib,sqlite3,math
+import roanuz66 as r,rz_events66 as ev
+from roanuz66 import digest,put,get,remove,add,listing,check
+def score(m,t):
+    public={k:m[k] for k in ('id','title','format','gender','teams','venue','start','league','status','received')}
+    public.update(source66='Roanuz',stamp=m['received'],periods=[],refreshAfter=6)
+    if m.get('toss'):public['toss']=m['toss']
+    if m.get('result'):public['result']=m['result']
+    for n,x in enumerate(m.get('periods',[]),1):
+        public['periods'].append(dict(innings=n,team=x['team'],runs=x['runs'],wickets=x['wickets'],overs=float(x['overs'])))
+        public.update(innings=n,batting_team=x['team'])
+    if m['status']=='Live':
+        public['freshUntil']=m['received']+75 if m.get('periods') else 0
+        if m.get('phase') not in ('in_play',None):
+            public['pause']=m['phase'].replace('_',' ').capitalize() or 'Interval'
+    return public
+def detail(c,s,mid,t):
+    m=get(c,'fixture:'+mid)
+    if not m or m['received']+172800<=t or m['status']=='Completed' and t-m['start']>7*86400:return
+    card=score(m,t)
+    if m.get('xi'):
+        card['team60']=dict(confirmed=True,players=[dict(team=m['teams'][i],player=m['people'][pid]['name'],substitute=False)
+            for i,side in enumerate(m['xi']) for pid in side])
+    if card.get('freshUntil',0)>t and not card.get('pause'):
+        x=get(c,'view:'+mid)
+        if x and x['rev']==get(c,'complete:'+m['mid']) and x['summary']==get(c,'summary:'+m['mid'],{}).get('revision'):
+            card.update(x['data'])
+            if s['forecast'] and x.get('forecast') and x['forecast']['expires']>t:
+                card.update(forecast=x['forecast'],lane52='Forecast published')
+        if not card.get('forecast'):card['reason']='Waiting for a supported, reconciled forecast.'
+    return dict(match=card)
+def grant(c,p,t):
+    try:s=r.scope(c)
+    except sqlite3.OperationalError:return
+    if (s and s['display'] and s['host']==p.get('primary') and s['end']>t and r.allowed(s,t)
+        and p.get('guests') is True and p.get('online') is True and p.get('maintenance') is False and p.get('until',0)>t):
+        return s
+def public(p,mid,query,t,old):
+    import guest44 as g
+    if query.startswith('archive=1') or mid and not (mid.startswith('8') and len(mid)==15 and mid.isdigit()):return old
+    if mid and (old or {}).get('match'):return old
+    with g._reader() as c:
+        s=grant(c,p,t)
+        if not s:return old
+        if mid:
+            if query:return old
+            marker=c.execute("select v_at from cg_ext_roanuz66 where id in (?,?) order by v_at desc",('view:'+mid,'fixture:'+mid)).fetchall()
+            packet=g._shared(('rz66-page',str(r.core.DATA),mid,s['saved'],tuple(v[0] for v in marker),int(t)),t,
+                lambda:detail(c,s,mid,t),1)
+            if packet:
+                card=dict(packet['match'])
+                if card.get('forecast') and card['forecast']['expires']<=t:card.pop('forecast')
+                return dict(match=card)
+            return old
+        if old and old.get('openData') and query:return old
+        def load():
+            return {v['id']:score(v,t) for _,v,_,e,_ in listing(c,'fixture:') if e>t}
+        items=g._shared(('rz66',str(r.core.DATA),s['saved'],int(t)),t,load,1)
+        if not items:return old
+        # Merge current snapshots before pagination, never publish held provider fields.
+        pool={}
+        if p.get('fixtures') and 'sportmonks' in p.get('sources34',[]):
+            cfg=g._source(c,t)
+            pool=g._shared(('rz66-sm',str(r.core.DATA),p.get('primary'),bool(p.get('scores')),bool(p.get('history')),
+                tuple(sorted(p['sources34'])),(cfg or {}).get('pin'),int(t)),t,
+                lambda:g._fixtures(c,cfg,p.get('scores') is True,p.get('history') is True,tuple(sorted(p['sources34']))),1).copy()
+        seen={g._signature(v):k for k,v in pool.items() if g._signature(v)}
+        for k,v in items.items():
+            if k in pool:continue
+            twin=seen.get(g._signature(v))
+            if twin:
+                if pool[twin].get('periods') or not v['periods']:continue
+                del pool[twin];seen.pop(g._signature(v),None)
+            pool[k]=v
+        return g._select(pool,query,True,t)
+def model(m,seq,revision):
+    import core,review17,forecast34,oversight,six29
+    last=ev.rows(m,seq)[-1];bb=last.pop('balls')
+    trace={};mark=time.perf_counter()
+    result,probe=review17.run(last,bb,True,trace)
+    if not result:return dict(held=trace.get('hold') or 'Outside model support',trace=trace)
+    a,b=result;now=time.time()
+    cur=m['periods'][-1];bank=0;legal=cur['legal'];left=6*m['overs'][0]-legal
+    for e in reversed(bb):
+        if e['legal']:
+            if legal==cur['legal']-cur['legal']%6:break
+            legal-=1
+        bank+=e['runs']
+    rows=dict(a['expanded']['horizons'])
+    for k,row in b['horizons'].items():
+        if row.get('status')=='Enabled' and oversight.check_row(k,row,cur['runs'],last['target']):rows[k]=row
+    stamp=digest([revision,core.MODEL,a['wicket_method'],a['expanded']['version']])
+    state=dict(id=revision,innings=last['number'],format=m['format'],batting=last['team'],teams=m['teams'],score=cur['runs'],
+        wickets=cur['wickets'],current=bank,remaining=left,legal=cur['legal'],unit=6,target=last['target'])
+    doc=dict(state=state,rows=rows,generated_at=now,published=now,expires=min(now+65,m['received']+75),
+        forecast_id=stamp,cutoff=m['received'],match=a.get('match'),version=review17.VERSION,
+        joint=dict(wicket=a['probs']['wicket']),proof=dict(model=dict(version=core.MODEL),selected=dict(method=a['wicket_method'])))
+    visitor=forecast34.targets(doc,len(bb))
+    visitor['reference52']=revision
+    votes=[{k:v.get(k) for k in ('name','wicket','weight')} for v in a['engines']]
+    try:
+        sixth=six29.forecast(last,bb,revision,True)
+        if sixth.get('probabilities'):
+            votes.append(dict(name='Sixth Sense',wicket=sixth['probabilities'][5],weight=0,version=sixth['version']))
+    except Exception as exc:sixth=dict(held=type(exc).__name__)
+    return dict(view=visitor,feature='rz-prefix-66',version=core.MODEL,votes=votes,method=a['wicket_method'],us=trace.get('us'),
+        sixth=(sixth or {}).get('held') or ('Shadow' if len(votes)>5 else 'Unavailable'),
+        elapsedMs=(time.perf_counter()-mark)*1000)
+def record(c,s,m,seq,rev,t):
+    mid=m['mid'];k='pending:'+mid;pending=get(c,k)
+    if not pending or pending['rev']==rev:return
+    bb=seq.get(pending['inn'],[]);n=pending['n']
+    if len(bb)==n and digest(bb)==pending['prefix']:return
+    remove(c,k)
+    if len(bb)<=n or digest(bb[:n])!=pending['prefix']:
+        add(c,'withdrawn');return
+    e=bb[n];p=get(c,'audit:'+pending['rev'])
+    if not p:return
+    # An entry clock is not an independent occurrence clock, even when it follows publication.
+    item=dict(mid=mid,delivery=e['id'],hash=digest(e),revision=pending['rev'],received=t,entry=e['entry'],wicket=e['wicket'],
+              runs=e['runs'],timing='Unverified',independent=False,excluded=True)
+    if e['entry']<=p['published']:item['reason']='Late publication or ambiguous provider clock'
+    else:item['reason']='No independent occurrence timestamp'
+    put(c,'result:'+pending['rev'],item,r.bound(s,t));add(c,'unverifiedOutcomes')
+    from rz_collector66 import bundle
+    bundle(c,s,'evaluation',dict(prediction=p,outcome=item),t,mid)
+def infer(c,mid):
+    t=time.time();s=r.scope(c);m=get(c,'summary:'+mid)
+    rev=get(c,'complete:'+mid)
+    if not m or not rev or not r.allowed(s,t):
+        with c:remove(c,'infer:'+mid)
+        return
+    seq=ev.reconcile(m,[p for _,p,*_ in listing(c,'over:'+mid+':')])
+    check(rev==digest([m['revision'],seq]))
+    with c:record(c,s,m,seq,rev,t)
+    response=None;data={}
+    if ev.live_ready(m,seq) and t<m['received']+75:
+        inn=m['current'];bb=seq[inn];cur=m['periods'][-1]
+        a,b,z=[m['people'][m[k]]['name'] for k in ('striker','bowler','partner')]
+        x=dict(striker=a,bowler=b,non_striker=z,revision=rev,innings=len(seq),legal=cur['legal'],unit=6,stand=None,
+            remaining=m['overs'][0]*6-cur['legal'],score=cur['runs'],wickets=cur['wickets'],attempt=len(bb),
+            rate=round(cur['runs']*6/cur['legal'],2) if cur['legal'] else None)
+        last=bb[-1]
+        delivery={k:last[k] for k in ('wicket','runs','extras','wide','noball')}
+        delivery.update(batter=m['people'][last['batter']]['name'],bowler=m['people'][last['bowler']]['name'])
+        data=dict(crease64=x,last52=dict(delivery,attempt=len(bb),legalCount=cur['legal']),revision52=rev)
+        pair=get(c,'duel:'+mid)
+        if pair and pair['keys']==[m['striker'],m['bowler']] and pair['start']==m['start']:data['duel64']=pair['duel']
+        if not get(c,'audit:'+rev):
+            try:response=model(m,seq,rev)
+            except Exception as exc:response=dict(held=type(exc).__name__)
+    with r.LOCK,c:
+        c.execute('begin immediate')
+        if rev!=get(c,'complete:'+mid) or s!=r.scope(c) or m['revision']!=get(c,'summary:'+mid,{}).get('revision'):return
+        now=time.time();out=dict(data=data,rev=rev,summary=m['revision'])
+        if response and response.get('view') and response['view']['expires']>now and r.allowed(s,now):
+            visitor=out['forecast']=response['view']
+            visitor['published']=now;visitor['expires']=min(visitor['expires'],s['end'])
+            context=dict(rev=rev,inn=inn,n=len(bb),prefix=digest(bb))
+            put(c,'audit:'+rev,dict(response,**context,published=now,source='Roanuz',mid=mid),r.bound(s,now))
+            put(c,'pending:'+mid,context,r.bound(s,now))
+            add(c,'forecasts');r.state(c,lastInference=now,inferenceMs=response['elapsedMs'],sixth=response['sixth'],model=response['version'])
+        elif response:r.state(c,inferenceHold=response.get('held') or 'Stale state')
+        put(c,'view:'+m['id'],out,r.bound(s,now));remove(c,'infer:'+mid)
+def run(stop):
+    while not stop.is_set():
+        delay=1
+        try:
+            with contextlib.closing(r.nowdb()) as c:
+                row=c.execute("select id from cg_ext_roanuz66 where id glob 'infer:*' order by v_at limit 1").fetchone()
+                if row:
+                    try:infer(c,row[0][6:]);delay=.05
+                    except (ValueError,KeyError,TypeError,IndexError) as exc:
+                        with c:remove(c,row[0]);r.state(c,inferenceHold=type(exc).__name__);add(c,'invalidInputs')
+                elif not r.scope(c):delay=10
+        except Exception:delay=5
+        stop.wait(delay)

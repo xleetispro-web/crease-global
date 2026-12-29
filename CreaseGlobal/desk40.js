@@ -409,7 +409,7 @@ export async function open(view,ui){
   const keys62=k=>['sportmonks','sportradar','gemini','openmeteo','metnorway'].includes(k)
   const ordered=main.map(k=>rows.find(i=>i.name===k)).filter(Boolean).concat(rows.filter(i=>!main.includes(i.name)&&featured(i)))
   render('Connections','<div class="status50"><output id="receipt34" role="status"></output>'+B('refreshAPI','Refresh usage')+'</div>'+
-   list(ordered.filter(i=>keys62(i.name)))+'<section id="sources40" aria-label="Source details"></section>'+more('Other connections',list(rows.filter(i=>!ordered.includes(i)||!keys62(i.name))))+
+   '<article class="provider46" id="rz66"></article>'+list(ordered.filter(i=>keys62(i.name)))+'<section id="sources40" aria-label="Source details"></section>'+more('Other connections',list(rows.filter(i=>!ordered.includes(i)||!keys62(i.name))))+
    '<details id="advanced34" class="fold40"><summary>Advanced · budget and permissions</summary>'+
    (b?.saved48&&(b.saved48[0]>b.ceiling||b.saved48[1]>b.gemini)?N('A higher saved budget is on hold. The limits below apply until the owner explicitly changes them. Provider invoices are separate.'):'')+
    (b?N('Estimated this month ₹'+b.estimated+' of ₹'+b.cap+' · '+b.level+'. Your provider invoice determines the actual charge.'):'')+
@@ -492,6 +492,7 @@ export async function open(view,ui){
     const data=await read()
     if(!receipt.isConnected||token!==version)return
     data.providers.forEach(applyStatus)
+    if(data.roanuz&&rzBox.querySelector("[data-rz-status]"))provider66(data.roanuz)
     if(!modal.open&&centre.isConnected)await switches40(data)
     receipt.textContent='Usage checked '+at(data.at)
    }catch{receipt.textContent='Usage update failed. Showing the last reading. Check the private service and retry.'}
@@ -652,6 +653,52 @@ export async function open(view,ui){
    }))
   }
   rows.forEach(build)
+  const rzBox=root.querySelector('#rz66')
+  function provider66(info,full=false){
+   if(!info)return
+   const s=info.scope||{},a=info.account||{},m=info.metrics||{},y=info.sync||{}
+   const status='<h2>Roanuz · Cricket</h2><p role="status"><b>'+E(info.state)+'</b> · '+E(info.mode||'Waiting for match')+'</p>'+
+    (info.reason?N(info.reason):'')+
+    metrics({'Last live check':india(info.updated),'Collection ends':india(s.end),'Requests sent':m.requests||0,
+     'Reported balance':a.headerLeft??'Unknown','Matches reconciled':m.completed||0,'Unique deliveries':m.unique||0,
+     'Laptop receipt':india(y.at),'Pending batches':info.pending||0,'Training':y.training||'Waiting'})
+   const details=table(['Capability','Evidence'],Object.entries(info.capabilities||{}))+
+    table(['Counter','Measured'],Object.entries(m))+
+    [['Last error',info.lastError],['Transport',info.transport],['Exchange',info.channel],['Buffer',info.buffer],['Token expiry',india(info.tokenEnd)],
+     ['Allowance remaining',a.left],['Quota reset',india(a.reset)],['Last inference',india(info.lastInference)],
+     ['Sixth Sense',info.sixth],['Inference hold',info.inferenceHold],['Training hold',y.reason],['Verified crosswalks',y.verified],['Training rows eligible',y.eligible],['Server database',info.storage?.path],
+     ['Database bytes',info.storage?.used],['Free bytes',info.storage?.free],['Laptop archive',y.path],['Archive bytes',y.bytes],
+     ['Laptop free bytes',y.free],['Last completed fit',india(y.completed)]].filter(v=>v[1]!=null).map(v=>N(v.join(' · '))).join('')
+   if(!full){rzBox.querySelector('[data-rz-status]').innerHTML=status;rzBox.querySelector('[data-rz-more]').innerHTML=details;return}
+   const flags={included:'Automatic collection uses included, hard-limited requests only. No paid overages.',
+    push:'Included match push via secure Socket.IO',display:'Public scores and lineups on this site',
+    forecast:'Public model estimates on this site',transfer:'Encrypted laptop transfer and storage',training:'Offline research and training',
+    commentary:'Commentary retrieval and retention',rankings:'Included ICC player rankings'}
+   const iso=x=>x?new Date(x*1000).toISOString():''
+   const date=(k,label,x)=>inp(k,label,iso(x),'text','placeholder="YYYY-MM-DDThh:mm:ss+05:30"')
+   const secured=info.saved?'autocomplete="off" placeholder="Saved · leave blank to keep"':'autocomplete="off" required'
+   rzBox.innerHTML='<div data-rz-status>'+status+'</div>'+N('Automatic — no additional app request cap. No automatic renewal.')+
+    form('connect66','<div class="inputs46">'+inp('project','Project Key','','password',secured)+inp('secret','API Key','','password',secured)+'</div>'+
+    N('Save once for an access check. For continuous collection enter the actual expiry and included scope under Advanced.')+
+    more('Advanced · trial, permissions and diagnostics',
+     N('Only enable uses covered by this account. Times require a UTC offset. Leave allowance blank to keep the last reading.')+
+     date('end','Confirmed trial or subscription end',s.end)+
+     Object.entries(flags).map(([k,l])=>tick(k,l,!!s[k])).join('')+
+     date('keep','Authorized retention end',s.keep)+inp('since','History from · optional',iso(s.since).slice(0,10),'date')+
+     inp('allowance','New provider balance · requests remaining','','number','min="0" step="1"')+date('reset','Reset for new balance')+
+     '<div data-rz-more>'+details+'</div>'),'SAVE & CONNECT')+
+     (info.saved?A(B('hold66',info.state==='Paused'?'Resume Roanuz':'Pause Roanuz')):'')
+   submit('connect66',v=>{
+    const settings={end:v.end.trim(),keep:v.keep.trim(),since:v.since,reset:v.reset.trim(),allowance:v.allowance===''?null:Number(v.allowance)}
+    for(const k of Object.keys(flags))settings[k]=!!v[k]
+    confirmAction('Save & connect Roanuz',current=>desk({op:'provider34',provider:'roanuz',action:'save',
+     confirm:true,current,project:v.project,secret:v.secret,settings}),N('Use the saved scope once for the account. Existing providers and models stay unchanged.'),
+     next=>provider66(next,true))
+   })
+   on('hold66',()=>confirmAction('Change Roanuz collection',current=>desk({op:'provider34',provider:'roanuz',
+     action:info.state==='Paused'?'resume':'pause',current,confirm:true}),'',next=>provider66(next,true)))
+  }
+  provider66(initial.roanuz,true)
   const centre=root.querySelector('#sources40')
   const keys40=['sportmonks','sportradar','gemini','openmeteo','metnorway','cricinfo','akashvani','hindustan','bbc']
   const newsCall=(op,args={},ownerConfirmation)=>activation46({action:'newsWeather',op,args,ownerConfirmation})

@@ -714,6 +714,14 @@ def tick(manual=False):
             if (core.DATA/'crease.db').exists():
                 with closing(view(core.DATA/'crease.db'))as db:
                     if db.execute('select paused from live_controls').fetchone()[0]:enabled=False
+            if cfg.get('role')=='Laptop' and enabled:
+                try:
+                    import rz_archive66
+                    rz_archive66.laptop(cfg)
+                except Exception as exc:
+                    result='Roanuz held: '+type(exc).__name__
+                else:result='Checked'
+                with closing(connect())as c:return dict(run(c,cfg,time.time(),enabled),roanuz=result)
             with closing(connect())as c:return run(c,cfg,time.time(),enabled)
     except Exception as e:return {'status':'Held '+type(e).__name__}
     finally:LOCK.release()

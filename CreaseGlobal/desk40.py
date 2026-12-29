@@ -167,6 +167,8 @@ def provider34(c,q,gateway=None):
     """Restricted owner adapter. Return only display fields, never the saved key or its binding."""
     import activation,channels44,collector34,meteo_live,news_weather
     import connections62
+    import roanuz66
+    if q.get('provider')=='roanuz':return roanuz66.owner(c,q)
     names=sorted(set(channels44.HOSTS.values()))
     keyed=(*activation.NAMES,'gemini')
     def snapshot(name):
@@ -210,7 +212,7 @@ def provider34(c,q,gateway=None):
             import stadium53
             cards=stadium53.owner(c,time.time())
         except Exception:cards=[]
-        return dict(providers=[snapshot(k) for k in names],venues=list(meteo_live.CATALOG),at=time.time(),stadiums53=cards)
+        return dict(providers=[snapshot(k) for k in names],venues=list(meteo_live.CATALOG),at=time.time(),stadiums53=cards,roanuz=roanuz66.status(c))
     name=q.get('provider')
     action=q.get('action')
     fields={'op','action','provider','current','confirm'}

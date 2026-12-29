@@ -540,6 +540,8 @@ def monitor(health, stop=None):
         if (core.DATA/'server35.flag').exists():
             import open_match43,match_weather49,style50
             threading.Thread(name='BrandMedia50',target=style50.warm,daemon=True).start()
+            import rz_collector66
+            rz_collector66.start(stop)
             start_channel("CreaseStadiumWeather",180,(("weather49",match_weather49.tick),),initial_delay=36)
             start_channel("CreaseCalendar",600,(("calendar43",open_match43.tick),),initial_delay=20)
         start_channel("CreaseOutcomes",15,(("outcomes34",intake31.auto_score),))

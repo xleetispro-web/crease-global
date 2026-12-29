@@ -361,6 +361,14 @@ def scheduled_match46(p,calendar,now):
     if packet and str(packet['match'].get('id'))==hits[0] and matches(packet['match']):return packet
 
 def read(p,key,query,now):
+    baseline=_existing66(p,key,query,now)
+    try:
+        import rz_live66
+        return rz_live66.public(p,key,query,now,baseline)
+    except (sqlite3.Error,KeyError,TypeError,ValueError,AttributeError,OSError):
+        return baseline
+
+def _existing66(p,key,query,now):
     """Bounded public projection. Never invoke the intake queue, inference, or owner intelligence."""
     import connections62
     p=connections62.effective(p,now=now)

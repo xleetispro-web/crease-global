@@ -1,0 +1,276 @@
+"""Private Roanuz v5 control plane. Only the server collector performs network I/O."""
+import contextlib,datetime as dt,email.utils,hashlib,http.client,json,math,os,random,re,shutil,sqlite3,ssl,threading,time,zlib
+from pathlib import Path
+import core,vault
+
+TABLE='cg_ext_roanuz66'
+BASE='api.sports.roanuz.com'
+CAPS=('fixtures','featured','match','balls','commentary','rankings','lineup','squad','push',
+      'history','player stats','team stats','venue stats','bulk export','news')
+FLAGS=('display','forecast','transfer','training','push','commentary','rankings','included')
+LOCK=threading.RLock()
+WAKE=threading.Event()
+MAX=8*1024*1024
+def check(x,why='Invalid Roanuz response'):
+    if not x:raise ValueError(why)
+def key(s):
+    check(type(s)is str and re.fullmatch('[A-Za-z0-9_-]{1,150}',s))
+    return s
+def enc(o):return json.dumps(o,ensure_ascii=False,sort_keys=True,separators=(',',':'),allow_nan=False).encode()
+def digest(o):return hashlib.sha256(enc(o)).hexdigest()
+def epoch(t):
+    if type(t)in (int,float):
+        check(math.isfinite(t) and 0<t<1e14)
+        return float(t/1000 if t>=1e11 else t)
+    if isinstance(t,str) and re.fullmatch(r'\d{10,13}(?:\.\d+)?',t):return epoch(float(t))
+    v=dt.datetime.fromisoformat(str(t))
+    check(v.tzinfo is not None)
+    return v.timestamp()
+def day(t):return time.strftime('%Y-%m-%d',time.gmtime(t))
+def nowdb():
+    return sqlite3.connect((core.DATA/'crease.db').resolve().as_uri()+'?mode=rw',uri=True,timeout=4)
+def init(c):
+    c.execute('create table if not exists cg_ext_roanuz66 (id text primary key,v_at REAL,v_body BLOB,v_count INTEGER,v_end REAL)')
+def pack(value):return vault.transform(zlib.compress(enc(value)),True)
+def inflate(data,mode=15):
+    obj=zlib.decompressobj(mode)
+    b=obj.decompress(data,MAX+1)
+    check(len(b)<=MAX and obj.eof and not obj.unused_data)
+    return b
+def unpack(blob):return json.loads(inflate(vault.transform(blob,False)))
+def get(c,k,default=None):
+    r=c.execute('select v_body from cg_ext_roanuz66 where id=?',(k,)).fetchone()
+    return unpack(r[0]) if r and r[0] else default
+def put(c,k,v,end=0,n=0,at=None):
+    check(len(enc(v))<=MAX)
+    data=pack(v)
+    check(len(data)<MAX)
+    c.execute('insert or replace into cg_ext_roanuz66(id,v_body,v_at,v_end,v_count) values(?,?,?,?,?)',
+              (k,data,time.time() if at is None else at,end,n))
+def remove(c,k):c.execute('delete from cg_ext_roanuz66 where id=?',(k,))
+def listing(c,prefix):
+    for k,b,t,end,n in c.execute('select id,v_body,v_at,v_end,v_count from cg_ext_roanuz66 where id glob ? order by id',(prefix+'*',)):
+        yield k,unpack(b),t,end,n
+def add(c,k,n=1):
+    c.execute("insert into cg_ext_roanuz66(id,v_at,v_count) values(?,?,?) on conflict(id) do update set v_count=v_count+excluded.v_count,v_at=excluded.v_at",('count:'+k,time.time(),n))
+def endpoint(project,kind,args):
+    p=key(project)
+    if kind=='auth':return '/v5/core/'+p+'/auth/'
+    base='/v5/cricket/'+p+'/'
+    a=list(map(key,args))
+    if kind=='featured':return base+'featured-matches-2/'
+    if kind in ('fixtures','history'):
+        if not a:return base+'fixtures/'
+        check(re.fullmatch(r'\d{4}-\d\d',a[0]))
+        return base+('fixtures/date/'+a[0]+'/' if len(a)==1 else 'fixtures/mg/MG101/date/'+a[0]+'/page/'+a[1]+'/')
+    if kind=='rankings':
+        check(len(a)==3 and a[0] in ('t20','oneday','test') and a[1] in ('male','female') and a[2] in ('batsman','bowler','all_rounder'))
+        return base+'rankings/player-rankings/c__board__icc__c2ab7ee61/'+'/'.join(a)+'/'
+    check(kind in ('match','balls','commentary') and a)
+    return base+'match/'+a[0]+'/'+('' if kind=='match' else ('ball-by-ball/' if kind=='balls' else 'commentary/')+('/'.join(a[1:])+'/' if len(a)>1 else ''))
+def http(host,route,body=None,headers=None,timeout=10):
+    # No redirects or proxy forwarding. Never place the API key or token in a query.
+    check(host in (BASE,'socket.sports.roanuz.com'))
+    conn=http.client.HTTPSConnection(host,timeout=timeout,context=ssl.create_default_context())
+    try:
+        conn.request('GET' if body is None else 'POST',route,body,headers or {})
+        resp=conn.getresponse()
+        h={k.lower():v for k,v in resp.getheaders()}
+        raw=resp.read(MAX+1)
+        check(len(raw)<=MAX)
+        b=inflate(raw,31) if raw.startswith(b'\x1f\x8b') else raw
+        return resp.status,h,b,len(raw)
+    finally:conn.close()
+def retry(v,t):
+    try:return t+max(1,int(v))
+    except (ValueError,TypeError):
+        try:return max(t+1,email.utils.parsedate_to_datetime(v).timestamp())
+        except Exception:return t+60
+def stamp(s):
+    if not s:return 0
+    parsed=dt.date.fromisoformat(s)
+    return dt.datetime.combine(parsed,dt.time(),dt.timezone.utc).timestamp()
+def scope(c):return get(c,'scope',{})
+def allowed(s,t):
+    return bool(s and not s.get('paused') and not s.get('blocked') and (not s.get('end') or s['end']>t))
+def remaining(s,state,t):
+    left=state.get('left')
+    if state.get('reset') and state['reset']<=t:left=None
+    return left
+def bound(s,t):return min(t+172800,s.get('keep') or s.get('end') or t+300)
+def assign(c,q,host,now):
+    old=scope(c)
+    check(set(q)=={'op','action','provider','current','confirm','project','secret','settings'} and q['confirm'] is True)
+    check(isinstance(q['project'],str) and isinstance(q['secret'],str))
+    project=key(q['project'].strip() or old.get('project'))
+    api=q['secret'].strip() or old.get('api')
+    check(type(api)is str and re.fullmatch(r'[\x21-\x7e]{8,512}',api),'Check both Roanuz keys.')
+    check(project==old.get('project') or q['secret'].strip(),'Enter both keys for a new project.')
+    x=q['settings']
+    check(isinstance(x,dict) and set(x)==set(FLAGS)|{'end','keep','since','allowance','reset'})
+    check(all(type(x[k]) is bool for k in FLAGS))
+    pin=digest([project,api])
+    same=old.get('project')==project
+    end=epoch(x['end']) if x['end'] else old.get('end',0) if same else 0
+    keep=epoch(x['keep']) if x['keep'] else 0
+    since=stamp(x['since'])
+    reset=epoch(x['reset']) if x['reset'] else 0
+    check(not since or since<=now,'History must begin in the past.')
+    check(not x['forecast'] or x['display'],'Public estimates require score display rights.')
+    check(not x['display'] or (host and end>now),'A current agreement and active host are required.')
+    check(not x['training'] or x['transfer'],'Laptop training needs transfer permission.')
+    check(not x['transfer'] or end>now and keep>=end,'Enter the authorized collection end and retention end.')
+    check(not x['commentary'] or x['transfer'],'Commentary requires authorized storage.')
+    check(not since or x['transfer'],'History needs laptop archive permission.')
+    check(not x['included'] or end>now,'Set the actual trial end for automatic retrieval.')
+    left=x['allowance']
+    check(left is None or type(left)is int and left>=0)
+    check(not reset or reset>now,'Use a future quota reset time.')
+    # A new key is a new auth binding. Re-saving the same scope never creates new allowance.
+    if old and not same:
+        check(not c.execute("select 1 from cg_ext_roanuz66 where id glob 'batch:*' limit 1").fetchone(),'Pending encrypted batches must first be acknowledged.')
+        c.execute("delete from cg_ext_roanuz66 where id not glob 'count:*' and id not glob 'audit:*'")
+    if old.get('pin')!=pin:remove(c,'token')
+    if x['push'] and not old.get('push'):remove(c,'cap:push')
+    s=dict(studyStart=old.get('studyStart',now) if same else now,project=project,api=api,host=host,pin=pin,namespace=digest(project)[:18],
+           end=end,keep=keep,since=since,paused=False,blocked='',saved=now,**{k:x[k] for k in FLAGS})
+    state=get(c,'account',{})
+    if reset and left is None:raise ValueError('Provide the remaining balance for this quota window.')
+    if left is not None:state.update(left=left,reset=reset,origin='Owner reading')
+    put(c,'account',state)
+    put(c,'scope',s)
+    if old.get('pin')!=pin:
+        c.execute("delete from cg_ext_roanuz66 where id glob 'cap:*' or id glob 'etag:*' or id glob 'task:*'")
+    put(c,'health',dict(state='Connecting',reason='Checking access'))
+    for name in ('fixtures','featured'):enqueue(c,name,[],now,1,True)
+    if since:enqueue(c,'history',[day(now)[:7]],now,6)
+    if x['included']:enqueue(c,'fixtures',[day(now)[:7],'1'],now+4,3)
+    return s
+def enqueue(c,k,args,at,priority=3,force=False):
+    code='task:'+digest([k,args])
+    job=get(c,code)
+    if job and not force and job['due']<=at:return
+    put(c,code,dict(k=k,args=args,tries=(job or {}).get('tries',0),due=at),at,priority)
+def state(c,**kv):put(c,'health',dict(get(c,'health',{}),**kv))
+def status(c):
+    try:s=scope(c)
+    except sqlite3.OperationalError:return {'state':'Waiting for signed migration'}
+    if not s:return dict(state='Waiting for credentials',mode='Waiting for match',cap=None)
+    now=time.time()
+    h=get(c,'health',{});account=get(c,'account',{})
+    if s['end'] and now>=s['end']:h.update(state='Needs attention',reason='Collection term ended')
+    if s['paused']:h.update(state='Paused')
+    if s['blocked']:h.update(state='Needs attention',reason=s['blocked'])
+    live=c.execute("select 1 from cg_ext_roanuz66 where id glob 'live:*' and v_end>? limit 1",(now,)).fetchone()
+    if not live:h['mode']='Waiting for match'
+    elif h.get('mode')!='Socket' or now-h.get('pushAt',0)>90:h['mode']='REST fallback'
+    counts={k[6:]:n for k,n in c.execute("select id,v_count from cg_ext_roanuz66 where id glob 'count:*'")}
+    caps={k[4:]:obj for k,obj,*_ in listing(c,'cap:')}
+    h.update(saved=True,cap=None,scope={k:s[k] for k in (*FLAGS,'end','since','keep')},account=account,
+             tokenEnd=get(c,'token',{}).get('expires'),metrics=counts,
+             capabilities={k:caps.get(k,'Unverified') for k in CAPS},sync=get(c,'receipt',{}),
+             pending=c.execute("select count(*) from cg_ext_roanuz66 where id glob 'batch:*'").fetchone()[0],
+             queue=c.execute("select count(*) from cg_ext_roanuz66 where id glob 'task:*'").fetchone()[0],
+             storage=dict(path=str(core.DATA/'crease.db'),used=c.execute('pragma page_count').fetchone()[0]*c.execute('pragma page_size').fetchone()[0],free=shutil.disk_usage(core.DATA).free if core.DATA.is_dir() else None))
+    return h
+def owner(c,q):
+    import activation,accounts40 as acct,hosting44
+    if q.get('action')=='status':
+        activation.check(set(q)=={'op','action','provider'})
+        return status(c)
+    activation.check(q.get('confirm') is True and q.get('action') in ('save','pause','resume'))
+    acct.reauth(c,q.get('current'))
+    with LOCK,c:
+        init(c)
+        if q['action']=='save':
+            p=hosting44.read()['policy']
+            assign(c,q,p.get('primary') if p.get('online') else None,time.time())
+        else:
+            activation.check(set(q)=={'action','op','current','confirm','provider'})
+            s=scope(c);check(s)
+            put(c,'scope',dict(s,paused=q['action']=='pause'))
+        result=status(c)
+    WAKE.set()
+    return result
+
+class Hold(Exception):pass
+
+def request(c,s,k,args,token=None,headers=None):
+    t=time.time();account=get(c,'account',{})
+    current=scope(c)
+    if current!=s or not allowed(s,t):raise Hold('Connection inactive')
+    if (core.DATA/'server35.flag').exists():
+        import live_costs,channels44,worker
+        cost=live_costs.budget(c,core.DATA,t)
+        if worker.offline() or cost['paused'] or cost['level'] in ('Stop','Review') or channels44.settings().get('pauseCalls'):
+            raise Hold('Owner or spending hold')
+    if not (s['included'] and s['end']>t) and k not in ('auth','fixtures'):raise Hold('Confirm included access and trial end once')
+    if account.get('retry',0)>t:raise Hold('Provider backoff')
+    left=remaining(s,account,t)
+    if left==0:raise Hold('Included allowance exhausted')
+    if account.get('reset',0) and account['reset']<=t:
+        account.update(left=None,reset=0)
+    if left is not None:account['left']=left-1
+    route=endpoint(s['project'],k,args)
+    head={'Accept':'application/json','Accept-Encoding':'gzip'}
+    if k=='auth':head.update({'Content-Type':'application/json'})
+    else:head['rs-token']=token
+    if headers:head.update(headers)
+    with c:
+        add(c,'requests');add(c,'purpose.'+k);put(c,'account',account)
+    try:
+        code,h,b,size=http(BASE,route,enc({'api_key':s['api']}) if k=='auth' else None,head)
+    except Exception:
+        with c:add(c,'failures')
+        raise
+    now=time.time()
+    if scope(c)!=s or not allowed(s,now):raise Hold('Settings changed')
+    with c:
+        add(c,'bytes',size);add(c,'http.'+str(code))
+        account.update(lastHTTP=code,at=now)
+        for suffix,name in [('remaining','left'),('limit','limit'),('reset','reset')]:
+            raw=h.get('x-ratelimit-'+suffix,h.get('x-rate-limit-'+suffix,''))
+            if re.fullmatch(r'[0-9]{1,14}',raw):
+                val=int(raw)
+                if name=='reset' and (val<now or account.get('origin')=='Owner reading'):continue
+                if name=='left':
+                    account['headerLeft']=val
+                    if left is not None:val=min(val,left-1)
+                account[name]=val
+        if code==429 or 'retry-after' in h:account['retry']=retry(h.get('retry-after'),now)
+        put(c,'account',account)
+        if code in (403,404) and k!='auth':put(c,'cap:'+k,'Denied' if code==403 else 'Unavailable for requested resource')
+    if code==304:return None,h
+    if code!=200:raise Hold('HTTP '+str(code))
+    data=json.loads(b)
+    check(type(data)is dict and isinstance(data.get('data'),dict) and not data.get('error') and data.get('good',True) is True)
+    return data,h
+
+def auth(c,s):
+    with LOCK:
+        a=get(c,'token',{})
+        if a.get('pin')==s['pin'] and a.get('expires',0)>time.time()+30:return a['token']
+        try:
+            d=request(c,s,'auth',[])[0]['data']
+            exp=epoch(d['expires'])
+            check(type(d['token']) is str and re.fullmatch(r'[\x21-\x7e]{4,8192}',d['token']) and exp>time.time()+30)
+        except Hold as e:
+            if str(e) in ('HTTP 401','HTTP 403','HTTP 400'):
+                with c:put(c,'scope',dict(s,blocked='Authentication refused. Check project and key.'))
+            raise
+        with c:put(c,'token',dict(token=d['token'],expires=exp,pin=s['pin']))
+        return d['token']
+
+def fetch(c,s,k,args,tag):
+    headers={}
+    if tag and re.fullmatch(r'[\x20-\x7e]{1,250}',tag):headers['If-None-Match']=tag
+    for attempt in range(2):
+        token=auth(c,s)
+        try:return request(c,s,k,args,token,headers)
+        except Hold as e:
+            if str(e)!='HTTP 401':raise
+            with c:
+                if get(c,'token',{}).get('token')==token:remove(c,'token')
+                if attempt:put(c,'scope',dict(s,blocked='Access token rejected after refresh. Check account.'))
+                else:add(c,'retries')
+            if attempt:raise

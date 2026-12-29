@@ -775,7 +775,7 @@
     const message=a?'Forecast issued '+age53(a.published):delayed(f)||disconnected?'Stale · predictions held':'';
     const status=disconnected?'Reconnecting':stream?.readyState===1?'Live updates':'Auto-refresh';
     return (description?'<div class="delivery53"><b>Last ball</b><span>'+description+'</span></div>':'')+
-      '<div class="fresh">'+icon('clock')+status+' · '+(f.periods?.length?(delayed(f)?'Last known ':'Received ')+age53(f.received):'Live score unavailable')+
+      '<div class="fresh">'+icon('clock')+status+(f.source66==='Roanuz'?' · Roanuz':'')+' · '+(f.periods?.length?(delayed(f)?'Last known ':'Received ')+age53(f.received):'Live score unavailable')+
       ' <span class="inference53 '+(a?'ready53':'')+'">'+message+'</span></div>'
   }
   // A delivery log describes the previous ball. Only a checked, current
@@ -1153,7 +1153,7 @@
     function person(name,role,sub){
       const who=get(name),isBat=role==='Striker';
       const initials=name?name.trim().split(/\s+/).map(s=>s[0]).filter((_,i,v)=>!i||i===v.length-1).join(''):'…';
-      const form=who?.last,stats=form?.n?(isBat?form.runs+' runs':form.wickets+' wkts')+' · '+form.n+' games':'';
+      const form=who?.last||d?.recent66?.[isBat?0:1],stats=form?.n?(isBat?form.runs+' runs':form.wickets+' wkts')+' · '+form.n+' games':'';
       return '<div class="person64"><span class="avatar64" aria-hidden="true">'+escape(initials)+'</span><div><small>'+role+'</small><b>'+escape(name||(isBat?'Next batter pending':'Next bowler pending'))+'</b>'+
         (sub?'<small>'+escape(sub)+'</small>':'')+(stats?'<small>'+escape(stats)+'</small>':'')+'</div></div>'
     }

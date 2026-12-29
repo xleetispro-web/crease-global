@@ -1,0 +1,270 @@
+"""Explicit paired channels. An ignore file that permits status alone is a real hold."""
+import contextlib,datetime,json,os,shutil,sqlite3,time
+import roanuz66 as r,rz_events66 as ev,sync35 as wire
+from roanuz66 import digest,put,get,remove,add,listing,check,day
+def directory():
+    path=r.core.DATA/'roanuz66'
+    check(not path.is_symlink() and not path.is_junction())
+    path.mkdir(exist_ok=True)
+    return path
+def connect():
+    p=directory()/'research.sqlite'
+    check(not p.is_symlink() and not p.is_junction() and (not p.exists() or p.is_file() and p.stat().st_nlink==1))
+    c=sqlite3.connect(p,timeout=6)
+    c.execute('pragma trusted_schema=off')
+    c.execute('pragma synchronous=FULL')
+    r.init(c)
+    c.execute('create index if not exists expiry66 on cg_ext_roanuz66(v_end)')
+    c.commit()
+    return c
+def route(cfg):
+    for k in ('receipt66','roan66'):wire.exchange_path(cfg,k)
+    ignore=wire.exchange_path(cfg,'receipt66').parent/'.stignore'
+    if ignore.is_file():
+        lines=ignore.read_text(encoding='utf-8-sig').splitlines()
+        if '*' in lines and any('!/'+k+'.cg35' not in lines[:lines.index('*')] for k in ('receipt66','roan66')):return False
+    return True
+def drop_expired(cfg,k,t):
+    p=wire.exchange_path(cfg,k)
+    if p.exists():
+        before=p.stat()
+        manifest,_=wire._frame(p,k,cfg)
+        after=p.stat()
+        if manifest['expires']<=t and (before.st_ino,before.st_mtime_ns)==(after.st_ino,after.st_mtime_ns):
+            p.unlink()
+def server_tick(c,cfg,t):
+    s=r.scope(c)
+    if not cfg.get('transfer') or cfg.get('role')!='Server':return 'No paired server'
+    drop_expired(cfg,'roan66',t)
+    if not s or not s.get('transfer'):return 'Transfer not authorized'
+    if s['paused'] or s['keep']<=t:return 'Paused or retention expired'
+    if not route(cfg):return 'Pair allows status only. Allow roan66.cg35 and receipt66.cg35 on both devices.'
+    out=get(c,'flight')
+    try:ack=wire.receive('receipt66',cfg)
+    except ValueError:ack=None
+    if ack:
+        _,a=ack
+        if a.get('ticket')==get(c,'delivered') and a['report']['at']>get(c,'receipt',{}).get('at',0):
+            with c:put(c,'receipt',a['report'],s['keep'])
+        if out and a.get('ticket')==out['ticket'] and a.get('rows')==len(out['hashes']):
+            with c:
+                for h in out['hashes']:
+                    item=get(c,'batch:'+h)
+                    if item:
+                        put(c,'ack:'+h,True,item['keep'])
+                        remove(c,'batch:'+h);add(c,'acked')
+                put(c,'delivered',out['ticket'],s['keep']);remove(c,'flight');out=None
+                put(c,'receipt',a['report'],s['keep'])
+                for mid,value in a.get('duels',{}).items():
+                    m=get(c,'summary:'+r.key(mid))
+                    if not m or value['keys']!=[m.get('striker'),m.get('bowler')] or m['start']!=value['start']:continue
+                    put(c,'duel:'+mid,value,r.bound(s,t))
+                    view=get(c,'view:'+m['id'])
+                    if view and view.get('summary')==m['revision']:
+                        view['data']['duel64']=value['duel'];put(c,'view:'+m['id'],view,r.bound(s,t))
+    if out and out['until']>t+120 and wire.exchange_path(cfg,'roan66').exists():return 'Waiting for durable laptop receipt'
+    parts={};size=0
+    for name,b in c.execute("select id,v_body from cg_ext_roanuz66 where id glob 'batch:*' and v_end>? order by v_at,id limit 512",(t+120,)):
+        item=r.unpack(b)
+        if item['project']!=s['namespace'] or item['training'] and not s['training'] or (item['original'] or item['kind']=='commentary') and not s['commentary']:continue
+        n=len(wire.enc(item))
+        if size+n>12*1024**2:break
+        parts[name[6:]]=item;size+=n
+    if not parts:return 'No eligible batch waiting'
+    until=min(t+172800,s['keep'],min(v['keep'] for v in parts.values()))
+    ticket=digest(parts)
+    wire.release('roan66',dict(ticket=ticket,items=parts),cfg,until)
+    with c:put(c,'flight',dict(ticket=ticket,hashes=list(parts),until=until),until)
+    return 'Encrypted channel staged. Waiting for laptop receipt'
+def server(stop):
+    while not stop.is_set():
+        try:
+            with contextlib.closing(r.nowdb()) as c:
+                if r.scope(c):
+                    try:message=server_tick(c,wire.config(),time.time())
+                    except Exception as exc:message='Transfer held · '+type(exc).__name__
+                    with c:r.state(c,channel=message)
+        except Exception:pass
+        stop.wait(30)
+def archive(c,p,t):
+    items=p['items']
+    check(0<len(items)<=512 and digest(items)==p['ticket'])
+    changed=set()
+    with c:
+        for h,i in sorted(items.items(),key=lambda x:x[1]['observed']):
+            check(i['schema']==66 and i['source']=='Roanuz' and 0<i['observed']<=t+60 and i['keep']>t)
+            mid=i['mid'];k=i['kind'];v=i['value'];end=i['keep']
+            check(h==digest([i['project'],k,mid,v,i['original']]))
+            if get(c,'seen:'+h):continue
+            check(k in ('match','over','rankings','closed','commentary','evaluation'))
+            put(c,'seen:'+h,True,end)
+            if i['original']:put(c,'raw:'+h,i['original'],end)
+            if k in ('rankings','commentary','evaluation'):
+                put(c,k+':'+h,v,end);continue
+            changed.add(r.key(mid))
+            path='snap:'+mid+':'+k
+            if k=='over':path+=':'+r.key(v['innings'])+'_'+str(v['over'])
+            old=get(c,path)
+            if not old or old['observed']<i['observed']:
+                if old:put(c,'prior:'+digest(old),old,old['keep'])
+                put(c,path,{a:b for a,b in i.items() if a!='original'},end)
+    return changed
+def links(c,m,seq,match_id,end):
+    # An exact match of both innings, all attempts and role sequences is stronger than a name match.
+    import world,archive29,features29,make_data
+    with world.database() as db,make_data.database() as frozen:
+        _,raw=archive29.source(db,frozen,match_id)
+    check(raw['info']['gender']==m['gender'] and day(m['start'])==raw['info']['dates'][0])
+    mapped={};reverse={}
+    for (_,b,_),bb in zip(features29.events(raw),seq.values(),strict=True):
+        for given,seen in zip(b,bb,strict=True):
+            check(all(seen[k]==given[k] for k in ('legal','wicket','bat','runs')))
+            for provider,local in [('batter','batter_id'),('bowler','bowler_id'),('partner','non_striker_id')]:
+                pid=seen[provider];ref=given[local]
+                check(ref and mapped.setdefault(pid,ref)==ref and reverse.setdefault(ref,pid)==pid)
+    check(len(mapped)>=6)
+    for pid,ref in mapped.items():
+        old=get(c,'link:'+pid)
+        if old and old.get('permanent')!=ref:
+            put(c,'link:'+pid,dict(conflict=True),max(end,old.get('end',end)))
+        else:put(c,'link:'+pid,dict(permanent=ref,match=match_id,end=end,asof=day(m['start'])),end)
+def duplicate(m,seq):
+    import world
+    lo,hi=[day(m['start']+d*86400) for d in (-1,1)]
+    totals=[[x['runs'],x['wickets'],x['legal']] for x in m['periods']]
+    with world.database() as src:
+        for g in src.execute('select id,innings,team1,team2 from games where date between ? and ? and format=? and gender=?',(lo,hi,m['format'],m['gender'])):
+            archive=[x[1:4] for x in json.loads(g['innings'])]
+            if archive==totals:return 'Archive overlap · '+str(g['id'])
+            if set(m['teams'])=={g['team1'],g['team2']}:return 'Possible archive revision'
+    return ''
+def materialize(c,mid,t):
+    pre='snap:'+mid+':';summary=get(c,pre+'match');closed=get(c,pre+'closed')
+    if not summary:return
+    m=summary['value'];end=summary['keep']
+    if m['status']!='Completed':return
+    remove(c,'eligible:'+mid)
+    if not closed or closed['value']['revision']!=digest(m):return
+    pages=[item for _,item,*_ in listing(c,pre+'over:')]
+    end=min(end,closed['keep'],*(p['keep'] for p in pages))
+    seq=ev.reconcile(m,[p['value'] for p in pages])
+    if digest(seq)!=closed['value']['sha']:return
+    total=sum(map(len,seq.values()))
+    reason='';stamp=digest([day(m['start']),m['format'],m['gender'],[[p[k] for k in ('runs','wickets','legal')] for p in m['periods']]])
+    if not all(x['training'] for x in [summary,closed,*pages]):reason='Training not granted'
+    elif m['start']>=summary['studyStart'] or summary['studyStart']-m['start']<7*86400:reason='Prospective cohort protected'
+    elif not ev.standard(m) or len(seq)!=2:reason='Unsupported match structure'
+    elif get(c,'game:'+stamp,mid)!=mid:reason='Possible duplicate match'
+    else:reason=duplicate(m,seq)
+    if reason.startswith('Archive overlap'):
+        try:links(c,m,seq,reason.split(' · ')[1],end)
+        except (KeyError,TypeError,ValueError,sqlite3.Error):reason='Overlapping match · identity review'
+    if not reason:
+        import engine_train
+        if not engine_train.eligible(ev.rows(m,seq)):reason='Incomplete regulation match'
+    if reason:
+        put(c,'hold:'+mid,reason,end);return
+    remove(c,'hold:'+mid)
+    put(c,'game:'+stamp,mid,end)
+    put(c,'eligible:'+mid,dict(group=m['format']+'/'+m['gender'],day=day(m['start']),sha=digest(seq),
+        mid=mid,cut=day(summary['studyStart'])),end,total)
+    # Provider identities are permanent within this licensed archive. No name-only joins.
+    for a,pid in enumerate(m['ids']):put(c,'team:'+pid+':'+mid,dict(name=m['teams'][a],day=day(m['start'])),end)
+    if m['ground']:put(c,'venue:'+r.key(m['ground'])+':'+mid,m['venue'],end)
+    for pid,person in m['people'].items():
+        sides=[m['ids'][n] for n,v in enumerate(m['squad']) if pid in v]
+        put(c,'player:'+r.key(pid)+':'+mid,dict(person,teams=sides,day=day(m['start']),format=m['format'],gender=m['gender']),end)
+    for inning,bb in seq.items():
+        for pid in {v[k] for v in bb for k in ('batter','bowler')}:
+            bat=[v for v in bb if v['batter']==pid]
+            bowl=[v for v in bb if v['bowler']==pid]
+            key='form:'+digest([m['format'],m['gender'],pid])+':'+mid+':'+inning
+            put(c,key,dict(start=m['start'],ground=m['ground'],tour=m['tour'],match=mid,
+                runs=sum(x['bat'] for x in bat),balls=sum(not x['wide'] for x in bat),
+                wickets=sum(x['wicket'] and x['kind'] not in ('run_out','retired_hurt') for x in bowl),
+                legal=sum(x['legal'] for x in bowl),faced=len(bat),bowled=len(bowl)),end)
+        for pair in {(b['batter'],b['bowler']) for b in bb}:
+            sample=[x for x in bb if (x['batter'],x['bowler'])==pair]
+            value=dict(start=m['start'],tour=m['tour'],ground=m['ground'],runs=sum(x['bat'] for x in sample),
+                balls=sum(x['legal'] for x in sample),dismissals=sum(x['dismissed']==pair[0] and x['kind'] not in ('run_out','retired_hurt') for x in sample))
+            put(c,'pair:'+digest([m['format'],m['gender'],*pair])+':'+mid+':'+inning,value,end)
+def form(c,m,pid,role):
+    values=sorted((v for _,v,*_ in listing(c,'form:'+digest([m['format'],m['gender'],pid])+':')
+        if v[role] and day(v['start'])<day(m['start'])),key=lambda x:-x['start'])
+    def stats(items):
+        return dict(n=len({v['match'] for v in items}),**{k:sum(v[k] for v in items) for k in ('runs','balls','wickets','legal')})
+    selected={str(n):stats(values[:n]) for n in (3,5,10,20)}
+    for months in (12,24):
+        selected[str(months)+'m']=stats([x for x in values if m['start']-x['start']<=months*365.25*7200])
+    selected['year']=stats([x for x in values if day(x['start'])[:4]==day(m['start'])[:4]])
+    selected['all']=stats(values)
+    return selected
+def duel(c,m):
+    keys=[m.get('striker'),m.get('bowler')]
+    if not all(keys):return
+    records=[z for _,z,*_ in listing(c,'pair:'+digest([m['format'],m['gender'],*keys])+':') if day(z['start'])<day(m['start'])]
+    forms=[form(c,m,p,k) for p,k in zip(keys,('faced','bowled'))]
+    if not records and not any(v['all']['n'] for v in forms):return
+    def stats(items):return {k:sum(z[k] for z in items) for k in ('runs','balls','dismissals')}
+    allrows=stats(records)
+    d=dict(overall=allrows,scope='All '+m['format'],through=day(max((z['start'] for z in records),default=m['start']-86400)),label='Limited data',
+        why='Verified provider IDs. Descriptive sample only, no validated advantage.',
+        year24=stats([x for x in records if m['start']-x['start']<=730*86400]),
+        venue=stats([x for x in records if m['ground'] and x['ground']==m['ground']]),
+        league=stats([x for x in records if m['tour'] and x['tour']==m['tour']]))
+    d['selected24']=d['year24']
+    d['recent66']=[v['5'] for v in forms]
+    return dict(start=m['start'],keys=keys,duel=d)
+def laptop(cfg):
+    check(cfg.get('role')=='Laptop' and cfg.get('transfer') and not (r.core.DATA/'server35.flag').exists())
+    t=time.time()
+    if not wire.exchange_path(cfg,'roan66').exists() and not (r.core.DATA/'roanuz66').exists():return
+    with contextlib.closing(connect()) as c:
+        with c:c.execute("delete from cg_ext_roanuz66 where v_end>0 and v_end<=?",(t,))
+        drop_expired(cfg,'receipt66',t)
+        try:m=wire.receive('roan66',cfg) if route(cfg) else None
+        except ValueError:m=None
+        if m:
+            manifest,p=m
+            if get(c,'imported')==p['ticket']:
+                status=get(c,'work',{})
+                if channels_ready():run_learning(c)
+                if status!=get(c,'work',{}) or get(c,'lastReport')!=get(c,'work',{}):
+                    previous=wire.receive('receipt66',cfg)
+                    if previous and previous[1].get('ticket')==p['ticket']:
+                        entry=previous[1];entry['report'].update(at=t,**get(c,'work',{}))
+                        wire.release('receipt66',entry,cfg,manifest['expires'])
+                        with c:put(c,'lastReport',get(c,'work',{}),manifest['expires'])
+                return
+            with c:
+                # Save pending IDs before archive commit, so an interrupted import can resume.
+                for item in p['items'].values():
+                    if item['mid']:put(c,'todo:'+r.key(item['mid']),True,item['keep'])
+            archive(c,p,t)
+            pairs={}
+            for name,*_ in list(listing(c,'todo:')):
+                mid=name[5:]
+                try:
+                    with c:
+                        materialize(c,mid,t)
+                        match=get(c,'snap:'+mid+':match')
+                        if match and match['value']['status']=='Live' and (d:=duel(c,match['value'])):pairs[mid]=d
+                        remove(c,name)
+                except (KeyError,ValueError,TypeError,IndexError):
+                    with c:put(c,'hold:'+mid,'Incomplete or unresolved identity',manifest['expires']);remove(c,name)
+            # Commit + independent readback precede the acknowledgement.
+            with contextlib.closing(connect()) as checkdb:
+                check(all(get(checkdb,'seen:'+h) for h in p['items']))
+            status=get(c,'work',{})
+            verified=sum(bool(x.get('permanent')) for _,x,*_ in listing(c,'link:'))
+            report=dict(at=t,verified=verified,path=str(directory()),bytes=(directory()/'research.sqlite').stat().st_size,free=shutil.disk_usage(directory()).free,
+                eligible=c.execute("select coalesce(sum(v_count),0) from cg_ext_roanuz66 where id glob 'eligible:*'").fetchone()[0],**status)
+            wire.release('receipt66',dict(ticket=p['ticket'],rows=len(p['items']),report=report,duels=pairs),cfg,manifest['expires'])
+            with c:put(c,'imported',p['ticket'],manifest['expires'])
+        if channels_ready():run_learning(c)
+def channels_ready():
+    import channels44
+    return channels44.training_ready()
+def run_learning(c):
+    import rz_train66
+    rz_train66.cycle(c)
