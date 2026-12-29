@@ -76,7 +76,11 @@ def check_agreement(x):
     import live_costs
     check=activation.check
     simple={'host','scope','customer','kind','attest'}
-    check(isinstance(x,dict) and set(x) in (simple,simple|{'reference','end'}),'Refresh the connection.')
+    check(isinstance(x,dict) and set(x) in (simple,simple|{'derived64'},simple|{'reference','end'}),'Refresh the connection.')
+    if set(x)==simple|{'derived64'}:
+        check(x['kind']=='liveModel' and x['attest'] is True and x['derived64'] is True,
+              'Confirm permission to show scores and derived forecasts to eligible customers.')
+        return None
     if set(x)==simple:
         check(x['attest'] is True and x['kind'] in ('live','private'),'Confirm free score display or withdrawal for this site.')
         return None
@@ -93,7 +97,7 @@ def apply(g,x,c,*,probed=False):
     until=check_agreement(x)
     pin=major_http.pin(core.DATA)
     simple=until is None
-    if simple:until=x['kind']=='live'
+    if simple:until=x['kind'] in ('live','liveModel')
     if until:
         cfg=active(c,time.time())
         # A valid probe may precede the first scheduled collection. Store
@@ -109,13 +113,13 @@ def apply(g,x,c,*,probed=False):
         activation.check(d['host'] and d['scope'] and (d['host'],d['scope'],d['customer'])==(x['host'],x['scope'],x['customer']),'Site or access changed. Refresh before saving.')
         if simple:
             # This records the owner's authenticated declaration. It is not a vendor
-            # response, and carries no rights to forecasts, bulk history or training.
+            # response. Forecast display needs its own explicit confirmation.
             import math
             now=time.time()
             end=min(d['reviewEnd'],cfg['until'],major_http.deadline(core.DATA,c)) if until else 0
             activation.check(not until or (math.isfinite(end) and now<int(end)<=now+367*86400),'Current site or provider access has ended.')
             until=int(end)
-            x=dict(x,reference='Owner confirmation for free live scorecards '+str(time.time_ns()) if until else '')
+            x=dict(x,reference=('Owner confirmation for scores and derived forecasts ' if x['kind']=='liveModel' else 'Owner confirmation for free live scorecards ')+str(time.time_ns()) if until else '')
         evidence=dict(kind=x['kind'],until=until,host=d['host'],pin=pin) if until else None
         cmd=dict(action='scope43',host=d['host'],scope=d['scope'],accessRevision=d['customer'],
                  keepCustomers=bool(d['customer']),reference=x['reference'],confirm=True,rights=True,

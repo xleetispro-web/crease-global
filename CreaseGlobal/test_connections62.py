@@ -42,6 +42,17 @@ class Projection(unittest.TestCase):
         cx.apply(self.g,dict(x,scope=d['scope'],kind='private'),self.db)
         self.assertFalse(cx.describe(self.db)['supported']['scores'])
 
+    def test_separate_forecast_attestation(self):
+        d=cx.describe(self.db)
+        x=dict(host=d['host'],scope=d['scope'],customer=d['customer'],kind='liveModel',attest=True,derived64=True)
+        for bad in (dict(x,attest=False),dict(x,derived64=False),dict(x,derived64=1),dict(x,kind='complete')):
+            with self.assertRaises(activation.Problem):cx.apply(self.g,bad,self.db)
+        cx.apply(self.g,x,self.db)
+        d=cx.describe(self.db)
+        self.assertEqual(d['supported'],cx.fields('liveModel'))
+        self.assertFalse(d['supported']['history'])
+        self.assertFalse(cx.effective(host.read()['policy'],self.db,d['end'])['forecasts'])
+
     def test_access(self):
         db=self.db
         self.assertFalse(cx.effective(self.p,db)['fixtures'])

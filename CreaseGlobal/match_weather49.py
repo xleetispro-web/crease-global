@@ -255,7 +255,8 @@ def tick():
     if not allowed() or not LOCK.acquire(False):return {'status':'Off'}
     try:
         import hosting44,guest44
-        p=hosting44.read()['policy'];now=time.time()
+        import connections62
+        p=connections62.effective(hosting44.read()['policy']);now=time.time()
         items=list(diary.snapshot(now)[0].values()) if diary.archive.permit(p) else []
         if p.get('fixtures'):
             with core.db() as c:

@@ -297,13 +297,13 @@
   function evidence61(f){
     const v=review61(f),a=projected53(f);
     if(replay)return '';
-    const lines=(v?v.facts.filter(r=>!r.token).map(r=>r.text):[...notes60(f),...key60(f)]).filter(Boolean);
+    const lines=[...facts64(f,a),...(v?v.facts.filter(r=>!r.token).map(r=>r.text):[...notes60(f),...key60(f)])].filter(Boolean);
     const watch=v?.facts.filter(r=>r.token).slice(0,2)||[];
     if(!lines.length&&!watch.length)return '';
-    const lead=(a&&a.pulse?.id===a.id?angleLine54(f,a):lines[0])||brief54(f,a);
-    const reasons=[...new Set([...lines,...(a?.pulse?.id===a?.id?a?.pulse?.facts||[]:[])])].filter(t=>t&&t!==lead).slice(0,3);
-    const stamp=v?when(v.generated):f.brief60?.preparedAt?when(f.brief60.preparedAt):'';
-    return '<section class="editor61"><div><b>'+(v?'Match insight':'Match context')+'</b><small>'+stamp+'</small></div><p>'+escape(lead)+'</p>'+
+    const lead=line64(f,a)||(a&&a.pulse?.id===a.id?angleLine54(f,a):lines[0])||brief54(f,a);
+    const reasons=[...new Set([...(pair64(f)&&a?.pulse?.id===a?.id?a?.pulse?.facts||[]:[]),...lines,...(a?.pulse?.id===a?.id?a?.pulse?.facts||[]:[])])].filter(t=>t&&t!==lead).slice(0,3);
+    const stamp=pair64(f)?when(a?.published||f.received):v?when(v.generated):f.brief60?.preparedAt?when(f.brief60.preparedAt):'';
+    return '<section class="editor61"><div><b>'+(pair64(f)&&a?'Current estimate':v?'Match insight':'Match context')+'</b><small>'+stamp+'</small></div><p>'+escape(lead)+'</p>'+
       (reasons.length?'<details class="why61"><summary>Why?</summary><ol>'+reasons.map(t=>'<li>'+escape(t)+'</li>').join('')+'</ol></details>':'')+
       (watch.length?'<h3>Players to watch · if selected</h3>'+watch.map(r=>'<p>'+escape(r.text.replace(' · previous team only',''))+'</p>').join(''):'')+
       hint('Form and conditions are context. No extra adjustment to the forecast.')+'</section>'
@@ -368,7 +368,7 @@
     if(!opened54)return;
     const source=id?data?.match:cards.find(f=>String(f.id)===opened54);
     if(!source||String(source.id)!==opened54||now()>=data.until){dismiss54();return}
-    fillInsight54(id?source:summary54(source))
+    fillInsight54(id?personal64(source):summary54(source))
   }
   const insight54=document.createElement('dialog');
   insight54.className='read54';insight54.setAttribute('aria-labelledby','insight-title54');
@@ -416,12 +416,13 @@
   function fillInsight54(f){
     const body=insight54.querySelector('.readBody54');if(!body)return;
     const a=projected53(f),x=a&&a.pulse?.id===a.id?a.pulse:null;
-    const experimental=a&&prob(a.wicket)?'Next attempt wicket · '+pct47(a.wicket):'';
+    const experimental=a&&prob(a.wicket)?'Next attempt wicket · '+(a.wicket*100).toFixed(2)+'%':'';
     const live=f.status==='Live',pre=['Scheduled','Upcoming'].includes(f.status),final=f.status==='Completed';
     const xi=xi60(f)?'Playing XIs confirmed':'Playing XI not announced';
     const state=final?(f.awaiting50?'Verification pending':f.result||'Match completed'):pre?
       (f.status==='Scheduled'?'Start unconfirmed':'Pre-match')+' · '+xi:
-      delayed(f)?'Feed delayed. Forecast paused.':f.pause||f.reason||[x?.roles?.striker&&x.roles.striker+' on strike',x?.roles?.bowler&&x.roles.bowler+' bowling'].filter(Boolean).join(' · ')||'Awaiting a confirmed pair';
+      delayed(f)?'Feed delayed. Forecast paused.':f.pause||(pair64(f)?
+        [f.crease64.striker||'Next batter pending',f.crease64.bowler||'Next bowler pending'].join(' v '):'')||f.reason||[x?.roles?.striker&&x.roles.striker+' on strike',x?.roles?.bowler&&x.roles.bowler+' bowling'].filter(Boolean).join(' · ')||'Awaiting a confirmed pair';
     const check=check54(a);
     const notes=[...(x?.facts||[])].filter(v=>typeof v==='string').slice(0,2);
     if(a&&a.windows?.['5']&&!notes.includes(angleLine54(f,a)))notes.unshift(angleLine54(f,a));
@@ -436,7 +437,10 @@
     const block=(k,v)=>'<section><h3>'+k+'</h3>'+v+'</section>';
     const date=live&&!replay?(f.periods?.length?'Score received '+age53(f.received):'Live score unavailable'):matchDate(f);
     const pending=summaries54.get(f.id);
-    const verdict=pending?.pending&&!a?'Checking this score…':pending?.denied?'Public match details unavailable.':!a&&live?escape(f.reason||'No current forecast.'):escape(brief54(f,a));
+    const next64=a?.windows?.next;
+    const verdict=live&&a&&pair64(f)?(next64&&Number.isFinite(next64.runs)?'Next '+(a.unit===5?'set':'over')+' · '+decimal(next64.runs)+' runs expected':
+      Number.isFinite(a.inningsTotal?.runs)?'Innings estimate · '+decimal(a.inningsTotal.runs)+' runs':'Next delivery'):
+      pending?.pending&&!a?'Checking this score…':pending?.denied?'Public match details unavailable.':!a&&live?escape(f.reason||'No current forecast.'):escape(brief54(f,a));
     const short=evidence61(f);
     const rows='<div class="pair">'+(replay?tag('Historical replay'):pill(f))+'<small>'+date+'</small></div><div class="teams">'+score(f)+'</div>'+hint(media(f))+
        block('Abhi · Now',escape(state))+
@@ -448,7 +452,7 @@
        (short?'':block('Why?',notes.slice(0,3).map(escape).join('<br>')))+
        '<details class="insightRecords54"><summary>Players &amp; matchup</summary>'+
        (pre&&keys.length?'':block('Key players',keys.length?keys.map(t=>'<div>'+escape(t)+'</div>').join(''):'No measured lineup evidence yet.'))+
-       block('Matchup',hasPair?escape(who.striker+' v '+who.bowler)+'<div data-pair54></div>':f.brief60?.duels?.length?f.brief60.duels.map(d=>escape(d.batter+' v '+d.bowler+' · '+d.runs+'/'+d.balls+' balls, '+d.outs+' dismissals · 24m')).join('<br>'):'Waiting for a confirmed striker and bowler.')+
+       block('Matchup',pair64(f)?duel64(f,true):hasPair?escape(who.striker+' v '+who.bowler)+'<div data-pair54></div>':f.brief60?.duels?.length?f.brief60.duels.map(d=>escape(d.batter+' v '+d.bowler+' · '+d.runs+'/'+d.balls+' balls, '+d.outs+' dismissals · 24m')).join('<br>'):'Waiting for a confirmed striker and bowler.')+
        hint('Player history, weather and news are context only. These cards add no model weight.')+'</details>';
     if(rows!==body.snapshot54){
       const open=body.querySelector('.insightRecords54')?.open;
@@ -463,7 +467,7 @@
       position54()
     }
     updateAges53(body);
-    if(hasPair)attachPair54(body,f,a,true)
+    if(hasPair&&!pair64(f))attachPair54(body,f,a,true)
   }
   insight54.addEventListener('cancel',e=>{e.preventDefault();dismiss54()});
   insight54.addEventListener('click',e=>{
@@ -1044,6 +1048,7 @@
     return line.length?'<div class="rates54">'+line.map(([k,v])=>'<span>'+k+' <b>'+v+'</b> / '+unit+'</span>').join('')+'</div>':''
   }
   function angleLine54(f,a){
+    if(pair64(f))return line64(f,a);
     const x=a?.pulse?.id&&a.pulse.id===a.id?a.pulse:null;
     const eq=f.equation,span=a?.windows?.['5'],unit=a?.unit||6;
     if(a&&Number.isFinite(span?.runs)&&a.remaining>=unit*5){
@@ -1095,9 +1100,89 @@
   // Leave the public stream score-only for member plans. Only a user action
   // can use a free match. All brushes with the same revision share one read.
   let viewing62=false,pending62=false,note62='',unlock62=false,key62='';
+  // A UI hint never grants access. All fresh projections still require a server-side account check.
+  try{viewing62=member&&sessionStorage.getItem('crease.member64')==='1'}catch{}
+  // Personal forecasts are overlaid at render time only. Never write one into an SSE base.
+  function personal64(f){
+    const m=personal62;
+    if(!m||!f?.locked||m.key!==ticket64(f)||disconnected)return f;
+    const copy={...f,forecast:m.value};
+    return projected53(copy)?{...copy,locked:false}:f
+  }
+  function ticket64(f){return [f.id,f.innings,f.revision52,f.received].join('|')}
+  function pair64(f){
+    const x=f.crease64,p=f.periods?.at(-1);
+    return !replay&&f.status==='Live'&&!delayed(f)&&!f.revised&&!f.pause&&x&&x.revision===f.revision52&&
+      x.innings===f.innings&&x.score===p?.runs&&x.wickets===p?.wickets&&x.attempt===f.last52?.attempt?x:null
+  }
+  function line64(f,a){
+    const x=pair64(f),v=a?.windows?.['5'],hi=language==='hi';
+    if(!x)return '';
+    if(a){
+      if(v&&Number.isFinite(v.runs)&&a.remaining>=5*a.unit)
+        return (hi?'Agle 5 ':'Next 5 ')+(a.unit===5?'sets':'overs')+' · '+decimal(v.runs)+(hi?' runs ka estimate':' runs expected');
+      if(a.over?.balls>0&&Number.isFinite(a.over.runs))
+        return (hi?'Is over mein ':'This over · ')+decimal(a.over.runs)+(hi?' aur runs ka estimate':' more runs expected')+' · '+a.over.balls+' balls';
+      if(Number.isFinite(a.inningsTotal?.runs))return 'Innings estimate · '+decimal(a.inningsTotal.runs)+' runs';
+      if(prob(a.wicket))return (hi?'Agli ball par wicket · ':'Next delivery · wicket ')+(a.wicket*100).toFixed(2)+'%'
+    }
+    const q=f.equation;
+    if(q?.required>0&&q.remaining>0)return q.required+' needed from '+q.remaining+' legal balls';
+    if(f.last52?.wicket)return hi?'Wicket gira · agle batter ki pushti baaki':'Wicket · waiting for the next batter';
+    if(x.freeHit)return 'Free hit due on the next delivery';
+    if(!x.bowler)return hi?'Over poora · agle bowler ka intezaar':'Over complete · next bowler pending';
+    return x.striker?x.striker+(hi?' strike par · ':' on strike · ')+x.bowler+(hi?' bowling kar rahe hain':' bowling'):'Awaiting the striker'
+  }
+  function facts64(f,a){
+    const x=pair64(f);if(!x)return [];
+    const notes=[],q=f.equation,hi=language==='hi',left=x.unit-x.legal%x.unit;
+    if(q?.required>0&&q.remaining>0)notes.push(decimal(q.required*x.unit/q.remaining)+' required per '+(x.unit===5?'set':'over'));
+    if(x.stand>0)notes.push((hi?'Sajhedari ':'Partnership ')+x.stand+' runs');
+    if(Number.isFinite(x.rate))notes.push((hi?'Abhi ki raftaar ':'Current pace ')+decimal(x.rate)+' per '+(x.unit===5?'set':'over'));
+    if(x.bowler&&left<x.unit)notes.push(Math.min(left,x.remaining??left)+' legal balls left this '+(x.unit===5?'set':'over'));
+    if(x.remaining>0)notes.push(x.remaining+' legal balls left in the innings');
+    notes.push(x.wickets+' wickets down');
+    return notes.slice(0,3)
+  }
+  function duel64(f,small=false){
+    const x=pair64(f);if(!x)return '';
+    const d=f.duel64,p=f.brief60,players=p?.teams?.flatMap(t=>t.current)||[];
+    const badge={'Limited data':'◌','Bowler edge':'◉','Batter edge':'↗','Closely matched':'≈'};
+    const label=d?.label&&Object.hasOwn(badge,d.label)?d.label:'Limited data';
+    const get=name=>players.find(r=>r.listed===name);
+    function person(name,role,sub){
+      const who=get(name),isBat=role==='Striker';
+      const initials=name?name.trim().split(/\s+/).map(s=>s[0]).filter((_,i,v)=>!i||i===v.length-1).join(''):'…';
+      const form=who?.last,stats=form?.n?(isBat?form.runs+' runs':form.wickets+' wkts')+' · '+form.n+' games':'';
+      return '<div class="person64"><span class="avatar64" aria-hidden="true">'+escape(initials)+'</span><div><small>'+role+'</small><b>'+escape(name||(isBat?'Next batter pending':'Next bowler pending'))+'</b>'+
+        (sub?'<small>'+escape(sub)+'</small>':'')+(stats?'<small>'+escape(stats)+'</small>':'')+'</div></div>'
+    }
+    function stats(v){return v?.balls?v.runs+' runs · '+v.balls+' balls · '+v.dismissals+' out':'No balls on record'}
+    function row(k,v){return '<div class="row64"><span>'+escape(k)+'</span><b>'+escape(v)+'</b></div>'}
+    function periods(name,bat){
+      const r=get(name);if(!r)return '';
+      return '<h4>'+escape(name)+' · '+escape(p.cohort.split(' / ').at(-1))+'</h4>'+
+        [['Last 5',r.last],['Last 10',r.windows?.['10']],['Last 20',r.windows?.['20']],['Year to date',r.year],['24 months',r.month24],['Venue',r.venue],['Archive',r.career]].filter(([,v])=>v?.n).map(([k,v])=>row(k,(bat?v.runs+' runs · '+v.balls+' balls':v.wickets+' wkts · '+v.legal+' balls')+' · '+v.n+' games')).join('')+
+        hint(escape(r.icc||'Ranking data unavailable'))+(r.identity64==='team archive'?hint('Matched by archive name and prior team appearances. Context only.'):'')
+    }
+    const why=d?.why||(!x.bowler||!x.striker?'A confirmed pair is needed for a comparison.':'No confirmed history for this pair yet.');
+    const info=(d?row('All '+f.format,stats(d.overall))+row('International',stats(d.international))+row('Domestic incl. leagues',stats(d.domestic))+
+        (d.franchise?row('↳ Tracked franchises',stats(d.franchise)):'')+(d.league?row('↳ This league',stats(d.league)):'')+
+        row('Last 24 months',stats(d.year24))+row(d.scope+' · 24 months',stats(d.selected24))+(d.venue?row('This venue',stats(d.venue)):'')+
+        (d.style?row('vs other '+d.style.style+' bowlers',stats(d.style)):'')+
+        hint(escape(d.scope+' comparison · through '+d.through+'. Subsets overlap. Descriptive only.')):'')+
+        periods(x.striker,true)+periods(x.bowler,false);
+    if(small)return escape([x.striker,x.bowler].filter(Boolean).join(' v ')+' · '+label)+(d?hint(escape(stats(d.overall))):'')+hint(escape(why));
+    return '<section class="crease64" aria-label="Current matchup"><div class="head64"><strong>At the crease</strong><small>'+escape(f.format)+' · inferred after last ball</small></div>'+
+      '<div class="versus64">'+person(x.striker,'Striker',x.hand)+'<span aria-hidden="true">vs</span>'+person(x.bowler,'Bowler',x.style)+'</div>'+
+      '<details data-keep="duel64"><summary><strong>'+badge[label]+' '+label+'</strong><span>'+escape(d?.overall?.balls?stats(d.overall):'Why?')+'</span></summary>'+
+      hint(escape(why))+info+(info?'<small>Source · <a href="https://cricsheet.org/" rel="noreferrer" target="_blank">Cricsheet ↗</a></small>':'')+'</details>'+
+      '<small>Non-striker · '+escape(x.non_striker||'Awaiting confirmation')+'</small></section>'
+  }
+
   function panel62(f){
     if(!f.locked||f.status!=='Live'||!/^\d+$/.test(f.id)||f.pause||delayed(f))return '';
-    const k=[f.id,f.innings,f.revision52,f.received].join('|');
+    const k=ticket64(f);
     if(viewing62&&!pending62&&k!==key62&&!document.hidden&&!disconnected)queueMicrotask(()=>access62(false,k));
     return '<div class="choices">'+(member?'<button data-access62="'+(unlock62?'unlock':'read')+'" '+(pending62?'disabled aria-busy="true"':'')+'>'+
       (pending62?'Checking access…':unlock62?'Use 1 free match':viewing62?'Refresh forecast':'View forecast')+'</button>':'')+
@@ -1106,7 +1191,7 @@
   async function access62(use,k){
     const d=data, f=d?.match;
     if(pending62||!f?.locked||!member||!/^\d+$/.test(f.id)||!f.revision52||disconnected||document.hidden)return;
-    const state=[f.id,f.innings,f.revision52,f.received].join('|');
+    const state=ticket64(f);
     if(k&&(k!==state||k===key62))return;
     pending62=true;key62=state;note62='';paint();
     const read=async(path,q)=>{
@@ -1123,17 +1208,17 @@
         note62=unlock62?'Unlock this match with one free selection.':'Check your plan in My account.';return
       }
       viewing62=true;unlock62=false;
-      if(data?.match!==f||m?.id!==f.id||m.innings!==f.innings||m.revision52!==f.revision52||!m.forecast||
+      if(!data?.match||ticket64(data.match)!==state||m?.id!==f.id||m.innings!==f.innings||m.revision52!==f.revision52||!m.forecast||
          !projected53(m)||document.hidden||disconnected){note62='Waiting for the current delivery.';return}
       // A personal projection is never written into the shared SSE delta base.
-      personal62={value:m.forecast,for:f};
+      personal62={value:m.forecast,key:state};
     }catch(e){viewing62=false;note62=e.name==='Error'?e.message:'Please try again.'}
     finally{pending62=false;if(data?.match?.id===f.id)paint()}
   }
   let personal62;
   board.addEventListener('click',e=>{const b=e.target.closest('[data-access62]');if(b)access62(b.dataset.access62==='unlock')});
   function detail(f){
-    if(personal62?.for===f&&f.locked&&projected53({...f,forecast:personal62.value}))f={...f,locked:false,forecast:personal62.value};
+    f=personal64(f);
     const live=f.status==='Live',paused=!!f.pause||f.revised,a=projected53(f);
     const why=paused?(f.reason||'Play is interrupted or conditions changed.'):live&&delayed(f)?'Feed delayed. Waiting for a fresh, confirmed delivery.':f.reason||'Waiting for a checked forecast.';
     const route='<div class="route"><a href="/">'+icon('back')+' Matches</a><a href="/?archive=1">Archive</a></div>';
@@ -1148,9 +1233,11 @@
     const extra=facts47(f,a);
     const historical=replay?hint('Historical replay · Cricsheet · no live accuracy claim.'):a?tag('Experimental · single source'):'';
     const review=review61(f);
-    const glance='<button type="button" class="angle54" aria-label="Open Sixth Sense match insight" data-insight="'+escape(f.id)+'" aria-haspopup="dialog">'+CG50.spark('Sixth Sense',28)+'<span><b>Sixth Sense</b><small>'+escape(!a&&review?review.facts[0].text:angleLine54(f,a))+'</small><small class="credit61">'+(review?when(review.generated)+' · Why?':'Explore match context')+'</small></span>'+icon('next')+'</button>';
-    const lead=profile?roles54(a)+'<div class="coverage54">'+historical+paceLine54(f,a)+'</div>'+chase48(f)+quick54(f,a,why)+glance+(a?numbers47(a,why):'')+
-      extra.matchup+(a||f.lastOver?over47(f,a):'')+(a?ahead47(f,a):'')+result:
+    const livePair=pair64(f),duel=duel64(f);
+    const note64=livePair?facts64(f,a).slice(0,2).join(' · '):'';
+    const glance='<button type="button" class="angle54" aria-label="Open Sixth Sense match insight" data-insight="'+escape(f.id)+'" aria-haspopup="dialog">'+CG50.spark('Sixth Sense',28)+'<span><b>Sixth Sense</b><small>'+escape(line64(f,a)||(!a&&review?review.facts[0].text:angleLine54(f,a)))+'</small><small class="credit61">'+(note64?escape(note64)+' · Why?':review?when(review.generated)+' · Why?':'Explore match context')+'</small></span>'+icon('next')+'</button>';
+    const lead=profile?(duel?'':roles54(a))+'<div class="coverage54">'+historical+paceLine54(f,a)+'</div>'+chase48(f)+(duel?'':glance)+quick54(f,a,why)+(a?numbers47(a,why):'')+
+      (duel&&!a?'':extra.matchup)+(a||f.lastOver?over47(f,a):'')+(a?ahead47(f,a):'')+result:
       glance+(note?zone('calendar','Match status',hint(note)+(f.origin==='bbl'?'<a href="https://www.cricket.com.au/matches/series/CA%3A4691" target="_blank" rel="noreferrer">Cricket Australia ↗</a>':'')):'')+watch+
       (f.status==='Completed'&&!extra.hasSheet?zone('news','Scorecard',hint('No detailed scorecard in this source.')):'')+
       (f.origin&&f.origin!=='cricsheet'?hint('Wikipedia contributors · '+(f.sourceRevision?'Page revised '+when(f.sourceRevision):'Selected calendar')):'');
@@ -1158,7 +1245,8 @@
     const tossLine=f.toss&&!f.scheduleOnly&&['Upcoming','Live'].includes(f.status)?
       '<div class="toss63" role="status"><i class="coin63" aria-hidden="true">🪙</i><span><b>Toss</b> '+escape(f.toss)+'</span>'+(xi60(f)?'<span><i class="kit63" aria-hidden="true">🏏</i> Playing XI confirmed</span>':'')+'</div>':'';
     const heading=f.awaiting50?hint('Result awaiting verification. Estimates are frozen.'):f.status==='Completed'?hint('Match ended · Live predictions closed.'):f.status==='Upcoming'&&f.start?hint(stage50(f)+when(f.start)+' · <span data-start50="'+Number(f.start)+'"></span>'):'';
-    return route+selector+scoreboard(f)+tossLine+heading+panel62(f)+
+    const front64=duel?'<div class="front64">'+duel+'<div>'+glance+hint(a?'Model estimate · single source · '+age53(a.published):'Match situation · '+(f.locked?'Forecast requires eligible access.':'No published estimate.'))+'</div></div>':'';
+    return route+selector+scoreboard(f)+front64+tossLine+heading+panel62(f)+
       '<nav class="jump50" aria-label="Match sections">'+links.map(([k,l])=>'<button data-jump="'+k+'">'+l+'</button>').join('')+'</nav>'+
       '<div class="columns '+(profile?'live53':'facts53')+'"><div class="stack">'+lead+teams60(f)+
       (profile&&a?'':summary+extra.details)+'</div><aside class="stack">'+
@@ -1255,7 +1343,7 @@
     const focused=document.activeElement;
     const to=focused.closest('section')?.querySelector('h2')?.id;
     const href=focused.getAttribute('href');
-    const inside=board.contains(focused);
+    const inside=board.contains(focused),wasDuel=focused.matches?.('.crease64 summary');
     const opened=new Set([...board.querySelectorAll('details[open][data-keep]')].map(x=>x.dataset.keep));
     const activeTab=focused.dataset?.screen, activeDetail=focused.closest('details')?.dataset.keep;
     const inFilters=filters.contains(focused);
@@ -1272,7 +1360,7 @@
     if(id){
       const panels=[...board.querySelectorAll('.panel')];
       const find=r=>panels.find(el=>r.test(el.querySelector('h2')?.textContent||''));
-      const targets={session:board.querySelector('.sessions53'),matchup:board.querySelector('.matchup53')||board.querySelector('.duels60'),insight:board.querySelector('.angle54')||find(/Sixth Sense/),pulse:find(/MatchPulse/),forecast:find(/Next (?:ball|delivery)|Forecast|Next attempt/i),score:find(/Scorecard/),timeline:board.querySelector('[data-keep="balls"]'),players:board.querySelector('.teams60')||board.querySelector('[data-keep="sheet53"]')||board.querySelector('[data-keep="matrix53"]')||find(/Match pattern/),conditions:find(/Match weather/i),stories:find(/Team news/)};
+      const targets={session:board.querySelector('.sessions53'),matchup:board.querySelector('.crease64')||board.querySelector('.matchup53')||board.querySelector('.duels60'),insight:board.querySelector('.angle54')||find(/Sixth Sense/),pulse:find(/MatchPulse/),forecast:find(/Next (?:ball|delivery)|Forecast|Next attempt/i),score:find(/Scorecard/),timeline:board.querySelector('[data-keep="balls"]'),players:board.querySelector('.teams60')||board.querySelector('[data-keep="sheet53"]')||board.querySelector('[data-keep="matrix53"]')||find(/Match pattern/),conditions:find(/Match weather/i),stories:find(/Team news/)};
       board.querySelectorAll('[data-jump]').forEach(b=>{const t=targets[b.dataset.jump];if(!t){b.remove();return}t.id='target-'+b.dataset.jump;t.tabIndex=-1;t.style.scrollMarginTop='12px'})
     }
     if(id&&data.match)attachPair54(board,data.match,projected53(data.match));
@@ -1285,7 +1373,8 @@
       if(inFilters){focused.focus({preventScroll:true});if(sel)focused.setSelectionRange(...sel)}
     }
     board.querySelectorAll('details[data-keep]').forEach(x=>{x.open=opened.has(x.dataset.keep)});
-    if (inside) {
+    if(wasDuel&&board.querySelector('.crease64 summary'))board.querySelector('.crease64 summary').focus({preventScroll:true});
+    else if (inside) {
       const link=href && [...board.querySelectorAll('a')].find(a=>a.getAttribute('href')===href);
       if(inFilters)return;
       const same=[...board.querySelectorAll('button')].find(n=>n.outerHTML===focused.outerHTML ||
@@ -1373,6 +1462,7 @@
     if(f.weather49?.checked> (p.weather49?.checked||0))flash('.sky49','weather');
     if(f.news50?.[0]?.published>(p.news50?.[0]?.published||0))flash('#target-stories','news');
     if(f.status!=='Live'||f.pause||f.revised||p.innings!==f.innings||f.received<=p.received)return;
+    if(pair64(f)&&(f.crease64.striker!==p.crease64?.striker||f.crease64.bowler!==p.crease64?.bowler))flash('.versus64','delivery');
     if(f.forecast&&f.revision52&&f.revision52===p.revision52&&!p.forecast){
       flash('#target-forecast','probability');
       if(f.forecast.insight50)flash('.review50','review')

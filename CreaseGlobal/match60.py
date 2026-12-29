@@ -106,7 +106,7 @@ def form(rev,token,cut,cohort,venue):
     meta,games,names=atlas.directory(rev)
     rows=[r for r in atlas.player_rows(games,atlas.read_person(rev,token),cut)[0] if atlas.cohort(r[0])==cohort]
     if not rows or token not in names:return
-    return dict(token=token,name=names[token],through=rows[0][0][0],last=summary(rows[:5]),
+    return dict(token=token,name=names[token],through=rows[0][0][0],last=summary(rows[:5]),career=summary(rows),
         windows={str(n):summary(rows[:n]) for n in (3,10,20)},
         year=summary([r for r in rows if r[0][0][:4]==cut[:4]]),
         month24=summary([r for r in rows if r[0][0]>=atlas.years(cut,2)]),
@@ -128,7 +128,18 @@ def prepare(f,now):
     result=dict(teams=[],cohort=cohort,asOf=cut,preparedAt=int(now),weight=0,source='Cricsheet',
                 through=atlas.directory(book)[0]['through'])
     aliases=[major_history.archive_team(game,t) for t in teams]
-    linked=quality_players.roster(game) if f.get('xi_confirmed') else {}
+    import crease64
+    linked={};display={}
+    if f.get('xi_confirmed'):
+        try:
+            diagnostics=[]
+            linked=quality_players.lookup(game,diagnostics=diagnostics)
+            blocked={str(r['provider']) for r in diagnostics if 'Conflicting' in r['reason']}
+            display=crease64.aliases(book,game,linked,aliases,cut,blocked)
+        except (ValueError,OSError,IndexError,TypeError,KeyError,AttributeError):
+            # Bad or absent identity evidence cannot block the live scoreboard.
+            display={}
+    result['coverage64']=dict(verified=len(linked),contextual=len(display))
     with closing(sqlite3.connect(path[0].as_uri()+'?mode=ro&immutable=1',uri=True)) as db:
         db.row_factory=sqlite3.Row
         def prior(sql,params):
@@ -152,10 +163,12 @@ def prepare(f,now):
                     if item:part['previous'].append(item)
             for r in f.get('lineup') or []:
                 link=linked.get(str(r.get('player_id')))
-                if not link or r.get('team')!=teams[i] or r.get('substitute') is not False:continue
-                if link[2]!=r.get('team_id') or link[0]!=r.get('player'):continue
-                item=form(book,atlas.handle(link[1]),cut,cohort,f.get('venue'))
-                if item:part['current'].append(dict(item,listed=r['player']))
+                if r.get('team')!=teams[i] or r.get('substitute') is not False:continue
+                if link and (link[2]!=r.get('team_id') or link[0]!=r.get('player')):continue
+                token=atlas.handle(link[1]) if link else display.get(str(r.get('player_id')))
+                if not token:continue
+                item=form(book,token,cut,cohort,f.get('venue'))
+                if item:part['current'].append(dict(item,listed=r['player'],identity64='verified' if link else 'team archive'))
             for collection in (part['previous'],part['current']):
                 collection.sort(key=lambda v:(-v['last']['runs'],v['name']))
     result['duels']=duels(book,result)
@@ -189,16 +202,22 @@ LOCK=threading.RLock()
 CACHE=OrderedDict()
 def revision():
     return tuple((p.stat().st_mtime_ns,p.stat().st_size) if p.is_file() else None for p in
-                 (core.ROOT/'open54.sqlite',core.ROOT/'world.db',core.DATA/'player-links.json'))
+                 (core.ROOT/'open54.sqlite',core.ROOT/'world.db',core.DATA/'player-links.json',core.ROOT/'style54.json',core.ROOT/'context54.json.gz'))
 def update(f,now):
     sig=stamp(f); rev=revision()
     with LOCK:
         prior=CACHE.get(str(f['id']))
         if prior and prior[0:2]==(sig,rev) and prior[2]<=now<prior[3]:return False
     value=prepare(f,now)
+    matrix={}
+    if value and f.get('xi_confirmed') and any(t.get('current') for t in value['teams']):
+        import crease64
+        try:matrix=crease64.matrix(atlas.revision(core.ROOT/'open54.sqlite',atlas.PIN),value,f)
+        except (ValueError,KeyError,IndexError,TypeError,OSError,sqlite3.Error,zlib.error):
+            value['coverage64']['comparison']='unavailable'
     with LOCK:
         key=str(f['id'])
-        CACHE[key]=(sig,rev,now,min(now+(3600 if value else 300),(now//86400+1)*86400),value)
+        CACHE[key]=(sig,rev,now,min(now+(3600 if value else 300),(now//86400+1)*86400),value,matrix)
         CACHE.move_to_end(key)
         while len(CACHE)>256:CACHE.popitem(last=False)
     return True
@@ -221,10 +240,13 @@ def attach(card,sig,now):
                 def badge(v):
                     rank=atlas._rank(extra,v['token'],[fmt,gender,scope],instant,instant)
                     listed=[c['category']+' #'+str(c['rank'])+' · '+c['day'] for c in rank['categories'] if c['status']=='Ranked']
+                    listed.extend(c['category']+' · Not in the published ranking list · '+c['day']
+                                  for c in rank['categories'] if c['status']=='Unranked')
                     return dict(v,icc=rank['label']+' · '+', '.join(listed)) if listed else v
                 brief=dict(brief,teams=[dict(t,current=[badge(v) for v in t['current']]) for t in brief['teams']])
             except (OSError,ValueError,EOFError,KeyError,TypeError,zlib.error):pass
-        return dict(card,brief60=brief)
+        import crease64
+        return crease64.project(card,brief,item[5])
     return card
 
 def tick():
@@ -234,7 +256,7 @@ def tick():
     p=connections62.effective(hosting44.read()['policy']);now=time.time()
     if not archive.permit(p):return
     entries=list(open_match43.snapshot(now)[0].values())
-    if p.get('fixtures') and p.get('scores') and p.get('history') and 'sportmonks' in p.get('sources34',()):
+    if p.get('fixtures') and p.get('scores') and 'sportmonks' in p.get('sources34',()):
         with guest44._reader() as c:
             if guest44._source(c,now):
                 entries.extend(json.loads(s) for (s,) in c.execute(

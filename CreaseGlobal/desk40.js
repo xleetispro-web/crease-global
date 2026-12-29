@@ -567,9 +567,11 @@ export async function open(view,ui){
     const coverage=publication?.host&&publication.scope?
      '<label>Free live scores on '+E(publication.host)+'<select name="coverage"><option value="">'+(publication.supported?.scores?'Keep showing scores':'Keep scores private')+'</option>'+
      (!publication.supported?.scores?'<option value="live">Show free live scores to everyone</option>':'')+
+     (!publication.supported?.forecasts&&!publication.supported?.history?'<option value="liveModel">Free scores + forecasts for eligible customers</option>':'')+
      (publication.kind!=='private'?'<option value="private">Stop showing provider data</option>':'')+'</select></label>'+
      '<div data-access63 hidden>'+tick('allow62','I confirm my plan allows these match updates on this website for the current access period.',false)+
-     N('Includes fixtures, toss, teams and scores. Uses the saved access period. No charge to viewers.')+'</div>':''
+     N('Includes fixtures, toss, teams and scores. Uses the saved access period. No charge to viewers.')+
+     '<div data-derived64 hidden>'+tick('derived64','My plan also allows Crease to display derived forecasts on this website. Keep existing customer entitlements.',false)+'</div></div>':''
     const weatherCheck=k==='openmeteo'?'<label>Private noncommercial validation<select name="station"><option value="">Keep current checks</option>'+initial.venues.map(v=>'<option>'+E(v)+'</option>').join('')+'</select></label>':''
     confirmAction('Save '+name,async(current,q)=>{
      const args={daily,secret:keyEl?.value.trim()||''}
@@ -577,6 +579,7 @@ export async function open(view,ui){
      if(major)args.mode='major'
      if(q.expiry||q.confirmedTerm)args.term={previous:i.termEnd,expiry:q.expiry,verified:q.confirmedTerm==='on'}
      if(q.coverage)args.agreement={host:publication.host,scope:publication.scope,customer:publication.customer,kind:q.coverage,attest:q.coverage==='private'||q.allow62==='on'}
+     if(q.coverage==='liveModel')args.agreement.derived64=q.derived64==='on'
      if(q.station)args.station=q.station
      if(authorized&&args.secret){
       const data=await research({op:'save',provider:k,version:p.version,model:p.model,tasks:p.tasks,authorized:true,
@@ -591,7 +594,9 @@ export async function open(view,ui){
     if(choice){
      const box=modal.querySelector('[data-access63]')
      const sync=()=>{
-      box.hidden=choice.value!=='live'
+      box.hidden=!['live','liveModel'].includes(choice.value)
+      const grant=box.querySelector('[data-derived64]'),confirm=grant.querySelector('[name=derived64]')
+      grant.hidden=choice.value!=='liveModel';confirm.checked=false;confirm.required=!grant.hidden
       const allow=box.querySelector('[name=allow62]')
       allow.checked=false;allow.required=!box.hidden
      }

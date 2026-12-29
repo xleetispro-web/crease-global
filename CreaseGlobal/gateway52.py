@@ -31,6 +31,12 @@ def decorate(card,f):
     card['lane52']='Recorded score'
     if f.get('consistent') and not (f.get('changed') or f.get('gaps')) and f.get('events'):
         last=f['events'][-1]
+        try:
+            import crease64
+            state=crease64.live(f,card['revision52'])
+            if state:card['crease64']=state
+        except (ValueError,TypeError,IndexError,KeyError,AttributeError,ArithmeticError):
+            count('role_hold64')
         card['last52']=dict(public20.fields(last,'batter bowler bat runs wicket extras wide noball legal'),
                             attempt=len(f['events']),legalCount=f.get('legal'))
     return card

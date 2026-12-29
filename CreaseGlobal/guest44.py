@@ -254,7 +254,7 @@ def _detail(c,key,status,scores,forecasts,active,now,history=False):
     if scores:
         import match60
         result['team60']=match60.roster(f)
-        if history:result['_snapshot60']=match60.stamp(f)
+        result['_snapshot60']=match60.stamp(f)
     if scores and status=='Live':
         import gateway52
         gateway52.decorate(result,f)
@@ -455,15 +455,21 @@ def read(p,key,query,now):
         else:return
         card=card.copy()
         sig=card.pop('_snapshot60',None)
-        if scores and sig and history:
+        # The open archive has a separate publication ticket. It never grants
+        # provider history, model display, profile endpoints, transfer or training.
+        if scores and sig:
             import match60,open_results40
             if open_results40.permit(p):card=match60.attach(card,sig,now)
         if scores and key and key.isdigit() and card.get('status') in ('Upcoming','Live'):
             import style50
             try:card['news50']=style50.reports(c,key,now)
             except (sqlite3.Error,TypeError,KeyError,ValueError):pass
+        if card.get('weather49') and now>=card['weather49'].get('until',0):card.pop('weather49')
         if card.get('status')=='Live' and scores:
             card['freshUntil']=min(cfg['last_live']+settings['fresh'],card['received']+settings['fresh']) if active else 0
+            if not active or card.get('pause'):
+                card.pop('crease64',None)
+                card.pop('duel64',None)
             if active and cfg.get('next_live') and now<cfg['next_live']:
                 # Return a cadence, not an absolute wake-up shared by thousands of browsers.
                 card['refreshAfter']=max(5,min(15,cfg['next_live']-cfg['last_live']))
@@ -479,9 +485,10 @@ def read(p,key,query,now):
                 clean=pulse.copy()
                 clean.pop('localPair54',None)
                 card['forecast']=dict(card['forecast'],pulse=clean)
-        if scores and history and key and key.isdigit():
+        if scores and key and key.isdigit():
             import insight61
-            card=insight61.attach(card,now)
+            import open_results40
+            if history or open_results40.permit(p):card=insight61.attach(card,now)
         return dict(match=card)
 
 def guest_index(env,respond,p,path):

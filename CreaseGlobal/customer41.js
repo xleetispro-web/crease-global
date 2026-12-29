@@ -179,6 +179,7 @@ function transition(page){
 }
 async function entry(mode='login',msg=''){
  window.CG50?.logout()
+ try{sessionStorage.removeItem("crease.member64")}catch{}
  state=null
  const rev=transition(mode)
  track(mode==='signup'?'Sign up':'Sign in')
@@ -276,6 +277,7 @@ async function start(){
   if(id!==revision)return
   if(!x||typeof x.account!=='string'||typeof x.live!=='boolean')return entry()
   state=x
+  try{sessionStorage.setItem('crease.member64','1')}catch{}
   if(x.members44)site.nav=['Home','Live','Upcoming','Results','Premium',account]
   return go(site.nav.includes(document.body.dataset.section)?document.body.dataset.section:'Home',true)
  }catch(e){

@@ -61,7 +61,12 @@ def bind(f,phase):
         period=(f.get('periods') or [{}])[-1]
         roles=((f.get('forecast') or {}).get('pulse') or {}).get('roles') or {}
         # A local digest only. Never send licensed events to an external processor.
-        situation=[period.get('wickets'),roles.get('bowler'),phase_inputs(f),f.get('revised'),
+        fc=f.get('forecast') or {}
+        # The digest is local. Neither licensed scores nor numerical output
+        # are sent to Gemini. Only the verified reviewer selection is joined.
+        situation=[period,f.get('revision52'),f.get('last52'),f.get('crease64'),roles,
+                   fc.get('id'),fc.get('reference52'),fc.get('basis'),fc.get('published'),
+                   f.get('equation'),f.get('pause'),phase_inputs(f),f.get('revised'),
                    (f.get('equation') or {}).get('target'),f.get('corrections'),f.get('batting_team')]
     return code([f['id'],f['teams'],f['start'],f['venue'],roster.get('players'),f.get('toss'),phase,
                  f.get('format'),f.get('gender'),f.get('league'),roster.get('confirmed'),roster.get('squad'),
@@ -222,7 +227,7 @@ def consent(cfg):
     return code([cfg['pin'],cfg['since'],cfg.get('major'),cfg.get('major_since')])
 def _read(p,k,now):
     import guest44
-    if k.isdigit() and not (p.get('fixtures') and p.get('scores') and p.get('history')
+    if k.isdigit() and not (p.get('fixtures') and p.get('scores') and archive.permit(p)
             and 'sportmonks' in p.get('sources34',())):return
     # The exact same licensed projection and active-source checks as the browser.
     INTERNAL.active=True
@@ -263,6 +268,7 @@ def select_job(c,cfg,j,now):
         publish(j,old)
         return 'cached'
     with HOOK:READY.pop(j['id'],None)
+    if j.get('phase')=='play' and old.get('phase')=='play' and now<old.get('at',0)+900:return 'backoff'
     if (same and old.get('retry',0)>now) or (old.get('phase')==j['phase'] and now<old.get('at',0)+180):return 'backoff'
     if same and old.get('errors',0)>=3:return 'retry limit'
     return ''
@@ -270,7 +276,7 @@ def select_job(c,cfg,j,now):
 def context_revision(f):
     w=f.get('weather49') or {}
     b=f.get('brief60') or {}
-    return code([w.get('checked'),w.get('start'),w.get('until'),b.get('asOf'),b.get('through'),
+    return code([w.get('checked'),w.get('start'),w.get('until'),w.get('hours'),b.get('asOf'),b.get('through'),
                  b.get('meetings'),f.get('ground'),[t.get('through') for t in b.get('teams',[])]])
 
 def publish(j,rec):
@@ -373,7 +379,7 @@ def run(cfg):
         (now-(518400 if f.get('status')=='Live' else 43200))<f['start']<=now+172800 and not f.get('dateOnly')}
     with core.db() as c:
         diary.init(c)
-        if cfg.get('major') and p.get('history') and p.get('fixtures') and p.get('scores'):
+        if cfg.get('major') and p.get('fixtures') and p.get('scores'):
             for k,t in c.execute("""select id,start from major_fixtures where status in ('Upcoming','Live','Completed')
                    and start between ? and ? and (status='Live' or start>?) order by start limit 256""",(now-518400,now+172800,now-43200)):
                 ids[str(k)]=t
