@@ -549,7 +549,8 @@ def page(env,respond):
             out['archiveAvailable']=open_results40.permit(p)
     import style50
     # Paid forecast eligibility is evaluated by the member endpoint only.
-    if connections62.ticket(p).get('connection62') and (out.get('match') or {}).get('forecast') and not out.get('openData'):
+    if (connections62.ticket(p).get('connection62') and not connections62.public_forecasts(p)
+            and (out.get('match') or {}).get('forecast') and not out.get('openData')):
         card=dict(out['match'])
         card.pop('forecast',None)
         out=dict(out,match=dict(card,locked=True))

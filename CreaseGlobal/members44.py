@@ -174,6 +174,10 @@ def answer(c,person,q,p,trace=None):
     card=dict(result['match'])
     plan=accounts40.access(c,person,fid)
     plan['checkout']=False
+    if connections62.public_forecasts(p):
+        # This delivery is public. Do not create an account unlock, debit a
+        # credit or promote the user to any other membership tier.
+        plan=dict(plan,allowed=True,public65=True)
     if not plan['allowed'] and card.pop('forecast',None):
         card['locked']=True
         if trace is not None:trace['crease.match54']=('accounts40','forecast_locked')

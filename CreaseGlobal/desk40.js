@@ -143,7 +143,7 @@ export async function open(view,ui){
    render('Users & access',counts(d.counts)+N('Select View details to check activity, ban a user or restore access. Public signup is managed in Domains.')+link('Customer access settings','/hosting')+P('Find a customer',form('find40',inp('search','Name, email or account ID',q.search,'search')+'<label>Status<select name="state">'+['','Approved','Pending','Suspended','Blocked','Delete requested','Declined','Premium','Free'].map(s=>'<option value="'+s+'" '+(s===q.state?'selected':'')+'>'+(s||'All accounts')+'</option>').join('')+'</select></label>','Search')+
     (d.users.length?d.users.map(x=>'<div class="user40"><div><b>'+E(username(x))+'</b>'+N(x.email+' · '+(x.verified?'Verified':'Unverified')+' · '+x.state)+N('Joined '+at(x.joined)+' · Last sign-in '+at(x.last))+'</div>'+N((x.premium?'Premium':'Free')+' · '+x.remaining+' free left')+B('user'+x.id,'View details')+'</div>').join(''):N('No matching accounts.'))+
     A(B('prev','Previous',false,d.page<=1)+chip(d.total+' users · page '+d.page)+B('next','Next',false,d.page>=d.pages)))+
-    more('Registration & display permissions',N(d.mail?'Verified email signup configured.':'Private invitation settings are separate. Use Domains for public free access.')+form('access40',inp('capacity','Private seats',p.capacity,'number','min="1" max="25"')+tick('auto','Approve an invited email when there is a seat',p.auto)+tick('live','I have permission for shared fixtures and analytics',p.live)+tick('weather','I have weather redistribution permission',p.weather)+tick('experimental','Allow labelled experimental results',p.experimental),'Review permissions')+form('invite40',inp('email','Private invitation','','email','required'),'Create invitation')+link('Legacy account keys','/accounts'))+more('Administrative history',audit(d.audit)))
+    more('Advanced · private invitations only',N(d.mail?'Verified email signup configured.':'Private invitations only. Visitor scores and forecasts are controlled in Connections.')+form('access40',inp('capacity','Private invitations only (not the public audience)',p.capacity,'number','min="1" max="25"')+tick('auto','Approve an invited email when there is a seat',p.auto)+tick('live','I have permission for shared fixtures and analytics',p.live)+tick('weather','I have weather redistribution permission',p.weather)+tick('experimental','Allow labelled experimental results',p.experimental),'Review permissions')+form('invite40',inp('email','Private invitation','','email','required'),'Create invitation')+link('Legacy account keys','/accounts'))+more('Administrative history',audit(d.audit)))
    submit('find40',v=>users({...v,page:1}))
    for(const x of d.users)on('user'+x.id,()=>users({id:x.id}))
    on('prev',()=>users({...q,page:d.page-1}));on('next',()=>users({...q,page:d.page+1}))
@@ -180,7 +180,7 @@ export async function open(view,ui){
    function tabs(){on('seo',seo);on('visits',visits)}
    function seo(){
     const labels={title:'Site title',home:'Home title',public:'Public fixture description',description:'Search description',canonical:'Canonical HTTPS origin',verification:'Search Console verification code',sharing:'Sharing image · /stadium.jpg or empty'}
-    render('Search & sharing',tab+P('Public pages',N('Verified external host · '+(d.host||'not connected')+'. Accounts, forecasts and owner pages remain private.')+form('editor40',
+    render('Search & sharing',tab+P('Public pages',N('Verified external host · '+(d.host||'not connected')+'. Accounts and owner pages remain private.')+form('editor40',
      Object.entries(labels).map(([k,label])=>inp(k,label,o[k])).join('')+tick('index','Allow search indexing on the verified public domain',o.index)+tick('fixtures','I have permission for public fixture and competition listings',o.fixtures)+tick('og','Enable Open Graph previews',o.og),'Review metadata')+N('Sitemap · /sitemap.xml     Robots · /robots.txt'))+more('Free account sponsor',form('sponsor40',inp('text','Sponsor message',a.text)+inp('url','Approved HTTPS destination',a.url,'url')+tick('home','Home',a.home)+tick('results','Results',a.results)+tick('enabled','Show this clearly marked advertisement',!!d.sponsor),'Review placement')))
     submit('editor40',x=>changes('seo',{settings:{...x,og:!!x.og,index:!!x.index,fixtures:!!x.fixtures}},'Save public metadata'))
     submit('sponsor40',x=>changes('sponsor',{ad:x.enabled?{text:x.text,url:x.url,home:!!x.home,results:!!x.results}:false},'Save advertising preference'))
@@ -512,10 +512,14 @@ export async function open(view,ui){
    const state=i.unavailable?'Unavailable':attention||(!i.last_ok&&!i.verified)?'Needs attention':'Connected'
    const issue=attention||(!i.last_ok&&!i.verified?'Waiting for the first successful check.':'')
    const opened=!!area.querySelector('.connection62[open]')
+   const public65=publication?.kind==='public65'
+   const canOpen65=publication?.host&&publication.scope&&saved&&i.major&&k==='sportmonks'&&publication.supported?.scores&&!publication.supported.history&&!public65
    const slots=publication?Object.entries(publication.supported).filter(([,v])=>v).map(([k])=>k).join(', '):''
    area.innerHTML='<header class="connHead62"><strong>'+E(name)+'</strong><span>'+E(state)+'</span></header>'+
     N('Last success '+at(i.last_ok)+(i.remaining!=null?' · '+fmt(i.remaining)+' local requests left':'')+(i.reset?' · Reset '+at(i.reset):''))+
     (issue?N(issue):'')+(slots?N('Website · '+slots):'')+
+    (public65&&publication.supported.forecasts?N('Free public forecasts · no sign-in or match credits'):canOpen65?
+      A(B('open65','Make forecasts public',true))+N('Free for everyone when a fresh forecast is available. No sign-in or match credits.'):'')+
     '<output role="status"></output><details class="connection62" '+(opened?'open':'')+'><summary>Edit connection</summary>'+
     (k==='sportmonks'&&i.major?N('Private collection through '+new Date(i.termEnd*1000).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST.'): '')+
     (k==='metnorway'?N('Open stadium forecast · no key · CC BY 4.0 · cached by location. No model adjustment.'): '')+
@@ -552,6 +556,14 @@ export async function open(view,ui){
      (current.supported?.scores?' Free live scores are on.':' Free live scores are off.'):'')
     clearTimeout(timer);timer=setTimeout(refresh,60000)
    }
+   if(canOpen65)on('open65',()=>{
+    if(keyEl?.value||limit.value!==limit.defaultValue){feedback.textContent='Save or clear your edits first.';return}
+    confirmAction('Make forecasts public',(current,v)=>action('save',current,{daily:Number(i.limit),secret:'',
+     agreement:{kind:'public65',host:publication.host,scope:publication.scope,customer:publication.customer,
+      attest:v.yes==='on'||v.yes===true,everyone65:true}}),
+     N('Show supported live scores and derived forecasts to everyone on '+E(publication.host)+' without signing in. Confirm your current plan permits this display. Private accounts, history, payments, usage limits and access dates stay unchanged.'),
+     done('Public forecasts saved.'))
+   })
    submit('connect-'+k,v=>{
     const daily=Number(v.daily),newKey=!!v.secret?.trim()
     if(masked&&!newKey&&!saved&&k!=='openmeteo'){feedback.textContent='Enter an API key to connect.';edit();return}
@@ -565,9 +577,9 @@ export async function open(view,ui){
      N('Existing permissions and subscription restrictions still apply.')
     const order=k==='sportmonks'&&i.major?more('Only if your plan was extended',inp('expiry','New end time · IST','','datetime-local')+tick('confirmedTerm','I verified this subscription term.',false)):''
     const coverage=publication?.host&&publication.scope?
-     '<label>Free live scores on '+E(publication.host)+'<select name="coverage"><option value="">'+(publication.supported?.scores?'Keep showing scores':'Keep scores private')+'</option>'+
-     (!publication.supported?.scores?'<option value="live">Show free live scores to everyone</option>':'')+
-     (!publication.supported?.forecasts&&!publication.supported?.history?'<option value="liveModel">Free scores + forecasts for eligible customers</option>':'')+
+     '<label>Free live scores on '+E(publication.host)+'<select name="coverage"><option value="">'+(public65?'Keep free public forecasts':publication.supported?.scores?'Keep existing coverage':'Keep scores private')+'</option>'+
+     (!publication.supported?.scores||public65||publication.kind==='liveModel'?'<option value="live">Show free scores only</option>':'')+
+     ((!publication.supported?.forecasts||public65)&&!publication.supported?.history?'<option value="liveModel">Free scores + forecasts for eligible customers</option>':'')+
      (publication.kind!=='private'?'<option value="private">Stop showing provider data</option>':'')+'</select></label>'+
      '<div data-access63 hidden>'+tick('allow62','I confirm my plan allows these match updates on this website for the current access period.',false)+
      N('Includes fixtures, toss, teams and scores. Uses the saved access period. No charge to viewers.')+

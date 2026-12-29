@@ -128,15 +128,37 @@ def restrict(c,person,out,q):
     if q.get('action')=='matchCentre':
         public20.restrict(out,access(c,person,q.get('fixture')))
     return out
-def unlock(c,r,fixture):
+def unlock(c,r,fixture,*,member_site=None):
     import beta23,public20
     check(type(fixture)is int and 0<fixture<2**53)
-    flags=beta23.policy(c);check(flags['live'])
-    if not access(c,r,fixture)['unlocked']:
-        check(public20.unlockable(fixture,flags['live'],flags['experimental']))
+    flags=beta23.policy(c)
+    if member_site is None:
+        # Private invitation beta uses its own, independently controlled feed.
+        check(flags['live'])
+        if not access(c,r,fixture)['unlocked']:
+            check(public20.unlockable(fixture,flags['live'],flags['experimental']))
     if not c.in_transaction:c.execute('begin immediate')
     check(beta23.who(c,beta23.key(r)) and flags==beta23.policy(c))
     d=access(c,r,fixture)
+    if member_site is not None:
+        # The request supplies no policy or entitlement. Re-evaluate the same
+        # approved match under the writer lock before spending a free choice.
+        import members44,connections62 as cx,hosting44,guest44
+        signed=hosting44.read()['policy']
+        check(members44.valid(member_site) and cx.same(member_site,signed))
+        p=cx.effective(signed,c)
+        check(all(p.get(k) is True for k in ('fixtures','scores','forecasts')))
+        if cx.public_forecasts(p):
+            return dict(d,allowed=True,public65=True)
+        if not d['unlocked']:
+            doc=guest44.read(p,str(fixture),'',time.time()) or {}
+            card=doc.get('match') or {}
+            fc=card.get('forecast') or {}
+            check(not doc.get('openData') and str(card.get('id'))==str(fixture)
+                  and card.get('status')=='Live' and not card.get('pause')
+                  and fc.get('reference52') and fc['reference52']==card.get('revision52')
+                  and time.time()+2<min(fc.get('expires',0),card.get('freshUntil',0),p.get('until',0)))
+            check(members44.valid(member_site) and cx.same(p,cx.effective(hosting44.read()['policy'],c)))
     if not d['unlocked']:
         check(d['remaining']>0)
         c.execute('insert into unlocked40 values(?,?,?)',(r['id'],fixture,time.time()))

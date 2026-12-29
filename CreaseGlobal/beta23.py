@@ -266,7 +266,7 @@ def handle(server,env,respond,cookies):
                     if not r:return respond('403 Forbidden',{})
                     if op=='unlock40':
                         check(set(q)=={'op','fixture'})
-                        try:result=accounts40.unlock(c,r,q['fixture'])
+                        try:result=accounts40.unlock(c,r,q['fixture'],member_site=env['crease.site'] if cohort else None)
                         except ValueError:
                             c.rollback()
                             return respond('400 Bad Request',dict(error='Check eligibility or remaining free matches.'))

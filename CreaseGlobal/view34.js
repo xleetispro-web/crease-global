@@ -1157,7 +1157,7 @@
       return '<div class="person64"><span class="avatar64" aria-hidden="true">'+escape(initials)+'</span><div><small>'+role+'</small><b>'+escape(name||(isBat?'Next batter pending':'Next bowler pending'))+'</b>'+
         (sub?'<small>'+escape(sub)+'</small>':'')+(stats?'<small>'+escape(stats)+'</small>':'')+'</div></div>'
     }
-    function stats(v){return v?.balls?v.runs+' runs · '+v.balls+' balls · '+v.dismissals+' out':'No balls on record'}
+    function stats(v){return v?.balls?v.runs+(v.runs===1?' run · ':' runs · ')+v.balls+(v.balls===1?' ball · ':' balls · ')+v.dismissals+' out':'No balls on record'}
     function row(k,v){return '<div class="row64"><span>'+escape(k)+'</span><b>'+escape(v)+'</b></div>'}
     function periods(name,bat){
       const r=get(name);if(!r)return '';

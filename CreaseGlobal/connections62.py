@@ -5,7 +5,7 @@ from contextlib import closing
 
 # A plan name or a successful authenticated GET never selects an agreement.
 SCOPES={'schedule':(1,0,0,0),'live':(1,1,0,0),'results':(1,1,1,0),
-        'liveModel':(1,1,0,1),'complete':(1,1,1,1),'private':(0,0,0,0)}
+        'public65':(1,1,0,1),'liveModel':(1,1,0,1),'complete':(1,1,1,1),'private':(0,0,0,0)}
 FIELDS=('fixtures','scores','history','forecasts')
 def fields(scope):
     return dict(zip(FIELDS,map(bool,SCOPES[scope])))
@@ -71,11 +71,23 @@ def describe(c):
                 kind=contract.get('kind') or ('existing' if a.get('rights') else 'private'),
                 end=contract.get('until'),maintenance=bool(p.get('maintenance')))
 
+def public_forecasts(p):
+    """Requires the fresh effective policy, with an explicit anonymous forecast grant."""
+    scope=ticket(p).get('connection62') or {}
+    return (scope.get('kind')=='public65' and scope.get('host')==p.get('primary')
+            and time.time()<min(scope.get('until',0),p.get('until',0))
+            and all(p.get(k) is True for k in ('online','guests','fixtures','scores','forecasts'))
+            and not p.get('maintenance'))
+
 def check_agreement(x):
     from datetime import datetime
     import live_costs
     check=activation.check
     simple={'host','scope','customer','kind','attest'}
+    if isinstance(x,dict) and x.get('kind')=='public65':
+        check(set(x)==simple|{'everyone65'} and x['attest'] is True and x['everyone65'] is True,
+              'Confirm free public display of scores and forecasts on this website.')
+        return None
     check(isinstance(x,dict) and set(x) in (simple,simple|{'derived64'},simple|{'reference','end'}),'Refresh the connection.')
     if set(x)==simple|{'derived64'}:
         check(x['kind']=='liveModel' and x['attest'] is True and x['derived64'] is True,
@@ -97,7 +109,7 @@ def apply(g,x,c,*,probed=False):
     until=check_agreement(x)
     pin=major_http.pin(core.DATA)
     simple=until is None
-    if simple:until=x['kind'] in ('live','liveModel')
+    if simple:until=x['kind'] in ('live','liveModel','public65')
     if until:
         cfg=active(c,time.time())
         # A valid probe may precede the first scheduled collection. Store
@@ -119,7 +131,7 @@ def apply(g,x,c,*,probed=False):
             end=min(d['reviewEnd'],cfg['until'],major_http.deadline(core.DATA,c)) if until else 0
             activation.check(not until or (math.isfinite(end) and now<int(end)<=now+367*86400),'Current site or provider access has ended.')
             until=int(end)
-            x=dict(x,reference=('Owner confirmation for scores and derived forecasts ' if x['kind']=='liveModel' else 'Owner confirmation for free live scorecards ')+str(time.time_ns()) if until else '')
+            x=dict(x,reference=('Owner confirmed anonymous scores and forecasts ' if x['kind']=='public65' else 'Owner confirmation for scores and derived forecasts ' if x['kind']=='liveModel' else 'Owner confirmation for free live scorecards ')+str(time.time_ns()) if until else '')
         evidence=dict(kind=x['kind'],until=until,host=d['host'],pin=pin) if until else None
         cmd=dict(action='scope43',host=d['host'],scope=d['scope'],accessRevision=d['customer'],
                  keepCustomers=bool(d['customer']),reference=x['reference'],confirm=True,rights=True,
