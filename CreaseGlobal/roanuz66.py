@@ -97,8 +97,17 @@ def remaining(s,state,t):
     left=state.get('left')
     if state.get('reset') and state['reset']<=t:left=None
     return left
-def bound(s,t):return min(t+172800,s.get('keep') or s.get('end') or t+300)
-def assign(c,q,host,now):
+WINDOW68=72*3600
+def active_term(s,t):
+    # Token expiry controls reauthentication, never the lifetime of a subscription.
+    return bool(s.get('included') and (s['end']>t or (not s['end'] and s.get('rolling68'))))
+def bound(s,t):
+    if s.get('rolling68'):return min(t+WINDOW68,s.get('keep') or float('inf'),s.get('end') or float('inf'))
+    return min(t+172800,s.get('keep') or s.get('end') or t+300)
+def retention(s,t):
+    return bound(s,t) if s.get('rolling68') else s.get('keep',0)
+
+def assign(c,q,host,now,*,rolling=False):
     old=scope(c)
     check(set(q)=={'op','action','provider','current','confirm','project','secret','settings'} and q['confirm'] is True)
     check(isinstance(q['project'],str) and isinstance(q['secret'],str))
@@ -117,12 +126,13 @@ def assign(c,q,host,now):
     reset=epoch(x['reset']) if x['reset'] else 0
     check(not since or since<=now,'History must begin in the past.')
     check(not x['forecast'] or x['display'],'Public estimates require score display rights.')
-    check(not x['display'] or (host and end>now),'A current agreement and active host are required.')
+    current=end>now or (rolling and not end)
+    check(not x['display'] or (host and current),'A current agreement and active host are required.')
     check(not x['training'] or x['transfer'],'Laptop training needs transfer permission.')
-    check(not x['transfer'] or end>now and keep>=end,'Enter the authorized collection end and retention end.')
+    check(not x['transfer'] or current and (keep>=end or rolling and not keep),'Enter the authorized collection end and retention end.')
     check(not x['commentary'] or x['transfer'],'Commentary requires authorized storage.')
     check(not since or x['transfer'],'History needs laptop archive permission.')
-    check(not x['included'] or end>now,'Set the actual trial end for automatic retrieval.')
+    check(not x['included'] or current,'Set the actual trial end for automatic retrieval.')
     left=x['allowance']
     check(left is None or type(left)is int and left>=0)
     check(not reset or reset>now,'Use a future quota reset time.')
@@ -134,6 +144,7 @@ def assign(c,q,host,now):
     if x['push'] and not old.get('push'):remove(c,'cap:push')
     s=dict(studyStart=old.get('studyStart',now) if same else now,project=project,api=api,host=host,pin=pin,namespace=digest(project)[:18],
            end=end,keep=keep,since=since,paused=False,blocked='',saved=now,**{k:x[k] for k in FLAGS})
+    if rolling:s['rolling68']=True
     state=get(c,'account',{})
     if reset and left is None:raise ValueError('Provide the remaining balance for this quota window.')
     if left is not None:state.update(left=left,reset=reset,origin='Owner reading')
@@ -158,6 +169,7 @@ def status(c):
     if not s:return dict(state='Waiting for credentials',mode='Waiting for match',cap=None)
     now=time.time()
     h=get(c,'health',{});account=get(c,'account',{})
+    if not s['included']:h.update(reason='Save & Connect to start the included feed.')
     if s['end'] and now>=s['end']:h.update(state='Needs attention',reason='Collection term ended')
     if s['paused']:h.update(state='Paused')
     if s['blocked']:h.update(state='Needs attention',reason=s['blocked'])
@@ -203,25 +215,47 @@ def connect67(c,q,host,now):
     s=assign(c,dict(data,action='save',settings=settings),host,now)
     cached=get(c,'probe:'+s['pin'])
     if not s['included'] and cached:
-        state(c,state='Connection checked',reason='Enter the trial end when included uses are confirmed.',
+        state(c,state='Connection checked',reason='Save & Connect to start the included feed.',
               lastSuccess=cached.get('at') if isinstance(cached,dict) else None)
     if q['confirmedUses']:
         put(c,'terms67',dict(at=now,agreement='included-v67',end=s['end'],keep=s['keep'],namespace=s['namespace']))
         for k in CAPS:
             if get(c,'cap:'+k)=='Denied':remove(c,'cap:'+k)
     return s
+def connect68(c,q,host,now):
+    check(set(q)=={'op','action','provider','current','confirm','project','secret'} and q['confirm'] is True)
+    check(type(q['project']) is str and type(q['secret']) is str)
+    old=scope(c)
+    check(not old or not q['project'].strip() or q['project'].strip()==old['project'],
+          'Use the existing project for this connection.')
+    check(not old.get('end') or old['end']>now,'Saved provider access expired. Check the project with Roanuz.')
+    check(not old.get('keep') or old['keep']>now,'Saved data access expired. Check the project with Roanuz.')
+    # The ordinary owner confirmation covers the listed uses. Never infer them from a token.
+    d=dt.date.fromisoformat(day(now))
+    try:first=d.replace(year=d.year-2)
+    except ValueError:first=d.replace(year=d.year-2,day=28)
+    since=max(stamp(first.isoformat()),old.get('since') or 0)
+    opts=dict.fromkeys(FLAGS,True)
+    opts.update(display=bool(host),forecast=bool(host),end=old.get('end',0),keep=old.get('keep',0),
+                since=day(since),allowance=None,reset='')
+    s=assign(c,dict(q,action='save',settings=opts),host,now,rolling=True)
+    put(c,'terms67',dict(at=now,agreement='included-rolling68',namespace=s['namespace'],
+                         end=s['end'],keep=s['keep'],window=WINDOW68))
+    if old.get('blocked') and old['pin']==s['pin']:
+        put(c,'scope',dict(s,blocked=old['blocked']))
+    return scope(c)
 def owner(c,q):
     import activation,accounts40 as acct,hosting44
     if q.get('action')=='status':
         activation.check(set(q)=={'op','action','provider'})
         return status(c)
-    activation.check(q.get('confirm') is True and q.get('action') in ('save','connect67','pause','resume'))
+    activation.check(q.get('confirm') is True and q.get('action') in ('save','connect67','connect68','pause','resume'))
     acct.reauth(c,q.get('current'))
     with LOCK,c:
         init(c)
-        if q['action'] in ('save','connect67'):
+        if q['action'] in ('save','connect67','connect68'):
             p=hosting44.read()['policy']
-            save=connect67 if q['action']=='connect67' else assign
+            save={'connect67':connect67,'connect68':connect68,'save':assign}[q['action']]
             save(c,q,p.get('primary') if p.get('online') else None,time.time())
         else:
             activation.check(set(q)=={'action','op','current','confirm','provider'})
@@ -242,7 +276,7 @@ def request(c,s,k,args,token=None,headers=None):
         cost=live_costs.budget(c,core.DATA,t)
         if worker.offline() or cost['paused'] or cost['level'] in ('Stop','Review') or channels44.settings().get('pauseCalls'):
             raise Hold('Owner or spending hold')
-    if not (s['included'] and s['end']>t) and k not in ('auth','fixtures'):raise Hold('Confirm included access and trial end once')
+    if not active_term(s,t) and k not in ('auth','fixtures'):raise Hold('Save & Connect to start the included feed.')
     if account.get('retry',0)>t:raise Hold('Provider backoff')
     left=remaining(s,account,t)
     if left==0:raise Hold('Included allowance exhausted')

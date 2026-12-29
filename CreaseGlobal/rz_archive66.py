@@ -19,6 +19,12 @@ def connect():
     return c
 def trial_signal(c,t):
     s=r.scope(c);term=get(c,'terms67',{})
+    if s.get('rolling68'):
+        if (s.get('transfer') and r.allowed(s,t) and r.active_term(s,t)
+            and term.get('namespace')==s['namespace'] and term.get('window')==r.WINDOW68
+            and term.get('agreement')=='included-rolling68'):
+            return int(r.retention(s,t))
+        return 0
     if (s.get('transfer') and not s.get('paused') and s.get('keep',0)>t and s.get('included')
         and term.get('namespace')==s['namespace'] and term.get('keep')==s['keep']
         and term.get('agreement')=='included-v67'):
@@ -67,7 +73,8 @@ def server_tick(c,cfg,t):
     if not cfg.get('transfer') or cfg.get('role')!='Server':return 'No paired server'
     drop_expired(cfg,'roan66',t)
     if not s or not s.get('transfer'):return 'Transfer not authorized'
-    if s['paused'] or s['keep']<=t:return 'Paused or retention expired'
+    keep=r.retention(s,t)
+    if s['paused'] or keep<=t:return 'Paused or retention expired'
     if not route(cfg) and not enable_trial_channels(cfg,trial_signal(c,t)):
         return 'Pair allows status only. Check the dedicated direct connection.'
     out=get(c,'flight')
@@ -76,7 +83,7 @@ def server_tick(c,cfg,t):
     if ack:
         _,a=ack
         if a.get('ticket')==get(c,'delivered') and a['report']['at']>get(c,'receipt',{}).get('at',0):
-            with c:put(c,'receipt',a['report'],s['keep'])
+            with c:put(c,'receipt',a['report'],min(keep,ack[0]['expires']))
         if out and a.get('ticket')==out['ticket'] and a.get('rows')==len(out['hashes']):
             with c:
                 for h in out['hashes']:
@@ -84,8 +91,8 @@ def server_tick(c,cfg,t):
                     if item:
                         put(c,'ack:'+h,True,item['keep'])
                         remove(c,'batch:'+h);add(c,'acked')
-                put(c,'delivered',out['ticket'],s['keep']);remove(c,'flight');out=None
-                put(c,'receipt',a['report'],s['keep'])
+                put(c,'delivered',out['ticket'],min(keep,out['until']));remove(c,'flight')
+                put(c,'receipt',a['report'],min(keep,out['until']));out=None
                 for mid,value in a.get('duels',{}).items():
                     m=get(c,'summary:'+r.key(mid))
                     if not m or value['keys']!=[m.get('striker'),m.get('bowler')] or m['start']!=value['start']:continue
@@ -102,7 +109,7 @@ def server_tick(c,cfg,t):
         if size+n>12*1024**2:break
         parts[name[6:]]=item;size+=n
     if not parts:return 'No eligible batch waiting'
-    until=min(t+172800,s['keep'],min(v['keep'] for v in parts.values()))
+    until=min(r.bound(s,t),keep,min(v['keep'] for v in parts.values()))
     ticket=digest(parts)
     wire.release('roan66',dict(ticket=ticket,items=parts),cfg,until)
     with c:put(c,'flight',dict(ticket=ticket,hashes=list(parts),until=until),until)
@@ -125,6 +132,7 @@ def archive(c,p,t):
         for h,i in sorted(items.items(),key=lambda x:x[1]['observed']):
             check(i['schema']==66 and i['source']=='Roanuz' and 0<i['observed']<=t+60 and i['keep']>t)
             mid=i['mid'];k=i['kind'];v=i['value'];end=i['keep']
+            if i.get('rolling68'):check(end<=i['observed']+r.WINDOW68)
             check(h==digest([i['project'],k,mid,v,i['original']]))
             if get(c,'seen:'+h):continue
             check(k in ('match','over','rankings','closed','commentary','evaluation'))
@@ -171,19 +179,24 @@ def duplicate(m,seq):
     return ''
 def materialize(c,mid,t):
     pre='snap:'+mid+':';summary=get(c,pre+'match');closed=get(c,pre+'closed')
-    if not summary:return
+    remove(c,'eligible:'+mid)
+    remove(c,'recent:'+mid)
+    if not summary or summary['keep']<=t:return
     m=summary['value'];end=summary['keep']
     if m['status']!='Completed':return
-    remove(c,'eligible:'+mid)
     if not closed or closed['value']['revision']!=digest(m):return
     pages=[item for _,item,*_ in listing(c,pre+'over:')]
     end=min(end,closed['keep'],*(p['keep'] for p in pages))
+    if end<=t:return
     seq=ev.reconcile(m,[p['value'] for p in pages])
     if digest(seq)!=closed['value']['sha']:return
     total=sum(map(len,seq.values()))
     reason='';stamp=digest([day(m['start']),m['format'],m['gender'],[[p[k] for k in ('runs','wickets','legal')] for p in m['periods']]])
+    recent=summary['studyStart']-m['start']<7*86400
+    rolling=all(x.get('rolling68') for x in [summary,closed,*pages])
     if not all(x['training'] for x in [summary,closed,*pages]):reason='Training not granted'
-    elif m['start']>=summary['studyStart'] or summary['studyStart']-m['start']<7*86400:reason='Prospective cohort protected'
+    elif m['start']>closed['observed'] or m['start']>t:reason='Future match'
+    elif recent and not rolling:reason='Prospective cohort protected'
     elif not ev.standard(m) or len(seq)!=2:reason='Unsupported match structure'
     elif get(c,'game:'+stamp,mid)!=mid:reason='Possible duplicate match'
     else:reason=duplicate(m,seq)
@@ -197,7 +210,8 @@ def materialize(c,mid,t):
         put(c,'hold:'+mid,reason,end);return
     remove(c,'hold:'+mid)
     put(c,'game:'+stamp,mid,end)
-    put(c,'eligible:'+mid,dict(group=m['format']+'/'+m['gender'],day=day(m['start']),sha=digest(seq),
+    # Closed recent games are isolated from historical metrics and prospective serving.
+    put(c,('recent:' if recent else 'eligible:')+mid,dict(group=m['format']+'/'+m['gender'],day=day(m['start']),sha=digest(seq),
         mid=mid,cut=day(summary['studyStart'])),end,total)
     # Provider identities are permanent within this licensed archive. No name-only joins.
     for a,pid in enumerate(m['ids']):put(c,'team:'+pid+':'+mid,dict(name=m['teams'][a],day=day(m['start'])),end)
@@ -292,7 +306,18 @@ def laptop(cfg):
                 eligible=c.execute("select coalesce(sum(v_count),0) from cg_ext_roanuz66 where id glob 'eligible:*'").fetchone()[0],**status)
             wire.release('receipt66',dict(ticket=p['ticket'],rows=len(p['items']),report=report,duels=pairs),cfg,manifest['expires'])
             with c:put(c,'imported',p['ticket'],manifest['expires'])
-        if channels_ready():run_learning(c)
+        if channels_ready():
+            run_learning(c)
+            # The first receipt is durable even if the model job is interrupted.
+            # Refresh only this ticket, and never carry a report past its input lease.
+            if m and time.time()<manifest['expires']:
+                update=get(c,'work',{})
+                if update!=status:
+                    previous=wire.receive('receipt66',cfg)
+                    if previous and previous[1].get('ticket')==p['ticket']:
+                        entry=previous[1];entry['report'].update(at=time.time(),**update)
+                        wire.release('receipt66',entry,cfg,manifest['expires'])
+                        with c:put(c,'lastReport',update,manifest['expires'])
 def channels_ready():
     import channels44
     return channels44.training_ready()

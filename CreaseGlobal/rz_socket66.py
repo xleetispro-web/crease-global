@@ -8,7 +8,7 @@ class Rejoin(Exception):pass
 class Denied(Exception):pass
 def targets(c,s):
     t=time.time()
-    if not (collector.enabled() and s and s.get('push') and s.get('included') and s['end']>t and
+    if not (collector.enabled() and s and s.get('push') and r.active_term(s,t) and
         r.scope(c)==s and r.allowed(s,t) and r.get(c,'cap:push')!='Denied' and
         r.get(c,'token',{}).get('expires',0)>t+35):return set()
     account=r.get(c,'account',{})
@@ -112,7 +112,7 @@ def run(stop):
                     with c:
                         if r.scope(c)==s:
                             r.put(c,'cap:push','Denied')
-                            r.state(c,transport='Check match push subscription in Roanuz. Re-enable Socket after access changes.')
+                            r.state(c,transport='Match push unavailable. Using REST for permitted matches.')
                     failure+=1
                 except Exception:
                     with c:

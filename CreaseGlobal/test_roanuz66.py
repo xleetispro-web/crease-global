@@ -76,6 +76,72 @@ class Trial(unittest.TestCase):
             self.assertEqual(rules.read_text().splitlines()[2:],['!/roan66.cg35','!/receipt66.cg35','*'])
             self.assertEqual((archive.wire.local()/'direct-before-roanuz67.txt').read_bytes(),original)
 
+    def automatic68(self):
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        directory=self.enterContext(TemporaryDirectory())
+        self.enterContext(patch.object(r.core,'DATA',Path(directory)))
+        with self.c:self.c.execute('delete from cg_ext_roanuz66')
+        q={k:v for k,v in self.q.items() if k!='settings'}
+        q['action']='connect68'
+        return q
+    def test_rolling_feed(self):
+        import rz_archive66 as archive,rz_live66
+        c,t=self.c,self.t
+        q=self.automatic68()
+        with patch('accounts40.reauth',side_effect=ValueError()):
+            with self.assertRaises(ValueError):r.owner(c,q)
+        self.assertFalse(r.scope(c))
+        with patch('accounts40.reauth'),patch('hosting44.read',return_value=dict(policy=dict(online=True,primary='site.invalid'))):
+            with self.assertRaises(ValueError):r.owner(c,dict(q,until=''))
+            with self.assertRaises(ValueError):r.owner(c,dict(q,confirm=False))
+            reply=r.owner(c,q)
+        s=r.scope(c)
+        self.assertEqual((s['end'],s['keep']),(0,0))
+        self.assertTrue(all(s[k] for k in r.FLAGS))
+        self.assertNotIn(q['secret'].encode(),r.enc(reply))
+        self.assertEqual(reply['state'],'Connecting')
+        self.assertIsNone(reply['cap'])
+        self.assertTrue(collector.permitted(s,'history',t+10*86400))
+        self.assertTrue(collector.permitted(s,'balls',t+10*86400))
+        self.assertEqual(archive.trial_signal(c,t),int(t+259200))
+        policy=dict(guests=True,online=True,maintenance=False,primary='site.invalid',until=t+86400)
+        self.assertTrue(rz_live66.grant(c,policy,t))
+        self.assertFalse(rz_live66.grant(c,dict(policy,primary='wrong.invalid'),t))
+        with c:
+            collector.bundle(c,s,'commentary',[{'id':'one'}],t)
+            collector.bundle(c,s,'commentary',[{'id':'one'}],t+300)
+            collector.bundle(c,s,'commentary',[{'id':'two'}],t+3600)
+            self.assertEqual(sorted(e for k,v,b,e,n in r.listing(c,'batch:')),[t+259200,t+262800])
+            collector.purge(c,t+259199)
+            self.assertEqual(r.status(c)['pending'],2)
+            collector.purge(c,t+259200)
+            self.assertEqual(r.status(c)['pending'],1)
+            self.assertEqual(r.status(c)['metrics']['expiredUnacknowledged'],1)
+            collector.purge(c,t+262800)
+            self.assertEqual(r.status(c)['pending'],0)
+            collector.bundle(c,s,'commentary',[{'id':'new'}],t+345600)
+            self.assertEqual(r.status(c)['pending'],1)
+    def test_rolling_provider_bounds(self):
+        c,t=self.c,self.t
+        q=dict(self.q,action='connect68')
+        del q['settings']
+        r.put(c,'account',dict(left=0,reset=t+3600))
+        s=r.connect68(c,q,'site.invalid',t)
+        self.assertEqual(r.retention(s,t),self.s['end'])
+        self.assertFalse(collector.permitted(s,'match',self.s['end']))
+        self.assertEqual(collector.step(c),30)
+        self.assertEqual(r.get(c,'account')['left'],0)
+        with self.assertRaises(ValueError):r.connect68(c,q,'site.invalid',self.s['end']+1)
+    def test_project_inactive(self):
+        c,t=self.c,self.t
+        q=self.automatic68()
+        with c:s=r.connect68(c,q,'site.invalid',t)
+        with patch.object(r,'http',return_value=(402,{},b'',0)) as probe:
+            collector.step(c)
+            self.assertTrue(r.scope(c)['blocked'])
+            self.assertEqual(collector.step(c),30)
+            self.assertEqual(probe.call_count,1)
     def test_private(self):
         self.assertNotIn(self.s['api'].encode(),self.c.execute("select v_body from cg_ext_roanuz66 where id='scope'").fetchone()[0])
         self.assertNotIn(self.s['project'].encode(),r.enc(r.status(self.c)))

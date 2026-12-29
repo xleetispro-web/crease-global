@@ -2,11 +2,17 @@
 import contextlib,datetime,sqlite3,time
 import roanuz66 as r,rz_events66 as ev
 from roanuz66 import get,put,listing,digest,check
-def source(c,row):
+def source(c,row,*,postmatch=False):
     mid=row['mid'];prefix='snap:'+mid+':'
     m=get(c,prefix+'match')['value']
     seq=ev.reconcile(m,[item['value'] for _,item,*_ in listing(c,prefix+'over:')])
-    check(digest(seq)==row['sha'] and ev.standard(m) and row['day']<row['cut'])
+    check(digest(seq)==row['sha'] and ev.standard(m))
+    if postmatch:
+        closed=get(c,prefix+'closed')
+        check(m['status']=='Completed' and closed['value']['revision']==digest(m)
+              and closed['value']['sha']==row['sha'] and closed['observed']<=time.time()
+              and closed['training'] and closed.get('rolling68'))
+    else:check(row['day']<row['cut'])
     parts=[((game['team'],period['runs'],period['wickets'],period['legal'],False,False),game['balls'],0)
         for game,period in zip(ev.rows(m,seq),m['periods'],strict=True)]
     lookup={}
@@ -17,6 +23,8 @@ def source(c,row):
                 if pid not in lookup:lookup[pid]=get(c,'link:'+pid,{})
                 mapping=lookup[pid]
                 check(not mapping.get('conflict'),'Identity conflict')
+                # The learner reserves ':' for the separator between two player IDs.
+                b[fld]='rz_'+pid
                 if mapping.get('permanent') and mapping['asof']<row['day']:b[fld]=mapping['permanent']
     return dict(game='rz:'+mid,cohort=row['group'],day=row['day'],attempts=sum(map(len,seq.values())),ground=m['venue'],competition=m['league']),dict(teams=m['teams']),parts
 def save_model(c,name,model,until):
@@ -102,18 +110,82 @@ def batch(c,group,items,cut,until):
             put(c,'report:'+job,report,until)
             put(c,testKey,job,until)
             put(c,'work',dict(training='Completed',completed=time.time(),reason=report['decision'],job=job),until)
+def recent_fit(c,t):
+    """Fit isolated, expiring post-match models only. Never score a game used for fitting."""
+    import archive29 as ar,train29,features29 as f
+    groups={}
+    for _,v,_,e,n in listing(c,'recent:'):
+        if e>t+600:groups.setdefault(v['group'],[]).append((v,e,n))
+    labels=[]
+    for name,old,*_ in list(listing(c,'freshFit:')):
+        if old['group'] not in groups:
+            with c:
+                c.execute("delete from cg_ext_roanuz66 where id glob ?",('freshModel:'+old['job']+'*',))
+                r.remove(c,name)
+    for group,rows in groups.items():
+        rows.sort(key=lambda z:(z[0]['day'],z[0]['mid']))
+        until=min(z[1] for z in rows)
+        tag='freshFit:'+digest(group)
+        job=digest([f.REV,group,[(x['mid'],x['sha']) for x,_,_ in rows]])
+        old=get(c,tag,{})
+        if old and old['job']!=job:
+            with c:
+                c.execute("delete from cg_ext_roanuz66 where id glob ?",('freshModel:'+old['job']+'*',))
+                r.remove(c,tag)
+            old={}
+        if not old:
+            with contextlib.closing(ar.connect(r.core.DATA,True)) as db:
+                check(ar.read(db,'progress')['complete'])
+                first=rows[0][0]['day']
+                upper=db.execute('select max(cut) from shards where cohort=? and cut<?',(group,first)).fetchone()[0]
+                if not upper:
+                    labels.append(group+' · waiting for frozen history')
+                    continue
+                tables=f.empty();count=0
+                for item,_,n in rows:
+                    g,info,parts=source(c,item,postmatch=True)
+                    check(g['attempts']==n and g['cohort']==group)
+                    f.learn(tables,(group,g['game'],g['ground'],g['competition'],None),parts)
+                    count+=n
+                class Augmented:
+                    def execute(self,query,args):
+                        yield from db.execute(query,(group,upper))
+                        blob=ar.pack(tables)
+                        yield count,ar.digest(blob),blob
+                model=train29.merge(Augmented(),group,rows[-1][0]['day'])
+                if not model:
+                    labels.append(group+' · need 5,000 fit rows')
+                    continue
+                check(time.time()<until and len(model['support'])==6)
+                old=dict(job=job,group=group,version=f.REV,through=upper,added=count,matches=len(rows),
+                         fit=model['total'],support=model['support'],completed=time.time(),status='Uncalibrated research only')
+                with c:
+                    name='freshModel:'+job
+                    save_model(c,name,model,until)
+                    check(read_model(c,name)['total']==model['total'])
+                    put(c,tag,old,until)
+        labels.append(group+' · '+str(old['added'])+' new deliveries fitted (research only)')
+    return ' · '.join(labels)[:300]
+
 def cycle(c):
     if (r.core.DATA/'server35.flag').exists():return
     groups={};t=time.time()
     for _,v,_,e,n in listing(c,'eligible:'):
         if e>t+3600:groups.setdefault((v['group'],v['cut']),[]).append((v,e,n))
     holds=[]
+    try:recent=recent_fit(c,t)
+    except Exception as exc:recent='Recent fit held · '+type(exc).__name__
     for (group,cut),rows in groups.items():
         items=sorted((v for v,e,n in rows),key=lambda v:(v['day'],v['mid']))
         if len(items)<8:holds.append(group+' · '+str(len(items))+'/8 fit matches minimum');continue
         try:reason=batch(c,group,items,cut,min(e for v,e,n in rows))
         except Exception as exc:reason='Research held · '+type(exc).__name__
-        if not reason:return
+        if not reason:break
         holds.append(reason)
-    if not get(c,'work',{}).get('completed'):
-        with c:put(c,'work',dict(training='Waiting',reason=' · '.join(holds)[:300] or 'No eligible complete matches'),t+3600)
+    result=get(c,'work',{})
+    if result.get('completed'):
+        if result.get('recent68','')!=recent:
+            expires=c.execute("select v_end from cg_ext_roanuz66 where id='work'").fetchone()[0]
+            with c:put(c,'work',dict(result,recent68=recent),expires)
+    else:
+        with c:put(c,'work',dict(training='Waiting',recent68=recent,reason=' · '.join(holds)[:300] or 'No eligible complete matches'),t+3600)

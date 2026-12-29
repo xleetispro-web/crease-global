@@ -8,21 +8,26 @@ def pressure(c):
     n=c.execute("select coalesce(sum(length(v_body)),0) from cg_ext_roanuz66 where id glob 'batch:*'").fetchone()[0]
     return n>=MAX_BUFFER or shutil.disk_usage(r.core.DATA).free<512*1024**2
 def bundle(c,s,k,body,t,mid='',original=None):
-    if not s['transfer'] or s['keep']<=t:return
-    item=dict(schema=66,kind=k,source='Roanuz',mid=mid,value=body,project=s['namespace'],keep=s['keep'],
+    end=r.retention(s,t)
+    if not s['transfer'] or end<=t:return
+    item=dict(schema=66,kind=k,source='Roanuz',mid=mid,value=body,project=s['namespace'],keep=end,
               observed=t,studyStart=s['studyStart'],training=s['training'],original=original)
+    if s.get('rolling68'):item['rolling68']=True
     stamp=digest([s['namespace'],k,mid,body,original])
     if get(c,'ack:'+stamp) or get(c,'batch:'+stamp):return
     if pressure(c):
         add(c,'bufferHeld');r.state(c,buffer='Storage pressure. History paused, check the laptop.')
         return
-    put(c,'batch:'+stamp,item,s['keep'])
+    put(c,'batch:'+stamp,item,end)
 def purge(c,t):
-    late=c.execute("select count(*) from cg_ext_roanuz66 where id glob 'batch:*' and v_at<?",(t-172800,)).fetchone()[0]
-    if late:r.state(c,buffer='Offline over 48 hours. Encrypted queue held within retention.',overdue=late)
+    window=r.WINDOW68 if r.scope(c).get('rolling68') else 172800
+    late=c.execute("select count(*) from cg_ext_roanuz66 where id glob 'batch:*' and v_at<?",(t-window,)).fetchone()[0]
+    if late:r.state(c,buffer='Offline beyond buffer window. Checking outstanding receipts.',overdue=late)
     else:r.state(c,buffer='Within buffer window',overdue=0)
     lost=c.execute("select count(*) from cg_ext_roanuz66 where id glob 'batch:*' and v_end<=?",(t,)).fetchone()[0]
-    if lost:add(c,'expiredUnacknowledged',lost)
+    if lost:
+        add(c,'expiredUnacknowledged',lost)
+        r.state(c,overdue=0,buffer='Expired before receipt · check the laptop connection.')
     c.execute("delete from cg_ext_roanuz66 where v_end>0 and v_end<=? and id not glob 'task:*' and id not glob 'infer:*'",(t,))
 def cards(c,s,k,args,d,t):
     rows=ev.calendar(d);valid=0
@@ -89,7 +94,7 @@ def board(c,s,m,t):
         r.state(c,updated=t)
     else:remove(c,'live:'+mid)
     if m['group']!='MG100' or not m['periods'] or m['status']=='Upcoming':
-        if m['status']=='Completed':put(c,'finished:'+mid,'Scorecard only',s['keep'] or ttl)
+        if m['status']=='Completed':put(c,'finished:'+mid,'Scorecard only',r.retention(s,t) or ttl)
         return
     if change:remove(c,'view:'+m['id'])
     if change or not get(c,'complete:'+mid):
@@ -146,7 +151,7 @@ def reconcile(c,s,mid,t):
     put(c,'complete:'+mid,rev,ttl)
     if m['status']=='Completed' and all(p['done'] for p in m['periods']):
         if not get(c,'finished:'+mid):add(c,'completed')
-        put(c,'finished:'+mid,rev,s.get('keep') or ttl)
+        put(c,'finished:'+mid,rev,r.retention(s,t) or ttl)
         bundle(c,s,'closed',dict(revision=m['revision'],sha=digest(seq),size=sum(map(len,seq.values()))),t,mid)
     if live or get(c,'pending:'+mid):
         put(c,'infer:'+mid,dict(rev=rev,mid=mid),ttl)
@@ -180,7 +185,7 @@ def over(c,s,k,args,d,t):
         for event_id in fresh.keys()-ids.keys():
             marker='seen:'+digest([mid,p['innings'],event_id])
             if not get(c,marker):
-                first+=1;put(c,marker,True,s.get('keep') or r.bound(s,t))
+                first+=1;put(c,marker,True,r.retention(s,t) or r.bound(s,t))
         add(c,'unique',first)
         remove(c,'view:'+m['id']);remove(c,'infer:'+mid)
         if s['transfer']:
@@ -243,7 +248,7 @@ def interval(c,k,args,t):
         if m['group']!='MG100':return 900
         return 60 if get(c,'socket:'+m['mid'],{}).get('last',0)>t-60 else 5
 def permitted(s,k,t):
-    return (s['included'] and s['end']>t
+    return (r.active_term(s,t)
         and (k!='rankings' or s['rankings']) and (k!='history' or s['since'] and s['transfer'])
         and (k!='commentary' or s['commentary'] and s['transfer']))
 def perform(c,s,code,job,priority,t):
@@ -266,7 +271,7 @@ def perform(c,s,code,job,priority,t):
                 check(data is not None)
                 valid=bool(ev.calendar(data['data']))
                 put(c,'probe:'+s['pin'],dict(at=now,fixtures=valid))
-                r.state(c,state='Connection checked',reason='Enter the trial end when included uses are confirmed.',lastSuccess=now)
+                r.state(c,state='Connection checked',reason='Save & Connect to start the included feed.',lastSuccess=now)
                 return
             if data is None:
                 add(c,'cacheHits')
@@ -284,7 +289,7 @@ def perform(c,s,code,job,priority,t):
             if ttl and permitted(s,k,now):
                 enqueue(c,k,args,now+max(ttl,seconds),0 if k=='match' and ttl<=900 else 2)
             if not permitted(s,k,t):
-                r.state(c,state='Needs attention',reason='Connection checked. Save the trial end to start included services.')
+                r.state(c,state='Needs attention',reason='Connection checked. Save & Connect to start the included feed.')
             elif any(get(c,'cap:'+name)=='Data received' for name in ('fixtures','match','featured')):
                 r.state(c,state='Connected',reason='',lastSuccess=now)
             else:r.state(c,state='Connecting',reason='Authenticated. Waiting for non-empty match data.')

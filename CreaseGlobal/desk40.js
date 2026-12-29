@@ -385,12 +385,13 @@ export async function open(view,ui){
    if(!info)return
    const s=info.scope||{},a=info.account||{},m=info.metrics||{},y=info.sync||{}
    const rzBox=root.querySelector('#rz66')
-   const india=t=>t?new Date(t*1000).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',hour12:false})+' IST':'Not reported'
    const status=(view==='Roanuz'?'':'<h2>Roanuz</h2>')+'<p role="status"><b>'+E(info.state)+'</b>'+
     (info.saved?' · '+E(info.mode||'Waiting for match'):'')+'</p>'+(info.reason?N(info.reason):'')
    const line=info.saved&&s.included?'<small>'+E([
      (m.completed||0)+' matches',(m.unique||0)+' deliveries',
-     y.training||'Waiting for training',s.end?'Ends '+india(s.end):''].filter(Boolean).join(' · '))+'</small>':''
+     (m.acked||0)+' records received by laptop',(info.pending||0)+' pending',
+     y.training?'Historical evaluation · '+y.training:'Waiting for training',
+     y.recent68||'',a.left!=null?a.left+' requests left':''].filter(Boolean).join(' · '))+'</small>':''
    const issue=info.saved&&s.transfer&&info.channel&&/held|allows|permission|paired server/i.test(info.channel)?N('Laptop sync needs attention. '+info.channel):''
    const display=status+line+issue
    if(!full){rzBox.querySelector('[data-rz-status]').innerHTML=display;return}
@@ -399,18 +400,10 @@ export async function open(view,ui){
     form('connect66','<div class="inputs46">'+inp('project','Project Key','','password',secured)+inp('secret','API Key','','password',secured)+'</div>',
      'Save & Connect')+(info.saved?A(B('hold66',info.state==='Paused'?'Resume':'Pause')):'')
    submit('connect66',v=>{
-    const activate=!s.included||Date.now()/1000>=s.end||v.project.trim()
-    const terms=activate?N('Leave the dates empty to test the connection only.')+
-     inp('until67','Trial ends · India time','','datetime-local')+
-     inp('keep67','Optional · data use ends later · India time','','datetime-local')+
-     N('By entering an end time and confirming, I confirm that my included plan allows match push, history, rankings, commentary, public scores and estimates, encrypted transfer to my paired laptop and research training. Data use stops at trial end unless a later permitted date is supplied.') :
-     N('Your existing trial dates and access will stay unchanged.')
-    confirmAction('Connect Roanuz',(current,entry)=>{
-     if(entry.keep67&&!entry.until67)throw Error('Enter the trial end first.')
-     const stamp=v=>v?v+':00+05:30':''
-     return desk({op:'provider34',provider:'roanuz',action:'connect67',confirm:true,current,
-      project:v.project,secret:v.secret,until:stamp(entry.until67),retain:stamp(entry.keep67),confirmedUses:!!entry.until67})
-    },terms,next=>provider66(next,true))
+    confirmAction('Connect Roanuz',current=>desk({op:'provider34',provider:'roanuz',action:'connect68',
+     confirm:true,current,project:v.project,secret:v.secret}),
+     N('My plan allows public scores and forecasts, history, rankings, commentary and laptop training. Sync the encrypted feed for up to 72 hours. No paid extras.'),
+     next=>provider66(next,true))
    })
    on('hold66',()=>confirmAction('Change Roanuz collection',current=>desk({op:'provider34',provider:'roanuz',
      action:info.state==='Paused'?'resume':'pause',current,confirm:true}),'',next=>provider66(next,true)))

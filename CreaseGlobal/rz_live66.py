@@ -17,7 +17,7 @@ def score(m,t):
     return public
 def detail(c,s,mid,t):
     m=get(c,'fixture:'+mid)
-    if not m or m['received']+172800<=t or m['status']=='Completed' and t-m['start']>7*86400:return
+    if not m or r.bound(s,m['received'])<=t or m['status']=='Completed' and t-m['start']>7*86400:return
     card=score(m,t)
     if m.get('xi'):
         card['team60']=dict(confirmed=True,players=[dict(team=m['teams'][i],player=m['people'][pid]['name'],substitute=False)
@@ -33,7 +33,7 @@ def detail(c,s,mid,t):
 def grant(c,p,t):
     try:s=r.scope(c)
     except sqlite3.OperationalError:return
-    if (s and s['display'] and s['host']==p.get('primary') and s['end']>t and r.allowed(s,t)
+    if (s and s['display'] and s['host']==p.get('primary') and r.active_term(s,t) and r.allowed(s,t)
         and p.get('guests') is True and p.get('online') is True and p.get('maintenance') is False and p.get('until',0)>t):
         return s
 def public(p,mid,query,t,old):
@@ -156,7 +156,7 @@ def infer(c,mid):
         now=time.time();out=dict(data=data,rev=rev,summary=m['revision'])
         if response and response.get('view') and response['view']['expires']>now and r.allowed(s,now):
             visitor=out['forecast']=response['view']
-            visitor['published']=now;visitor['expires']=min(visitor['expires'],s['end'])
+            visitor['published']=now;visitor['expires']=min(visitor['expires'],s['end'] or visitor['expires'])
             context=dict(rev=rev,inn=inn,n=len(bb),prefix=digest(bb))
             put(c,'audit:'+rev,dict(response,**context,published=now,source='Roanuz',mid=mid),r.bound(s,now))
             put(c,'pending:'+mid,context,r.bound(s,now))
