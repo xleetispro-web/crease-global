@@ -147,7 +147,9 @@ def apply_one(c,s,now):
                 # Only count a queued, due refresh which the full match actually replaced.
                 token='task:'+digest(['match',[mid]])
                 old=get(c,token)
-                if m['status']=='Live' and (not old or not old['tries'] and old['due']<=now+70):
+                priority=c.execute('select v_count from cg_ext_roanuz66 where id=?',(token,)).fetchone()
+                periodic=not old or (not old['tries'] and (priority[0]>=2 or not prev) and old['due']<=now+70)
+                if m['status']=='Live' and periodic and not get(c,'repair:'+mid):
                     if old and old['due']<=now:add(c,'duePollsReplaced')
                     r.enqueue(c,'match',[mid],now+70,2,True)
                 elif m['status']=='Completed':remove(c,token)
@@ -163,7 +165,10 @@ def apply_one(c,s,now):
                     r.enqueue(c,'balls',[mid,inn+'_'+str(n)],now,1)
             r.enqueue(c,'match',[mid],now,0);add(c,'hookReconcile')
         put(c,'hookAt:'+mid,dict(at=now,clock=max(ts or 0,prior.get('clock',0)),full=use),r.bound(s,now))
-        if use:r.state(c,webhookAt=now,mode='Webhook',lastSuccess=now)
+        if use:
+            add(c,'hookApplied78')
+            add(c,'hookMillis78',max(0,round((now-job['at'])*1000)))
+            r.state(c,webhookAt=now,mode='Webhook',lastSuccess=now)
         else:r.state(c,hookRecoveryAt74=now)
     return True
 

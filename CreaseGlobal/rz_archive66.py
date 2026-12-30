@@ -1,6 +1,6 @@
 """Explicit paired channels. An ignore file that permits status alone is a real hold."""
 import contextlib,datetime,json,os,shutil,sqlite3,time
-import match71 as cx,sense72
+import match71 as cx,sense72,learning78 as learn
 import roanuz66 as r,rz_events66 as ev,sync35 as wire,rz_match69 as mx
 from roanuz66 import digest,put,get,remove,add,listing,check,day
 def directory():
@@ -130,7 +130,7 @@ def server_tick(c,cfg,t):
     ticket=digest(parts)
     # Aggregate telemetry only. Never send auth settings, tokens or raw response logs.
     metrics={k[6:]:n for k,n in c.execute("select id,v_count from cg_ext_roanuz66 where id glob 'count:*'")
-             if k[6:] in ('requests','unique','corrections','duplicates','embeddedOverHits','inlineCommentOvers','sharedFixturePages','forecasts','bytes','socketMessages','retries','failures','acked','unverifiedOutcomes','purpose.balls','purpose.match','purpose.winning','purpose.commentary','traffic.live','traffic.history','traffic.discovery','traffic.reference','webhookAccepted','hookFull','duePollsReplaced','hookDuplicates','hookInvalidFull','hookReconcile','subscribeOK','subscribeQueued75','confirmedHooks75','rejectedHooks76','subscriptionFailures','duplicateTransport74')}
+             if k[6:] in ('requests','unique','corrections','duplicates','embeddedOverHits','inlineCommentOvers','sharedFixturePages','forecasts','bytes','socketMessages','retries','failures','acked','unverifiedOutcomes','purpose.balls','purpose.match','purpose.winning','purpose.commentary','traffic.live','traffic.history','traffic.discovery','traffic.reference','webhookAccepted','hookFull','duePollsReplaced','hookDuplicates','hookInvalidFull','hookReconcile','subscribeOK','subscribeQueued75','confirmedHooks75','rejectedHooks76','subscriptionFailures','duplicateTransport74','coveredRefresh78','matchChanges','unchanged78','confirmedEnds78','hookApplied78','hookMillis78')}
     health=dict(counts=metrics,observed=t,winning=get(c,'cap:winning','Unverified'))
     wire.release('roan66',dict(ticket=ticket,items=parts,usage69=health,want72=sense72.needed(c,s,t)),cfg,until)
     with c:put(c,'flight',dict(ticket=ticket,hashes=list(parts),until=until),until)
@@ -159,10 +159,13 @@ def archive(c,p,t):
             check(k in ('match','over','rankings','closed','commentary','evaluation','issue71'))
             put(c,'seen:'+h,True,end)
             if i['original']:put(c,'raw:'+h,i['original'],end)
+            if mid and i.get('training') is True and k in ('over','commentary'):
+                rows=v if k=='commentary' else (i.get('original') or {}).get('over',{}).get('balls',[])
+                learn.annotate(c,mid,rows,h,i['observed'],end)
             if k in ('evaluation','issue71') and mid:
                 # Protect all evaluated fixtures even if the first issue precedes its summary.
                 r.key(mid);put(c,'prospective71:'+mid,True,end)
-                remove(c,'eligible:'+mid);remove(c,'recent:'+mid)
+                learn.invalidate(c,mid)
             if k in ('rankings','commentary','evaluation','issue71'):
                 put(c,k+':'+h,v,end);continue
             changed.add(r.key(mid))
@@ -170,7 +173,9 @@ def archive(c,p,t):
             if k=='over':path+=':'+r.key(v['innings'])+'_'+str(v['over'])
             old=get(c,path)
             if not old or old['observed']<i['observed']:
-                if old:put(c,'prior:'+digest(old),old,old['keep'])
+                if old:
+                    put(c,'prior:'+digest(old),old,old['keep'])
+                    learn.invalidate(c,mid)
                 put(c,path,{a:b for a,b in i.items() if a!='original'},end)
     return changed
 def links(c,m,seq,match_id,end):
@@ -204,8 +209,7 @@ def duplicate(m,seq):
     return ''
 def materialize(c,mid,t):
     pre='snap:'+mid+':';summary=get(c,pre+'match');closed=get(c,pre+'closed')
-    remove(c,'eligible:'+mid)
-    remove(c,'recent:'+mid)
+    learn.invalidate(c,mid)
     if not summary or summary['keep']<=t:return
     m=summary['value'];end=summary['keep']
     if m['status']!='Completed':return
@@ -239,46 +243,69 @@ def materialize(c,mid,t):
     # Closed recent games are isolated from historical metrics and prospective serving.
     put(c,('recent:' if recent else 'eligible:')+mid,dict(group=m['format']+'/'+m['gender'],day=day(m['start']),sha=digest(seq),
         mid=mid,cut=day(summary['studyStart'])),end,total)
+    observed=max(v['observed'] for v in (summary,closed,*pages))
+    check(observed<=t+60)
+    data=learn.profile(m,seq,observed)
+    annotations=learn.notes(c,mid,seq,min(t,observed))
+    data.update(commented=sum(bool(x.get('evidence'))for x in annotations.values()),
+                explicit=sum(bool(x.get('reported'))for x in annotations.values()),
+                mentioned=sum(bool(x.get('mentions'))for x in annotations.values()))
+    put(c,'pattern78:'+mid,data,end)
+    names=[]
+    def retain(c,k,v,until):
+        names.append(k)
+        put(c,k,v,until)
+    scope=learn.scope(m)
     # Provider identities are permanent within this licensed archive. No name-only joins.
-    for a,pid in enumerate(m['ids']):put(c,'team:'+pid+':'+mid,dict(name=m['teams'][a],day=day(m['start'])),end)
-    if m['ground']:put(c,'venue:'+r.key(m['ground'])+':'+mid,m['venue'],end)
+    for a,pid in enumerate(m['ids']):retain(c,'team:'+pid+':'+mid,dict(name=m['teams'][a],day=day(m['start'])),end)
+    if m['ground']:retain(c,'venue:'+r.key(m['ground'])+':'+mid,m['venue'],end)
     for pid,person in m['people'].items():
         sides=[m['ids'][n] for n,v in enumerate(m['squad']) if pid in v]
-        put(c,'player:'+r.key(pid)+':'+mid,dict(person,teams=sides,day=day(m['start']),format=m['format'],gender=m['gender']),end)
+        retain(c,'player:'+r.key(pid)+':'+mid,dict(person,teams=sides,day=day(m['start']),format=m['format'],gender=m['gender']),end)
     for inning,bb in seq.items():
         for pid in {v[k] for v in bb for k in ('batter','bowler')}:
             bat=[v for v in bb if v['batter']==pid]
             bowl=[v for v in bb if v['bowler']==pid]
             key='form:'+digest([m['format'],m['gender'],pid])+':'+mid+':'+inning
-            put(c,key,dict(start=m['start'],ground=m['ground'],tour=m['tour'],match=mid,
+            retain(c,key,dict(start=m['start'],available=observed,scope=scope,ground=m['ground'],tour=m['tour'],match=mid,
                 runs=sum(x['bat'] for x in bat),balls=sum(not x['wide'] for x in bat),
                 wickets=sum(x['wicket'] and x['kind'] not in ('run_out','retired_hurt') for x in bowl),
                 legal=sum(x['legal'] for x in bowl),faced=len(bat),bowled=len(bowl)),end)
         for pair in {(b['batter'],b['bowler']) for b in bb}:
             sample=[x for x in bb if (x['batter'],x['bowler'])==pair]
-            value=dict(start=m['start'],tour=m['tour'],ground=m['ground'],runs=sum(x['bat'] for x in sample),
+            value=dict(start=m['start'],available=observed,scope=scope,tour=m['tour'],ground=m['ground'],runs=sum(x['bat'] for x in sample),
                 balls=sum(x['legal'] for x in sample),dismissals=sum(x['dismissed']==pair[0] and x['kind'] not in ('run_out','retired_hurt') for x in sample))
-            put(c,'pair:'+digest([m['format'],m['gender'],*pair])+':'+mid+':'+inning,value,end)
+            retain(c,'pair:'+digest([m['format'],m['gender'],*pair])+':'+mid+':'+inning,value,end)
+    put(c,'derived78:'+mid,dict(keys=names,game='game:'+stamp),end)
+def visible78(v,m,scope,until,now):
+    if until and until<=now or not day(v['start'])<day(m['start']):return False
+    if v.get('available',0)>min(now,m.get('received') or now):return False
+    if v.get('scope'):return v['scope']==scope
+    return bool(m.get('tour') and v.get('tour')==m['tour'])
 def form(c,m,pid,role):
-    values=sorted((v for _,v,*_ in listing(c,'form:'+digest([m['format'],m['gender'],pid])+':')
-        if v[role] and day(v['start'])<day(m['start'])),key=lambda x:-x['start'])
+    now=time.time();scope=learn.scope(m)
+    values=sorted((v for _,v,_,until,_ in listing(c,'form:'+digest([m['format'],m['gender'],pid])+':')
+        if v[role] and visible78(v,m,scope,until,now)),key=lambda x:-x['start'])
     def stats(items):
         return dict(n=len({v['match'] for v in items}),**{k:sum(v[k] for v in items) for k in ('runs','balls','wickets','legal')})
     selected={str(n):stats(values[:n]) for n in (3,5,10,20)}
     for months in (12,24):
         selected[str(months)+'m']=stats([x for x in values if m['start']-x['start']<=months*365.25*7200])
     selected['year']=stats([x for x in values if day(x['start'])[:4]==day(m['start'])[:4]])
+    selected['season']=stats([x for x in values if m.get('tour') and x.get('tour')==m['tour']])
+    selected['venue']=stats([x for x in values if m.get('ground') and x.get('ground')==m['ground']])
     selected['all']=stats(values)
     return selected
 def duel(c,m):
     keys=[m.get('striker'),m.get('bowler')]
     if not all(keys):return
-    records=[z for _,z,*_ in listing(c,'pair:'+digest([m['format'],m['gender'],*keys])+':') if day(z['start'])<day(m['start'])]
+    now=time.time();scope=learn.scope(m)
+    records=[z for _,z,_,until,_ in listing(c,'pair:'+digest([m['format'],m['gender'],*keys])+':') if visible78(z,m,scope,until,now)]
     forms=[form(c,m,p,k) for p,k in zip(keys,('faced','bowled'))]
     if not records and not any(v['all']['n'] for v in forms):return
     def stats(items):return {k:sum(z[k] for z in items) for k in ('runs','balls','dismissals')}
     allrows=stats(records)
-    d=dict(overall=allrows,scope='All '+m['format'],through=day(max((z['start'] for z in records),default=m['start']-86400)),label='Limited data',
+    d=dict(overall=allrows,scope=m['format']+' · '+(scope if scope in ('Domestic','International') else 'Same competition'),through=day(max((z['start'] for z in records),default=m['start']-86400)),label='Limited data',
         why='Verified provider IDs. Descriptive sample only, no validated advantage.',
         year24=stats([x for x in records if m['start']-x['start']<=730*86400]),
         venue=stats([x for x in records if m['ground'] and x['ground']==m['ground']]),
@@ -308,7 +335,7 @@ def laptop(cfg):
                 status=get(c,'work',{})
                 if channels_ready():run_learning(c)
                 if status!=get(c,'work',{}) or get(c,'lastReport')!=get(c,'work',{}):
-                    entry=previous[1];entry['report'].update(at=t,**get(c,'work',{}))
+                    entry=previous[1];entry['report'].update(at=t,fits71=learn.fits(c,t),**get(c,'work',{}))
                     wire.release('receipt66',entry,cfg,manifest['expires'])
                     with c:put(c,'lastReport',get(c,'work',{}),manifest['expires'])
                 return
@@ -347,8 +374,7 @@ def laptop(cfg):
                 check(all(get(checkdb,'seen:'+h) for h in p['items']))
             status=get(c,'work',{})
             verified=sum(bool(x.get('permanent')) for _,x,*_ in listing(c,'link:'))
-            fits=[{k:v[k] for k in ('group','added','matches','completed')} | {'expires': end} for _,v,_,end,_ in listing(c,'freshFit:')
-                  if end>t and v.get('completed',0)<=t and all(k in v for k in ('group','added','matches','completed'))]
+            fits=learn.fits(c,t)
             report=dict(at=t,verified=verified,fits71=fits,path=str(directory()),bytes=(directory()/'research.sqlite').stat().st_size,free=shutil.disk_usage(directory()).free,
                 eligible=c.execute("select coalesce(sum(v_count),0) from cg_ext_roanuz66 where id glob 'eligible:*'").fetchone()[0],**status)
             wire.release('receipt66',dict(ticket=p['ticket'],rows=len(p['items']),report=report,duels=pairs,context69=extras,counts72=sense72.export(p.get('want72') or [],t)),cfg,manifest['expires'])
@@ -362,7 +388,7 @@ def laptop(cfg):
                 if update!=status:
                     previous=wire.receive('receipt66',cfg)
                     if previous and previous[1].get('ticket')==p['ticket']:
-                        entry=previous[1];entry['report'].update(at=time.time(),**update)
+                        entry=previous[1];entry['report'].update(at=time.time(),fits71=learn.fits(c,time.time()),**update)
                         wire.release('receipt66',entry,cfg,manifest['expires'])
                         with c:put(c,'lastReport',update,manifest['expires'])
 def channels_ready():
@@ -370,4 +396,5 @@ def channels_ready():
     return channels44.training_ready()
 def run_learning(c):
     import rz_train66
+    learn.refresh(c,time.time())
     rz_train66.cycle(c)

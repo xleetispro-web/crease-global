@@ -243,7 +243,7 @@ def _select(cards,query,history,now):
         if not re.fullmatch('[1-9][0-9]{0,5}',page):raise ValueError()
         filtered=[r for r in items if r['status']==phase and (not fmt or r.get('format')==fmt)
                   and (not team or any(team in name.casefold() for name in r['teams']))]
-        filtered.sort(key=lambda r:(int(phase=='Live' and r.get('format') not in ('T20','ODI','T20I')), (r.get('start') or 0)*(-1 if phase=='Completed' else 1),r['id']))
+        filtered.sort(key=lambda r:(r.get('priority78',4) if phase!='Completed' else 0,int(phase=='Live' and r.get('format') not in ('T20','ODI','T20I')), (r.get('start') or 0)*(-1 if phase=='Completed' else 1),r['id']))
         count=len(filtered)
         pages=max(1,(count+_PAGE-1)//_PAGE)
         page=min(int(page),pages)

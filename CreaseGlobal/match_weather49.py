@@ -229,7 +229,9 @@ def request(site,doc):
             else:doc.pop('modified',None)
             if not history or frame['rows']!=history[-1]['rows'] or frame['issued']!=history[-1]['issued']:
                 history.append(frame)
-            doc['history']=history[-36:]
+                doc['unchanged78']=False
+            else:doc['unchanged78']=True
+            doc['history']=history[-290:]
         doc.update(checked=now,error='',errors=0)
 
 def update(site,fixtures,now):
@@ -240,7 +242,9 @@ def update(site,fixtures,now):
         c.execute('begin immediate')
         diary.init(c)
         doc=diary.get(c,k,now)
-        if doc.get('marker')!=marker:period=min(3600,period)
+        import reliability78
+        changed=doc.get('marker')!=marker
+        period=reliability78.weather_period(doc,any(x['status']=='Live' for x in fixtures),min(period,3600) if changed else period,changed)
         if now<max(doc.get('floor',0),doc.get('retry',0),doc.get('checked',0)+period):return False
         if not permit(c,now):return False
         doc.update(attempt=now,retry=now+1800,http61=None,expires61=None)

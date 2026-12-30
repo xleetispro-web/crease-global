@@ -241,11 +241,12 @@ def account(c,m,seq,t,s,revision,issued,reason):
     mid=m['mid'];base='sample71:'+mid+':';end=r.bound(s,t)
     existing={k[len(base):]:v for k,v,_,e,_ in listing(c,base) if e>t}
     total=sum(map(len,seq.values()));pending=0;withdrawn=0;observed=0;loss=[];issued_count=0
+    valid=set()
     for suffix,v in existing.items():
         balls=seq.get(v['inn'],[])
         if len(balls)<v['n'] or digest(balls[:v['n']])!=v['hash']:
             withdrawn+=1;continue
-        issued_count+=1
+        issued_count+=1;valid.add(suffix)
         if len(balls)==v['n']:
             if m['status']=='Live' and m.get('current')==v['inn'] and not m['periods'][-1]['done']:pending+=1
             continue
@@ -256,7 +257,23 @@ def account(c,m,seq,t,s,revision,issued,reason):
         if stamp not in existing:
             put(c,base+stamp,dict(inn=inn,n=len(bb),hash=digest(bb),at=t,rev=revision,p=issued.get('wicket')),end)
             pending+=1;issued_count+=1
-    counts=dict(attempts=total,issued=issued_count,missed=max(0,total-observed),observed=observed,
+    # Count the exact uncovered positions. Only attribute holds observed at that prefix.
+    if not issued and m.get('current') in seq and m.get('status')=='Live':
+        inn=m['current'];prefix=seq[inn]
+        put(c,'gap78:'+mid+':'+inn+':'+str(len(prefix)+1),
+            dict(reason=(reason or 'Unconfirmed state')[:90],prefix=digest(prefix),at=t),end)
+    missing={}
+    for inn,bb in seq.items():
+        for i,x in enumerate(bb):
+            suffix=inn+':'+str(i+1)
+            old=existing.get(suffix)
+            if suffix in valid:continue
+            gap=get(c,'gap78:'+mid+':'+suffix)
+            why=('Revised prefix' if old else 'Opening delivery' if not i else
+                 gap['reason'] if gap and gap['prefix']==digest(bb[:i]) and gap['at']<x['entry'] else
+                 'No recorded prediction for this prefix')
+            missing[why]=missing.get(why,0)+1
+    counts=dict(missing78=missing,attempts=total,issued=issued_count,missed=max(0,total-observed),observed=observed,
                 unverified=observed,withdrawn=withdrawn,pending=pending,n=len(loss))
     if loss:counts['descriptive']=round(sum(loss)/len(loss),7)
     put(c,'coverage71:'+mid,counts,end)

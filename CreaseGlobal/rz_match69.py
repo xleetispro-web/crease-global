@@ -26,9 +26,12 @@ def ground(c,m,t):
     fmt=m['format']
     if fmt not in cap or not m.get('ground'):return
     hi=min(day(t),day(m['start']));lo=cutoff(m['start'])
-    international=cx.canonical(m)
-    domestic=bool(league76.league(m))
-    key='ground71:'+digest([m['ground'],m['gender'],fmt,hi,lo,international,domestic])
+    from learning78 import scope
+    circuit=scope(m)
+    international=circuit=='International'
+    domestic=circuit=='Domestic'
+    if not (international or domestic):return
+    key='ground78:'+digest([m['ground'],m['gender'],fmt,hi,lo,international,domestic])
     cached=get(c,key)
     if cached and t<cached['until']:return cached
     sample=[];fingerprints=set();excluded=0
@@ -52,7 +55,7 @@ def ground(c,m,t):
             if not row or row['keep']<=t:continue
             v=row['value']
             if v.get('ground')!=m['ground'] or v['status']!='Completed' or v.get('reduced') or v.get('target',{}).get('dl_applied'):continue
-            if international and not cx.canonical(v) or domestic and not league76.league(v):continue
+            if scope(v)!=circuit or row['observed']>t:continue
             f=v['periods'][0];fp=(item['day'],f['runs'],f['wickets'],f['legal'])
             if fp in fingerprints or not f['done'] or f['legal']!=cap[fmt] and f['wickets']!=10:continue
             fingerprints.add(fp);sample.append((item['day'],f['runs'],f['wickets']));end=min(end,expires,row['keep'])

@@ -15,6 +15,7 @@ SITES={
  'c__stadium__the_gabba__39aa1':('89068030','Brisbane Cricket Ground')}
 LEAGUES={'Super Smash':"Super Smash","Womens Super Smash":"Women's Super Smash",
          "Women's Super Smash":"Women's Super Smash",'Big Bash League':'Big Bash League',
+         "Womens Big Bash League":"Women's Big Bash League","Womens Premier League":"Women's Premier League",
          "Women's Big Bash League":"Women's Big Bash League",'Indian Premier League':'Indian Premier League',
          "Women's Premier League":"Women's Premier League",'Pakistan Super League':'Pakistan Super League',
          'Caribbean Premier League':'Caribbean Premier League','SA20':'SA20',

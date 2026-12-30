@@ -5,6 +5,8 @@ import roanuz66 as r,rz_events66 as ev,rz_match69 as mx
 from roanuz66 import digest,put,get,remove,add,listing,check
 def score(m,t):
     public={k:m[k] for k in ('id','title','format','gender','teams','venue','start','league','status','received')}
+    import reliability78
+    public['priority78']=reliability78.priority(m)
     public.update(source66='Roanuz',stamp=m['received'],periods=[],refreshAfter=6)
     if m.get('toss'):public['toss']=m['toss']
     if m.get('result'):public['result']=m['result']
@@ -17,6 +19,17 @@ def score(m,t):
             public['pause']=m['phase'].replace('_',' ').capitalize() or 'Interval'
     mx.header(m,public)
     return public
+def unconfirmed_roles(m,events):
+    """The live roles can lag an out. Only check the current innings, by ID."""
+    if not events or events[-1]['id']!=m.get('last'):return []
+    out={b['dismissed'] for b in events if b.get('wicket') and isinstance(b.get('dismissed'),str)}
+    last=events[-1]
+    if last.get('wicket') and last.get('dismissed') not in (last['batter'],last['partner']):
+        # A run-out can be at either end. Do not guess who survived.
+        out.update((last['batter'],last['partner']))
+    return [role for role,key in (('striker','striker'),('non_striker','partner'))
+            if isinstance(m.get(key),str) and m[key] in out]
+
 def detail(c,s,mid,t):
     m=get(c,'fixture:'+mid)
     if not m or r.bound(s,m['received'])<=t or m['status']=='Completed' and t-m['start']>7*86400:return
@@ -27,8 +40,10 @@ def detail(c,s,mid,t):
             for i,side in enumerate(m['xi']) for pid in side])
     if card.get('freshUntil',0)>t and not card.get('pause'):
         x=get(c,'view:'+mid)
+        withheld=None
         if x and x['rev']==get(c,'complete:'+m['mid']) and x['summary']==mx.identity(m) and x['summary']==get(c,'summary:'+m['mid'],{}).get('revision'):
             card.update(x['data'])
+            withheld=x.get('withheldRoles')
             if s['forecast'] and x.get('forecast') and x['forecast']['expires']>t:
                 card.update(forecast=x['forecast'],lane52='Forecast published')
         if m.get('phase')=='in_play' and m.get('current')==m['periods'][-1]['innings'] and not m['periods'][-1]['done']:
@@ -38,7 +53,7 @@ def detail(c,s,mid,t):
                 if isinstance(pid,str) and pid in m['people'] and list(roles.values()).count(pid)==1
                 and (not m.get('xi') or pid in m['xi'][1-side if k=='bowler' else side])}
             if known:card['currentRoles66']=known
-        if not card.get('last52') and m.get('last') and m.get('current')==m['periods'][-1]['innings']:
+        if (not card.get('last52') or withheld is None) and m.get('last') and m.get('current')==m['periods'][-1]['innings']:
             # A last-ball fact is independent of model eligibility. Never infer the next striker from it.
             stored=get(c,'card:'+m['mid'],{})
             rev=m.get('revision') or digest({k:v for k,v in m.items() if k!='received'})
@@ -46,12 +61,18 @@ def detail(c,s,mid,t):
                 events=[b for b in stored['value']['related'] if b['innings']==m['current']]
                 if events and events[-1]['id']==m['last'] and events[-1]['entry']<=m['received']:
                     b=events[-1];people=m['people']
-                    if b['batter'] in people and b['bowler'] in people:
+                    if withheld is None:withheld=unconfirmed_roles(m,events)
+                    if not card.get('last52') and b['batter'] in people and b['bowler'] in people:
                         card['last52']=dict(batter=people[b['batter']]['name'],bowler=people[b['bowler']]['name'],
                             **{k:b[k] for k in ('wicket','runs','extras','wide','noball')})
         # Never promote the previous over's bowler to the next over.
         current=card.get('currentRoles66',{})
         last=card.get('last52') or {}
+        if withheld is None and last.get('wicket'):withheld=['striker','non_striker']
+        if withheld:
+            for role in withheld:current.pop(role,None)
+            card.pop('crease64',None)
+            if 'striker' not in current:card.pop('duel64',None)
         legal=m['periods'][-1]['legal']
         if legal and not legal%6 and current.get('bowler') and (not last or
                 last.get('bowler')==current['bowler'] and not last.get('wide') and not last.get('noball')):
@@ -174,6 +195,9 @@ def model(m,seq,revision,c=None,s=None):
         joint=dict(wicket=a['probs']['wicket']),proof=dict(model=dict(version=core.MODEL),selected=dict(method=a['wicket_method'])))
     visitor=forecast34.targets(doc,len(bb))
     visitor['reference52']=revision
+    if last['target'] and visitor.get('win'):
+        import reliability78
+        if reliability78.sensitivity(model_row,bb,visitor['win']):visitor['sensitivity78']=True
     effect=(a.get('match') or {}).get('venue76')
     if visitor.get('win') and not last['target'] and effect and effect.get('team')==model_row.get('team'):
         visitor['venue76']=dict(team=last['team'],points=effect['points'])
@@ -227,6 +251,8 @@ def record(c,s,m,seq,rev,t):
               runs=e['runs'],timing='Unverified',independent=False,excluded=True)
     if e['entry']<=p['published']:item['reason']='Late publication or ambiguous provider clock'
     else:item['reason']='No independent occurrence timestamp'
+    import reliability78
+    item.update(occurred=None,providerUpdated=e.get('updated'),comparison=reliability78.timing(item))
     put(c,index,True,r.bound(s,t))
     put(c,'result:'+pending['rev'],item,r.bound(s,t));add(c,'unverifiedOutcomes')
     from rz_collector66 import bundle
@@ -259,7 +285,8 @@ def infer(c,mid):
     with r.LOCK,c:
         c.execute('begin immediate')
         if rev!=get(c,'complete:'+mid) or s!=r.scope(c) or m['revision']!=get(c,'summary:'+mid,{}).get('revision'):return
-        now=time.time();out=dict(data=data,rev=rev,summary=m['revision'])
+        now=time.time();out=dict(data=data,rev=rev,summary=m['revision'],
+            withheldRoles=unconfirmed_roles(m,seq.get(m.get('current'),[])))
         if response and response.get('view') and response['view']['expires']>now and r.allowed(s,now):
             visitor=out['forecast']=response['view']
             visitor['published']=now;visitor['expires']=min(visitor['expires'],s['end'] or visitor['expires'])

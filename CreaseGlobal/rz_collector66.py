@@ -1,6 +1,7 @@
 """One persistent v5 queue for the whole service. No upstream work on visitor threads."""
 import datetime,random,re,shutil,threading,time,contextlib
 import match71 as cx
+import reliability78 as reliability
 import roanuz66 as r,rz_events66 as ev,rz_match69 as mx
 from roanuz66 import check,key,put,get,remove,listing,enqueue,add,digest,day
 MAX_BUFFER=256*1024*1024
@@ -133,6 +134,7 @@ def board(c,s,m,t,card=None):
     if change:
         add(c,'matchChanges')
         if m['status']=='Live':r.state(c,lastChange=t)
+    else:add(c,'unchanged78')
     if m['xi']:put(c,'cap:lineup','Confirmed XI received')
     if any(m['squad']):put(c,'cap:squad','Player list received')
     if visible:
@@ -211,7 +213,8 @@ def reconcile(c,s,mid,t):
     prev=get(c,'complete:'+mid)
     if prev==rev:return
     put(c,'complete:'+mid,rev,ttl)
-    if m['status']=='Completed' and all(p['done'] for p in m['periods']):
+    if reliability.terminal(m,seq):
+        if not all(p['done'] for p in m['periods']):add(c,'confirmedEnds78')
         if not get(c,'finished:'+mid):add(c,'completed')
         put(c,'finished:'+mid,rev,r.retention(s,t) or ttl)
         bundle(c,s,'closed',dict(revision=m['revision'],sha=digest(seq),size=sum(map(len,seq.values()))),t,mid)
@@ -224,13 +227,17 @@ def over(c,s,k,args,d,t,defer=False):
     p=ev.page(d);cursor=p['innings']+'_'+str(p['over'])
     check(len(args)==1 or args[1]==cursor or args[1]=='FIRST-OVER' and p['over']==1 and p['innings']==m['periods'][0]['innings'])
     note='commentSeen:'+digest([mid,cursor])
+    text78='commentText78:'+digest([mid,cursor])
+    noteRows=[{a:b[a] for a in ('key','comment','shot_type','delivery_line','bowling_speed','updated_time') if a in b} for b in d['over']['balls']] if s.get('commentary') and s.get('transfer') else []
     if k=='commentary':
         if get(c,'over:'+mid+':'+cursor,{}).get('balls')!=p['balls']:return False
         mx.store_over(c,s,mid,p,d['over']['balls'],t)
         put(c,note,digest(p['balls']),r.bound(s,t))
         rows=[{a:b[a] for a in ('key','comment','shot_type','delivery_line','bowling_speed','updated_time') if a in b} for b in d['over']['balls']]
         if any(b.get('comment') for b in rows):
-            bundle(c,s,'commentary',rows,t,mid);return True
+            if get(c,text78)!=digest(rows):bundle(c,s,'commentary',rows,t,mid)
+            put(c,text78,digest(rows),r.bound(s,t))
+            return True
         return False
     name='over:'+mid+':'+cursor
     old=get(c,name,{});ids={x['id']:x for x in old.get('balls',[])}
@@ -243,7 +250,7 @@ def over(c,s,k,args,d,t,defer=False):
         add(c,'corrections',corrected);add(c,'deleted',deleted)
         if deleted or corrected:
             # Immutable forecasts stay intact. Mark target revisions separately.
-            for _,item,*_ in list(listing(c,'result:')):
+            for _,item,*_ in listing(c,'result:'):
                 if item.get('mid')==mid and item['delivery'] in ids and item['hash']!=digest(fresh.get(item['delivery'])):
                     put(c,'withdrawn:'+item['revision'],dict(reason='Target corrected or deleted',at=t),r.bound(s,t))
         # Count distinct identities once even if a deleted delivery reappears.
@@ -264,7 +271,8 @@ def over(c,s,k,args,d,t,defer=False):
         signature=digest(p['balls'])
         if any(b.get('comment') for b in d['over']['balls']):
             remove(c,'task:'+digest(['commentary',[mid,cursor]]))
-            if get(c,note)!=signature:
+            if get(c,note)!=signature or get(c,text78)!=digest(noteRows):
+                put(c,text78,digest(noteRows),r.bound(s,t))
                 if old and old.get('balls')==p['balls']:
                     rows=[{a:b[a] for a in ('key','comment','shot_type','delivery_line','bowling_speed','updated_time') if a in b} for b in d['over']['balls']]
                     bundle(c,s,'commentary',rows,t,mid)
@@ -464,6 +472,19 @@ def perform(c,s,code,job,priority,t,*,check73=False):
                 remove(c,code)
                 advance_history(c,s,args,r.unpack(hit[0])['next'],t)
                 add(c,'sharedFixturePages')
+            return
+    if k=='match' and not check73 and not job.get('tries') and args:
+        import rz_push72
+        # A full push can supersede periodic refreshes only. Do not delay
+        # explicit repairs, notifications, onboarding, partials or corrections.
+        hit=get(c,'hookAt:'+args[0],{})
+        current=get(c,'summary:'+args[0],{})
+        if (priority>=2 and current.get('status')=='Live' and hit.get('full')
+            and rz_push72.delivering(c,args[0],t) and get(c,'complete:'+args[0])
+            and not get(c,'repair:'+args[0]) and hit.get('at',0)>=current.get('received',0)):
+            with c:
+                enqueue(c,k,args,max(hit['at']+70,meta.get('next',0)),priority,True)
+                add(c,'coveredRefresh78')
             return
     if meta.get('next',0)>t:
         with c:enqueue(c,k,args,meta['next'],priority,True)

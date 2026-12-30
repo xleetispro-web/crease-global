@@ -265,14 +265,35 @@ def forecast(m,balls):
                     spread=max(sum(abs(a[k]-b[k]) for k in BINS)/2 for a in votes for b in votes)
                 else:
                     spread=max(votes)-min(votes)
-                if name=='chase' and key in ('T20_male','T20_female'):
+                if name!='chase':
+                    active=[v for v,w in zip(votes,spec['weights'],strict=True) if w*(1-spec['alpha'])>0]
+                    anchor=dict(zip(BINS,prior)) if j==0 else prior+offset
+                    if spec['alpha']>0:active.append(anchor)
+                    if len(active)<2:raise ValueError('Insufficient contributing estimates')
+                    stats.update(full_range78=spread,anchor78=anchor,span78=span)
+                    if j==0:
+                        spread=max(sum(abs(a[k]-b[k]) for k in BINS)/2 for a in active for b in active)
+                    else:spread=max(active)-min(active)
+                elif key in ('T20_male','T20_female'):
                     stats["all_spread"]=spread
                     stats["prior"]=prior
                     spread=chase_spread(votes,spec["weights"],spec["alpha"],prior)
                 threshold=.25 if j in (0,7) else 2*math.sqrt(span)
                 stats.update(value=value,candidates=votes,spread=spread,
                              warning="Candidates diverge. Treat this estimate cautiously." if spread>threshold else "")
-                any_enabled=True
+                # Separate frozen coverage check. The short-horizon expansion has
+                # 0–22 completed labels per format and cannot support a new release.
+                if name in ('ball','current','next') and stats['full_range78']>threshold and spread<=threshold:
+                    stats.update(value=None,candidates=[],low=None,high=None,status='Withheld',
+                                 warning='',reason='Insufficient comparison support for this short horizon.')
+                if name=='chase' and key=='ODI_male' and spread>threshold:
+                    # The separately screened ODI subset failed its frozen prior comparison.
+                    # Keep that region withheld even if a T20-only policy would admit it.
+                    effective=chase_spread(votes,spec['weights'],spec['alpha'],prior)
+                    if effective<=threshold:
+                        stats.update(value=None,candidates=[],status='Withheld',warning='',
+                                     reason='ODI coverage screen failed for this comparison region.')
+                if stats['status']=='Enabled':any_enabled=True
             answer["horizons"][name]=stats
         info="2025 and 2026 screens." if future else "2025 screen only."
         answer.update(status="Enabled" if any_enabled else "Withheld",

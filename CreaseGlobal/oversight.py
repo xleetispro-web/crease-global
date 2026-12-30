@@ -10,6 +10,25 @@ def check_row(k,row,score,target):
     a=row['candidates'];w=row['weights'];p=row['prior_weight']
     if len(a)!=5 or len(w)!=5 or not mass(w) or not num(p) or p>1:return False
     if not num(row['baseline_loss']) or not num(row['loss']) or row['loss']>=row['baseline_loss'] or row['n']<1:return False
+    if 'full_range78' in row:
+        active=[x for x,t in zip(a,w) if t>0 and p<1]
+        base=row['anchor78'];span=row['span78']
+        if p>0:active.append(base)
+        if len(active)<2 or type(span)!=int or span<1:return False
+        def mix(values,prior):
+            return (1-p)*math.fsum(x*t for x,t in zip(values,w))+p*prior
+        if k=='ball':
+            if not isinstance(base,dict) or set(base)!=BINS or not mass(list(base.values())):return False
+            if any(not math.isclose(v[z],mix([x[z] for x in a],base[z]),abs_tol=1e-8) for z in BINS):return False
+            def extent(g):return max(sum(abs(x[z]-y[z]) for z in BINS)/2 for x in g for y in g)
+            threshold=.25
+        else:
+            if not num(base) or not math.isclose(v,mix(a,base),abs_tol=1e-8):return False
+            def extent(g):return max(g)-min(g)
+            threshold=2*math.sqrt(span)
+        if not (math.isclose(extent(a),row['full_range78'],abs_tol=1e-8)
+                and math.isclose(extent(active),row['spread'],abs_tol=1e-8)
+                and bool(row['warning'])==(extent(active)>threshold)):return False
     if k=='ball':return all(isinstance(q,dict) and set(q)==BINS and mass(list(q.values())) for q in [v,*a])
     if not num(v) or any(not num(x) for x in a):return False
     if k=='chase':

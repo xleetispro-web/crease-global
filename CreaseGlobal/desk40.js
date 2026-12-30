@@ -391,11 +391,11 @@ export async function open(view,ui){
      (m.completed||0)+' matches',(m.unique||0)+' deliveries',
      (m.acked||0)+' records received by laptop',(info.pending||0)+' pending',
      y.training?'Historical evaluation · '+y.training:'Waiting for training',
-     y.recent68||'',a.left!=null?a.left+' requests left':''].filter(Boolean).join(' · '))+'</small>':''
+     y.recent68||'',y.reason||'',m.coveredRefresh78?m.coveredRefresh78+' periodic reads avoided':'',a.left!=null?a.left+' requests left':''].filter(Boolean).join(' · '))+'</small>':''
    const issue=info.saved&&s.transfer&&info.channel&&/held|allows|permission|paired server/i.test(info.channel)?N('Laptop sync needs attention. '+info.channel):''
    const measured=info.saved&&m.requests?N([m.requests+' upstream calls',(m.unique||0)+' distinct deliveries',
        (m.duplicates||0)+' duplicate deliveries',(m.corrections||0)+' corrected',(m.embeddedOverHits||0)+' embedded overs',
-       (m.sharedFixturePages||0)+' schedule pages reused','Win series · '+(info.capabilities?.winning||'not checked')].join(' · ')):''
+       (m.sharedFixturePages||0)+' schedule pages reused', (m.unchanged78||0)+' unchanged summaries',m.hookApplied78?'Mean webhook queue delay '+Math.round(m.hookMillis78/m.hookApplied78)+' ms':'Awaiting a full push','Win series · '+(info.capabilities?.winning||'not checked')].join(' · ')):''
    const facts=info.saved?'<details class="rzMetrics72"><summary>Feed &amp; diagnostics</summary>'+measured+
     (info.matchCheck73?.at?N('Match check · '+info.matchCheck73.result+' · '+new Date(info.matchCheck73.at*1000).toLocaleString()):'')+
     (info.historyHeld73?N('History access on hold. A successful live check does not enable the archive.'):'')+

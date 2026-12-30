@@ -201,10 +201,11 @@
     const at=now(),seen=new Set(),sortKey=f=>{
       const t=f.start||Date.parse(f.dateOnly+'T00:00:00Z')/1000||0;
       const short=['T20','T20I','ODI','T10'].includes(f.format);
-      const rank=f.status==='Completed'?4:f.status==='Live'?(short?0:2):
-        (short&&t>at&&t-at<=86400)?1:3;
+      const tier=Number.isInteger(f.priority78)?f.priority78:4;
+      const rank=f.status==='Completed'?6:f.status==='Live'?(tier<4?tier:5):
+        (tier<4&&t>at&&t-at<=86400)?4:5;
       const favorite=f.teams?.some(t=>CG50.settings.favorites.some(x=>x.toLowerCase()===t.toLowerCase()));
-      return [rank,rank===2?t:0,favorite?0:1,featurePolicy54.priority.test(f.league)?0:1,rank===4?-t:t]
+      return [rank,f.status==='Live'?0:1,favorite?0:1,tier,short?0:1,rank===6?-t:t]
     };
     return filterPage54(items).filter(f=>f.id&&!seen.has(f.id)&&seen.add(f.id)).map(f=>[f,sortKey(f)])
       .sort(([,a],[,b])=>{for(let i=0;i<a.length;i++)if(a[i]!==b[i])return a[i]-b[i];return 0}).map(([f])=>f)
@@ -404,6 +405,12 @@
     const ms=deadline54-performance.now();
     if(ms<=0)dismiss54();
     else closing54=setTimeout(()=>timed54(version),Math.ceil(ms))
+  }
+  for(const event of ['pointerdown','wheel','keydown','touchmove']){
+    insight54?.addEventListener(event,e=>{
+      if(!e.isTrusted||!opened54||!deadline54)return;
+      deadline54=performance.now()+45000;
+    },{passive:true});
   }
   function show54(t){
     const f=id?data?.match:picks54.find(m=>String(m.id)===t.dataset.insight);
@@ -1341,7 +1348,10 @@
       f.format==='Test'?'Test match · situation only':f.locked||a?.reasons?.win?'Win estimate unavailable':'Win estimate pending';
     const score=p&&p.team&&Number.isSafeInteger(p.runs)&&Number.isSafeInteger(p.wickets)?p.team+' '+p.runs+'/'+p.wickets:'';
     const situation=score&&(p.overs!=null?score+' · '+p.overs+' ov':score);
-    const why=live?[situation,...(paused?[f.pause||'Waiting for a fresh, confirmed update.']:reasons69(f,a)
+    const span=live&&!paused&&a?.windows?.next;
+    const outlook=span&&Number.isFinite(span.runs)?'Next over · about '+Math.round(span.runs)+' runs':'';
+    const caution=!paused&&a?.sensitivity78?'Uncertain · the estimate rose after a dot ball. Small samples can shift the outlook.':'';
+    const why=live?[situation,outlook,caution,...(paused?[f.pause||'Waiting for a fresh, confirmed update.']:reasons69(f,a)
         .filter(x=>x!==first&&(!score||!x.startsWith(score+' after '))).slice(0,2))].filter(Boolean):
         reasons69(f,a).filter(x=>x!==first).slice(0,3);
     return '<button type="button" class="angle54 spark69" data-insight="'+escape(f.id)+'" aria-haspopup="dialog" aria-label="Open Sixth Sense match insight">'+CG50.spark('Sixth Sense',34)+'<span><b>Sixth Sense'+(live?' <i>Why?</i>':'')+'</b><strong>'+escape(first)+'</strong>'+

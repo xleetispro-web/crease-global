@@ -198,7 +198,7 @@ class Hub:
         self.limit=0 if server.gateway.secure else MAX
         self.checked=0;self.listener=None;self.pending=0
         self.subs={};self.snapshots={};self.fresh=set()
-        self.visitors={};self.last_change=None;self.last_probe=0.;self.last_ping=0.
+        self.visitors={};self.visitor_counts78=collections.Counter();self.last_change=None;self.last_probe=0.;self.last_ping=0.
     def limit_now(self):
         if not self.server.gateway.secure:return MAX
         import launch43
@@ -321,20 +321,22 @@ class Hub:
               (env.get('HTTP_ORIGIN')=='https://'+g.beta_host or env.get('HTTP_SEC_FETCH_SITE')=='same-origin'))
         addr=str(ipaddress.ip_address(env.get('HTTP_X_CREASE_PEER','')))
         await asyncio.get_running_loop().run_in_executor(self.pool,self.guest_access,env)
-        if len(self.visitors)+len(self.peers)>=self.limit or list(self.visitors.values()).count(addr)>=5:raise OverflowError()
+        if len(self.visitors)+len(self.peers)>=self.limit or self.visitor_counts78[addr]>=5:raise OverflowError()
         key=env.get('crease.match52')
         if key:
             if key not in self.subs.values() and len(set(self.subs.values()))>=64:raise OverflowError()
             self.subs[w]=key
             self.fresh.add(w)
             if env.get('HTTP_LAST_EVENT_ID'):self.stats['resume52']+=1
-        self.visitors[w]=addr
+        self.visitors[w]=addr;self.visitor_counts78[addr]+=1
         try:
             w.write(b'HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\nretry: 8000\n\n')
             await asyncio.wait_for(w.drain(),3)
             await r.read(1)
         finally:
             self.visitors.pop(w,None)
+            self.visitor_counts78[addr]-=1
+            if not self.visitor_counts78[addr]:del self.visitor_counts78[addr]
             self.subs.pop(w,None);self.fresh.discard(w)
     def batch52(self,keys):
         # Only projections already approved by the *same* public GET handler.
