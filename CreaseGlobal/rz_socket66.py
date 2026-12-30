@@ -19,7 +19,7 @@ def targets(c,s):
     if account.get('retry',0)>t or r.remaining(s,account,t)==0:return set()
     import rz_push72 as hook
     using=hook.enabled(c,s,t)
-    return {i['mid'] for _,i,_,end,_ in r.listing(c,'live:') if end>t and not (using and hook.owns(c,i['mid'],t))}
+    return {i['mid'] for _,i,_,end,_ in r.listing(c,'live:') if end>t and not (using and hook.delivering(c,i['mid'],t))}
 def decode(value):
     if isinstance(value,bytes):
         if value.startswith(b'\x1f\x8b'):value=r.inflate(value,31)
@@ -36,7 +36,7 @@ def notice(c,s,joined,message):
     with r.LOCK,c:
         if s!=r.scope(c) or not r.allowed(s,now) or not r.get(c,'live:'+mid):raise Rejoin()
         import rz_push72 as hook
-        if hook.enabled(c,s,now) and hook.owns(c,mid,now):raise Rejoin()
+        if hook.enabled(c,s,now) and hook.delivering(c,mid,now):raise Rejoin()
         r.add(c,'socketMessages')
         if r.get(c,'socket:'+mid,{}).get('hash')==stamp:
             r.add(c,'duplicateNotices');return
@@ -61,7 +61,7 @@ def notice(c,s,joined,message):
                         r.enqueue(c,'match',[mid],now+60,1,True)
         else:
             r.enqueue(c,'match',[mid],now,0)
-        r.put(c,'socket:'+mid,dict(last=now,hash=stamp,accepted=accepted),now+90)
+        r.put(c,'socket:'+mid,dict(last=now,hash=stamp,accepted=accepted,payload74=r.digest(body) if accepted else None),now+90)
         r.put(c,'cap:push','Joined and received a match message')
         r.state(c,mode='Socket',pushAt=now)
     r.WAKE.set()

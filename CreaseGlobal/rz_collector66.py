@@ -381,7 +381,7 @@ def interval(c,k,args,t):
     import rz_push72 as hook
     if hook.owns(c,args[0],t) and hook.enabled(c,r.scope(c),t):
         if m['status']=='Upcoming':return 180
-        if m['status']=='Live' and get(c,'hookAt:'+args[0],{}).get('at',0)>t-90:return 70
+        if m['status']=='Live' and hook.delivering(c,args[0],t):return 70
     if m['status']=='Upcoming':
         delta=m['start']-t
         if m.get('group')=='MG100' and m['format'] in ('T20','ODI') and -7200<delta<3600:
@@ -497,7 +497,9 @@ def perform(c,s,code,job,priority,t,*,check73=False):
                 remove(c,'seed72')
                 r.state(c,state='Connected',reason='',lastSuccess=now)
                 add(c,'matchRecovered73')
-            if k=='match' and get(c,'socket:'+args[0],{}).get('accepted',0)>started:
+            pushed=get(c,'hookAt:'+args[0],{}) if k=='match' else {}
+            if k=='match' and (get(c,'socket:'+args[0],{}).get('accepted',0)>started or
+                               pushed.get('full') and pushed['at']>started):
                 # A newer full push won the race while this GET was in flight.
                 enqueue(c,k,args,now+60,1);add(c,'supersededResponses');return
             if probe and not permitted(s,k,t):

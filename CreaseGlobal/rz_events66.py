@@ -95,7 +95,11 @@ def support(d,m):
         except ValueError:pass
     for side in 'ab':
         sq=obj(obj(d.get('squad')).get(side))
-        card['roles'][side]={k:person(sq.get(k)) for k in ('captain','keeper') if person(sq.get(k))}
+        roles=card['roles'][side]={k:person(sq.get(k)) for k in ('captain','keeper') if person(sq.get(k))}
+        # Use explicit player keys from this match, never infer unavailability from omission.
+        for label74,fields in [('reserves74',('substitutes','substitute_keys')),('ruled74',('ruled_out_player_keys',))]:
+            known=[v for name in fields for v in array(sq.get(name))[:48] if person(v)]
+            if known:roles[label74]=list(dict.fromkeys(known))
     for pid,row in obj(d.get('players')).items():
         if not person(pid):continue
         for n,parts in obj(obj(row).get('score')).items():

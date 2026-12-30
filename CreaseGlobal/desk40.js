@@ -401,6 +401,10 @@ export async function open(view,ui){
     (info.historyHeld73?N('History access on hold. A successful live check does not enable the archive.'):'')+
     N(['Live '+(m['traffic.live']||0),'History '+(m['traffic.history']||0),'Discovery '+(m['traffic.discovery']||0),'Reference '+(m['traffic.reference']||0)].join(' · ')+' calls since update')+
     N(['Webhook '+(m.webhookAccepted||0),'Full updates '+(m.hookFull||0),'Duplicates '+(m.hookDuplicates||0),'Queued '+(info.hookQueue||0),'Due polls replaced '+(m.duePollsReplaced||0),'Schedules restored '+(m.recoveredSchedules||0),'Sixth Sense '+(info.sixth||'waiting'),'Aggregate receipts '+(m.sixEvidenceReceipts||0)].join(' · '))+
+    N(['Match subscriptions '+(info.activeHooks74||0),'Last authenticated push '+(info.hookAccepted74?new Date(info.hookAccepted74*1000).toLocaleString():'waiting'),
+       'Ingress before commit '+(info.hookQueueMs74!=null?info.hookQueueMs74+' ms':'--'),'Full push applied '+(info.webhookAt?new Date(info.webhookAt*1000).toLocaleString():'waiting'),
+       'Socket '+(info.pushAt?new Date(info.pushAt*1000).toLocaleString():'waiting'),'Cross-channel duplicates '+(m.duplicateTransport74||0),
+       'Subscription failures '+(m.subscriptionFailures||0),'Reconciliation '+(m.hookReconcile||0)].join(' · '))+
     N(['Last request '+(a.at?new Date(a.at*1000).toLocaleString():'unknown'),'HTTP '+(a.lastHTTP||'unknown'),'Last success '+(info.lastSuccess?new Date(info.lastSuccess*1000).toLocaleString():'unknown'),info.collectorError,info.lastError,info.subscriptionError,info.channel,y.reason].filter(Boolean).join(' · '))+
     N('Live and historical traffic are project totals. No extra daily cap. '+(info.retentionHours?'Encrypted rolling storage · '+info.retentionHours+' h.':'Storage follows the recorded grant.'))+'</details>':''
    const display=status+line+issue+facts

@@ -94,6 +94,47 @@ def rankings(c,m,t):
                 out[p].append(dict(fmt=fmt,role=role,at=at,until=ttl,rank=x['rank']))
     return dict(out)
 
+def circuit74(m):
+    import re
+    if canonical(m):return 'International'
+    league=re.sub(r'\s+20\d\d(?:[-/](?:20)?\d\d)?$','',m.get('league') or '').replace(chr(8217),"'").strip()
+    # Classify only named competitions. A player's country or name never assigns a circuit.
+    if league in {"Big Bash League","Women's Big Bash League","Super Smash","Women's Super Smash",
+                  'Indian Premier League',"Women's Premier League",'Pakistan Super League','SA20',
+                  'Caribbean Premier League','International League T20','Syed Mushtaq Ali Trophy',
+                  'Major League Cricket','Bangladesh Premier League','The Hundred'}:return 'Domestic'
+    return ''
+
+def comparisons74(m,pid,sides,pairs,cut,lo):
+    import player54 as atlas,cross54
+    scope=circuit74(m)
+    if not scope or not pairs:return {}
+    path=r.core.ROOT/'open54.sqlite'
+    if not path.exists():path=r.core.ROOT.parent/'Matchup history'/'Player54'/'open54.sqlite'
+    book=atlas.revision(path,atlas.PIN)
+    _,games,_=atlas.directory(book)
+    group=[m['format'],m['gender'],scope]
+    rows={}
+    def data(token):
+        if token not in rows:
+            rows[token]=[(games[k],a,b,details) for k,a,b,details in atlas.read_person(book,token)
+             if games[k][2:5]==group and lo<=games[k][0] and max(games[k][0],games[k][1],games[k][10])<cut]
+        return rows[token]
+    out={}
+    for p,a in pid.items():
+        for q,b in pid.items():
+            if a not in sides or b not in sides or sides[a]==sides[b]:continue
+            k=digest([p,q]);sample=pairs.get(k,{}).get(scope)
+            if not sample:continue
+            u,v=atlas.handle(a),atlas.handle(b)
+            matched=list(cross54.events(data(u),'B',v))
+            counts=cross54.stats(matched)
+            if not all(sample[key]==counts[key] for key in ('balls','runs','dismissals')):continue
+            edge=cross54.assess(matched,data(u),data(v),u,v,None)
+            out[k]=dict(label={'Balanced':'Closely matched','Limited evidence':'Limited data'}.get(edge['label'],edge['label']),
+                        why=edge['reason'],games=edge['games'],scope=scope)
+    return out
+
 def history(c,m,t):
     # Never open the historical archive on a viewer request. Cache the small squad matrix on the laptop.
     import world
@@ -104,7 +145,7 @@ def history(c,m,t):
             if v.get('permanent') and not v.get('conflict') and v.get('end',0)>t and v.get('asof','')<cutoff:
                 pid[p]=v['permanent']
     if not pid or len(set(pid.values()))!=len(pid) or len(pid)>90:return {}
-    key='profiles71:'+digest([m['format'],m['gender'],m['ground'],cutoff,pid])
+    key='profiles74:'+digest([m['format'],m['gender'],m['ground'],cutoff,pid,m.get('ids'),m.get('squad'),circuit74(m)])
     cached=get(c,key)
     if cached and cached['until']>t:return cached
     un=min(t+3600,*[get(c,'link:'+p)['end'] for p in pid])
@@ -112,7 +153,7 @@ def history(c,m,t):
     lo=datetime.date.fromisoformat(cutoff)
     try:lo=lo.replace(year=lo.year-2)
     except ValueError:lo=lo.replace(year=lo.year-2,day=28)
-    scope='International' if canonical(m) else ''
+    scope=circuit74(m)
     ids=sorted(rev);games=defaultdict(set);meta={}
     with world.database() as db:
         sql="""select s.pid,s.r,s.b,s.wkts,s.legal,g.id,g.date,g.scope,g.vid from stats s join games g using(id)
@@ -147,6 +188,8 @@ def history(c,m,t):
                     a1['runs']+=b['runs']['batter']
                     a1['dismissals']+=sum(x.get('player_out')==b['batter'] and x['kind'] in ('bowled','caught','caught and bowled','lbw','stumped','hit wicket') for x in b.get('wickets',[]))
     obj=dict(forms=forms,pairs=pairs,until=un,since=lo.isoformat(),before=cutoff,scope=scope or 'Same format')
+    try:obj['edges74']=comparisons74(m,pid,sides,pairs,cutoff,lo.isoformat())
+    except (TypeError,ValueError,KeyError,IndexError,OSError,sqlite3.Error):pass
     put(c,key,obj,un)
     return obj
 
@@ -161,12 +204,13 @@ def contextual(c,m,t):
 
 def roster(c,m,t):
     # A score-only update or an XI-only update may omit the announced reserves.
-    if not m.get('people') or not m.get('ids'):return m
+    if not m.get('ids'):return m
     mid=m['mid'];k='roster71:'+mid
     v=get(c,k)
     if not v or v['until']<=t or v['who']!=digest(m['ids']):return m
     full=[list(dict.fromkeys([*a,*b])) for a,b in zip(m.get('squad') or m.get('xi') or [[],[]],v['squad'])]
-    return dict(m,squad=full,people={**v['people'],**m['people']})
+    if len(full)!=2 or set(full[0])&set(full[1]):return m
+    return dict(m,squad=full,people={**v['people'],**(m.get('people') or {})})
 def remember(c,m,t,end):
     bulletin(c,m,t,end)
     if m['status']=='Upcoming' and m.get('ids') and m.get('squad') and not m.get('xi') and all(m['squad']):

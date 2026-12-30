@@ -21,22 +21,23 @@ def detail(c,s,mid,t):
     m=get(c,'fixture:'+mid)
     if not m or r.bound(s,m['received'])<=t or m['status']=='Completed' and t-m['start']>7*86400:return
     card=score(m,t)
+    if m['status'] in ('Live','Upcoming'):card['lane52']='Score updates'
     if m.get('xi'):
         card['team60']=dict(confirmed=True,players=[dict(team=m['teams'][i],player=m['people'][pid]['name'],substitute=False)
             for i,side in enumerate(m['xi']) for pid in side])
     if card.get('freshUntil',0)>t and not card.get('pause'):
         x=get(c,'view:'+mid)
-        if x and x['rev']==get(c,'complete:'+m['mid']) and x['summary']==get(c,'summary:'+m['mid'],{}).get('revision'):
+        if x and x['rev']==get(c,'complete:'+m['mid']) and x['summary']==mx.identity(m) and x['summary']==get(c,'summary:'+m['mid'],{}).get('revision'):
             card.update(x['data'])
             if s['forecast'] and x.get('forecast') and x['forecast']['expires']>t:
                 card.update(forecast=x['forecast'],lane52='Forecast published')
         if m.get('phase')=='in_play' and m.get('current')==m['periods'][-1]['innings'] and not m['periods'][-1]['done']:
             roles={'striker':m.get('striker'),'non_striker':m.get('partner'),'bowler':m.get('bowler')}
             side=int(m['current'][0]=='b')
-            if (all(isinstance(pid,str) and pid in m['people'] for pid in roles.values())
-                and len(set(roles.values()))==3 and (not m.get('xi') or all(
-                pid in m['xi'][1-side if role=='bowler' else side] for role,pid in roles.items()))):
-                card['currentRoles66']={k:m['people'][v]['name'] for k,v in roles.items()}
+            known={k:m['people'][pid]['name'] for k,pid in roles.items()
+                if isinstance(pid,str) and pid in m['people'] and list(roles.values()).count(pid)==1
+                and (not m.get('xi') or pid in m['xi'][1-side if k=='bowler' else side])}
+            if known:card['currentRoles66']=known
         if not card.get('last52') and m.get('last') and m.get('current')==m['periods'][-1]['innings']:
             # A last-ball fact is independent of model eligibility. Never infer the next striker from it.
             stored=get(c,'card:'+m['mid'],{})
@@ -48,6 +49,14 @@ def detail(c,s,mid,t):
                     if b['batter'] in people and b['bowler'] in people:
                         card['last52']=dict(batter=people[b['batter']]['name'],bowler=people[b['bowler']]['name'],
                             **{k:b[k] for k in ('wicket','runs','extras','wide','noball')})
+        # Never promote the previous over's bowler to the next over.
+        current=card.get('currentRoles66',{})
+        last=card.get('last52') or {}
+        legal=m['periods'][-1]['legal']
+        if legal and not legal%6 and current.get('bowler') and (not last or
+                last.get('bowler')==current['bowler'] and not last.get('wide') and not last.get('noball')):
+            current.pop('bowler',None)
+            card.pop('crease64',None);card.pop('duel64',None)
         if not card.get('forecast'):
             card['reason']=('Test match · live score only. No validated Test forecast.' if m['format']=='Test'
                 else 'Scorecard coverage only. No ball-by-ball forecast.' if m.get('group')!='MG100'
@@ -81,7 +90,7 @@ def grant(c,p,t):
     try:s=r.scope(c)
     except sqlite3.OperationalError:return
     if (s and s['display'] and s['host']==p.get('primary') and r.active_term(s,t) and r.allowed(s,t)
-        and p.get('guests') is True and p.get('online') is True and p.get('maintenance') is False and p.get('until',0)>t):
+        and r.bound(s,t)>t and p.get('guests') is True and p.get('online') is True and p.get('maintenance') is False and p.get('until',0)>t):
         return s
 def public(p,mid,query,t,old):
     import guest44 as g

@@ -283,9 +283,12 @@ class Hub:
               and not p['maintenance'] and p.get('guests') and p.get('online'))
         import connections62
         p=connections62.effective(p)
+        import guest44,rz_live66
+        with closing(read_db()) as c:rz=bool(rz_live66.grant(c,p,time.time()))
         if env and env.get('crease.match52'):
-            valid(p.get('stream') and p.get('fixtures') and p.get('scores') and 'sportmonks' in p.get('sources34',()))
-        if not p.get('fixtures'):
+            legacy=p.get('fixtures') and p.get('scores') and 'sportmonks' in p.get('sources34',())
+            valid(p.get('stream') and (legacy or rz and guest44.rz_id71(env['crease.match52'])))
+        if not p.get('fixtures') and not rz:
             # Calendar viewers never observe a private fixture change, timing or ID.
             import open_results40
             valid(open_results40.permit(p))
@@ -296,10 +299,12 @@ class Hub:
             return
         if env is None:
             with closing(read_db()) as c:
-                row=c.execute("select max(received),count(*) from major_fixtures where status='Live'").fetchone()
-                mark=c.execute("select max(seq) from sm_publication").fetchone()[0]
+                row,mark=(None,0),None
+                if p.get('fixtures') and 'sportmonks' in viewer_edge34.sources(p):
+                    row=c.execute("select max(received),count(*) from major_fixtures where status='Live'").fetchone()
+                    mark=c.execute("select max(seq) from sm_publication").fetchone()[0]
                 import gateway52,guest44
-                cfg=guest44._source(c,time.time())
+                cfg=guest44._source(c,time.time()) if p.get("fixtures") else None
                 wake=gateway52.tick(c) if cfg and p.get('scores') and 'sportmonks' in viewer_edge34.sources(p) else None
                 extra=None
                 import rz_live66
@@ -337,17 +342,27 @@ class Hub:
         g=self.server.gateway
         p=hosting44.read()['policy']
         valid(viewer_edge34.ticket(g,p) and hosting44.key(p)==hosting44.RUNNING and guest44.permitted(p,time.time())
-              and p['fixtures'] and p['scores'] and 'sportmonks' in viewer_edge34.sources(p))
-        import connections62
+              and p.get('stream',True))
+        import connections62,rz_live66
         effective=connections62.effective(p)
-        valid(effective.get('scores') and effective.get('fixtures'))
+        legacy=(p.get('fixtures') and p.get('scores') and 'sportmonks' in viewer_edge34.sources(p)
+                and effective.get('scores') and effective.get('fixtures'))
+        with closing(read_db()) as c:rz=rz_live66.grant(c,effective,time.time())
+        valid(legacy or rz)
         public=dict(p,payments=False,stream=True,sources34=viewer_edge34.sources(p))
         out={}
         for k in keys:
             env={'crease.site':public,'PATH_INFO':'/guest/feed/'+k}
             code,body=guest44.page(env,lambda code,body:(code,body))
             if code=='200 OK' and body.get('match',{}).get('id')==k and not body.get('openData'):
+                card=body['match']
+                if card.get('source66')=='Roanuz':
+                    if not (rz and guest44.rz_card71(card)):continue
+                    body=dict(body,until=min(body['until'],rz.get('end') or body['until'],rz.get('keep') or body['until']))
+                elif not legacy:continue
                 out[k]=body
+        if rz:
+            with closing(read_db()) as c:valid(rz==rz_live66.grant(c,effective,time.time()))
         valid(p==hosting44.read()['policy'] and viewer_edge34.ticket(g,p) and guest44.permitted(p,time.time()))
         return out
 

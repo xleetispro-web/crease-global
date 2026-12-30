@@ -21,6 +21,11 @@ def owns(c,mid,t):
     p=state(c,mid)
     return p.get('ok') and p.get('until',0)>t and not p.get('stop')
 
+def delivering(c,mid,t):
+    # Subscription success alone cannot suppress the working socket.
+    hit=get(c,'hookAt:'+mid,{})
+    return bool(owns(c,mid,t) and hit.get('full') and hit.get('at',0)>t-65)
+
 def decode(raw):
     if raw.startswith(b'\x1f\x8b') or raw[:1]==b'x':
         z=zlib.decompressobj(47)
@@ -48,6 +53,7 @@ def identify(obj,d):
     return mid,full
 
 def admit(c,env,now):
+    start=time.perf_counter()
     if not (route(env) and env.get('crease.tls') and env.get('crease.external')
             and not env.get('crease.private') and env.get('crease.plan')=='viewer'
             and not env.get('HTTP_ORIGIN') and not env.get('HTTP_COOKIE')):return 403
@@ -80,6 +86,7 @@ def admit(c,env,now):
         put(c,'webjob:'+h,dict(d=d,mid=mid,at=now,clock=ts,full=full,pin=s['pin']),end)
         put(c,'webseen:'+h,True,r.bound(s,now))
         add(c,'webhookAccepted');add(c,'webhookWireBytes',int(n))
+        r.state(c,hookAccepted74=now,hookQueueMs74=round((time.perf_counter()-start)*1000,2))
         c.commit()
     finally:
         if c.in_transaction:c.rollback()
@@ -124,8 +131,12 @@ def apply_one(c,s,now):
                     check(pos(m)>=pos(prev))
                     if pos(m)==pos(prev) and (m.get('last')!=prev.get('last') or m.get('periods')!=prev.get('periods')) and not (ts and ts>prior.get('clock',0)):raise ValueError()
                     if job['at']<prev.get('received',0):raise ValueError()
-                col.accept_match(c,s,m,d,job['at'])
-                use=True;add(c,'hookFull')
+                if prev.get('revision')==digest(m) and get(c,'socket:'+mid,{}).get('payload74')==digest(d):
+                    add(c,'duplicateTransport74')
+                else:
+                    col.accept_match(c,s,m,d,job['at'])
+                    add(c,'hookFull')
+                use=True
                 # Only count a queued, due refresh which the full match actually replaced.
                 token='task:'+digest(['match',[mid]])
                 old=get(c,token)
@@ -145,7 +156,8 @@ def apply_one(c,s,now):
                     r.enqueue(c,'balls',[mid,inn+'_'+str(n)],now,1)
             r.enqueue(c,'match',[mid],now,0);add(c,'hookReconcile')
         put(c,'hookAt:'+mid,dict(at=now,clock=max(ts or 0,prior.get('clock',0)),full=use),r.bound(s,now))
-        r.state(c,webhookAt=now,mode='Webhook',lastSuccess=now)
+        if use:r.state(c,webhookAt=now,mode='Webhook',lastSuccess=now)
+        else:r.state(c,hookRecoveryAt74=now)
     return True
 
 def maintain(c,s,t):

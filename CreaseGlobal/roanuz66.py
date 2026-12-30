@@ -48,7 +48,7 @@ def put(c,k,v,end=0,n=0,at=None):
     c.execute('insert or replace into cg_ext_roanuz66(id,v_body,v_at,v_end,v_count) values(?,?,?,?,?)',
               (k,data,time.time() if at is None else at,end,n))
     # One indexed stream generation for every viewer. Never scan the fixture archive on a heartbeat.
-    if k.startswith(('fixture:', 'view:', 'before69:', 'context69:')):
+    if k.startswith(('fixture:', 'view:', 'before69:', 'context69:', 'facts69:', 'duel:')):
         put(c,'bump69',True)
 def remove(c,k):c.execute('delete from cg_ext_roanuz66 where id=?',(k,))
 def listing(c,prefix):
@@ -212,6 +212,8 @@ def status(c):
     caps={k[4:]:obj for k,obj,*_ in listing(c,'cap:')}
     import rz_push72
     h.update(webhook=bool(s.get('pin') and get(c,'webhookBinding72')==s['pin']),
+             activeHooks74=sum(1 for _,v,_,end,_ in listing(c,'websub:') if end>now and v.get('pin')==s.get('pin')
+                               and v.get('ok') and not v.get('stop') and v.get('until',0)>now),
              endpoint72='https://'+s['host']+rz_push72.PATH if s.get('host') else '',
              hookQueue=c.execute("select count(*) from cg_ext_roanuz66 where id glob 'webjob:*'").fetchone()[0],
              retentionHours=WINDOW68//3600 if s.get('rolling68') else None,

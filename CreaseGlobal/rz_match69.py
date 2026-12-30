@@ -155,7 +155,10 @@ def public_card(m,card,context,t):
     players=[];stats=card.get('players',{})
     for i,side in enumerate(m['squad'] or m['xi']):
         selected=m['xi'][i] if m.get('xi') else []
-        side=list(dict.fromkeys([*selected,*side]))
+        roles=card.get('roles',{}).get('ab'[i],{})
+        more=[*roles.get('reserves74',[]),*roles.get('ruled74',[])]
+        other=set((m.get('xi') or [[],[]])[1-i]+(m.get('squad') or [[],[]])[1-i])
+        side=list(dict.fromkeys([*selected,*side,*(p for p in more if p not in other)]))
         for p in side:
             if p not in people:continue
             v=people[p];style=v.get('style')
@@ -165,8 +168,12 @@ def public_card(m,card,context,t):
             badges=[dict(fmt=a['fmt'],role=a['role'],rank=a['rank'],asof=day(a['at'])) for a in context.get('icc',{}).get(p,[]) if a['until']>t]
             profile=context.get('profile') or {}
             forms=profile.get('forms',{}).get(p) if profile.get('until',0)>t else None
-            roles=card.get('roles',{}).get('ab'[i],{})
+            values=v.get('role') or []
+            skills=[k for k in ('keeper','all_rounder','batsman','batter','bowler')
+                    if isinstance(values,list) and k in values]
             players.append(dict(id=ids[p],side=i,name=v['name'],hand=label(v.get('bat')),style=label(style),
+                roles74=skills,sub74=p not in selected and p in roles.get('reserves74',[]),
+                out74=p not in selected and p in roles.get('ruled74',[]),
                 rank=rank,icc71=badges,form71=forms,selected71=(p in selected if selected else None),captain=p==roles.get('captain'),keeper=p==roles.get('keeper')))
     names={k:v['name'] for k,v in people.items()}
     sheets=[]
@@ -189,7 +196,8 @@ def public_card(m,card,context,t):
                     sheet[dest].append(dict(line,name=names[p],id=ids[p]));break
         sheet['falls']=[falls[k] for k in sorted(falls)]
         for z in info.get('partnerships',[]):
-            sheet['partnerships'].append(dict(names=[names[p] for p in z['players']],score=z['score']))
+            sheet['partnerships'].append(dict(names=[names[p] for p in z['players']],score=z['score'],
+                ids74=[ids[p] for p in z['players']],closed74=z.get('closed') is True))
         sheets.append(sheet)
     return dict(players=players,sheets=sheets,confirmed=bool(m.get('xi')))
 def decorate(c,s,m,x,t):
@@ -214,9 +222,12 @@ def decorate(c,s,m,x,t):
         x['active69']=active
         if 'history71' in x and 'striker' in active and 'bowler' in active:
             pair=profile.get('pairs',{}).get(digest([m['striker'],m['bowler']]))
-            if pair:x['direct71']=pair
+            if pair:
+                x['direct71']=pair
+                edge=profile.get('edges74',{}).get(digest([m['striker'],m['bowler']]))
+                if edge and edge.get('scope') in pair:x['comparison74']=edge
         duel=get(c,'duel:'+m['mid'],{})
-        if duel.get('keys')==[m.get('striker'),m.get('bowler')] and duel.get('start')==m['start'] and s.get('transfer'):
+        if 'striker' in active and 'bowler' in active and duel.get('keys')==[m.get('striker'),m.get('bowler')] and duel.get('start')==m['start'] and s.get('transfer'):
             x['duel64']=duel['duel']
     title=home(c,m,s,t) if m['status']=='Upcoming' else outlook(m,x.get('forecast'),t)
     if title:x['outlook69']=title
