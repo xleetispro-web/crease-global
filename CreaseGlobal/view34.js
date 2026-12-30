@@ -209,7 +209,7 @@
     return filterPage54(items).filter(f=>f.id&&!seen.has(f.id)&&seen.add(f.id)).map(f=>[f,sortKey(f)])
       .sort(([,a],[,b])=>{for(let i=0;i<a.length;i++)if(a[i]!==b[i])return a[i]-b[i];return 0}).map(([f])=>f)
   }
-  const mark54=f=>JSON.stringify([f.id,f.received,f.stamp,f.revision52,f.last52,f.currentRoles66,f.teams,f.status,f.innings,f.periods,f.pause,f.displayStatus,f.result,f.start,f.venue,f.toss,f.xi_confirmed,f.sheet69?.confirmed,f.ground69?.n,f.history71?.before,f.coverage71?.issued]);
+  const mark54=f=>JSON.stringify([f.id,f.received,f.stamp,f.revision52,f.last52,f.currentRoles66,f.teams,f.status,f.innings,f.periods,f.pause,f.displayStatus,f.result,f.start,f.venue,f.toss,f.xi_confirmed,f.sheet69?.confirmed,f.ground69?.n,f.pattern76?.before,f.pattern76?.home?.[0],f.history71?.before,f.coverage71?.issued]);
   function highlight54(f){
     const key=escape(f.id);
     return '<article class="pick54" data-pick="'+key+'">'+card(f)+
@@ -1264,7 +1264,34 @@
     const leader=!mini&&!chase?(w.win1===w.win2?'Level':sensitive?'Sensitive to historical data':names[w.win1>w.win2?0:1]+' · model favourite'):'';
     const caution=sensitive?'<small role="note">'+(mini?'High uncertainty':split?'Score and wickets alone favour the other side. Team and ground history change this estimate.':'History shifts this estimate by over 25 percentage points. Treat it with caution.')+'</small>':'';
     const meta=mini?'':'<small>Crease · '+(chase?'chase model':'match-1')+' · '+age53(a?.published||o?.issued)+' · No result excluded'+(chase?' · Tie not estimated separately':' · Before tie-break')+'</small>';
-    return '<div class="win69 '+(mini?'small69':'')+'"><b>'+title+'</b>'+(leader?'<small>'+escape(leader)+'</small>':'')+names.map((n,i)=>'<div><span class="symbol71">'+(i<2&&!mini?crest(n):'')+escape(n)+'</span><progress aria-label="'+escape(n)+'" max="1" value="'+ps[i]+'"></progress><strong>'+values[i]+'</strong></div>').join('')+caution+meta+'</div>'
+    const rec=!mini&&prior76(f);
+    const prior=rec&&rec.home[0]>=8?'<small>'+escape(rec.name)+' here · '+decimal(rec.home[1])+' first-innings average across '+rec.home[0]+' matches</small>':'';
+    return '<div class="win69 '+(mini?'small69':'')+'"><b>'+title+'</b>'+(leader?'<small>'+escape(leader)+'</small>':'')+names.map((n,i)=>'<div><span class="symbol71">'+(i<2&&!mini?crest(n):'')+escape(n)+'</span><progress aria-label="'+escape(n)+'" max="1" value="'+ps[i]+'"></progress><strong>'+values[i]+'</strong></div>').join('')+caution+prior+meta+'</div>'
+  }
+  function prior76(f){
+    const p=f.pattern76;
+    if(!p||!(p.until>now())||p.gender!==f.gender||p.format!==f.format)return null;
+    return [p.league,p.home,p.ground].every(x=>Array.isArray(x)&&Number.isSafeInteger(x[0])&&x[0]>=0&&Number.isSafeInteger(x[2])&&x[2]>=0&&x[2]<=x[0]&&(!x[0]||Number.isFinite(x[1])))?p:null;
+  }
+  function reason76(f,p){
+    const b=p.band;
+    if(b&&b[2]>=8&&!f.allocation69?.revised)return p.name+' · '+b[3]+' of '+b[2]+' targets of '+b[0]+'–'+b[1]+' were chased';
+    if(p.home[0]>=8)return p.name+' here · '+decimal(p.home[1])+' batting first in '+p.home[0]+' prior games';
+    if(p.league[0]>=8)return p.name+' · first innings averaged '+decimal(p.league[1])+' in '+p.league[0]+' prior games';
+    return '';
+  }
+  function league76(f,a){
+    const p=prior76(f);
+    if(!p)return '';
+    const line=(title,x)=>x[0]?'<div class="row76"><span>'+escape(title)+'<small>'+x[0]+' matches'+(x[0]<8?' · small sample':'')+'</small></span><b>'+decimal(x[1])+'</b><b>'+x[2]+'/'+x[0]+'</b></div>':'';
+    const b=p.band, target=b&&b[2]&&!f.allocation69?.revised?
+      '<div class="band76"><b>Targets of '+b[0]+'–'+b[1]+'</b><br>'+b[3]+' of '+b[2]+' chased in the competition'+(b[2]<8?' · small sample':'')+(b[4]?'<br>'+b[5]+' of '+b[4]+' here'+(b[4]<8?' · small sample':''):'')+'</div>':'';
+    const effect=a?.win&&a.venue76&&f.teams.includes(a.venue76.team)&&Number.isFinite(a.venue76.points)?a.venue76:null;
+    return '<section class="panel lg76" aria-label="Match patterns"><small>Match patterns · '+escape(p.format)+' · '+escape(p.scope)+'</small><h3>'+escape(p.name)+'</h3>'+
+      '<div class="row76 cap76"><span>Earlier games</span><span>1st avg</span><span>Chased</span></div>'+
+      line('Competition',p.league)+line('At this venue',p.ground)+line('Competition here',p.home)+target+
+      (effect?'<div class="impact76">'+escape(effect.team)+' · venue effect '+(Math.abs(effect.points)<.05?'under 0.1':(effect.points>0?'+':'')+effect.points.toFixed(1))+' percentage points vs neutral</div>':'')+
+      '<small>Historical results, not live odds. Same format and category, regulation wins before '+escape(p.before)+'. Ties and shortened matches excluded.</small></section>';
   }
   function reasons69(f,a){
     const p=f.periods?.at(-1),x=f.currentRoles66, left=f.allocation69?.remaining, g=f.ground69;
@@ -1274,6 +1301,8 @@
     const r=[];
     if(a?.sensitivity72)r.push(a.sensitivity72==='split'?'History and current score point to different favourites.':'The win estimate depends heavily on past matches.');
     if(f.need69>0&&left>0)r.push(f.need69+' from '+left+' balls · '+decimal(f.need69*6/left)+' per over needed');
+    const league=prior76(f),pattern=league&&reason76(f,league);
+    if(pattern)r.push(pattern);
     const stand=f.sheet69?.sheets?.at(-1)?.partnerships?.at(-1),ids=f.active69;
     if(stand&&!stand.closed74&&ids?.striker&&ids?.non_striker&&stand.ids74?.includes(ids.striker)&&stand.ids74.includes(ids.non_striker)&&
         Number.isInteger(stand.score?.runs)&&Number.isInteger(stand.score?.balls))r.push('Current stand · '+stand.score.runs+' off '+stand.score.balls);
@@ -1429,7 +1458,7 @@
   function venue69(f){
     const g=f.ground69;
     if(!f.venue&&!g)return '';
-    return zone('venue',escape(f.venue||'Ground'),g&&g.until>now()?'<div class="avg69"><strong>'+g.avg+'</strong><div>Average first-innings score · previous 24 months<small>'+escape(g.format)+' · '+(g.gender==='female'?'Women':'Men')+' · '+(g.international71?'internationals':'all competitions')+' · '+g.n+' innings'+(g.n<8?' · limited sample':'')+'</small></div></div>'+
+    return zone('venue',escape(f.venue||'Ground'),g&&g.until>now()?'<div class="avg69"><strong>'+g.avg+'</strong><div>Average first-innings score · previous 24 months<small>'+escape(g.format)+' · '+(g.gender==='female'?'Women':'Men')+' · '+(g.international71?'internationals':g.domestic76?'domestic':'all competitions')+' · '+g.n+' innings'+(g.n<8?' · limited sample':'')+'</small></div></div>'+
       (g.typical71?hint('Middle half · '+g.typical71.join('–')+' runs · '+g.wickets71+' wickets on average'):'')+hint(escape(g.start||g.first)+' – before '+escape(g.before||g.last)+' · covered games only'+(g.archive?' · Cricsheet':'')+(g.extra?' · Roanuz':'')):hint('No matching two-year sample available.'))
   }
   function premium69(f,a,route,toss,heading,extra,classic){
@@ -1446,7 +1475,7 @@
       const win=win69(f,a)||(f.preHold71?hint(escape(f.preHold71)):wait?'<div class="held71 panel"><b>Win estimate paused</b>'+hint(escape(disconnected||delayed(f)?'Waiting for a fresh score.':f.reason||'Checking the current delivery.'))+'</div>':'');
       body='<div class="hub69"><div class="stack">'+win+matchup69(f)+insight69(f,a)+
         (a?quick54(f,a,'')+numbers47(a,'')+over47(f,a)+ahead47(f,a):!wait&&f.status==='Live'&&!f.pause?hint(escape(delayed(f)?'Last known score · estimates paused.':f.reason||'Win estimate unavailable.')):'')+
-        '</div><aside class="stack">'+toss+venue69(f)+sky+spotlight71(f)+audit71(f)+(a?classic:'')+'</aside></div>'+(f.status==='Upcoming'?players69(f,true):'')
+        '</div><aside class="stack">'+league76(f,a)+toss+venue69(f)+sky+spotlight71(f)+audit71(f)+(a?classic:'')+'</aside></div>'+(f.status==='Upcoming'?players69(f,true):'')
     }
     return route+scoreboard(f)+(heading||'<div class="time69">'+minute69(f)+'</div>')+tabs+panel62(f)+body
   }

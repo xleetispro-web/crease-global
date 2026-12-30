@@ -167,6 +167,9 @@ def apply_one(c,s,now):
         else:r.state(c,hookRecoveryAt74=now)
     return True
 
+def no_retry76(entry,s,match,op):
+    return entry.get('pin')==s['pin'] and entry.get('rejected76')==[op,match.get('status'),match.get('start')]
+
 def maintain(c,s,t):
     if not enabled(c,s,t) or get(c,'subScan72',0)>t:return
     with c:
@@ -175,6 +178,7 @@ def maintain(c,s,t):
             mid=entry['mid']
             m=get(c,'summary:'+mid,{})
             if entry.get('pin')!=s['pin'] or entry.get('stop') or entry.get('retry',0)>t:continue
+            if no_retry76(entry,s,m,'unsubscribe'):continue
             if (entry.get('ok') or entry.get('pending75')) and (m.get('status')=='Completed' or t>=entry.get('deadline',0)):
                 r.enqueue(c,'unsubscribe',[mid],t,1)
         if get(c,'cap:subscribe')=='Denied':return
@@ -184,11 +188,13 @@ def maintain(c,s,t):
             m=get(c,'summary:'+mid,{})
             if m.get('status')=='Completed':continue
             sub=state(c,mid)
+            if no_retry76(sub,s,m,'subscribe'):continue
             if sub.get('stop') or sub.get('retry',0)>t or sub.get('until',0)>t+(0 if sub.get('pending75') else 300):continue
             r.enqueue(c,'subscribe',[mid],t,1)
 
 def subscription(c,s,k,mid,t):
     want=k=='subscribe';old=state(c,mid);m=get(c,'summary:'+mid,{})
+    if no_retry76(old,s,m,k):return
     if want and (not enabled(c,s,t) or old.get('retry',0)>t):return
     if want:
         watch=get(c,'watch72:'+mid)
@@ -201,6 +207,7 @@ def subscription(c,s,k,mid,t):
     # Keep durable idempotency state before POST. Subscription API is idempotent per match and method.
     name='websub:'+mid
     current=dict(old,mid=mid,pin=s['pin'],deadline=deadline,acceptUntil=t+60,retry=t+120)
+    current.pop('rejected76',None)
     with c:put(c,name,current,r.bound(s,t))
     try:
         payload,_=r.fetch(c,s,k,[mid],None)
@@ -230,6 +237,9 @@ def subscription(c,s,k,mid,t):
         with c:
             if s!=r.scope(c):return
             delay=21600 if isinstance(exc,r.Hold) and str(exc) in ('HTTP 402','HTTP 403','HTTP 404') else 300
+            if isinstance(exc,r.Hold) and str(exc).startswith('HTTP 400 /'):
+                current['rejected76']=[k,m.get('status'),m.get('start')]
+                add(c,'rejectedHooks76');delay=0
             put(c,name,dict(current,retry=t+delay,acceptUntil=0),r.bound(s,t))
             add(c,'subscriptionFailures');r.state(c,subscriptionError=k+' · '+(str(exc) if isinstance(exc,r.Hold) else 'Invalid or unavailable response'))
         return

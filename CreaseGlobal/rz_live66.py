@@ -174,9 +174,22 @@ def model(m,seq,revision,c=None,s=None):
         joint=dict(wicket=a['probs']['wicket']),proof=dict(model=dict(version=core.MODEL),selected=dict(method=a['wicket_method'])))
     visitor=forecast34.targets(doc,len(bb))
     visitor['reference52']=revision
+    effect=(a.get('match') or {}).get('venue76')
+    if visitor.get('win') and not last['target'] and effect and effect.get('team')==model_row.get('team'):
+        visitor['venue76']=dict(team=last['team'],points=effect['points'])
     alert=(doc.get('match') or {}).get('sensitivity72')
     if visitor.get('win') and not last['target'] and alert in ('split','wide'):visitor['sensitivity72']=alert
     research=cx.shadow72(model_row,bb,cur,rows.get('chase') or {})
+    # Research uses the same accepted prefix as the published forecast. Never substitute for a held win.
+    pattern=None
+    if c is not None and s and s.get('forecast') and s.get('transfer') and last.get('target'):
+        try:
+            import league76
+            facts=get(c,'facts69:'+m['mid'],{})
+            p=facts.get('pattern76')
+            if p and facts.get('scope')==mx.cohort(m) and facts.get('until',0)>now and p['before']<=min(r.day(now),r.day(m['start'])):
+                pattern=league76.shadow(p,visitor)
+        except (KeyError,ValueError,TypeError,ArithmeticError,sqlite3.Error):pass
     votes=[{k:v.get(k) for k in ('name','wicket','weight','version')} for v in a['engines']]
     for vote in votes:vote['version']=vote.get('version') or core.MODEL
     try:
@@ -189,7 +202,7 @@ def model(m,seq,revision,c=None,s=None):
             if 'wicket' in sixth:votes.append(dict(sixth,name='Sixth Sense'))
         elif not sixth:sixth=dict(held='No eligible local cohort or model policy hold')
     except Exception as exc:sixth=dict(held=type(exc).__name__)
-    return dict(view=visitor,shadow72=research,feature='rz-prefix-66',version=core.MODEL,votes=votes,method=a['wicket_method'],us=trace.get('us'),
+    return dict(view=visitor,shadow72=research,pattern76=pattern,feature='rz-prefix-66',version=core.MODEL,votes=votes,method=a['wicket_method'],us=trace.get('us'),
         sixth=(sixth or {}).get('held') or ('Shadow' if len(votes)>5 else 'Unavailable'),
         elapsedMs=(time.perf_counter()-mark)*1000)
 def record(c,s,m,seq,rev,t):

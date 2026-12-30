@@ -192,6 +192,11 @@ def forecast(meta,balls):
         if not all(math.isfinite(v) and 0<=v<=1 for v in (pa,pb,tie)) or not math.isclose(pa+pb+tie,1.):return out
         out.update(status="Enabled",method=METHODS[method],win1=pa,win2=pb,tie=tie,
                    reason="Regulation only. Tie probability uses a historical group rate.")
+        if batting and method=='full' and 'v'+str(meta.get('venue') or '') in model['timeline']:
+            # Remove only the actual venue feature. No extra model call or hypothetical scoreline.
+            neutral=list(x);neutral[8]=0.
+            without=probabilities(logits(ctx,model,neutral)['full'],tie)[0]
+            out['venue76']=dict(team=first,points=round(((pa if first==a else pb)-without)*100,3))
         if batting and method=='full' and 'score' in odds:
             # Compare the same innings, order and frozen tie prior. Never publish the alternative.
             a0,b0,_=probabilities(odds['score'],tie)

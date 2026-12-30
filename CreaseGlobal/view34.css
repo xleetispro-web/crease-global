@@ -800,3 +800,11 @@ html:not([data-motion=off]) .roster60 li:focus-within .role62{animation:gold62 .
 @media(max-width:410px){#board .nav69 button{font-size:clamp(10px,3.05vw,12px);letter-spacing:0;white-space:normal;overflow-wrap:anywhere}#board .face69{gap:5px}}
 @media(prefers-reduced-motion:no-preference){html:not([data-motion=off]) #board .scoreboard.fx50[data-fx50=delivery]{animation:score74 .6s ease-out}}
 @keyframes score74{from{box-shadow:inset 3px 0 var(--accent);background-color:color-mix(in srgb,var(--accent) 12%,var(--surface))}to{box-shadow:inset 0 0 transparent}}
+#board .lg76{display:grid;gap:9px;align-content:start;font-variant-numeric:tabular-nums}
+#board .lg76 h3{margin:0;font-size:19px}
+#board .lg76 small{display:block;line-height:1.45}
+#board .row76{display:grid;grid-template-columns:minmax(0,1fr) minmax(52px,.45fr) minmax(66px,.55fr);gap:6px;align-items:center;border-top:1px solid var(--line);padding-top:8px;font-size:14px;overflow-wrap:anywhere}
+#board .row76>:not(:first-child){text-align:right}
+#board .row76 b{white-space:nowrap}
+#board .lg76 .cap76{font-size:12px;color:var(--muted);border:0}
+#board .band76,#board .impact76{border-left:3px solid var(--accent);padding:5px 0 5px 11px;font-size:14px;line-height:1.48}

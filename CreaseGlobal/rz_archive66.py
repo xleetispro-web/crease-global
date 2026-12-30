@@ -130,7 +130,7 @@ def server_tick(c,cfg,t):
     ticket=digest(parts)
     # Aggregate telemetry only. Never send auth settings, tokens or raw response logs.
     metrics={k[6:]:n for k,n in c.execute("select id,v_count from cg_ext_roanuz66 where id glob 'count:*'")
-             if k[6:] in ('requests','unique','corrections','duplicates','embeddedOverHits','inlineCommentOvers','sharedFixturePages','forecasts','bytes','socketMessages','retries','failures','acked','unverifiedOutcomes','purpose.balls','purpose.match','purpose.winning','purpose.commentary','traffic.live','traffic.history','traffic.discovery','traffic.reference','webhookAccepted','hookFull','duePollsReplaced','hookDuplicates','hookInvalidFull','hookReconcile','subscribeOK','subscribeQueued75','confirmedHooks75','subscriptionFailures','duplicateTransport74')}
+             if k[6:] in ('requests','unique','corrections','duplicates','embeddedOverHits','inlineCommentOvers','sharedFixturePages','forecasts','bytes','socketMessages','retries','failures','acked','unverifiedOutcomes','purpose.balls','purpose.match','purpose.winning','purpose.commentary','traffic.live','traffic.history','traffic.discovery','traffic.reference','webhookAccepted','hookFull','duePollsReplaced','hookDuplicates','hookInvalidFull','hookReconcile','subscribeOK','subscribeQueued75','confirmedHooks75','rejectedHooks76','subscriptionFailures','duplicateTransport74')}
     health=dict(counts=metrics,observed=t,winning=get(c,'cap:winning','Unverified'))
     wire.release('roan66',dict(ticket=ticket,items=parts,usage69=health,want72=sense72.needed(c,s,t)),cfg,until)
     with c:put(c,'flight',dict(ticket=ticket,hashes=list(parts),until=until),until)

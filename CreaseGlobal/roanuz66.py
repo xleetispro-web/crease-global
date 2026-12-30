@@ -309,7 +309,9 @@ def owner(c,q):
                     for name,v,_,end,_ in list(listing(c,'websub:')):
                         if v.get('pin')==s['pin'] and v.get('deadline',0)>time.time() and get(c,'summary:'+v['mid'],{}).get('status')!='Completed':
                             remove(c,'task:'+digest(['unsubscribe',[v['mid']]]))
-                            if not v.get('ok'):put(c,name,dict(v,retry=0,stop=False,until=0),end)
+                            if not v.get('ok') and not v.get('pending75'):
+                                v.pop('rejected76',None)
+                                put(c,name,dict(v,retry=0,stop=False,until=0),end)
                 else:
                     remove(c,'webhookBinding72')
                     # Disabling ingestion must not keep receiving previously subscribed matches.
@@ -389,6 +391,15 @@ def request(c,s,k,args,token=None,headers=None):
                 until=min(bound(s,now),now+86400)
                 put(c,'rankMiss73:'+digest(args),until,until)
     if code==304:return None,h
+    if code==400 and k in ('subscribe','unsubscribe'):
+        # Never retain/relay provider bodies, project identifiers or credentials.
+        text=b[:16384].decode('utf8','ignore').lower()
+        bucket=next((label for word,label in (
+            ('already subscribed','already subscribed'),('not configured','endpoint not configured'),
+            ('invalid match','invalid match'),('not supported','unsupported'),
+            ('not allowed','not allowed'),('not enabled','not enabled'),('expired','expired'))
+            if word in text),'request rejected')
+        raise Hold('HTTP 400 / '+bucket)
     if code==202 and k in ('subscribe','unsubscribe'):
         # An asynchronous acknowledgement is not an active delivery. Do not
         # retain provider bodies or treat a denied/mismatched response as queued.

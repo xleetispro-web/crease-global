@@ -65,6 +65,19 @@ class Accepted(unittest.TestCase):
             self.assertFalse(any(v['k']=='subscribe' for _,v,*_ in r.listing(self.c,'task:')))
             wh.subscription(self.c,self.s,'subscribe','abc',edge)
             network.assert_not_called()
+    def test_reject_once_per_match_status(self):
+        body=b'{"error":"invalid match","detail":"redaction-sentinel"}'
+        with patch.object(r,'http',return_value=(400,{},body,len(body))) as http:
+            for offset in (0,900,1600):
+                wh.subscription(self.c,self.s,'subscribe','abc',self.t+offset)
+            self.assertEqual(http.call_count,1)
+            self.assertNotIn('redaction-sentinel',str(r.status(self.c)))
+            self.assertFalse(wh.owns(self.c,'abc',self.t))
+            self.assertEqual(self.send(),403)
+            r.put(self.c,'summary:abc',dict(status='Live',start=self.t))
+            self.c.commit()
+            wh.subscription(self.c,self.s,'subscribe','abc',self.t+1620)
+            self.assertEqual(http.call_count,2)
     def test_expiry(self):
         self.queue(b'{"data":{"match_key":"abc"}}')
         self.t=wh.state(self.c,'abc')['until']+1

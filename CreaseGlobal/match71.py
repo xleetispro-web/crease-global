@@ -48,7 +48,9 @@ def canonical(m):
     return (m.get('gender')=='female' and len(ids)==2 and set(ids)==set(NATIONS)
         and all(NATIONS[k][0]==n for k,n in zip(ids,m['teams'],strict=True)))
 def outcome_inputs(m,row):
-    if not canonical(m):return row
+    if not canonical(m):
+        import league76
+        return league76.inputs(m,row)
     # Canonical team names are internal to the women's model partition.
     idx=dict(NATIONS.values())
     meta=dict(row,teams=[idx[x] for x in m['teams']],scope='International')
@@ -56,7 +58,9 @@ def outcome_inputs(m,row):
     if m.get('ground')==VENUE:meta['venue']='Senwes Park, Potchefstroom'
     return meta
 def restore(m,w):
-    if not w or not canonical(m):return w
+    if not w or not canonical(m):
+        import league76
+        return league76.original(m,w)
     aliases={b:a for a,b in NATIONS.values()}
     return {k:(aliases.get(v,v) if k in ('team1','team2','chaser') else v) for k,v in w.items()}
 
@@ -97,6 +101,8 @@ def rankings(c,m,t):
 def circuit74(m):
     import re
     if canonical(m):return 'International'
+    import league76
+    if league76.league(m):return 'Domestic'
     league=re.sub(r'\s+20\d\d(?:[-/](?:20)?\d\d)?$','',m.get('league') or '').replace(chr(8217),"'").strip()
     # Classify only named competitions. A player's country or name never assigns a circuit.
     if league in {"Big Bash League","Women's Big Bash League","Super Smash","Women's Super Smash",

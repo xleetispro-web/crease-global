@@ -1,11 +1,11 @@
 """Projection of a single accepted score. Network work is confined to the collector."""
 import datetime as dt,json,math,re,time
-import match71 as cx
+import match71 as cx,league76
 import roanuz66 as r
 from roanuz66 import digest,get,put,listing,day
 from rz_events66 import label
 # Reviewed stadium IDs. No fuzzy joins across similarly named grounds.
-SITES={
+SITES={**league76.SITES,
  'c__stadium__bellerive_oval__a365b':('783a2b83','Bellerive Oval, Hobart'),
  'c__stadium__hagley_oval__d3aba':('7152cefb','Hagley Oval, Christchurch'),
  'c__stadium__melbourne_cricket_ground__1b031':('291a7a33','Melbourne Cricket Ground, Melbourne'),
@@ -17,7 +17,7 @@ def cutoff(t):
     d=dt.date.fromisoformat(day(t))
     try:return d.replace(year=d.year-2).isoformat()
     except ValueError:return d.replace(year=d.year-2,day=28).isoformat()
-def cohort(m):return digest([m.get(k) for k in ('ground','format','gender','start','ids','tour')])
+def cohort(m):return digest([m.get(k) for k in ('ground','format','gender','start','ids','tour','league','venue')])
 def ground(c,m,t):
     """Laptop-only. Store aggregates, never export game records or licensed source text."""
     import world
@@ -27,14 +27,15 @@ def ground(c,m,t):
     if fmt not in cap or not m.get('ground'):return
     hi=min(day(t),day(m['start']));lo=cutoff(m['start'])
     international=cx.canonical(m)
-    key='ground71:'+digest([m['ground'],m['gender'],fmt,hi,lo,international])
+    domestic=bool(league76.league(m))
+    key='ground71:'+digest([m['ground'],m['gender'],fmt,hi,lo,international,domestic])
     cached=get(c,key)
     if cached and t<cached['until']:return cached
     sample=[];fingerprints=set();excluded=0
     if vid:
         with world.database() as db:
             for g in db.execute('select id,date,innings,reason,result,scope from games where vid=? and format=? and gender=? and date>=? and date<? and "end"<? order by date,id',(vid,fmt,m['gender'],lo,hi,hi)):
-                if international and g['scope']!='International':continue
+                if international and g['scope']!='International' or domestic and g['scope']!='Domestic':continue
                 inn=json.loads(g['innings'])
                 if not inn:continue
                 f=inn[0];fingerprints.add((g['date'],f[1],f[2],f[3]))
@@ -51,13 +52,13 @@ def ground(c,m,t):
             if not row or row['keep']<=t:continue
             v=row['value']
             if v.get('ground')!=m['ground'] or v['status']!='Completed' or v.get('reduced') or v.get('target',{}).get('dl_applied'):continue
-            if international and not cx.canonical(v):continue
+            if international and not cx.canonical(v) or domestic and not league76.league(v):continue
             f=v['periods'][0];fp=(item['day'],f['runs'],f['wickets'],f['legal'])
             if fp in fingerprints or not f['done'] or f['legal']!=cap[fmt] and f['wickets']!=10:continue
             fingerprints.add(fp);sample.append((item['day'],f['runs'],f['wickets']));end=min(end,expires,row['keep'])
     if sample:
         sample.sort()
-        result=dict(n=len(sample),international71=international,avg=round(sum(x[1] for x in sample)/len(sample),1),first=sample[0][0],last=sample[-1][0],
+        result=dict(n=len(sample),international71=international,domestic76=domestic,avg=round(sum(x[1] for x in sample)/len(sample),1),first=sample[0][0],last=sample[-1][0],
             start=lo,before=hi,archive=n,extra=len(sample)-n,excluded=excluded,until=end,format=fmt,gender=m['gender'])
         if len(sample)>=8:
             scores=sorted(x[1] for x in sample)
@@ -82,6 +83,11 @@ def associations(c,m,t):
 def context(c,m,t):
     a=ground(c,m,t);ranks=associations(c,m,t)
     more=cx.contextual(c,m,t)
+    try:
+        pattern=league76.profile(m,t)
+        if pattern:more['pattern76']=pattern
+    except (OSError,ValueError,KeyError,TypeError,ArithmeticError,AttributeError,league76.sqlite3.Error):
+        r.add(c,'patternUnavailable76')
     if a or ranks or any(more.values()):return dict(scope=cohort(m),ground=a,ranks=ranks,**more)
 def identity(m):
     return digest({k:v for k,v in m.items() if k not in ('revision','received')})
@@ -205,6 +211,9 @@ def decorate(c,s,m,x,t):
     ctx=get(c,'facts69:'+m['mid'],{})
     if ctx.get('scope')!=cohort(m) or ctx.get('until',0)<=t:ctx={}
     g=ctx.get('ground')
+    pattern=ctx.get('pattern76')
+    if pattern and s.get('forecast') and s.get('transfer') and pattern['before']<=min(day(m['start']),day(t)):
+        x['pattern76']=dict(league76.public(pattern,m),until=ctx['until'])
     if g and t<g['until']:x['ground69']=g
     raw=get(c,'card:'+m['mid'],{})
     card=raw.get('value',{}) if raw.get('revision')==rev and raw.get('expires',0)>t else {}
