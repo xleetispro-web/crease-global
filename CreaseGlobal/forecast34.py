@@ -30,7 +30,11 @@ def targets(doc,attempts,history=False):
              attempt=attempts+1,legal=legal,unit=unit,innings=s['innings'],remaining=left,reasons=reasons)
     def held(key,model):
         why=str((doc.get('withheld') or {}).get(model,'')).lower()
-        if 'chase' in why or 'few runs' in why:
+        held_row=rows.get(model)
+        if (key=='win' and model=='chase' and isinstance(held_row,dict)
+                and held_row.get('status')=='Withheld' and held_row.get('reason')=='Large model disagreement'):
+            reasons[key]='The chase models disagree. The estimate will refresh when they agree.'
+        elif 'chase' in why or 'few runs' in why:
             reasons[key]='The chase can end before this estimate is reliable.'
         elif 'coverage' in why or 'support' in why or 'screen' in why:
             reasons[key]='Too few reliable comparisons in similar innings.'

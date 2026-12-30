@@ -61,6 +61,9 @@ def endpoint(project,kind,args):
     if kind=='auth':return '/v5/core/'+p+'/auth/'
     base='/v5/cricket/'+p+'/'
     a=list(map(key,args))
+    if kind in ('subscribe','unsubscribe'):
+        check(len(a)==1)
+        return base+'match/'+a[0]+'/'+kind+'/'
     if kind=='featured':return base+'featured-matches-2/'
     if kind in ('fixtures','history'):
         if not a:return base+'fixtures/'
@@ -97,6 +100,13 @@ def stamp(s):
 def scope(c):return get(c,'scope',{})
 def allowed(s,t):
     return bool(s and not s.get('paused') and not s.get('blocked') and (not s.get('end') or s['end']>t))
+def legacy_auto():
+    if not (core.DATA/'server35.flag').exists():return True
+    try:
+        with contextlib.closing(nowdb()) as c:
+            s=scope(c)
+            return not s or not (s.get('included') and s.get('project')) or get(c,'legacy72') is True
+    except sqlite3.Error:return True
 def remaining(s,state,t):
     left=state.get('left')
     if state.get('reset') and state['reset']<=t:left=None
@@ -106,7 +116,9 @@ def active_term(s,t):
     # Token expiry controls reauthentication, never the lifetime of a subscription.
     return bool(s.get('included') and (s['end']>t or (not s['end'] and s.get('rolling68'))))
 def bound(s,t):
-    if s.get('rolling68'):return min(t+WINDOW68,s.get('keep') or float('inf'),s.get('end') or float('inf'))
+    if s.get('rolling68'):
+        # A separately recorded retention end can outlast collection but never the agreed rolling window.
+        return min(t+WINDOW68,s.get('keep') or s.get('end') or float('inf'))
     return min(t+172800,s.get('keep') or s.get('end') or t+300)
 def retention(s,t):
     return bound(s,t) if s.get('rolling68') else s.get('keep',0)
@@ -179,10 +191,16 @@ def status(c):
     if s['blocked']:h.update(state='Needs attention',reason=s['blocked'])
     live=c.execute("select 1 from cg_ext_roanuz66 where id glob 'live:*' and v_end>? limit 1",(now,)).fetchone()
     if not live:h['mode']='Waiting for match'
+    elif h.get('webhookAt',0)>now-90:h['mode']='Webhook'
     elif h.get('mode')!='Socket' or now-h.get('pushAt',0)>90:h['mode']='REST fallback'
     counts={k[6:]:n for k,n in c.execute("select id,v_count from cg_ext_roanuz66 where id glob 'count:*'")}
     caps={k[4:]:obj for k,obj,*_ in listing(c,'cap:')}
-    h.update(saved=True,cap=None,scope={k:s[k] for k in (*FLAGS,'end','since','keep')},account=account,
+    import rz_push72
+    h.update(webhook=bool(s.get('pin') and get(c,'webhookBinding72')==s['pin']),
+             endpoint72='https://'+s['host']+rz_push72.PATH if s.get('host') else '',
+             hookQueue=c.execute("select count(*) from cg_ext_roanuz66 where id glob 'webjob:*'").fetchone()[0],
+             retentionHours=WINDOW68//3600 if s.get('rolling68') else None,
+             legacyAuto=get(c,'legacy72',False),saved=True,cap=None,scope={k:s[k] for k in (*FLAGS,'end','since','keep')},account=account,
              tokenEnd=get(c,'token',{}).get('expires'),metrics=counts,
              capabilities={k:caps.get(k,'Unverified') for k in CAPS},sync=get(c,'receipt',{}),
              pending=c.execute("select count(*) from cg_ext_roanuz66 where id glob 'batch:*'").fetchone()[0],
@@ -253,7 +271,7 @@ def owner(c,q):
     if q.get('action')=='status':
         activation.check(set(q)=={'op','action','provider'})
         return status(c)
-    activation.check(q.get('confirm') is True and q.get('action') in ('save','connect67','connect68','pause','resume'))
+    activation.check(q.get('confirm') is True and q.get('action') in ('save','connect67','connect68','pause','resume','hookOn','hookOff','legacyOn','legacyOff'))
     acct.reauth(c,q.get('current'))
     with LOCK,c:
         init(c)
@@ -264,7 +282,22 @@ def owner(c,q):
         else:
             activation.check(set(q)=={'action','op','current','confirm','provider'})
             s=scope(c);check(s)
-            put(c,'scope',dict(s,paused=q['action']=='pause'))
+            if q['action'] in ('hookOn','hookOff'):
+                if q['action']=='hookOn':
+                    check(s.get('push') and s.get('host') and active_term(s,time.time()) and allowed(s,time.time()))
+                    put(c,'webhookBinding72',s['pin'])
+                    remove(c,'cap:subscribe');remove(c,'subScan72');remove(c,'seed72')
+                    for name,v,_,end,_ in list(listing(c,'websub:')):
+                        if v.get('pin')==s['pin'] and v.get('deadline',0)>time.time() and get(c,'summary:'+v['mid'],{}).get('status')!='Completed':
+                            remove(c,'task:'+digest(['unsubscribe',[v['mid']]]))
+                            if not v.get('ok'):put(c,name,dict(v,retry=0,stop=False,until=0),end)
+                else:
+                    remove(c,'webhookBinding72')
+                    # Disabling ingestion must not keep receiving previously subscribed matches.
+                    for _,v,*_ in listing(c,'websub:'):
+                        if v.get('ok') and v.get('pin')==s['pin']:enqueue(c,'unsubscribe',[v['mid']],time.time(),0)
+            elif q['action'] in ('legacyOn','legacyOff'):put(c,'legacy72',q['action']=='legacyOn')
+            else:put(c,'scope',dict(s,paused=q['action']=='pause'))
         result=status(c)
     WAKE.set()
     return result
@@ -289,13 +322,23 @@ def request(c,s,k,args,token=None,headers=None):
     if left is not None:account['left']=left-1
     route=endpoint(s['project'],k,args)
     head={'Accept':'application/json','Accept-Encoding':'gzip'}
-    if k=='auth':head.update({'Content-Type':'application/json'})
-    else:head['rs-token']=token
+    post=enc({'api_key':s['api']}) if k=='auth' else None
+    if k!='auth':head['rs-token']=token
+    if k in ('subscribe','unsubscribe'):post=enc(dict(method='web_hook'))
+    if post:head['Content-Type']='application/json'
     if headers:head.update(headers)
     with c:
         add(c,'requests');add(c,'purpose.'+k);put(c,'account',account)
+        cat='discovery' if k in ('fixtures','featured') else 'reference'
+        if k=='history':cat='history'
+        if k in ('match','balls','commentary','winning','subscribe','unsubscribe'):
+            meta=get(c,'summary:'+args[0],{})
+            cat='history' if (get(c,'past72:'+args[0]) or
+                    meta.get('status')=='Completed' and meta.get('start',t)<t-86400) else 'live'
+        add(c,'traffic.'+cat)
+        add(c,'traffic.'+day(t)[:7]+'.'+cat)
     try:
-        code,h,b,size=http(BASE,route,enc({'api_key':s['api']}) if k=='auth' else None,head)
+        code,h,b,size=http(BASE,route,post,head)
     except Exception:
         with c:add(c,'failures')
         raise
@@ -317,9 +360,9 @@ def request(c,s,k,args,token=None,headers=None):
         put(c,'account',account)
         if code in (403,404) and k!='auth':put(c,'cap:'+k,'Denied' if code==403 else 'Unavailable for requested resource')
     if code==304:return None,h
-    if code!=200:raise Hold('HTTP '+str(code))
+    if code!=200 and not (k in ('subscribe','unsubscribe') and code==201):raise Hold('HTTP '+str(code))
     data=json.loads(b)
-    check(type(data)is dict and isinstance(data.get('data'),dict) and not data.get('error') and data.get('good',True) is True)
+    check(type(data)is dict and (isinstance(data.get('data'),dict) or (k in ('subscribe','unsubscribe') and data.get('data') is True)) and not data.get('error') and data.get('good',True) is True)
     return data,h
 
 def auth(c,s):

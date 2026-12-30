@@ -192,6 +192,12 @@ def forecast(meta,balls):
         if not all(math.isfinite(v) and 0<=v<=1 for v in (pa,pb,tie)) or not math.isclose(pa+pb+tie,1.):return out
         out.update(status="Enabled",method=METHODS[method],win1=pa,win2=pb,tie=tie,
                    reason="Regulation only. Tie probability uses a historical group rate.")
+        if batting and method=='full' and 'score' in odds:
+            # Compare the same innings, order and frozen tie prior. Never publish the alternative.
+            a0,b0,_=probabilities(odds['score'],tie)
+            full=pa if first==a else pb
+            if (a0-b0)*(2*full+tie-1)<0:out['sensitivity72']='split'
+            elif abs(full-a0)>.25:out['sensitivity72']='wide'
         if batting and n*5<limit:
             out.setdefault("warning","Early innings. The reliability screen pools observations across the innings.")
         if decision["matches"]<100:

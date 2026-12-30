@@ -141,7 +141,9 @@ def run(gateway,env,start,serve_request):
         import members44
         env.pop('crease.members44',None)
         if ticket['mode']!='viewer' or not settings.get('stream'):return unavailable(start,'403 Forbidden')
-        if viewer_edge34.allowed(env):env.pop('HTTP_COOKIE',None)
+        import rz_push72
+        if rz_push72.route(env):env.pop('HTTP_COOKIE',None)
+        elif viewer_edge34.allowed(env):env.pop('HTTP_COOKIE',None)
         elif members44.route(settings,env):
             settings=dict(settings,registration=env['crease.members44']['registration'])
         else:return unavailable(start,'403 Forbidden')

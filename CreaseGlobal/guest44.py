@@ -526,6 +526,51 @@ def guest_index(env,respond,p,path):
     entry='<url><loc>https://'+host+'/</loc></url>' if allowed else ''
     return respond('200 OK',('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+entry+'</urlset>').encode(),'application/xml')
 
+def roanuz_public71(c,p,t,*,member=False):
+    """Anonymous forecast permission for this host, bound to the Roanuz project only."""
+    import connections62,rz_live66
+    ticket=connections62.ticket(p)
+    legacy=ticket.get('connection62')
+    # Keep private/customer-only audiences private. The Sportmonks project
+    # deadline is not the Roanuz deadline. Never set global forecast flags.
+    if legacy is not None:
+        if not isinstance(legacy,dict) or legacy.get('host')!=p.get('primary'):return False
+        if legacy.get('kind')!='public65' and not (member and legacy.get('kind')=='liveModel'):return False
+    try:
+        s=rz_live66.grant(c,p,t)
+        return bool(p.get('primary') and s and s.get('forecast') is True and s.get('display') is True
+                    and (not s.get('keep') or s['keep']>t))
+    except (sqlite3.Error,ValueError,TypeError,AttributeError,KeyError,OSError):
+        return False
+
+def rz_id71(value):
+    return bool(re.fullmatch(r'8[0-9]{14}',str(value)))
+
+def rz_card71(card):
+    return card.get('source66')=='Roanuz' and rz_id71(card.get('id'))
+
+def filter_forecasts71(p,out,at):
+    """Filter on exit, including mixed-source pages. Never mutate cached objects."""
+    import connections62
+    regular=not connections62.ticket(p).get('connection62') or connections62.public_forecasts(p)
+    rz=None
+    def allowed(card):
+        nonlocal rz
+        if card.get('source66')!='Roanuz':return regular
+        if not rz_card71(card):return False
+        if rz is None:
+            with _reader() as c:rz=roanuz_public71(c,p,at)
+        return rz
+    def visible(card):
+        if not (card.get('forecast') or card.get('outlook69')) or allowed(card):return card
+        safe=dict(card,locked=True)
+        safe.pop('forecast',None);safe.pop('outlook69',None)
+        return safe
+    if out.get('match') and not out.get('openData'):out=dict(out,match=visible(out['match']))
+    if out.get('sections'):
+        out=dict(out,sections={k:dict(v,items=[visible(item) for item in v['items']]) for k,v in out['sections'].items()})
+    return out
+
 def page(env,respond):
     import health47
     health47.sample()
@@ -566,14 +611,7 @@ def page(env,respond):
             out['archiveAvailable']=open_results40.permit(p)
     import style50
     # Paid forecast eligibility is evaluated by the member endpoint only.
-    if (connections62.ticket(p).get('connection62') and not connections62.public_forecasts(p)
-            and ((out.get('match') or {}).get('forecast') or (out.get('match') or {}).get('outlook69')) and not out.get('openData')):
-        card=dict(out['match'])
-        card.pop('forecast',None)
-        card.pop('outlook69',None)
-        out=dict(out,match=dict(card,locked=True))
-    if out.get('sections') and connections62.ticket(p).get('connection62') and not connections62.public_forecasts(p):
-        out=dict(out,sections={k:dict(v,items=[{a:b for a,b in item.items() if a!='outlook69'} for item in v['items']]) for k,v in out['sections'].items()})
+    out=filter_forecasts71(p,out,at)
     if (out.get('match') or {}).get('forecast'):
         with _reader() as c:
             if not style50.policy(c)['reviewer']:

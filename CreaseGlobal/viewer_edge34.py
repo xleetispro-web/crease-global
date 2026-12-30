@@ -192,7 +192,12 @@ def config(p,proof,port,host):
  skip_install_trust
  log default {{
   output stderr
-  format json
+  format filter {{
+   wrap json
+   fields {{
+    request>headers>Rs-Api-Key delete
+   }}
+  }}
  }}
  servers {{
   protocols h1 h2
@@ -205,6 +210,16 @@ https://{h} {{
    dir https://acme-v02.api.letsencrypt.org/directory
    trusted_roots "{issuer37.root_file()}"{challenge}
   }}
+ }}
+ @cricketHook {{
+  method POST
+  path /push/roanuz
+ }}
+ handle @cricketHook {{
+  request_body {{
+   max_size 491520
+  }}
+  {upstream(port)}
  }}
  @changes {{
   method GET

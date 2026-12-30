@@ -189,6 +189,35 @@ class Trial(unittest.TestCase):
             teams={k:dict(key=k,name=k) for k in 'ab'},players={k:dict(player=dict(key=k,name=k)) for k in 'ABC'},
             play=dict(innings_order=['a_1'],live=dict(innings='a_1',last_ball_key='e11',striker_key='A',non_striker_key='B',bowler_key='C'),
                 innings={'a_1':dict(score=dict(runs=11,balls=11),wickets=0)},related_balls=balls))
+    def test_terminal_result_reuses_only_reconciled_delivery(self):
+        c=self.c;s=dict(self.s,transfer=True,keep=self.t+8000,display=True,commentary=True)
+        r.put(c,'scope',s)
+        d=self.sample_pull('terminal');d['format']='t20'
+        def ingest(delta):
+            collector.accept(c,s,'match',['terminal'],d,self.t+delta)
+        ingest(0)
+        self.assertTrue(r.get(c,'complete:terminal'))
+        r.put(c,'pending:terminal',{'rev':'prior'})
+        d.update(status='completed',play_status='result')
+        play=d['play'];play['live']['last_ball_key']='e12'
+        play['innings']['a_1'].update(score=dict(runs=12,balls=12),is_completed=True)
+        ingest(1)
+        self.assertFalse(r.get(c,'complete:terminal'))
+        self.assertFalse(r.get(c,'infer:terminal'))
+        queue=[(v['args'],priority) for _,v,_,_,priority in r.listing(c,'task:') if v['k']=='balls']
+        self.assertIn((['terminal','a_1_2'],1),queue)
+        balls=play['related_balls']
+        balls['e12']=dict(balls['e11'],key='e12',overs=[1,6],entry_time=self.t-1)
+        real=balls.pop('e8')
+        ingest(2)
+        self.assertFalse(r.get(c,'complete:terminal'))
+        balls['e8']=real
+        ingest(3);ingest(4)
+        self.assertTrue(r.get(c,'finished:terminal'))
+        self.assertTrue(r.get(c,'infer:terminal'))
+        self.assertEqual(r.get(c,'over:terminal:a_1_2')['balls'][-1]['id'],'e12')
+        self.assertEqual(r.status(c)['metrics']['unique'],12)
+        self.assertFalse([v for _,v,*_ in r.listing(c,'task:') if v['k']=='balls'])
     def test_match_and_socket_share_verified_prefix(self):
         import rz_live66
         c=self.c;s=dict(self.s,transfer=True,keep=self.t+8000,display=True,commentary=True)

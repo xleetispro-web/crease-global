@@ -3,7 +3,7 @@ import contextlib,datetime,sqlite3,time
 import roanuz66 as r,rz_events66 as ev
 from roanuz66 import get,put,listing,digest,check
 def source(c,row,*,postmatch=False):
-    mid=row['mid'];prefix='snap:'+mid+':'
+    mid=row['mid'];check(not get(c,'prospective71:'+mid),'Protected prospective match');prefix='snap:'+mid+':'
     m=get(c,prefix+'match')['value']
     seq=ev.reconcile(m,[item['value'] for _,item,*_ in listing(c,prefix+'over:')])
     check(digest(seq)==row['sha'] and ev.standard(m))
@@ -115,7 +115,7 @@ def recent_fit(c,t):
     import archive29 as ar,train29,features29 as f
     groups={}
     for _,v,_,e,n in listing(c,'recent:'):
-        if e>t+600:groups.setdefault(v['group'],[]).append((v,e,n))
+        if e>t+600 and not get(c,'prospective71:'+v['mid']):groups.setdefault(v['group'],[]).append((v,e,n))
     labels=[]
     for name,old,*_ in list(listing(c,'freshFit:')):
         if old['group'] not in groups:
@@ -170,8 +170,12 @@ def recent_fit(c,t):
 def cycle(c):
     if (r.core.DATA/'server35.flag').exists():return
     groups={};t=time.time()
+    # Scan only compact row stamps. Any input change, revocation or expiry invalidates the shortcut.
+    snapshot=digest(list(map(tuple,c.execute("select id,v_at,v_end,v_count from cg_ext_roanuz66 where ((id glob 'eligible:*' and v_end>?) or (id glob 'recent:*' and v_end>?) or id glob 'prospective71:*' or id glob 'freshFit:*') order by id",(t+3600,t+600)).fetchall())))
+    marker=get(c,'trainingScan72',{})
+    if marker.get('snapshot')==snapshot and marker['next']>t and get(c,'work'):return
     for _,v,_,e,n in listing(c,'eligible:'):
-        if e>t+3600:groups.setdefault((v['group'],v['cut']),[]).append((v,e,n))
+        if e>t+3600 and not get(c,'prospective71:'+v['mid']):groups.setdefault((v['group'],v['cut']),[]).append((v,e,n))
     holds=[]
     try:recent=recent_fit(c,t)
     except Exception as exc:recent='Recent fit held · '+type(exc).__name__
@@ -182,6 +186,7 @@ def cycle(c):
         except Exception as exc:reason='Research held · '+type(exc).__name__
         if not reason:break
         holds.append(reason)
+    with c:put(c,'trainingScan72',dict(snapshot=snapshot,next=t+300),t+300)
     result=get(c,'work',{})
     if result.get('completed'):
         if result.get('recent68','')!=recent:

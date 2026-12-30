@@ -161,6 +161,15 @@ def overview34(c):
                             issued=max(issued,default=None),predictions=len(issued),period=feed.get('period_seconds'))
     except (KeyError,TypeError,ValueError,OSError,sqlite3.Error):
         result['feed']=None
+    try:
+        import rz_live66,roanuz66
+        active=roanuz66.scope(c)
+        if active and active.get('included'):
+            result['feed']=rz_live66.overview72(c,active,now)
+            if result.get('site') and rz_live66.grant(c,policy,now):
+                # Presentation only. Never write an inferred grant back into policy.
+                result['site'].update(fixtures=True,scores=True,forecasts=bool(active.get('forecast') or policy.get('forecasts')),source='Roanuz')
+    except (KeyError,TypeError,ValueError,OSError,sqlite3.Error):pass
     return result
 
 def provider34(c,q,gateway=None):

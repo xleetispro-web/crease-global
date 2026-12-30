@@ -113,6 +113,9 @@ def resources():
 
 def due(name,*,preview=False):
     """Reserve before dispatch. Counters survive resets and cannot grant provider rights."""
+    if name in ('major','trial_fields','trial_history','major_context','discovery','incremental'):
+        import roanuz66
+        if not roanuz66.legacy_auto():return False
     if name not in CHANNELS:return True
     try:
         with LOCK:

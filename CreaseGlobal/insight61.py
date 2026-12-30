@@ -235,12 +235,14 @@ def consent(cfg):
     return code([cfg['pin'],cfg['since'],cfg.get('major'),cfg.get('major_since')])
 def _read(p,k,now):
     import guest44
-    if k.isdigit() and not (p.get('fixtures') and p.get('scores') and archive.permit(p)
+    rz=guest44.rz_id71(k)
+    if k.isdigit() and not rz and not (p.get('fixtures') and p.get('scores') and archive.permit(p)
             and 'sportmonks' in p.get('sources34',())):return
     # The exact same licensed projection and active-source checks as the browser.
     INTERNAL.active=True
     try:f=(guest44.read(p,k,'',now) or {}).get('match')
     finally:INTERNAL.active=False
+    if rz and (not f or not guest44.rz_card71(f)):return
     if not f or str(f.get('id'))!=k or f.get('pause') or f.get('displayStatus'):return
     if f['status']=='Live' and not now<f.get('freshUntil',0):return
     return f
@@ -250,7 +252,8 @@ def current(cfg,j):
     if nw._config()!=cfg or not cfg.get('enabled') or not worker.enabled():return False
     import connections62
     p=connections62.effective(hosting44.read()['policy']);now=time.time()
-    if not archive.permit(p) or now>=j['end']:return False
+    import guest44
+    if now>=j['end'] or (not archive.permit(p) and not guest44.rz_id71(j['id'])):return False
     f=_read(p,j['id'],now)
     return bool(f and packet(f,now)['snapshot']==j['snapshot'])
 
@@ -380,17 +383,18 @@ def run(cfg):
     if not (core.DATA/'server35.flag').is_file() or not cfg.get('enabled'):return
     import connections62
     p=connections62.effective(hosting44.read()['policy']);now=time.time()
-    if not archive.permit(p):
-        clear('Open match coverage inactive')
-        return
-    ids={k:f['start'] for k,f in diary.snapshot(now)[0].items() if f.get('start') and
+    open_allowed=archive.permit(p)
+    ids={k:f['start'] for k,f in (diary.snapshot(now)[0] if open_allowed else {}).items() if f.get('start') and
         (now-(518400 if f.get('status')=='Live' else 43200))<f['start']<=now+172800 and not f.get('dateOnly')}
     with core.db() as c:
         diary.init(c)
-        if cfg.get('major') and p.get('fixtures') and p.get('scores'):
+        if open_allowed and cfg.get('major') and p.get('fixtures') and p.get('scores'):
             for k,t in c.execute("""select id,start from major_fixtures where status in ('Upcoming','Live','Completed')
                    and start between ? and ? and (status='Live' or start>?) order by start limit 256""",(now-518400,now+172800,now-43200)):
                 ids[str(k)]=t
+        # No licensed score or provider commentary leaves this machine. The existing
+        # consent, anonymous evidence selectors and monthly reservation still apply.
+        if cfg.get('major'):
             import rz_live66,roanuz66
             if rz_live66.grant(c,p,now):
                 for _,item,_,end,_ in roanuz66.listing(c,'fixture:'):

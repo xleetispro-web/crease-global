@@ -95,6 +95,7 @@ def outlook(m,forecast,t):
     p=[w.get(k) for k in ('win1','win2','tie')]
     if (len(m['periods'])==1 and {w.get('team1'),w.get('team2')}==set(m['teams'])
         and all(type(x) in (int,float) and 0<=x<=1 for x in p) and abs(sum(p)-1)<1e-7):
+        if forecast.get('sensitivity72') in ('split','wide'):meta['sensitivity72']=forecast['sensitivity72']
         return dict(meta,kind='regulation',teams=[w['team1'],w['team2']],prob=p)
 def header(m,public):
     if m.get('dayNumber'):public['matchDay69']=m['dayNumber']
@@ -200,7 +201,7 @@ def decorate(c,s,m,x,t):
     raw=get(c,'card:'+m['mid'],{})
     card=raw.get('value',{}) if raw.get('revision')==rev and raw.get('expires',0)>t else {}
     x['sheet69']=public_card(cx.roster(c,m,t),card,ctx,t)
-    x['news71']=cx.news(m,t)
+    x['news71']=cx.news(m,t,c)
     profile=ctx.get('profile') or {}
     if profile.get('until',0)>t:
         x['history71']=dict(since=profile['since'],before=profile['before'],scope=profile['scope'])

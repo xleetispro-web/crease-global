@@ -324,7 +324,7 @@ export async function open(view,ui){
       site.maintenance?'Turn off maintenance in Domains when ready.':!site.guests?'Review guest access in Domains.':
       (site.state||'No successful HTTPS check')+'. Review DNS and certificate status in Domains.','/hosting','Domains',!ready)
     if(site)add('Public coverage',site.scores?'Scores enabled':site.fixtures?'Fixtures only':'Provider off',
-     (site.fixtures?'Owner scope · ':'Review website coverage in Connections. ')+(site.forecasts?'Forecasts enabled':'No public forecast')+' · Concurrent requests '+site.capacity+' · per IP '+(site.rpm??'—')+'/min','/hosting','Review access')
+     (site.fixtures?(site.source||'Owner scope')+' · ':'Review website coverage in Connections. ')+(site.forecasts?'Forecasts enabled':'No public forecast')+' · Concurrent requests '+site.capacity+' · per IP '+(site.rpm??'—')+'/min','/hosting','Review access')
     if(resources)add('Server resources',resources.rss+' MiB in use',
       'Sampled peak '+resources.peak+' MiB · '+resources.points+' samples over '+resources.seconds+'s · host CPU '+(resources.host??'pending')+'% · app CPU '+(resources.app??'pending')+'% · '+at(resources.at),'/feeds','Matches')
     const traffic=resources?.traffic
@@ -359,8 +359,8 @@ export async function open(view,ui){
      'Awaiting live sync':'Waiting for the first successful live check.',
      'Trial stopped':'Review your subscription expiry before resuming.'
     })[state]||'Review the provider status and permissions in APIs.'
-    add('Live feed',running?'Running':state,running?'Sportmonks · Last successful check '+at(feed.last):reason,'/budget','Manage APIs',!running)
-    add('Live matches',running?fmt(feed.live):'Unconfirmed',feed?(running?'':feed.live+' last marked live · ')+fmt(feed.upcoming)+' upcoming on the saved schedule.':'Open Matches to retry loading the schedule.','/feeds','View matches')
+    add('Live feed',running?'Running':state,running?(feed.source||'Sportmonks')+' · Last successful check '+at(feed.last):reason,feed?.source?'/roanuz':'/budget','Manage APIs',!running)
+    add('Live matches',running?fmt(feed.live):'Unconfirmed',feed?(running?'':(feed.stale??feed.live)+' last marked live · ')+fmt(feed.upcoming)+' upcoming on the saved schedule.'+(running&&feed.stale?' · '+feed.stale+' delayed':''):'Open Matches to retry loading the schedule.','/feeds','View matches')
     add('Predictions',!running?'Waiting for feed':!feed.live?'Waiting for play':feed.predictions?'Updating':'Waiting for valid data',
       feed?.issued?feed.predictions+' with a current forecast · Last issued '+at(feed.issued):
       running&&feed.live?'Open Matches to check coverage and the latest delivery.':'Forecasts need a supported live match and fresh deliveries.','/feeds','Check coverage')
@@ -396,12 +396,36 @@ export async function open(view,ui){
    const measured=info.saved&&m.requests?N([m.requests+' upstream calls',(m.unique||0)+' distinct deliveries',
        (m.duplicates||0)+' duplicate deliveries',(m.corrections||0)+' corrected',(m.embeddedOverHits||0)+' embedded overs',
        (m.sharedFixturePages||0)+' schedule pages reused','Win series · '+(info.capabilities?.winning||'not checked')].join(' · ')):''
-   const display=status+line+measured+issue
-   if(!full){rzBox.querySelector('[data-rz-status]').innerHTML=display;return}
+   const facts=info.saved?'<details class="rzMetrics72"><summary>Feed &amp; diagnostics</summary>'+measured+
+    N(['Live '+(m['traffic.live']||0),'History '+(m['traffic.history']||0),'Discovery '+(m['traffic.discovery']||0),'Reference '+(m['traffic.reference']||0)].join(' · ')+' calls since update')+
+    N(['Webhook '+(m.webhookAccepted||0),'Full updates '+(m.hookFull||0),'Duplicates '+(m.hookDuplicates||0),'Queued '+(info.hookQueue||0),'Due polls replaced '+(m.duePollsReplaced||0),'Schedules restored '+(m.recoveredSchedules||0),'Sixth Sense '+(info.sixth||'waiting'),'Aggregate receipts '+(m.sixEvidenceReceipts||0)].join(' · '))+
+    N(['Last request '+(a.at?new Date(a.at*1000).toLocaleString():'unknown'),'HTTP '+(a.lastHTTP||'unknown'),'Last success '+(info.lastSuccess?new Date(info.lastSuccess*1000).toLocaleString():'unknown'),info.collectorError,info.lastError,info.subscriptionError,info.channel,y.reason].filter(Boolean).join(' · '))+
+    N('Live and historical traffic are project totals. No extra daily cap. '+(info.retentionHours?'Encrypted rolling storage · '+info.retentionHours+' h.':'Storage follows the recorded grant.'))+'</details>':''
+   const display=status+line+issue+facts
+   if(!full){
+    const box=rzBox.querySelector('[data-rz-status]'),open=box.querySelector('details')?.open;
+    box.innerHTML=display;if(open&&box.querySelector('details'))box.querySelector('details').open=true;
+    return
+   }
    const secured=info.saved?'autocomplete="off" placeholder="Saved · leave blank to keep"':'autocomplete="off" required'
    rzBox.innerHTML='<div data-rz-status>'+display+'</div>'+
     form('connect66','<div class="inputs46">'+inp('project','Project Key','','password',secured)+inp('secret','API Key','','password',secured)+'</div>',
      'Save & Connect')+(info.saved?A(B('hold66',info.state==='Paused'?'Resume':'Pause')):'')
+   if(info.saved&&s.push&&info.endpoint72){
+    rzBox.insertAdjacentHTML('beforeend','<details><summary>Match delivery · '+(info.webhook?'Webhook configured':'Socket with REST recovery')+'</summary>'+
+     N('Use the Match webhook in Roanuz Push Configuration. Enable only after saving this HTTPS address and checking that subscriptions are included.')+
+     '<code style="overflow-wrap:anywhere">'+E(info.endpoint72)+'</code>'+
+     A(B('webhook72',info.webhook?'Return to socket':'Enable included webhook'))+
+     A(B('legacy72',info.legacyAuto?'Pause secondary polling':'Resume authorized secondary polling'))+'</details>')
+    for(const [id,on,act,label] of [['webhook72',info.webhook,'hook','Match webhook'],['legacy72',info.legacyAuto,'legacy','Secondary background polling']]){
+     on72(id,on,act,label)
+    }
+    function on72(id,active,action,label){
+     on(id,()=>confirmAction(label,current=>desk({op:'provider34',provider:'roanuz',action:action+(active?'Off':'On'),current,confirm:true}),
+      N(active?'Turn this option off. Existing credentials and history stay in place.':action==='hook'?'I configured this HTTPS URL on my Roanuz project. Match webhook subscriptions are included without any additional charge.':'Use only authorized, previously configured background providers.'),
+      next=>provider66(next,true)))
+    }
+   }
    submit('connect66',v=>{
     confirmAction('Connect Roanuz',current=>desk({op:'provider34',provider:'roanuz',action:'connect68',
      confirm:true,current,project:v.project,secret:v.secret}),

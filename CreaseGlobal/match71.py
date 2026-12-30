@@ -17,9 +17,32 @@ def listed(m):
     return (m.get('tour')==SERIES and m.get('format')=='T20' and m.get('gender')=='female'
         and set(m.get('ids',()))==set(NATIONS) and m['ground']==VENUE
         and day(m['start']) in ('2026-12-29','2026-12-30'))
-def news(m,t):
-    if not listed(m):return []
-    return [dict(date=d,source='ICC',text=txt,link=url) for d,txt,url in NEWS if d<day(min(m['start'],t))]
+def news(m,t,c=None):
+    # Preserve the dated reports only on their original fixture. Provider-confirmed
+    # team changes use separate, exact match and team IDs, never fuzzy text joins.
+    rows=[dict(date=d,source='ICC',text=txt,link=url) for d,txt,url in NEWS
+          if listed(m) and d<day(min(m['start'],t))]
+    if c is not None:
+        entry=get(c,'bulletin72:'+m['mid'],{})
+        if (entry and entry['at']<=t<entry['expires'] and entry['identity']==identity72(m)
+            and entry['signature']==digest([m.get('squad'),m.get('xi'),m.get('toss')])):
+            rows.insert(0,dict(date=day(entry['at']),source='Roanuz · team update',text=entry['text'],
+                at=entry['at'],link='',kind='squad'))
+    return rows
+def identity72(m):
+    return digest([m.get(k) for k in ('mid','ids','tour','start','format','gender')])
+def bulletin(c,m,t,end):
+    if not m.get('mid') or not m.get('teams') or not m.get('squad'):return
+    text=[];sides=m['squad'];xi=m.get('xi')
+    if xi and len(xi)==2 and len(set(xi[0]+xi[1]))==22 and all(len(v)==11 for v in xi):
+        text.append('Playing XI confirmed for both teams.')
+    elif len(sides)==2 and all(sides):
+        text.append('Squads listed · '+' · '.join(n+' '+str(len(set(p))) for n,p in zip(m['teams'],sides))+'. Playing XI not announced.')
+    if m.get('toss'):text.append(m['toss']+'.')
+    if not text:return
+    key='bulletin72:'+m['mid'];sig=digest([sides,xi,m.get('toss')]);prev=get(c,key,{})
+    if prev.get('signature')==sig and prev.get('identity')==identity72(m):return
+    put(c,key,dict(at=t,expires=end,identity=identity72(m),signature=sig,text=' '.join(text)),end)
 def canonical(m):
     ids=m.get('ids') or []
     return (m.get('gender')=='female' and len(ids)==2 and set(ids)==set(NATIONS)
@@ -36,6 +59,23 @@ def restore(m,w):
     if not w or not canonical(m):return w
     aliases={b:a for a,b in NATIONS.values()}
     return {k:(aliases.get(v,v) if k in ('team1','team2','chaser') else v) for k,v in w.items()}
+
+def shadow72(meta,balls,cur,held):
+    # Frozen Jan–Jun 2026 calibration. Research only. Audit existing held checkpoints once.
+    if (held.get('reason')!='Large model disagreement' or held.get('status')!='Withheld'
+        or meta.get('format')!='T20' or meta.get('gender')!='female' or meta.get('scope')!='International'
+        or not meta.get('target') or cur['legal'] not in (12,30,44,60,90,108)
+        or not balls or not balls[-1].get('legal')):return
+    try:
+        import horizons,oversight
+        row=horizons.forecast(meta,balls)['horizons']['chase']
+        if row.get('status')!='Enabled' or not row['warning'] or not oversight.check_row('chase',row,cur['runs'],meta['target']):return
+        p=row['value']
+        z=-.45185027518532106+1.9938016937215506*math.log(max(1e-6,p)/max(1e-6,1-p))
+        active=[v for v,w in zip(row['candidates'],row['weights']) if w>0]
+        return dict(version='shadow72-2026H1',raw=p,challenger=1/(1+math.exp(-z)),target=meta['target'],
+                    spread=row['spread'],activeSpread=max(active)-min(active),weight=0)
+    except Exception as exc:return dict(error=type(exc).__name__,weight=0)
 
 def rankings(c,m,t):
     # One most recent release per discipline. Do not resurrect a dropped player from older releases.
@@ -128,6 +168,7 @@ def roster(c,m,t):
     full=[list(dict.fromkeys([*a,*b])) for a,b in zip(m.get('squad') or m.get('xi') or [[],[]],v['squad'])]
     return dict(m,squad=full,people={**v['people'],**m['people']})
 def remember(c,m,t,end):
+    bulletin(c,m,t,end)
     if m['status']=='Upcoming' and m.get('ids') and m.get('squad') and not m.get('xi') and all(m['squad']):
         put(c,'roster71:'+m['mid'],dict(who=digest(m['ids']),squad=m['squad'],people=m['people'],until=end),end)
 def performance(c,m,x,t):

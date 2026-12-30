@@ -164,7 +164,8 @@ def answer(c,person,q,p,trace=None):
         if not connections62.same(p,signed) or signed['primary']!=p['primary']:return
         p=connections62.effective(signed,c)
     else:p=connections62.effective(p,c)
-    if not p.get('fixtures'):
+    rz_possible=guest44.rz_id71(fid)
+    if not p.get('fixtures') and not rz_possible:
         if trace is not None:trace['crease.match54']=('members44','fixtures_off')
         return
     result=guest44.read(p,str(fid),'',time.time())
@@ -172,9 +173,18 @@ def answer(c,person,q,p,trace=None):
         if trace is not None:trace['crease.match54']=('guest44','no_projection')
         return
     card=dict(result['match'])
+    is_rz=guest44.rz_card71(card) and str(card['id'])==str(fid)
+    if not is_rz and (card.get('source66')=='Roanuz' or not p.get('fixtures')):return
+    free=guest44.roanuz_public71(c,p,time.time()) if is_rz else connections62.public_forecasts(p)
     plan=accounts40.access(c,person,fid)
+    if is_rz:
+        covered=free or (plan['allowed'] and guest44.roanuz_public71(c,p,time.time(),member=True))
+        if not covered:
+            card.pop('forecast',None);card.pop('outlook69',None)
+            card['locked']=True
+    else:covered=p.get('forecasts') and p.get('scores')
     plan['checkout']=False
-    if connections62.public_forecasts(p):
+    if free:
         # This delivery is public. Do not create an account unlock, debit a
         # credit or promote the user to any other membership tier.
         plan=dict(plan,allowed=True,public65=True)
@@ -187,8 +197,9 @@ def answer(c,person,q,p,trace=None):
         import style50
         fc=card['forecast']
         now=time.time()
-        if not p.get('forecasts') or not p.get('scores') or not now<min(fc.get('expires') or 0,p.get('until') or 0,card.get('freshUntil') or 0):
+        if not covered or not now<min(fc.get('expires') or 0,p.get('until') or 0,card.get('freshUntil') or 0):
             del card['forecast']
+            card.pop('outlook69',None)
             card['reason']='Forecast expired or unavailable. Waiting for the next checked update.'
         elif fc.get('insight50') and not style50.policy(c)['reviewer']:
             card['forecast']=dict(fc,insight50=None)

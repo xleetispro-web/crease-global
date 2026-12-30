@@ -170,12 +170,18 @@ def attach(c,card,now,identity=None):
     except (ValueError,KeyError,TypeError,AttributeError,sqlite3.Error):pass
     return card
 
+def roanuz_weather(p):
+    import rz_live66
+    try:
+        with core.db() as c:return bool(rz_live66.grant(c,p,time.time()))
+    except (sqlite3.Error,KeyError,ValueError):return False
+
 def allowed():
     import hosting44
     p=hosting44.read()['policy']
     return (not worker.offline() and (core.DATA/'server35.flag').is_file() and p.get('online')
         and p.get('guests') and not p.get('maintenance') and p['until']>time.time()
-        and (diary.archive.permit(p) or p.get('fixtures')) and not ch.paused('weather')
+        and (diary.archive.permit(p) or p.get('fixtures') or roanuz_weather(p)) and not ch.paused('weather')
         and not ch.paused('calendar43') and not ch.paused('api_metnorway'))
 
 def permit(c,now):

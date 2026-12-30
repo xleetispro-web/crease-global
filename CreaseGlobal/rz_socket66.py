@@ -17,7 +17,9 @@ def targets(c,s):
         budget=live_costs.budget(c,r.core.DATA,t)
         if budget['paused'] or budget['level'] in ('Stop','Review'):return set()
     if account.get('retry',0)>t or r.remaining(s,account,t)==0:return set()
-    return {i['mid'] for _,i,_,end,_ in r.listing(c,'live:') if end>t}
+    import rz_push72 as hook
+    using=hook.enabled(c,s,t)
+    return {i['mid'] for _,i,_,end,_ in r.listing(c,'live:') if end>t and not (using and hook.owns(c,i['mid'],t))}
 def decode(value):
     if isinstance(value,bytes):
         if value.startswith(b'\x1f\x8b'):value=r.inflate(value,31)
@@ -33,18 +35,33 @@ def notice(c,s,joined,message):
     stamp=r.digest(data);now=time.time()
     with r.LOCK,c:
         if s!=r.scope(c) or not r.allowed(s,now) or not r.get(c,'live:'+mid):raise Rejoin()
+        import rz_push72 as hook
+        if hook.enabled(c,s,now) and hook.owns(c,mid,now):raise Rejoin()
         r.add(c,'socketMessages')
         if r.get(c,'socket:'+mid,{}).get('hash')==stamp:
             r.add(c,'duplicateNotices');return
+        accepted=0
         if all(x in body for x in ('key','teams','status','format','play','players','start_at')):
             m=collector.ev.summary(body);r.check(m['mid']==mid)
             prev=r.get(c,'summary:'+mid)
             if prev and prev['periods'] and m['periods'] and (len(prev['periods']),prev['periods'][-1]['legal'])>(len(m['periods']),m['periods'][-1]['legal']):
                 r.enqueue(c,'match',[mid],now,0)
-            else:collector.accept_match(c,s,m,body,now)
+            elif prev and (prev['status']=='Completed' and m['status']!='Completed' or
+                    prev['status']=='Live' and m['status']=='Upcoming' or
+                    prev.get('periods')==m.get('periods') and prev.get('last')!=m.get('last')):
+                r.enqueue(c,'match',[mid],now,0)
+            else:
+                collector.accept_match(c,s,m,body,now)
+                accepted=now
+                if m['status']=='Live' and r.get(c,'complete:'+mid):
+                    code='task:'+r.digest(['match',[mid]])
+                    job=r.get(c,code)
+                    if job and not job['tries'] and job['due']<now+60:
+                        if job and job['due']<=now:r.add(c,'duePollsReplaced')
+                        r.enqueue(c,'match',[mid],now+60,1,True)
         else:
             r.enqueue(c,'match',[mid],now,0)
-        r.put(c,'socket:'+mid,dict(last=now,hash=stamp),now+90)
+        r.put(c,'socket:'+mid,dict(last=now,hash=stamp,accepted=accepted),now+90)
         r.put(c,'cap:push','Joined and received a match message')
         r.state(c,mode='Socket',pushAt=now)
     r.WAKE.set()

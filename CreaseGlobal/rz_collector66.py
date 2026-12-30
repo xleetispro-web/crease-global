@@ -65,6 +65,8 @@ def cards(c,s,k,args,d,t):
         except (KeyError,TypeError,ValueError,AttributeError):add(c,'skippedFixtures');continue
         valid+=1
         mid=m['mid'];dist=m['start']-t
+        if k=='history' and dist<-86400 and m['status']=='Completed':put(c,'past72:'+mid,True,r.bound(s,t))
+        if m['status']!='Completed':watch(c,s,m,t)
         if k=='history' and (m['start']<s['since'] or dist>0):continue
         if -7*86400<=dist<=31*86400 and not get(c,'summary:'+mid):
             prev=get(c,'fixture:'+m['id'])
@@ -102,6 +104,12 @@ def cards(c,s,k,args,d,t):
                     a=[fmt,sex,role]
                     if not get(c,'rank:'+digest(a)):enqueue(c,'rankings',a,t,4)
     return valid
+def watch(c,s,m,t):
+    if m.get('group')!='MG100' or m['status'] not in ('Live','Upcoming') or m['start']>t+172800:return
+    deadline=m['start']+(7*86400 if m['format'] in ('Test','First-class') else 86400)
+    if deadline<=t:return
+    put(c,'watch72:'+m['mid'],dict(start=m['start'],mid=m['mid'],until=deadline),min(deadline,r.bound(s,t)))
+
 def board(c,s,m,t,card=None):
     mid=m['mid'];before=get(c,'summary:'+mid)
     if before and before['status']=='Completed' and m['status']!='Completed':return
@@ -121,6 +129,7 @@ def board(c,s,m,t,card=None):
         if s['commentary']:extra={'scorecard':card}
     if s['transfer'] and (change or changed_card and extra):
         bundle(c,s,'match',m,t,mid,extra)
+    watch(c,s,m,t)
     if change:
         add(c,'matchChanges')
         if m['status']=='Live':r.state(c,lastChange=t)
@@ -149,7 +158,15 @@ def reconcile(c,s,mid,t):
     m=get(c,'summary:'+mid)
     if not m:return
     live=m['status']=='Live'
-    priority=(1 if m['format'] in ('T20','ODI') else 3) if live else 5
+    # An actual pending publication should not wait behind historical imports
+    # as soon as the provider changes status from live to completed.
+    attempt=get(c,'repair:'+mid,{})
+    n=attempt.get('n',0) if attempt.get('rev')==m['revision'] else 0
+    terminal=(m['status']=='Completed' and m['phase']=='result' and
+              m['periods'] and m['current']==m['periods'][-1]['innings'])
+    final=(m['status']=='Completed' and get(c,'pending:'+mid) and
+           0<=t-m['start']<86400 and n<3)
+    priority=(1 if m['format'] in ('T20','ODI') else 3) if live or final else 5
     prefix='over:'+mid+':'
     pages=[x for _,x,*_ in listing(c,prefix)]
     if not pages:
@@ -157,12 +174,10 @@ def reconcile(c,s,mid,t):
     by={(p['innings'],p['over']):p for p in pages}
     try:
         seq=ev.reconcile(m,pages)
-        if live and m['last'] and m['current'] in seq:
+        if (live or terminal) and m['last'] and m['current'] in seq:
             check(seq[m['current']] and seq[m['current']][-1]['id']==m['last'])
     except ValueError:
         remove(c,'complete:'+mid);remove(c,'view:'+m['id']);remove(c,'infer:'+mid)
-        attempt=get(c,'repair:'+mid,{})
-        n=attempt.get('n',0) if attempt.get('rev')==m['revision'] else 0
         cursor=None;choices=[]
         for period in m['periods']:
             inn=period['innings'];items=[p for p in pages if p['innings']==inn]
@@ -171,7 +186,10 @@ def reconcile(c,s,mid,t):
                 p=by.get((inn,num))
                 if not p:
                     cursor=inn+'_'+str(num);break
-                if num<span and sum(e['legal'] for e in p['balls'])<6:
+                # If the final over is demonstrably short, retry that over
+                # only. Repeated result packets must not fan out to prior overs.
+                expected=min(6,max(0,period['legal']-6*(num-1)))
+                if sum(e['legal'] for e in p['balls'])!=expected:
                     cursor=inn+'_'+str(num);break
             if cursor:break
             bb=[b for p in items for b in p['balls']]
@@ -329,7 +347,10 @@ def accept_match(c,s,m,d,t):
         except (KeyError,TypeError,ValueError,IndexError,OverflowError):add(c,'badOptionalCards')
     board(c,s,m,t,card)
     mx.provider_check(c,s,m,t)
-    if m['status']=='Live' and m['group']=='MG100' and m.get('current') and isinstance(related,dict) and m.get('last') in related:
+    # A result packet can contain the final delivery before the separate
+    # over endpoint. Use the same complete-over validator for the last packet.
+    if (m['status'] in ('Live','Completed') and m['group']=='MG100' and m.get('current')
+        and isinstance(related,dict) and m.get('last') in related):
         reuse(c,s,m,related,t)
 def accept(c,s,k,args,d,t):
     if k in ('fixtures','featured','history'):ok=cards(c,s,k,args,d,t)
@@ -356,6 +377,10 @@ def interval(c,k,args,t):
     if k!='match':return
     m=get(c,'summary:'+args[0])
     if not m:return
+    import rz_push72 as hook
+    if hook.owns(c,args[0],t) and hook.enabled(c,r.scope(c),t):
+        if m['status']=='Upcoming':return 180
+        if m['status']=='Live' and get(c,'hookAt:'+args[0],{}).get('at',0)>t-90:return 70
     if m['status']=='Upcoming':
         delta=m['start']-t
         if m.get('group')=='MG100' and m['format'] in ('T20','ODI') and -7200<delta<3600:
@@ -376,6 +401,11 @@ def perform(c,s,code,job,priority,t):
     probe=k=='fixtures' and not args and not get(c,'probe:'+s['pin'])
     if not permitted(s,k,t) and not probe:return
     if get(c,'cap:'+k)=='Denied':return
+    if k in ('subscribe','unsubscribe'):
+        import rz_push72
+        rz_push72.subscription(c,s,k,args[0],t)
+        with c:remove(c,code)
+        return
     if k=='history' and args:
         hit=c.execute('select v_body from cg_ext_roanuz66 where id=? and v_end>?',('monthCursor:'+digest(args),t)).fetchone()
         if hit:
@@ -397,11 +427,15 @@ def perform(c,s,code,job,priority,t):
             old=get(c,'summary:'+args[0],{})
             if card.get('expires',0)<=t or card.get('revision')!=old.get('revision'):
                 validator=None
+        started=time.time()
         data,h=r.fetch(c,s,k,args,validator)
         now=time.time()
         with r.LOCK,c:
             if s!=r.scope(c) or not r.allowed(s,now):return
             remove(c,code)
+            if k=='match' and get(c,'socket:'+args[0],{}).get('accepted',0)>started:
+                # A newer full push won the race while this GET was in flight.
+                enqueue(c,k,args,now+60,1);add(c,'supersededResponses');return
             if probe and not permitted(s,k,t):
                 # A key-only connection test never queues or persists match content.
                 check(data is not None)
@@ -443,6 +477,7 @@ def perform(c,s,code,job,priority,t):
             account=get(c,'account',{})
             if what in ('HTTP 403','HTTP 404','HTTP 400','HTTP 402') or job['tries']>=6 and priority>=3:
                 remove(c,code)
+                if k=='match' and what in ('HTTP 400','HTTP 404'):put(c,'terminal72:'+args[0],t+3600,t+3600)
                 if what=='HTTP 402':
                     if k=='winning':put(c,'cap:winning','Unavailable in project')
                     else:put(c,'scope',dict(s,blocked='Account access requires review. No purchase made.'))
@@ -453,12 +488,34 @@ def perform(c,s,code,job,priority,t):
             r.state(c,lastError=k+' · '+what,failedAt=time.time())
             if k in ('fixtures','featured','match') or what=='HTTP 429':
                 r.state(c,state='Needs attention',reason=k+' · '+what)
+def recover72(c,s,t):
+    # Repair missing queue entries only. Never move an existing retry, provider hold or cache clock forward.
+    if get(c,'seed72',0)>t-300 or not r.active_term(s,t):return
+    with c:
+        for _,m,_,end,_ in listing(c,'fixture:'):
+            if end<=t or m['status'] not in ('Live','Upcoming'):continue
+            mid=m['mid']
+            watch(c,s,m,t)
+            if m['status']=='Upcoming' and abs(m['start']-t)>7200:continue
+            if m['start']<t-(7*86400 if m['format'] in ('Test','First-class') else 86400):continue
+            if get(c,'finished:'+mid) or get(c,'terminal72:'+mid,0)>t:continue
+            if not get(c,'task:'+digest(['match',[mid]])):
+                enqueue(c,'match',[mid],max(t,m.get('received',0)+60),1)
+                add(c,'recoveredSchedules')
+        for name in ('featured','fixtures'):
+            if not get(c,'task:'+digest([name,[]])) and get(c,'cap:'+name)!='Denied':enqueue(c,name,[],t,2)
+        put(c,'seed72',t)
+
 def step(c):
     t=time.time();s=r.scope(c)
     if not s:return 15
     if t-get(c,'swept',0)>300:
         with c:purge(c,t);put(c,'swept',t)
     if not r.allowed(s,t):return 30
+    import rz_push72 as hook
+    if hook.apply_one(c,s,t):return .01
+    recover72(c,s,t)
+    hook.maintain(c,s,t)
     acc=get(c,'account',{})
     if acc.get('retry',0)>t or r.remaining(s,acc,t)==0:
         with c:r.state(c,state='Needs attention',reason='Allowance exhausted' if r.remaining(s,acc,t)==0 else 'Provider backoff')
@@ -489,7 +546,12 @@ def run(stop):
                     elif enabled():delay=step(c)
                     elif r.scope(c):
                         with c:purge(c,time.time())
-            except Exception:delay=10
+            except Exception as exc:
+                delay=10
+                try:
+                    with contextlib.closing(r.nowdb()) as err,err:
+                        r.state(err,collectorError=type(exc).__name__,errorAt=time.time())
+                except Exception:pass
             r.WAKE.wait(delay);r.WAKE.clear()
     finally:SERIAL.release()
 def start(stop):

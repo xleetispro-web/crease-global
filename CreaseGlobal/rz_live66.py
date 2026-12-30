@@ -55,6 +55,28 @@ def detail(c,s,mid,t):
     try:card=mx.decorate(c,s,m,card,t)
     except (KeyError,TypeError,AttributeError,ValueError,sqlite3.Error):pass
     return dict(match=card)
+def overview72(c,s,t):
+    h=get(c,'health',{});live=delayed=future=0;issued=[]
+    for _,m,_,expiry,_ in listing(c,'fixture:'):
+        if expiry<=t:continue
+        if m.get('status')=='Upcoming' and m['start']>t:future+=1
+        if m.get('status')!='Live':continue
+        if m.get('received',0)+75<=t:delayed+=1;continue
+        live+=1
+        view=get(c,'view:'+m['id'],{})
+        a=view.get('forecast') or {}
+        if (s.get('forecast') and m.get('phase')=='in_play' and a.get('expires',0)>t
+                and view.get('summary')==mx.identity(m) and view.get('rev')==get(c,'complete:'+m['mid'])):
+            issued.append(a['published'])
+    account=get(c,'account',{})
+    problem=('Paused' if s.get('paused') else 'Collection inactive' if not r.allowed(s,t) or not r.active_term(s,t) else
+        'Allowance exhausted' if r.remaining(s,account,t)==0 else 'Provider backoff' if account.get('retry',0)>t else
+        'Stale' if delayed and not live else h.get('reason') or '')
+    good=not problem and bool(h.get('lastSuccess') or h.get('pushAt'))
+    return dict(source='Roanuz',state=problem or ('Connected' if good else 'Waiting for first delivery'),
+        current=good,last=max(h.get('lastSuccess') or 0,h.get('pushAt') or 0),issue=h.get('reason') or None,
+        live=live,stale=delayed,upcoming=future,issued=max(issued,default=None),predictions=len(issued))
+
 def grant(c,p,t):
     try:s=r.scope(c)
     except sqlite3.OperationalError:return
@@ -118,7 +140,7 @@ def public(p,mid,query,t,old):
                 del pool[twin];seen.pop(g._signature(v),None)
             pool[k]=v
         return g._select(pool,query,True,t)
-def model(m,seq,revision):
+def model(m,seq,revision,c=None,s=None):
     import core,review17,forecast34,oversight,six29
     last=ev.rows(m,seq)[-1];bb=last.pop('balls')
     trace={};mark=time.perf_counter()
@@ -143,14 +165,22 @@ def model(m,seq,revision):
         joint=dict(wicket=a['probs']['wicket']),proof=dict(model=dict(version=core.MODEL),selected=dict(method=a['wicket_method'])))
     visitor=forecast34.targets(doc,len(bb))
     visitor['reference52']=revision
+    alert=(doc.get('match') or {}).get('sensitivity72')
+    if visitor.get('win') and not last['target'] and alert in ('split','wide'):visitor['sensitivity72']=alert
+    research=cx.shadow72(model_row,bb,cur,rows.get('chase') or {})
     votes=[{k:v.get(k) for k in ('name','wicket','weight','version')} for v in a['engines']]
     for vote in votes:vote['version']=vote.get('version') or core.MODEL
     try:
         sixth=six29.forecast(last,bb,revision,True)
         if sixth.get('probabilities'):
             votes.append(dict(name='Sixth Sense',wicket=sixth['probabilities'][5],weight=0,version=sixth['version']))
+        elif not sixth and c is not None and not (core.DATA/'six29.db').exists():
+            import sense72
+            sixth=sense72.estimate(c,s,last,bb,time.time())
+            if 'wicket' in sixth:votes.append(dict(sixth,name='Sixth Sense'))
+        elif not sixth:sixth=dict(held='No eligible local cohort or model policy hold')
     except Exception as exc:sixth=dict(held=type(exc).__name__)
-    return dict(view=visitor,feature='rz-prefix-66',version=core.MODEL,votes=votes,method=a['wicket_method'],us=trace.get('us'),
+    return dict(view=visitor,shadow72=research,feature='rz-prefix-66',version=core.MODEL,votes=votes,method=a['wicket_method'],us=trace.get('us'),
         sixth=(sixth or {}).get('held') or ('Shadow' if len(votes)>5 else 'Unavailable'),
         elapsedMs=(time.perf_counter()-mark)*1000)
 def record(c,s,m,seq,rev,t):
@@ -164,13 +194,18 @@ def record(c,s,m,seq,rev,t):
     e=bb[n];p=get(c,'audit:'+pending['rev'])
     if not p:return
     # An entry clock is not an independent occurrence clock, even when it follows publication.
-    if any(v.get('mid')==mid and v.get('delivery')==e['id'] and v.get('innings')==pending['inn']
-            for _,v,*_ in listing(c,'result:')):
+    if not get(c,'targetIndex72'):
+        for _,v,_,end,_ in listing(c,'result:'):
+            if end>t:put(c,'target72:'+digest([v['mid'],v['innings'],v['delivery']]),True,end)
+        put(c,'targetIndex72',True)
+    index='target72:'+digest([mid,pending['inn'],e['id']])
+    if get(c,index):
         add(c,'duplicateTargets');return
     item=dict(mid=mid,format=m['format'],innings=pending['inn'],attempt=n+1,model=p.get('version'),published=p['published'],target='next attempt',delivery=e['id'],hash=digest(e),revision=pending['rev'],received=t,entry=e['entry'],wicket=e['wicket'],
               runs=e['runs'],timing='Unverified',independent=False,excluded=True)
     if e['entry']<=p['published']:item['reason']='Late publication or ambiguous provider clock'
     else:item['reason']='No independent occurrence timestamp'
+    put(c,index,True,r.bound(s,t))
     put(c,'result:'+pending['rev'],item,r.bound(s,t));add(c,'unverifiedOutcomes')
     from rz_collector66 import bundle
     bundle(c,s,'evaluation',dict(prediction=p,outcome=item),t,mid)
@@ -197,7 +232,7 @@ def infer(c,mid):
         pair=get(c,'duel:'+mid)
         if pair and pair['keys']==[m['striker'],m['bowler']] and pair['start']==m['start']:data['duel64']=pair['duel']
         if not get(c,'audit:'+rev):
-            try:response=model(m,seq,rev)
+            try:response=model(m,seq,rev,c,s)
             except Exception as exc:response=dict(held=type(exc).__name__)
     with r.LOCK,c:
         c.execute('begin immediate')

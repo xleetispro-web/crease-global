@@ -217,6 +217,9 @@ def kernel(env,start):
     private=env['crease.private']
     env['crease.match54']=('server','plan')
     if external and not env.get('crease.plan'):return respond('403 Forbidden',{})
+    if external and path=='/push/roanuz':
+        import rz_push72
+        return rz_push72.handle(env,respond)
     if external and path=='/api/payments/notify':
         if not env.get('crease.site',{}).get('payments'):return respond('403 Forbidden',{})
         return accounts40.notify(env,respond)

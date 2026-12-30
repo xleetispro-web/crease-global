@@ -1,6 +1,6 @@
 """Explicit paired channels. An ignore file that permits status alone is a real hold."""
 import contextlib,datetime,json,os,shutil,sqlite3,time
-import match71 as cx
+import match71 as cx,sense72
 import roanuz66 as r,rz_events66 as ev,sync35 as wire,rz_match69 as mx
 from roanuz66 import digest,put,get,remove,add,listing,check,day
 def directory():
@@ -96,6 +96,7 @@ def server_tick(c,cfg,t):
                 lease=min(keep,out['until'],ack[0]['expires'])
                 put(c,'receipt',a['report'],lease)
                 # Optional context must never undo a verified batch receipt.
+                sense72.accept(c,s,a.get('counts72'),t,lease)
                 facts=a.get('context69')
                 for mid,value in (facts.items() if isinstance(facts,dict) else ()):
                     try:
@@ -129,9 +130,9 @@ def server_tick(c,cfg,t):
     ticket=digest(parts)
     # Aggregate telemetry only. Never send auth settings, tokens or raw response logs.
     metrics={k[6:]:n for k,n in c.execute("select id,v_count from cg_ext_roanuz66 where id glob 'count:*'")
-             if k[6:] in ('requests','unique','corrections','duplicates','embeddedOverHits','inlineCommentOvers','sharedFixturePages','forecasts','bytes','socketMessages','retries','failures','acked','unverifiedOutcomes','purpose.balls','purpose.match','purpose.winning','purpose.commentary')}
+             if k[6:] in ('requests','unique','corrections','duplicates','embeddedOverHits','inlineCommentOvers','sharedFixturePages','forecasts','bytes','socketMessages','retries','failures','acked','unverifiedOutcomes','purpose.balls','purpose.match','purpose.winning','purpose.commentary','traffic.live','traffic.history','traffic.discovery','traffic.reference','webhookAccepted','hookFull','duePollsReplaced')}
     health=dict(counts=metrics,observed=t,winning=get(c,'cap:winning','Unverified'))
-    wire.release('roan66',dict(ticket=ticket,items=parts,usage69=health),cfg,until)
+    wire.release('roan66',dict(ticket=ticket,items=parts,usage69=health,want72=sense72.needed(c,s,t)),cfg,until)
     with c:put(c,'flight',dict(ticket=ticket,hashes=list(parts),until=until),until)
     return 'Encrypted channel staged. Waiting for laptop receipt'
 def server(stop):
@@ -159,8 +160,9 @@ def archive(c,p,t):
             put(c,'seen:'+h,True,end)
             if i['original']:put(c,'raw:'+h,i['original'],end)
             if k in ('evaluation','issue71') and mid:
-                if cx.listed(get(c,'snap:'+r.key(mid)+':match',{}).get('value',{})):
-                    put(c,'prospective71:'+mid,True,end)
+                # Protect all evaluated fixtures even if the first issue precedes its summary.
+                r.key(mid);put(c,'prospective71:'+mid,True,end)
+                remove(c,'eligible:'+mid);remove(c,'recent:'+mid)
             if k in ('rankings','commentary','evaluation','issue71'):
                 put(c,k+':'+h,v,end);continue
             changed.add(r.key(mid))
@@ -349,7 +351,7 @@ def laptop(cfg):
                   if end>t and v.get('completed',0)<=t and all(k in v for k in ('group','added','matches','completed'))]
             report=dict(at=t,verified=verified,fits71=fits,path=str(directory()),bytes=(directory()/'research.sqlite').stat().st_size,free=shutil.disk_usage(directory()).free,
                 eligible=c.execute("select coalesce(sum(v_count),0) from cg_ext_roanuz66 where id glob 'eligible:*'").fetchone()[0],**status)
-            wire.release('receipt66',dict(ticket=p['ticket'],rows=len(p['items']),report=report,duels=pairs,context69=extras),cfg,manifest['expires'])
+            wire.release('receipt66',dict(ticket=p['ticket'],rows=len(p['items']),report=report,duels=pairs,context69=extras,counts72=sense72.export(p.get('want72') or [],t)),cfg,manifest['expires'])
             with c:put(c,'imported',p['ticket'],manifest['expires'])
         if channels_ready():
             run_learning(c)
