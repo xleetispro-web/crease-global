@@ -132,6 +132,16 @@ def server_tick(c,cfg,t):
     metrics={k[6:]:n for k,n in c.execute("select id,v_count from cg_ext_roanuz66 where id glob 'count:*'")
              if k[6:] in ('requests','unique','corrections','duplicates','embeddedOverHits','inlineCommentOvers','sharedFixturePages','forecasts','bytes','socketMessages','retries','failures','acked','unverifiedOutcomes','purpose.balls','purpose.match','purpose.winning','purpose.commentary','traffic.live','traffic.history','traffic.discovery','traffic.reference','webhookAccepted','hookFull','duePollsReplaced','hookDuplicates','hookInvalidFull','hookReconcile','subscribeOK','subscribeQueued75','confirmedHooks75','rejectedHooks76','subscriptionFailures','duplicateTransport74','coveredRefresh78','matchChanges','unchanged78','confirmedEnds78','hookApplied78','hookMillis78')}
     health=dict(counts=metrics,observed=t,winning=get(c,'cap:winning','Unverified'))
+    # Only non-sensitive server totals travel with an already authorized packet.
+    from pathlib import Path
+    src=Path(r.core.DATA)/'crease.db'
+    try:
+        health['disk79']=dict(fileBytes=src.stat().st_size,available=shutil.disk_usage(src.parent).free)
+    except OSError:pass
+    if s.get('forecast'):
+        import evidence79
+        health['fixtures79']=evidence79.transfer(c,t)
+    health['rank79']=[v for _,v,_,expiry,_ in listing(c,'rankFail79:') if expiry>t] if s.get('rankings') else []
     wire.release('roan66',dict(ticket=ticket,items=parts,usage69=health,want72=sense72.needed(c,s,t)),cfg,until)
     with c:put(c,'flight',dict(ticket=ticket,hashes=list(parts),until=until),until)
     return 'Encrypted channel staged. Waiting for laptop receipt'

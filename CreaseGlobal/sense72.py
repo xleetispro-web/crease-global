@@ -6,7 +6,7 @@ GROUPS=('T20/female','T20/male','ODI/female','ODI/male')
 def needed(c,s,t):
     if not s.get('forecast') or not s.get('transfer'):return []
     return [g for g in GROUPS if not c.execute("select 1 from cg_ext_roanuz66 where id=? and v_end>?",
-        ('sixEvidence72:'+g,t+600)).fetchone()]
+        ('sixEvidence72:'+g,t+960)).fetchone()]
 
 def validate(item,group,t):
     check(group in GROUPS and item['group']==group and item['protocol']==f.REV)

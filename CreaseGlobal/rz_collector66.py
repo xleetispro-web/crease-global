@@ -103,7 +103,7 @@ def cards(c,s,k,args,d,t):
             for sex in ('male','female'):
                 for role in ('batsman','bowler','all_rounder'):
                     a=[fmt,sex,role]
-                    if not get(c,'rank:'+digest(a)):enqueue(c,'rankings',a,t,4)
+                    if not get(c,'rank:'+digest(a)) and not denied73(c,'rankings',a,t):enqueue(c,'rankings',a,t,4)
     return valid
 def watch(c,s,m,t):
     if m.get('group')!='MG100' or m['status'] not in ('Live','Upcoming') or m['start']>t+172800:return
@@ -373,11 +373,14 @@ def accept(c,s,k,args,d,t):
         check([d['format'],d['gender'],d['role']]==args and d['association']['key']=='c__board__icc__c2ab7ee61')
         ok=d.get('ranks') and r.epoch(d['release_date'])<=t and all(v['rank']>0 and key(v['player']['key']) for v in d['ranks'])
         if ok:
+            remove(c,'rankFail79:'+digest(args));remove(c,'rankMiss73:'+digest(args));remove(c,'rankOff79:'+digest(args))
             put(c,'rank:'+digest(args),d,r.bound(s,t))
             bundle(c,s,'rankings',d,t)
     else:ok=over(c,s,k,args,d,t)
     lane='archiveMatch73' if k=='match' and r.historical73(c,args[0],t) else k
-    if ok:put(c,'cap:'+lane,'Data received')
+    if ok:
+        partial=k=='rankings' and (any(e>t for _,_,_,e,_ in listing(c,'rankMiss73:')) or any(listing(c,'rankOff79:')))
+        put(c,'cap:'+lane,'Partial coverage' if partial else 'Data received')
     elif not get(c,'cap:'+k):put(c,'cap:'+k,'Empty or unconfirmed')
     return bool(ok)
 def interval(c,k,args,t):
@@ -405,7 +408,7 @@ def permitted(s,k,t):
         and (k!='winning' or s.get('forecast')) and (k!='rankings' or s['rankings']) and (k!='history' or s['since'] and s['transfer'])
         and (k!='commentary' or s['commentary'] and s['transfer']))
 def denied73(c,k,args,t):
-    if k=='rankings' and get(c,'rankMiss73:'+digest(args),0)>t:return True
+    if k=='rankings' and (get(c,'rankOff79:'+digest(args)) or get(c,'rankMiss73:'+digest(args),0)>t):return True
     if k in ('match','balls','commentary','winning') and (get(c,'cap:archiveMatch73')=='Denied' or get(c,'cap:history')=='Denied'):
         if r.historical73(c,args[0],t):return True
         # If provenance has aged out, do not guess that a leftover job is live.

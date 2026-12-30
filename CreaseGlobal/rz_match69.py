@@ -71,18 +71,21 @@ def ground(c,m,t):
         return result
 def associations(c,m,t):
     fmt={'T20':'t20','ODI':'oneday','Test':'test'}.get(m['format'])
-    ranks={}
+    ranks={};dates={}
     if not fmt:return ranks
     for _,ds,_,ttl,_ in listing(c,'rankings:'):
         if not ttl>t or ds['format']!=fmt or ds['gender']!=m['gender']:continue
         at=r.epoch(ds['release_date'])
-        if at>min(m['start'],t):continue
+        if at>min(m['start'],t) or at<=dates.get(ds['role'],0):continue
+        dates[ds['role']]=at
+        # A later release replaces this discipline even for a player who dropped out.
+        for cell in ranks.values():cell.pop(ds['role'],None)
         for row in ds['ranks']:
             p=row['player']['key']
             if p not in m['people']:continue
             cell=ranks.setdefault(p,{})
             if at>cell.get(ds['role'],{}).get('at',0):cell[ds['role']]=dict(rank=row['rank'],at=at,until=ttl)
-    return ranks
+    return {p:cell for p,cell in ranks.items() if cell}
 def context(c,m,t):
     a=ground(c,m,t);ranks=associations(c,m,t)
     more=cx.contextual(c,m,t)

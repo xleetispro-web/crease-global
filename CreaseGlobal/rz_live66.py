@@ -1,6 +1,6 @@
 """Commit the score before inference. Only publish complete, still-current prefixes."""
 import time,contextlib,sqlite3,math,re
-import match71 as cx
+import match71 as cx,evidence79 as evidence
 import roanuz66 as r,rz_events66 as ev,rz_match69 as mx
 from roanuz66 import digest,put,get,remove,add,listing,check
 def score(m,t):
@@ -27,8 +27,13 @@ def unconfirmed_roles(m,events):
     if last.get('wicket') and last.get('dismissed') not in (last['batter'],last['partner']):
         # A run-out can be at either end. Do not guess who survived.
         out.update((last['batter'],last['partner']))
-    return [role for role,key in (('striker','striker'),('non_striker','partner'))
-            if isinstance(m.get(key),str) and m[key] in out]
+    blocked=[role for role,key in (('striker','striker'),('non_striker','partner'))
+             if isinstance(m.get(key),str) and m[key] in out]
+    # Rotation arithmetic requires a confirmed regulation allocation. Unknown or
+    # alternate innings formats still use the explicit provider roles and dismissals.
+    if m.get('periods') and m.get('overs') in ([20,0],[50,0]) and not m.get('reduced'):
+        blocked.extend(evidence.roles(m,last,m['periods'][-1]['legal']))
+    return list(dict.fromkeys(blocked))
 
 def detail(c,s,mid,t):
     m=get(c,'fixture:'+mid)
@@ -72,7 +77,7 @@ def detail(c,s,mid,t):
         if withheld:
             for role in withheld:current.pop(role,None)
             card.pop('crease64',None)
-            if 'striker' not in current:card.pop('duel64',None)
+            if 'striker' not in current or 'bowler' not in current:card.pop('duel64',None)
         legal=m['periods'][-1]['legal']
         if legal and not legal%6 and current.get('bowler') and (not last or
                 last.get('bowler')==current['bowler'] and not last.get('wide') and not last.get('noball')):
@@ -226,7 +231,7 @@ def model(m,seq,revision,c=None,s=None):
             if 'wicket' in sixth:votes.append(dict(sixth,name='Sixth Sense'))
         elif not sixth:sixth=dict(held='No eligible local cohort or model policy hold')
     except Exception as exc:sixth=dict(held=type(exc).__name__)
-    return dict(view=visitor,shadow72=research,pattern76=pattern,feature='rz-prefix-66',version=core.MODEL,votes=votes,method=a['wicket_method'],us=trace.get('us'),
+    return dict(view=visitor,generated79=doc['generated_at'],shadow72=research,pattern76=pattern,feature='rz-prefix-66',version=core.MODEL,votes=votes,method=a['wicket_method'],us=trace.get('us'),
         sixth=(sixth or {}).get('held') or ('Shadow' if len(votes)>5 else 'Unavailable'),
         elapsedMs=(time.perf_counter()-mark)*1000)
 def record(c,s,m,seq,rev,t):
@@ -266,7 +271,7 @@ def infer(c,mid):
     seq=ev.reconcile(m,[p for _,p,*_ in listing(c,'over:'+mid+':')])
     check(rev==digest([m['revision'],seq]))
     with c:record(c,s,m,seq,rev,t)
-    response=None;data={}
+    response=None;data={};published=get(c,'audit:'+rev)
     if ev.live_ready(m,seq) and t<m['received']+75:
         inn=m['current'];bb=seq[inn];cur=m['periods'][-1]
         a,b,z=[m['people'][m[k]]['name'] for k in ('striker','bowler','partner')]
@@ -279,7 +284,7 @@ def infer(c,mid):
         data=dict(crease64=x,last52=dict(delivery,attempt=len(bb),legalCount=cur['legal']),revision52=rev)
         pair=get(c,'duel:'+mid)
         if pair and pair['keys']==[m['striker'],m['bowler']] and pair['start']==m['start']:data['duel64']=pair['duel']
-        if not get(c,'audit:'+rev):
+        if not published:
             try:response=model(m,seq,rev,c,s)
             except Exception as exc:response=dict(held=type(exc).__name__)
     with r.LOCK,c:
@@ -287,26 +292,34 @@ def infer(c,mid):
         if rev!=get(c,'complete:'+mid) or s!=r.scope(c) or m['revision']!=get(c,'summary:'+mid,{}).get('revision'):return
         now=time.time();out=dict(data=data,rev=rev,summary=m['revision'],
             withheldRoles=unconfirmed_roles(m,seq.get(m.get('current'),[])))
+        if published and data and published['view']['expires']>now and s.get('forecast') and r.allowed(s,now):
+            # Returning to an identical revision may reuse its original still-valid view only.
+            out['forecast']=published['view']
         if response and response.get('view') and response['view']['expires']>now and r.allowed(s,now):
             visitor=out['forecast']=response['view']
             visitor['published']=now;visitor['expires']=min(visitor['expires'],s['end'] or visitor['expires'])
             context=dict(rev=rev,inn=inn,n=len(bb),prefix=digest(bb))
             put(c,'audit:'+rev,dict(response,**context,published=now,source='Roanuz',mid=mid,
-                scoreRevision=m['revision'],cutoff=m['received'],lastDelivery=m.get('last'),gender=m['gender'],
+                receipt79=evidence.issue(m,out['withheldRoles']),scoreRevision=m['revision'],cutoff=m['received'],lastDelivery=m.get('last'),gender=m['gender'],
                 format=m['format'],timing='not independently verified',state=dict(runs=cur['runs'],wickets=cur['wickets'],
                 legal=cur['legal'],target=m.get('target'),remaining=x['remaining'],ordinal=len(seq))),r.bound(s,now))
             # Export the original issue independently of settlement. Never reconstruct a missing prediction.
             if s.get('transfer') and s.get('forecast'):
                 from rz_collector66 import bundle
                 bundle(c,s,'issue71',get(c,'audit:'+rev),now,mid)
-            put(c,'pending:'+mid,context,r.bound(s,now))
+            # A second scorecard revision before the next attempt must not replace the
+            # first published estimate when both were based on the same delivery prefix.
+            prior=get(c,'pending:'+mid,{})
+            if any(prior.get(key)!=context[key] for key in ('inn','n','prefix')):
+                put(c,'pending:'+mid,context,r.bound(s,now))
             put(c,'publication69:'+mid+':'+rev,dict(context,format=m['format'],model=response['version'],published=now,
                 observed=m['received'],horizons=[k for k in ('win','runs','wicket','over','windows','inningsTotal') if k in visitor],
                 outcome='regulation incl tie' if len(seq)==1 else 'reach target in regulation'),r.bound(s,now))
             add(c,'forecasts');r.state(c,lastInference=now,inferenceMs=response['elapsedMs'],sixth=response['sixth'],model=response['version'])
         elif response:r.state(c,inferenceHold=response.get('held') or 'Stale state')
         if s.get('forecast') and m['format'] in ('T20','ODI','Test'):
-            cx.account(c,m,seq,now,s,rev,out.get('forecast'),(response or {}).get('held'))
+            reason=evidence.gap(m,seq,now,(response or {}).get('held'))
+            cx.account(c,m,seq,now,s,rev,out.get('forecast'),reason)
         put(c,'view:'+m['id'],out,r.bound(s,now));remove(c,'infer:'+mid)
 def run(stop):
     while not stop.is_set():

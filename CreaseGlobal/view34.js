@@ -57,7 +57,7 @@
   }
   const dew62=r=>'<svg class="drop62" data-risk="'+(['Moderate','High','Low'].includes(r)?r:'unknown')+'" viewBox="0 0 20 24" aria-hidden="true"><path d="M10 2C8 7 3 11 3 15a7 7 0 0 0 14 0c0-4-5-8-7-13Z"/><path d="M6 15q0 3 3 3"/></svg>';
   function pill(f) {
-    const label = delayed(f) ? 'Live updates delayed' : f.displayStatus ? f.displayStatus : f.status==='Scheduled' ? 'Scheduled' : f.status==='Completed' ? 'Final' : f.pause || (delayed(f) ? 'Feed delayed' : f.status);
+    const label = f.displayStatus || (f.status==='Completed'?'Final':f.pause || (f.status==='Live'?'LIVE':f.status));
     return '<span class="tag '+(f.pause || delayed(f) ? 'hold' : f.status)+'">'+(f.status==='Live'&&!delayed(f)&&!f.pause&&!f.displayStatus?'<i class="pulse62" aria-hidden="true"></i>':'')+escape(label)+'</span>';
   }
   function media(f) {
@@ -435,7 +435,7 @@
     const xi=xi60(f)?'Playing XIs confirmed':'Playing XI not announced';
     const state=final?(f.awaiting50?'Verification pending':f.result||'Match completed'):pre?
       (f.status==='Scheduled'?'Start unconfirmed':'Pre-match')+' · '+xi:
-      delayed(f)?'Feed delayed. Forecast paused.':f.pause||(pair64(f)?
+      delayed(f)?'Forecast paused.':f.pause||(pair64(f)?
         [f.crease64.striker||'Next batter pending',f.crease64.bowler||'Next bowler pending'].join(' v '):'')||f.reason||[x?.roles?.striker&&x.roles.striker+' on strike',x?.roles?.bowler&&x.roles.bowler+' bowling'].filter(Boolean).join(' · ')||'Awaiting a confirmed pair';
     const check=check54(a);
     const notes=[...(x?.facts||[]),...(f.source66==='Roanuz'?reasons69(f,a):[])].filter(v=>typeof v==='string').slice(0,3);
@@ -786,10 +786,10 @@
     const pair=b?.bowler&&b.batter?b.bowler+' to '+b.batter:'';
     const description=b?join(pair,b.wicket?'Wicket':'',Number.isFinite(b.runs)?b.runs+' run'+(b.runs===1?'':'s'):'',b.extras?b.extras+' extras':'',b.wide?'Wide':b.noball?'No ball':''):'';
     // Age text updates in place. Do not rebuild a match DOM every second.
-    const message=a?'Forecast issued '+age53(a.published):delayed(f)||disconnected?'Stale · predictions held':'';
-    const status=disconnected?'Reconnecting':stream?.readyState===1?'Live updates':'Auto-refresh';
+    const message=a?'Forecast issued '+age53(a.published):delayed(f)||disconnected?'Predictions paused':'';
+    const status=disconnected?'Reconnecting':delayed(f)?'Last score':stream?.readyState===1?'Live updates':'Auto-refresh';
     return (description?'<div class="delivery53"><b>Last ball</b><span>'+description+'</span></div>':'')+
-      '<div class="fresh">'+icon('clock')+status+(f.source66==='Roanuz'?' · Roanuz':'')+' · '+(f.periods?.length?(delayed(f)?'Last known ':'Received ')+age53(f.received):'Live score unavailable')+
+      '<div class="fresh">'+icon('clock')+status+(f.source66==='Roanuz'?' · Roanuz':'')+' · '+(f.periods?.length?(delayed(f)?when(f.received)+' · ':'Received ')+age53(f.received):'Live score unavailable')+
       ' <span class="inference53 '+(a?'ready53':'')+'">'+message+'</span></div>'
   }
   // The provider's current roles and the last ball describe different points in play.
@@ -1367,16 +1367,15 @@
     if(f.status!=='Live')return '';
     if(f.pause||delayed(f)||disconnected||f.revised)
       return '<section class="panel wait77"><b>At the crease</b>'+hint('Pair paused until the next confirmed update.')+'</section>';
-    const ids=f.active69,x=f.currentRoles66;
-    if(x&&!ids)return '<section class="panel wait77"><b>At the crease</b>'+hint(escape((x.striker||'Striker pending')+' vs '+(x.bowler||'Bowler pending')))+'</section>';
+    const ids=f.active69||{},x=f.currentRoles66;
     if(!x&&pair64(f))return duel64(f);
     if(!x||!ids)return '<section class="panel head69"><b>At the crease</b>'+hint('Waiting for the striker and bowler to be confirmed.')+'</section>';
-    const key=[f.id,ids.striker,ids.bowler].join('|'),changed=key!==lastPair71&&motion54();lastPair71=key;
+    const key=[f.id,ids.striker||x.striker,ids.bowler||x.bowler].join('|'),changed=key!==lastPair71&&motion54();lastPair71=key;
     const who=(role,k)=>{
       const name=x[k],p=name&&ids[k]?people69(f).find(v=>v.id===ids[k]):null,skill=(k==='striker'?p?.hand:p?.style)||'';
       const initials=name?name.split(/\s+/).slice(0,2).map(v=>v[0]).join(''):'…';
       const s=f.sheet69?.sheets?.at(-1),bat=k==='striker',n=(bat?s?.bat:s?.bowl)?.find(z=>z.id===ids[k]);
-      const form=name&&(p?.form71?.['5']||f.duel64?.windows69?.[bat?0:1]?.['5']);
+      const form=name&&p&&(p.form71?.['5']||f.duel64?.windows69?.[bat?0:1]?.['5']);
       const recent=form?.n&&Number.isSafeInteger(bat?form.runs:form.wickets)?'Last '+form.n+' · '+(bat?form.runs+' runs':form.wickets+' wickets'):'';
       const rank=badges71(p,f.format,false,bat?'bat':'bowl');
       const line=name&&n&&Number.isInteger(n.runs)&&Number.isInteger(n.balls)?(bat?n.runs+' off '+n.balls:Number.isInteger(n.wickets)?n.wickets+'/'+n.runs+' · '+Math.floor(n.balls/6)+'.'+(n.balls%6)+' ov':''):'';
@@ -1389,7 +1388,7 @@
     const line=v=>v.runs+' runs / '+v.balls+' balls · '+v.dismissals+' out';
     const edge=ready&&recorded(split[f.comparison74?.scope])?f.comparison74:null;
     const current=edge?split[edge.scope]:cases.length===1?cases[0][1]:recorded(q)?q:null;
-    const badge=ready?(edge?.label||(recorded(q)&&d?.label)||'Limited data'):'Pair pending';
+    const badge=ready?(edge?.label||(recorded(q)&&d?.label)||'Limited data'):x.striker&&x.bowler?'Limited data':'Pair pending';
     const mark={'Batter edge':'🏏','Bowler edge':'◉','Closely matched':'⇄','Limited data':'◌'}[badge]||'◌';
     const figures=(cases.length&&f.history71?hint(escape(f.format)+' · since '+escape(f.history71.since)):'')+cases.map(([k,v])=>hint(escape(k)+' · '+line(v))).join('');
     const extras=d?[['selected24','24 months'],['league','This competition'],['venue','This ground']].map(([k,l])=>recorded(d[k])?hint(l+' · '+line(d[k])):'').join(''):'';
@@ -1500,11 +1499,11 @@
     else{
       const x=f.weatherNote69;
       const sky=f.weather49?weather49(f,null):zone('weather','Weather',x?'<strong>'+escape(x.text.replace('|',' · '))+'</strong>'+hint('Provider report received '+age53(x.received)+' · forecast time and dew unconfirmed'):hint('Match-hour forecast unavailable · dew unknown'));
-      const wait=f.status==='Live'&&!f.pause&&!f.locked&&['T20','ODI'].includes(f.format)&&!a;
+      const wait=f.status==='Live'&&!f.pause&&!f.locked&&!delayed(f)&&['T20','ODI'].includes(f.format)&&!a;
       const win=win69(f,a)||(f.preHold71?hint(escape(f.preHold71)):wait?'<div class="held71 panel"><b>Win estimate paused</b>'+hint(escape(disconnected||delayed(f)?'Waiting for a fresh score.':f.reason||'Checking the current delivery.'))+'</div>':'');
       const leading=f.status==='Live'?'<div class="focus77">'+insight69(f,a)+matchup69(f)+'</div>'+win:win+insight69(f,a);
       body='<div class="hub69"><div class="stack">'+leading+
-        (a?quick54(f,a,'')+numbers47(a,'')+over47(f,a)+ahead47(f,a):!wait&&f.status==='Live'&&!f.pause?hint(escape(delayed(f)?'Last known score · estimates paused.':f.reason||'Win estimate unavailable.')):'')+
+        (a?quick54(f,a,'')+numbers47(a,'')+over47(f,a)+ahead47(f,a):!wait&&f.status==='Live'&&!f.pause&&!delayed(f)?hint(escape(f.reason||'Win estimate unavailable.')):'')+
         '</div><aside class="stack">'+league76(f,a)+toss+venue69(f)+sky+spotlight71(f)+audit71(f)+(a?classic:'')+'</aside></div>'+(f.status==='Upcoming'?players69(f,true):'')
     }
     return route+scoreboard(f)+(heading||'<div class="time69">'+minute69(f)+'</div>')+tabs+panel62(f)+body
@@ -1536,7 +1535,7 @@
   function detail(f){
     f=personal64(f);
     const live=f.status==='Live',paused=!!f.pause||f.revised,a=projected53(f);
-    const why=paused?(f.reason||'Play is interrupted or conditions changed.'):live&&delayed(f)?'Feed delayed. Waiting for a fresh, confirmed delivery.':f.reason||'Waiting for a checked forecast.';
+    const why=paused?(f.reason||'Play is interrupted or conditions changed.'):live&&delayed(f)?'Waiting for the next confirmed delivery.':f.reason||'Waiting for a checked forecast.';
     const route='<div class="route"><a href="/">'+icon('back')+' Matches</a><a href="/?archive=1">Archive</a></div>';
     const selector=replay?'<div class="selector"><strong>Historical replay</strong><div class="choices">'+
       choice('innings','1','First innings',String(innings53))+choice('innings','2','Chase',String(innings53))+

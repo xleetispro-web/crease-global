@@ -79,6 +79,8 @@ def admit(c,env,now):
         sub=state(c,mid)
         if sub.get('pin')!=s['pin'] or not (owns(c,mid,now) or sub.get('acceptUntil',0)>now):return 403
         if get(c,'webseen:'+h):
+            import evidence79
+            evidence79.hook(c,s,mid,'duplicates',now)
             add(c,'hookDuplicates');c.commit();return 200
         if c.execute("select count(*) from cg_ext_roanuz66 where id glob 'webjob:*'").fetchone()[0]>=256:return 503
         end=min(now+TTL,r.bound(s,now))
@@ -92,6 +94,8 @@ def admit(c,env,now):
             put(c,'websub:'+mid,dict(sub,ok=True,pending75=False,confirmed75=now,
                 until=until,acceptUntil=0,retry=0),r.bound(s,now))
             add(c,'confirmedHooks75')
+        import evidence79
+        evidence79.hook(c,s,mid,'accepted',now)
         add(c,'webhookAccepted');add(c,'webhookWireBytes',int(n))
         r.state(c,hookAccepted74=now,hookQueueMs74=round((time.perf_counter()-start)*1000,2))
         c.commit()
@@ -150,7 +154,10 @@ def apply_one(c,s,now):
                 priority=c.execute('select v_count from cg_ext_roanuz66 where id=?',(token,)).fetchone()
                 periodic=not old or (not old['tries'] and (priority[0]>=2 or not prev) and old['due']<=now+70)
                 if m['status']=='Live' and periodic and not get(c,'repair:'+mid):
-                    if old and old['due']<=now:add(c,'duePollsReplaced')
+                    if old and old['due']<=now:
+                        import evidence79
+                        evidence79.hook(c,s,mid,'dueReplaced',now)
+                        add(c,'duePollsReplaced')
                     r.enqueue(c,'match',[mid],now+70,2,True)
                 elif m['status']=='Completed':remove(c,token)
         except (ValueError,KeyError,IndexError,TypeError,AttributeError,OverflowError):
@@ -164,6 +171,8 @@ def apply_one(c,s,now):
                     inn=prev['periods'][i-1]['innings']
                     r.enqueue(c,'balls',[mid,inn+'_'+str(n)],now,1)
             r.enqueue(c,'match',[mid],now,0);add(c,'hookReconcile')
+        import evidence79
+        evidence79.hook(c,s,mid,'full' if use else 'reconcile',now)
         put(c,'hookAt:'+mid,dict(at=now,clock=max(ts or 0,prior.get('clock',0)),full=use),r.bound(s,now))
         if use:
             add(c,'hookApplied78')

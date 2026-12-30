@@ -166,6 +166,8 @@ def assign(c,q,host,now,*,rolling=False):
     if left is not None:state.update(left=left,reset=reset,origin='Owner reading')
     put(c,'account',state)
     put(c,'scope',s)
+    if old.get('pin')!=pin or (x.get('rankings') and not old.get('rankings')):
+        c.execute("delete from cg_ext_roanuz66 where id glob 'rankOff79:*' or id glob 'rankFail79:*' or id glob 'rankMiss73:*'")
     if old.get('pin')!=pin:
         c.execute("delete from cg_ext_roanuz66 where id glob 'cap:*' or id glob 'etag:*' or id glob 'task:*'")
         remove(c,'matchCheck73');remove(c,'matchScan73')
@@ -388,8 +390,16 @@ def request(c,s,k,args,token=None,headers=None):
                 put(c,'archiveCheck73' if cat=='history' else 'matchCheck73',
                     dict(at=now,result=reason+' · check plan or allowance'))
             if code==404 and k=='rankings':
+                import evidence79
                 until=min(bound(s,now),now+86400)
+                # A categorical 404 for an exact route belongs to this connection.
+                # No archive body or private API value is saved. A new project clears these markers.
+                if evidence79.rank_error(b) in ('permission','parameters','table absent'):
+                    put(c,'rankOff79:'+digest(args),True)
                 put(c,'rankMiss73:'+digest(args),until,until)
+                put(c,'rankFail79:'+digest(args),dict(scope=list(args),why=evidence79.rank_error(b),at=now),until)
+                # A missing table does not invalidate other formats or disciplines.
+                if any(e>now for _,_,_,e,_ in listing(c,'rank:')):put(c,'cap:rankings','Partial coverage')
     if code==304:return None,h
     if code==400 and k in ('subscribe','unsubscribe'):
         # Never retain/relay provider bodies, project identifiers or credentials.
