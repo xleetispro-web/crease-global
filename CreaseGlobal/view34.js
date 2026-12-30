@@ -205,7 +205,8 @@
       const rank=f.status==='Completed'?6:f.status==='Live'?(tier<4?tier:5):
         (tier<4&&t>at&&t-at<=86400)?4:5;
       const favorite=f.teams?.some(t=>CG50.settings.favorites.some(x=>x.toLowerCase()===t.toLowerCase()));
-      return [rank,f.status==='Live'?0:1,favorite?0:1,tier,short?0:1,rank===6?-t:t]
+      const imminent=f.status==='Upcoming'&&t>=at-3*3600&&t<=at+featurePolicy54.soon;
+      return [imminent?4:rank,f.status==='Live'?0:1,imminent?0:1,imminent?Math.abs(t-at):0,favorite?0:1,tier,short?0:1,rank===6?-t:t]
     };
     return filterPage54(items).filter(f=>f.id&&!seen.has(f.id)&&seen.add(f.id)).map(f=>[f,sortKey(f)])
       .sort(([,a],[,b])=>{for(let i=0;i<a.length;i++)if(a[i]!==b[i])return a[i]-b[i];return 0}).map(([f])=>f)

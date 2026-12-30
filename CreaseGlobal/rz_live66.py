@@ -142,7 +142,6 @@ def public(p,mid,query,t,old):
                 if card.get('forecast') and card['forecast']['expires']<=t:card.pop('forecast')
                 return dict(match=card)
             return old
-        if old and old.get('openData') and query:return old
         def load():
             cards={}
             for _,v,_,e,_ in listing(c,'fixture:'):

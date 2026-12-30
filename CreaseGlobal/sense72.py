@@ -3,10 +3,14 @@ import math,re,time,datetime
 import features29 as f,roanuz66 as r,engine_rules as er
 from roanuz66 import check,put,get
 GROUPS=('T20/female','T20/male','ODI/female','ODI/male')
-def needed(c,s,t):
+def needed(c,s,t,*,queued=False):
     if not s.get('forecast') or not s.get('transfer'):return []
+    # The request list is frozen when the outgoing ticket is staged. Its reply
+    # can take a 15-minute laptop cycle, and the following ticket one more.
+    # Renew early on an existing ticket only. Never extend the evidence lease.
+    lead=(15*60+60)*(2 if queued else 1)
     return [g for g in GROUPS if not c.execute("select 1 from cg_ext_roanuz66 where id=? and v_end>?",
-        ('sixEvidence72:'+g,t+960)).fetchone()]
+        ('sixEvidence72:'+g,t+lead)).fetchone()]
 
 def validate(item,group,t):
     check(group in GROUPS and item['group']==group and item['protocol']==f.REV)

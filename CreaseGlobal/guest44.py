@@ -243,7 +243,15 @@ def _select(cards,query,history,now):
         if not re.fullmatch('[1-9][0-9]{0,5}',page):raise ValueError()
         filtered=[r for r in items if r['status']==phase and (not fmt or r.get('format')==fmt)
                   and (not team or any(team in name.casefold() for name in r['teams']))]
-        filtered.sort(key=lambda r:(r.get('priority78',4) if phase!='Completed' else 0,int(phase=='Live' and r.get('format') not in ('T20','ODI','T20I')), (r.get('start') or 0)*(-1 if phase=='Completed' else 1),r['id']))
+        def order(r):
+            start=r.get('start') or 0
+            # A toss or near start must reach page one even during a full league season.
+            near=phase=='Upcoming' and now-3*3600<=start<=now+6*3600
+            return (not near,abs(start-now) if near else 0,
+                    r.get('priority78',4) if phase!='Completed' else 0,
+                    int(phase=='Live' and r.get('format') not in ('T20','ODI','T20I')),
+                    -start if phase=='Completed' else start,r['id'])
+        filtered.sort(key=order)
         count=len(filtered)
         pages=max(1,(count+_PAGE-1)//_PAGE)
         page=min(int(page),pages)
@@ -370,6 +378,16 @@ def read(p,key,query,now):
     if key and query.startswith('notes69='):
         import rz_live66
         return rz_live66.public(p,key,query,now,None)
+    # Filtering a live calendar must use the same licensed source as its first page.
+    # The archive remains an explicit opt-in. Check display policy before pagination.
+    if not key and query and not query.startswith('archive=1'):
+        import rz_live66
+        try:
+            packet=rz_live66.public(p,None,query,now,None)
+        except (sqlite3.Error,KeyError,TypeError,ValueError,AttributeError,OSError):
+            packet=None
+        if packet is not None:return packet
+        return _existing66(p,key,query,now)
     baseline=_existing66(p,key,query,now)
     try:
         import rz_live66

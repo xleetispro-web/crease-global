@@ -142,7 +142,7 @@ def server_tick(c,cfg,t):
         import evidence79
         health['fixtures79']=evidence79.transfer(c,t)
     health['rank79']=[v for _,v,_,expiry,_ in listing(c,'rankFail79:') if expiry>t] if s.get('rankings') else []
-    wire.release('roan66',dict(ticket=ticket,items=parts,usage69=health,want72=sense72.needed(c,s,t)),cfg,until)
+    wire.release('roan66',dict(ticket=ticket,items=parts,usage69=health,want72=sense72.needed(c,s,t,queued=True)),cfg,until)
     with c:put(c,'flight',dict(ticket=ticket,hashes=list(parts),until=until),until)
     return 'Encrypted channel staged. Waiting for laptop receipt'
 def server(stop):

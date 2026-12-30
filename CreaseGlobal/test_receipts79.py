@@ -4,6 +4,22 @@ from unittest.mock import patch
 import evidence79 as ec,test_hooks72 as h,roanuz66 as r,rz_collector66 as co,rz_live66 as live,rz_match69 as mx,rz_push72 as wh
 
 class Rotation(unittest.TestCase):
+    def test_last_ball_boundaries_and_dismissals(self):
+        stale=dict(last='x',striker='a',partner='b',bowler='c')
+        event=dict(id='x',batter='a',partner='b',bowler='c',legal=True,extras=0)
+        both=['striker','non_striker']
+        for runs in (4,6):
+            b=dict(event,boundary=True,bat=runs,runs=runs)
+            self.assertEqual(ec.roles(stale,b,36),['bowler',*both])
+            self.assertEqual(ec.roles(stale,b,35),[])
+            confirmed=dict(stale,striker='b',partner='a',bowler='d')
+            self.assertEqual(ec.roles(confirmed,b,36),[])
+            self.assertEqual(ec.roles(stale,dict(b,extras=1,runs=runs+1),35),[])
+        out=dict(event,wicket=True,kind='caught',runs=0,dismissed='a')
+        for case in (stale,dict(stale,striker='replacement')):
+            self.assertEqual(ec.roles(case,out,30),['bowler',*both])
+        self.assertEqual(ec.roles(dict(stale,striker='b',partner='replacement',bowler='d'),out,30),[])
+        self.assertEqual(ec.roles(stale,out,29),[])
     def test_verify_without_inventing(self):
         m=dict(last='e',striker='a',partner='b',bowler='z')
         b=dict(id='e',batter='a',partner='b',bowler='z',runs=1,legal=True)
@@ -30,6 +46,27 @@ class Rotation(unittest.TestCase):
             self.assertEqual(ec.rank_error(msg.encode()),reason)
 
 class Delivery(unittest.TestCase):
+    def test_preempt_expiry_across_two_laptop_ticks(self):
+        import sense72
+        group='T20/female'
+        policy=dict(self.s,transfer=True,forecast=True)
+        x=dict(group=group,protocol=sense72.f.REV,through='2025-01-01',built=self.t-20,
+               version='a'*64,counts={'*':[500,5]},pair=[0,1],rate=.04)
+        sense72.accept(self.c,policy,{group:x},self.t,self.t+7200)
+        key='sixEvidence72:'+group
+        self.assertEqual(r.get(self.c,key)['until'],self.t+3600)
+        self.assertNotIn(group,sense72.needed(self.c,policy,self.t+970,queued=True))
+        # A ticket sent with 1,001 s of evidence left missed the one-cycle
+        # request. Its successor returned after expiry. Both waits were legal.
+        sent=self.t+2599
+        self.assertNotIn(group,sense72.needed(self.c,policy,sent))
+        self.assertIn(group,sense72.needed(self.c,policy,sent,queued=True))
+        self.assertEqual([],sense72.needed(self.c,dict(policy,transfer=False),sent,queued=True))
+        self.assertEqual([],sense72.needed(self.c,dict(policy,forecast=False),sent,queued=True))
+        self.assertEqual(r.get(self.c,key)['until'],self.t+3600)
+        sense72.accept(self.c,policy,{group:x},sent+869,self.t+3950)
+        self.assertEqual(r.get(self.c,key)['until'],self.t+3950)
+        self.assertIn('held',sense72.estimate(self.c,policy,dict(format='T20',gender='female'),[],self.t+3951))
     setUp=h.Hooks.setUp
     sample_pull=h.Hooks.sample_pull
     send=h.Hooks.send

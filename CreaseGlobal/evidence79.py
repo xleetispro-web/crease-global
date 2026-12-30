@@ -8,9 +8,22 @@ def roles(m,last,legal):
     end=bool(legal and not legal%6 and last.get('legal'))
     hidden=[]
     if end and m.get('bowler')==last['bowler']:hidden.append('bowler')
-    if last.get('wicket') or last.get('boundary') or not isinstance(last.get('runs'),int):return hidden
+    if last.get('wicket'):
+        # The provider may retain both old positions after a final-ball dismissal.
+        # Never assign a replacement from arithmetic. Wait for confirmed positions.
+        if end and (last.get('dismissed') in (m.get('striker'),m.get('partner'))
+                    or last.get('kind') in ('caught','bowled','lbw','stumped','hit_wicket')
+                    and last.get('dismissed')==last.get('batter') and last.get('runs')==0
+                    and m.get('striker')!=last.get('partner')):
+            hidden.extend(['striker','non_striker'])
+        return hidden
+    if not isinstance(last.get('runs'),int):return hidden
     pair=last['batter'],last['partner']
     expected=last['runs']-int(bool(last.get('wide') or last.get('noball')))
+    if last.get('boundary'):
+        if not (last.get('legal') and last.get('extras')==0 and
+                last.get('bat')==last['runs'] and last['runs'] in (4,6)):return hidden
+        expected=0
     if expected<0 or expected>3:return hidden
     if set(pair)=={m.get('striker'),m.get('partner')} and m['striker']!=pair[(expected%2)^end]:
         hidden.extend(['striker','non_striker'])
