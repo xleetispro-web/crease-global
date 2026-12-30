@@ -12,7 +12,19 @@ def check_row(k,row,score,target):
     if not num(row['baseline_loss']) or not num(row['loss']) or row['loss']>=row['baseline_loss'] or row['n']<1:return False
     if k=='ball':return all(isinstance(q,dict) and set(q)==BINS and mass(list(q.values())) for q in [v,*a])
     if not num(v) or any(not num(x) for x in a):return False
-    if k=='chase':return target is not None and max([v,*a])<=1
+    if k=='chase':
+        if target is None or max([v,*a])>1:return False
+        if 'all_spread' in row:
+            prior=row['prior']
+            if not num(prior) or prior>1:return False
+            live=[z for z,t in zip(a,w) if t>0 and p<1]+([prior] if p>0 else [])
+            if len(live)<2:return False
+            width=max(live)-min(live)
+            if not (math.isclose(row['all_spread'],max(a)-min(a),abs_tol=1e-9)
+                    and math.isclose(row['spread'],width,abs_tol=1e-9)
+                    and bool(row['warning'])==(width>.25)
+                    and math.isclose(v,(1-p)*math.fsum(t*z for t,z in zip(w,a))+p*prior,abs_tol=1e-8)):return False
+        return True
     floor=score if k=='innings' else 0
     return num(row['low']) and num(row['high']) and floor<=row['low']<=v<=row['high']
 def inspect(p,m,balls):

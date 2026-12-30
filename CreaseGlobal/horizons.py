@@ -134,6 +134,16 @@ def values(s,rows,j,span):
     cap=s.target-s.score+6 if s.target else 10*span
     return [max(0,min(cap,span*r[j+6])) for r in rows]
 
+def chase_spread(votes,weights,alpha,prior):
+    """Only voting methods can veto a chase. Preserve the full spread for audit."""
+    if (len(votes)!=5 or len(weights)!=5 or not all(math.isfinite(v) and 0<=v<=1 for v in (*votes,*weights,alpha,prior))
+            or not math.isclose(math.fsum(weights),1,abs_tol=1e-8)):
+        raise ValueError('Invalid chase inputs')
+    active=[v for v,w in zip(votes,weights,strict=True) if w*(1-alpha)>0]
+    if alpha>0:active.append(prior)
+    if len(active)<2:raise ValueError('No independent comparison for chase')
+    return max(active)-min(active)
+
 def mix(votes,weights,alpha,prior):
     if isinstance(prior,list):
         return [(1-alpha)*sum(a*b for a,b in zip(x,weights))+alpha*p
@@ -255,6 +265,10 @@ def forecast(m,balls):
                     spread=max(sum(abs(a[k]-b[k]) for k in BINS)/2 for a in votes for b in votes)
                 else:
                     spread=max(votes)-min(votes)
+                if name=='chase' and key in ('T20_male','T20_female'):
+                    stats["all_spread"]=spread
+                    stats["prior"]=prior
+                    spread=chase_spread(votes,spec["weights"],spec["alpha"],prior)
                 threshold=.25 if j in (0,7) else 2*math.sqrt(span)
                 stats.update(value=value,candidates=votes,spread=spread,
                              warning="Candidates diverge. Treat this estimate cautiously." if spread>threshold else "")

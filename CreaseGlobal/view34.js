@@ -1334,9 +1334,19 @@
     return reasons[0]||angleLine54(f,a)
   }
   function insight69(f,a){
-    const first=glance69(f,a);
-    const why=reasons69(f,a).filter(x=>x!==first).slice(0,3);
-    return '<button type="button" class="angle54 spark69" data-insight="'+escape(f.id)+'" aria-haspopup="dialog" aria-label="Open Sixth Sense match insight">'+CG50.spark('Sixth Sense',34)+'<span><b>Sixth Sense</b><strong>'+escape(first)+'</strong><small>'+escape(why.join(' · ')||'Match context')+'</small><small class="reason69">'+(a?'Forecast · '+age53(a.published):'Match facts')+(a?.win?' · Match context shown separately':'')+' · Why?</small></span>'+icon('next')+'</button>'
+    const live=f.status==='Live',p=f.periods?.at(-1);
+    const paused=live&&(disconnected||delayed(f)||!!f.pause||f.revised);
+    const first=!live?glance69(f,a):paused?'Last reported situation · outlook paused':
+      a?.win?glance69(f,a):a?.reasons?.win?.includes('disagree')?'Chase outlook paused · models disagree':
+      f.format==='Test'?'Test match · situation only':f.locked||a?.reasons?.win?'Win estimate unavailable':'Win estimate pending';
+    const score=p&&p.team&&Number.isSafeInteger(p.runs)&&Number.isSafeInteger(p.wickets)?p.team+' '+p.runs+'/'+p.wickets:'';
+    const situation=score&&(p.overs!=null?score+' · '+p.overs+' ov':score);
+    const why=live?[situation,...(paused?[f.pause||'Waiting for a fresh, confirmed update.']:reasons69(f,a)
+        .filter(x=>x!==first&&(!score||!x.startsWith(score+' after '))).slice(0,2))].filter(Boolean):
+        reasons69(f,a).filter(x=>x!==first).slice(0,3);
+    return '<button type="button" class="angle54 spark69" data-insight="'+escape(f.id)+'" aria-haspopup="dialog" aria-label="Open Sixth Sense match insight">'+CG50.spark('Sixth Sense',34)+'<span><b>Sixth Sense'+(live?' <i>Why?</i>':'')+'</b><strong>'+escape(first)+'</strong>'+
+      (live?why.map((v,i)=>'<small class="'+(i||!situation?'fact77':'state77')+'">'+escape(v)+'</small>').join(''):
+      '<small>'+escape(why.join(' · ')||'Match context')+'</small><small class="reason69">'+(a?'Forecast · '+age53(a.published):'Match facts')+(a?.win?' · Match context shown separately':'')+' · Why?</small>')+'</span>'+icon('next')+'</button>'
   }
   const people69=f=>f.sheet69?.players||[];
   function link69(p,name){
@@ -1344,31 +1354,38 @@
   }
   let lastPair71='';
   function matchup69(f){
-    if(f.status!=='Live'||f.pause||delayed(f)||disconnected||f.revised)return '';
+    if(f.status!=='Live')return '';
+    if(f.pause||delayed(f)||disconnected||f.revised)
+      return '<section class="panel wait77"><b>At the crease</b>'+hint('Pair paused until the next confirmed update.')+'</section>';
     const ids=f.active69,x=f.currentRoles66;
-    if((!ids||!x)&&pair64(f))return duel64(f);
+    if(x&&!ids)return '<section class="panel wait77"><b>At the crease</b>'+hint(escape((x.striker||'Striker pending')+' vs '+(x.bowler||'Bowler pending')))+'</section>';
+    if(!x&&pair64(f))return duel64(f);
     if(!x||!ids)return '<section class="panel head69"><b>At the crease</b>'+hint('Waiting for the striker and bowler to be confirmed.')+'</section>';
     const key=[f.id,ids.striker,ids.bowler].join('|'),changed=key!==lastPair71&&motion54();lastPair71=key;
     const who=(role,k)=>{
-      const name=x[k],p=people69(f).find(v=>v.id===ids[k]),skill=(k==='striker'?p?.hand:p?.style)||'';
+      const name=x[k],p=name&&ids[k]?people69(f).find(v=>v.id===ids[k]):null,skill=(k==='striker'?p?.hand:p?.style)||'';
       const initials=name?name.split(/\s+/).slice(0,2).map(v=>v[0]).join(''):'…';
       const s=f.sheet69?.sheets?.at(-1),bat=k==='striker',n=(bat?s?.bat:s?.bowl)?.find(z=>z.id===ids[k]);
-      const form=p?.form71?.['5']||f.duel64?.windows69?.[bat?0:1]?.['5'];
-      const recent=form?.n?'Last '+form.n+' · '+(bat?form.runs+' runs':form.wickets+' wickets'):'';
-      const line=n&&Number.isInteger(n.runs)&&Number.isInteger(n.balls)?(bat?n.runs+' off '+n.balls:Number.isInteger(n.wickets)?n.wickets+'/'+n.runs+' · '+Math.floor(n.balls/6)+'.'+(n.balls%6)+' ov':''):'';
-      return '<div class="person69"><span class="avatar64">'+escape(initials)+'</span><small>'+role+'</small>'+link69(p?.id,name||'Awaiting confirmation')+'<small>'+escape(skill.replaceAll('_',' '))+'</small><strong>'+escape(line)+'</strong>'+badges71(p,f.format)+(recent?'<small>'+escape(recent)+'</small>':'')+'</div>'
+      const form=name&&(p?.form71?.['5']||f.duel64?.windows69?.[bat?0:1]?.['5']);
+      const recent=form?.n&&Number.isSafeInteger(bat?form.runs:form.wickets)?'Last '+form.n+' · '+(bat?form.runs+' runs':form.wickets+' wickets'):'';
+      const rank=badges71(p,f.format,false,bat?'bat':'bowl');
+      const line=name&&n&&Number.isInteger(n.runs)&&Number.isInteger(n.balls)?(bat?n.runs+' off '+n.balls:Number.isInteger(n.wickets)?n.wickets+'/'+n.runs+' · '+Math.floor(n.balls/6)+'.'+(n.balls%6)+' ov':''):'';
+      return '<div class="person69"><span class="avatar64">'+escape(initials)+'</span><small>'+role+'</small>'+link69(p?.id,name||'Awaiting confirmation')+'<small class="skill77">'+escape(skill.replaceAll('_',' '))+'</small><strong>'+escape(line)+'</strong>'+rank+(recent?'<small>'+escape(recent)+'</small>':'')+'</div>'
     };
-    const d=f.duel64,q=d?.overall,split=f.direct71||{};
-    const cases=Object.entries(split).filter(([,v])=>v.balls>0);
+    const ready=x.striker&&x.bowler&&ids.striker&&ids.bowler;
+    const d=ready?f.duel64:null,q=d?.overall,split=(ready&&f.direct71)||{};
+    const recorded=v=>v&&Number.isSafeInteger(v.balls)&&v.balls>0&&Number.isSafeInteger(v.runs)&&v.runs>=0&&Number.isSafeInteger(v.dismissals)&&v.dismissals>=0;
+    const cases=Object.entries(split).filter(([,v])=>recorded(v));
     const line=v=>v.runs+' runs / '+v.balls+' balls · '+v.dismissals+' out';
-    const edge=f.comparison74, current=split[edge?.scope]||(cases.length===1?cases[0][1]:q);
-    const badge=edge?.label||d?.label||'Limited data';
+    const edge=ready&&recorded(split[f.comparison74?.scope])?f.comparison74:null;
+    const current=edge?split[edge.scope]:cases.length===1?cases[0][1]:recorded(q)?q:null;
+    const badge=ready?(edge?.label||(recorded(q)&&d?.label)||'Limited data'):'Pair pending';
     const mark={'Batter edge':'🏏','Bowler edge':'◉','Closely matched':'⇄','Limited data':'◌'}[badge]||'◌';
     const figures=(cases.length&&f.history71?hint(escape(f.format)+' · since '+escape(f.history71.since)):'')+cases.map(([k,v])=>hint(escape(k)+' · '+line(v))).join('');
-    const extras=d?[['selected24','24 months'],['league','This competition'],['venue','This ground']].map(([k,l])=>d[k]?.balls?hint(l+' · '+line(d[k])):'').join(''):'';
-    const note=edge?.why||d?.why||(cases.length?'Recorded meetings · limited evidence for an advantage.':'No verified same-format sample for these two players.');
-    const non=people69(f).find(v=>v.id===ids.non_striker);
-    return '<section class="panel head69"><div class="face69'+(changed?' change71':'')+'">'+who('Striker','striker')+'<small>VS</small>'+who('Bowler','bowler')+'</div><div class="under69">'+(x.non_striker?'Non-striker · '+link69(non?.id,x.non_striker):'Partner pending')+'</div><details data-keep="pair69"><summary><span class="edge74">'+mark+' '+escape(badge)+'</span>'+(current?.balls?' · '+escape(edge?.scope||f.format)+' · '+line(current):' · Why?')+'</summary>'+hint(escape(note))+figures+extras+'</details></section>'
+    const extras=d?[['selected24','24 months'],['league','This competition'],['venue','This ground']].map(([k,l])=>recorded(d[k])?hint(l+' · '+line(d[k])):'').join(''):'';
+    const note=!ready?'Waiting for both current players.':edge?.why||d?.why||(cases.length?'Recorded meetings · limited evidence for an advantage.':'No verified same-format sample for these two players.');
+    const non=ids.non_striker&&people69(f).find(v=>v.id===ids.non_striker);
+    return '<section class="panel head69"><div class="face69'+(changed?' change71':'')+'">'+who('Striker','striker')+'<small>VS</small>'+who('Bowler','bowler')+'</div><div class="under69">'+(x.non_striker?'Non-striker · '+link69(non?.id,x.non_striker):'Partner pending')+'</div><details data-keep="pair69"><summary><span class="edge74">'+mark+' '+escape(badge)+'</span>'+(current?.balls?' · '+escape(edge?.scope||(cases.length===1?cases[0][0]:f.format))+' · '+line(current):' · Why?')+'</summary>'+hint(escape(note))+figures+extras+'</details></section>'
   }
   function score69(f){
     const sheets=f.sheet69?.sheets||[];
@@ -1394,7 +1411,7 @@
       rows.filter(b=>!seen.has(b.tag)&&seen.add(b.tag)).map(b=>'<article class="ball69" data-ball69="'+escape(b.tag)+'"><b>'+escape(b.over)+'</b><strong class="'+(b.out?'out69':b.boundary?'rope69':'')+'">'+(b.out?'W':b.wide?'Wd':b.nb?'Nb':b.runs)+'</strong><div><small>'+escape(b.team)+(b.hasText?'':' · delivery')+'</small>'+escape(b.words)+'</div></article>').join('')+
       (error69?hint(escape(error69)):'')+(frozen.older69&&!error69?'<button data-more69="1" '+(busy69?'disabled':'')+'>'+(busy69?'Loading…':'Older overs')+'</button>':'')+'</section>'
   }
-  function badges71(p,fmt,full=false){
+  function badges71(p,fmt,full=false,skill=''){
     const wanted=fmt==='T20'?'T20I':fmt;
     const ranks=new Map();
     for(const z of [...(p?.icc71||[]),...(p?.rank||[]).map(z=>({...z,fmt:wanted}))]){
@@ -1404,7 +1421,9 @@
     }
     const list=[...ranks.values()].sort((a,b)=>Number(b.fmt===wanted)-Number(a.fmt===wanted)||a.rank-b.rank);
     const names={batsman:'Bat',batter:'Bat',bowler:'Bowl',all_rounder:'All-round',allrounder:'All-round'};
-    return list.map(z=>'<small class="badge71">ICC '+escape(z.fmt)+' '+escape(names[z.role]||z.role.replaceAll('_',' '))+' #'+z.rank+' <time>'+escape(z.asof)+'</time></small>').join('')
+    const primary=list.find(z=>skill==='bat'?['batter','batsman'].includes(z.role):z.role==='bowler');
+    const shown=skill?[primary||list[0]].filter(Boolean):list;
+    return shown.map(z=>'<small class="badge71">ICC '+escape(z.fmt)+' '+escape(names[z.role]||z.role.replaceAll('_',' '))+' #'+z.rank+' <time>'+escape(z.asof)+'</time></small>').join('')
   }
   function spotlight71(f){
     const news=(f.news71||[]).filter(z=>z.kind==='squad'&&z.source==='Roanuz · team update'&&!z.link||z.link?.startsWith('https://www.icc-cricket.com/'));
@@ -1473,7 +1492,8 @@
       const sky=f.weather49?weather49(f,null):zone('weather','Weather',x?'<strong>'+escape(x.text.replace('|',' · '))+'</strong>'+hint('Provider report received '+age53(x.received)+' · forecast time and dew unconfirmed'):hint('Match-hour forecast unavailable · dew unknown'));
       const wait=f.status==='Live'&&!f.pause&&!f.locked&&['T20','ODI'].includes(f.format)&&!a;
       const win=win69(f,a)||(f.preHold71?hint(escape(f.preHold71)):wait?'<div class="held71 panel"><b>Win estimate paused</b>'+hint(escape(disconnected||delayed(f)?'Waiting for a fresh score.':f.reason||'Checking the current delivery.'))+'</div>':'');
-      body='<div class="hub69"><div class="stack">'+win+matchup69(f)+insight69(f,a)+
+      const leading=f.status==='Live'?'<div class="focus77">'+insight69(f,a)+matchup69(f)+'</div>'+win:win+insight69(f,a);
+      body='<div class="hub69"><div class="stack">'+leading+
         (a?quick54(f,a,'')+numbers47(a,'')+over47(f,a)+ahead47(f,a):!wait&&f.status==='Live'&&!f.pause?hint(escape(delayed(f)?'Last known score · estimates paused.':f.reason||'Win estimate unavailable.')):'')+
         '</div><aside class="stack">'+league76(f,a)+toss+venue69(f)+sky+spotlight71(f)+audit71(f)+(a?classic:'')+'</aside></div>'+(f.status==='Upcoming'?players69(f,true):'')
     }
@@ -1651,7 +1671,7 @@
     if(id){
       const panels=[...board.querySelectorAll('.panel')];
       const find=r=>panels.find(el=>r.test(el.querySelector('h2')?.textContent||''));
-      const targets={session:board.querySelector('.sessions53'),matchup:board.querySelector('.crease64')||board.querySelector('.matchup53')||board.querySelector('.duels60'),insight:board.querySelector('.angle54')||find(/Sixth Sense/),pulse:find(/MatchPulse/),forecast:find(/Next (?:ball|delivery)|Forecast|Next attempt/i),score:find(/Scorecard/),timeline:board.querySelector('[data-keep="balls"]'),players:board.querySelector('.teams60')||board.querySelector('[data-keep="sheet53"]')||board.querySelector('[data-keep="matrix53"]')||find(/Match pattern/),conditions:find(/Match weather/i),stories:find(/Team news/)};
+      const targets={session:board.querySelector('.sessions53'),matchup:board.querySelector('.focus77 .head69')||board.querySelector('.crease64')||board.querySelector('.matchup53')||board.querySelector('.duels60'),insight:board.querySelector('.angle54')||find(/Sixth Sense/),pulse:find(/MatchPulse/),forecast:find(/Next (?:ball|delivery)|Forecast|Next attempt/i),score:find(/Scorecard/),timeline:board.querySelector('[data-keep="balls"]'),players:board.querySelector('.teams60')||board.querySelector('[data-keep="sheet53"]')||board.querySelector('[data-keep="matrix53"]')||find(/Match pattern/),conditions:find(/Match weather/i),stories:find(/Team news/)};
       board.querySelectorAll('[data-jump]').forEach(b=>{const t=targets[b.dataset.jump];if(!t){b.remove();return}t.id='target-'+b.dataset.jump;t.tabIndex=-1;t.style.scrollMarginTop='12px'})
     }
     if(id&&data.match)attachPair54(board,data.match,projected53(data.match));

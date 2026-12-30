@@ -73,12 +73,15 @@ def shadow72(meta,balls,cur,held):
     try:
         import horizons,oversight
         row=horizons.forecast(meta,balls)['horizons']['chase']
-        if row.get('status')!='Enabled' or not row['warning'] or not oversight.check_row('chase',row,cur['runs'],meta['target']):return
+        # A recorded pre-77 hold may depend on an inactive candidate. Keep its
+        # all-candidate research measurement, separate from the live veto.
+        full=row.get('all_spread',row.get('spread',0))
+        if row.get('status')!='Enabled' or full<=.25 or not oversight.check_row('chase',row,cur['runs'],meta['target']):return
         p=row['value']
         z=-.45185027518532106+1.9938016937215506*math.log(max(1e-6,p)/max(1e-6,1-p))
         active=[v for v,w in zip(row['candidates'],row['weights']) if w>0]
         return dict(version='shadow72-2026H1',raw=p,challenger=1/(1+math.exp(-z)),target=meta['target'],
-                    spread=row['spread'],activeSpread=max(active)-min(active),weight=0)
+                    spread=full,activeSpread=max(active)-min(active),weight=0)
     except Exception as exc:return dict(error=type(exc).__name__,weight=0)
 
 def rankings(c,m,t):
