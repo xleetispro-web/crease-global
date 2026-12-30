@@ -212,6 +212,8 @@ def status(c):
     caps={k[4:]:obj for k,obj,*_ in listing(c,'cap:')}
     import rz_push72
     h.update(webhook=bool(s.get('pin') and get(c,'webhookBinding72')==s['pin']),
+             pendingHooks75=sum(1 for _,v,_,end,_ in listing(c,'websub:') if end>now and v.get('pin')==s.get('pin')
+                                and v.get('pending75') and not v.get('stop') and v.get('until',0)>now),
              activeHooks74=sum(1 for _,v,_,end,_ in listing(c,'websub:') if end>now and v.get('pin')==s.get('pin')
                                and v.get('ok') and not v.get('stop') and v.get('until',0)>now),
              endpoint72='https://'+s['host']+rz_push72.PATH if s.get('host') else '',
@@ -312,7 +314,7 @@ def owner(c,q):
                     remove(c,'webhookBinding72')
                     # Disabling ingestion must not keep receiving previously subscribed matches.
                     for _,v,*_ in listing(c,'websub:'):
-                        if v.get('ok') and v.get('pin')==s['pin']:enqueue(c,'unsubscribe',[v['mid']],time.time(),0)
+                        if (v.get('ok') or v.get('pending75')) and v.get('pin')==s['pin']:enqueue(c,'unsubscribe',[v['mid']],time.time(),0)
             elif q['action'] in ('legacyOn','legacyOff'):put(c,'legacy72',q['action']=='legacyOn')
             else:put(c,'scope',dict(s,paused=q['action']=='pause'))
         result=status(c)
@@ -387,6 +389,20 @@ def request(c,s,k,args,token=None,headers=None):
                 until=min(bound(s,now),now+86400)
                 put(c,'rankMiss73:'+digest(args),until,until)
     if code==304:return None,h
+    if code==202 and k in ('subscribe','unsubscribe'):
+        # An asynchronous acknowledgement is not an active delivery. Do not
+        # retain provider bodies or treat a denied/mismatched response as queued.
+        raw=b.strip()
+        message=json.loads(raw) if raw.startswith((b'{',b'[')) else {}
+        check(type(message)is dict)
+        for row in (message,message.get('data')):
+            check(row is not False)
+            if not isinstance(row,dict):continue
+            check(not row.get('error') and not row.get('errors') and row.get('good',True) is not False
+                  and row.get('success',True) is not False and row.get('status') is not False
+                  and str(row.get('status','')).lower() not in ('error','failed','denied','rejected'))
+            check(row.get('match_key',args[0])==args[0] and row.get('matchkey',args[0])==args[0])
+        return dict(queued75=True),h
     if code!=200 and not (k in ('subscribe','unsubscribe') and code==201):raise Hold('HTTP '+str(code))
     data=json.loads(b)
     check(type(data)is dict and (isinstance(data.get('data'),dict) or (k in ('subscribe','unsubscribe') and data.get('data') is True)) and not data.get('error') and data.get('good',True) is True)

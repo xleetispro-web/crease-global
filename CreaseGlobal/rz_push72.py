@@ -85,6 +85,13 @@ def admit(c,env,now):
         if end<=now:return 403
         put(c,'webjob:'+h,dict(d=d,mid=mid,at=now,clock=ts,full=full,pin=s['pin']),end)
         put(c,'webseen:'+h,True,r.bound(s,now))
+        # Only a new authenticated, scoped callback can promote a queued 202.
+        if sub.get('pending75') or sub.get('acceptUntil',0)>now and not sub.get('ok'):
+            until=min(sub['deadline'],now+86400,r.bound(s,now))
+            if until<=now or sub.get('stop'):return 403
+            put(c,'websub:'+mid,dict(sub,ok=True,pending75=False,confirmed75=now,
+                until=until,acceptUntil=0,retry=0),r.bound(s,now))
+            add(c,'confirmedHooks75')
         add(c,'webhookAccepted');add(c,'webhookWireBytes',int(n))
         r.state(c,hookAccepted74=now,hookQueueMs74=round((time.perf_counter()-start)*1000,2))
         c.commit()
@@ -168,7 +175,7 @@ def maintain(c,s,t):
             mid=entry['mid']
             m=get(c,'summary:'+mid,{})
             if entry.get('pin')!=s['pin'] or entry.get('stop') or entry.get('retry',0)>t:continue
-            if entry.get('ok') and (m.get('status')=='Completed' or t>=entry.get('deadline',0)):
+            if (entry.get('ok') or entry.get('pending75')) and (m.get('status')=='Completed' or t>=entry.get('deadline',0)):
                 r.enqueue(c,'unsubscribe',[mid],t,1)
         if get(c,'cap:subscribe')=='Denied':return
         for _,v,_,end,_ in r.listing(c,'watch72:'):
@@ -177,7 +184,7 @@ def maintain(c,s,t):
             m=get(c,'summary:'+mid,{})
             if m.get('status')=='Completed':continue
             sub=state(c,mid)
-            if sub.get('stop') or sub.get('retry',0)>t or sub.get('until',0)>t+300:continue
+            if sub.get('stop') or sub.get('retry',0)>t or sub.get('until',0)>t+(0 if sub.get('pending75') else 300):continue
             r.enqueue(c,'subscribe',[mid],t,1)
 
 def subscription(c,s,k,mid,t):
@@ -185,11 +192,11 @@ def subscription(c,s,k,mid,t):
     if want and (not enabled(c,s,t) or old.get('retry',0)>t):return
     if want:
         watch=get(c,'watch72:'+mid)
-        if not watch or m.get('status')=='Completed' or old.get('stop') or old.get('until',0)>t+300:return
+        if not watch or m.get('status')=='Completed' or old.get('stop') or old.get('until',0)>t+(0 if old.get('pending75') else 300):return
         deadline=watch['until']
         if deadline<=t:return
     else:
-        if not old.get('ok') or old.get('stop') or old.get('pin')!=s['pin']:return
+        if not (old.get('ok') or old.get('pending75')) or old.get('stop') or old.get('pin')!=s['pin']:return
         deadline=old['deadline']
     # Keep durable idempotency state before POST. Subscription API is idempotent per match and method.
     name='websub:'+mid
@@ -198,6 +205,21 @@ def subscription(c,s,k,mid,t):
     try:
         payload,_=r.fetch(c,s,k,[mid],None)
         check(payload and payload.get('good',True) is True and not payload.get('error'))
+        if payload.get('queued75') is True:
+            with c:
+                c.execute('begin immediate')
+                if s!=r.scope(c):return
+                live=state(c,mid)
+                if live.get('pin')!=s['pin']:return
+                # A callback can win the race with the subscribe response.
+                arrived=want and live.get('confirmed75',0)>=t
+                until=min(deadline,t+86400,r.bound(s,t)) if want else 0
+                waiting=bool(want and not arrived and until>t)
+                put(c,name,dict(live,ok=arrived,pending75=waiting,stop=not want,
+                    until=until,acceptUntil=until if waiting else 0,retry=0),r.bound(s,t))
+                add(c,k+'Queued75');r.state(c,subscriptionError='',lastQueued75=t)
+                if want and not enabled(c,s,t):r.enqueue(c,'unsubscribe',[mid],t,0)
+            return
         row=payload.get('data')
         check(row is True or isinstance(row,dict) and row and row.get('success',True) is True and row.get('status') is not False)
         if isinstance(row,dict):check(row.get('match_key',mid)==mid)
@@ -213,5 +235,5 @@ def subscription(c,s,k,mid,t):
         return
     with c:
         if s!=r.scope(c):return
-        put(c,name,dict(current,ok=want,stop=not want,until=until if want else 0,acceptUntil=0,retry=0),r.bound(s,t))
+        put(c,name,dict(current,ok=want,pending75=False,stop=not want,until=until if want else 0,acceptUntil=0,retry=0),r.bound(s,t))
         add(c,k+'OK');r.state(c,subscriptionError='',lastSubscription=t)
