@@ -71,7 +71,7 @@ def overview72(c,s,t):
     account=get(c,'account',{})
     problem=('Paused' if s.get('paused') else 'Collection inactive' if not r.allowed(s,t) or not r.active_term(s,t) else
         'Allowance exhausted' if r.remaining(s,account,t)==0 else 'Provider backoff' if account.get('retry',0)>t else
-        'Stale' if delayed and not live else h.get('reason') or '')
+        r.match_hold73(c) or ('Stale' if delayed and not live else h.get('reason') or ''))
     good=not problem and bool(h.get('lastSuccess') or h.get('pushAt'))
     return dict(source='Roanuz',state=problem or ('Connected' if good else 'Waiting for first delivery'),
         current=good,last=max(h.get('lastSuccess') or 0,h.get('pushAt') or 0),issue=h.get('reason') or None,

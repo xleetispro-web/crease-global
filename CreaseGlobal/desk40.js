@@ -397,6 +397,8 @@ export async function open(view,ui){
        (m.duplicates||0)+' duplicate deliveries',(m.corrections||0)+' corrected',(m.embeddedOverHits||0)+' embedded overs',
        (m.sharedFixturePages||0)+' schedule pages reused','Win series · '+(info.capabilities?.winning||'not checked')].join(' · ')):''
    const facts=info.saved?'<details class="rzMetrics72"><summary>Feed &amp; diagnostics</summary>'+measured+
+    (info.matchCheck73?.at?N('Match check · '+info.matchCheck73.result+' · '+new Date(info.matchCheck73.at*1000).toLocaleString()):'')+
+    (info.historyHeld73?N('History access on hold. A successful live check does not enable the archive.'):'')+
     N(['Live '+(m['traffic.live']||0),'History '+(m['traffic.history']||0),'Discovery '+(m['traffic.discovery']||0),'Reference '+(m['traffic.reference']||0)].join(' · ')+' calls since update')+
     N(['Webhook '+(m.webhookAccepted||0),'Full updates '+(m.hookFull||0),'Duplicates '+(m.hookDuplicates||0),'Queued '+(info.hookQueue||0),'Due polls replaced '+(m.duePollsReplaced||0),'Schedules restored '+(m.recoveredSchedules||0),'Sixth Sense '+(info.sixth||'waiting'),'Aggregate receipts '+(m.sixEvidenceReceipts||0)].join(' · '))+
     N(['Last request '+(a.at?new Date(a.at*1000).toLocaleString():'unknown'),'HTTP '+(a.lastHTTP||'unknown'),'Last success '+(info.lastSuccess?new Date(info.lastSuccess*1000).toLocaleString():'unknown'),info.collectorError,info.lastError,info.subscriptionError,info.channel,y.reason].filter(Boolean).join(' · '))+

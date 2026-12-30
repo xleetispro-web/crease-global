@@ -168,6 +168,7 @@ def assign(c,q,host,now,*,rolling=False):
     put(c,'scope',s)
     if old.get('pin')!=pin:
         c.execute("delete from cg_ext_roanuz66 where id glob 'cap:*' or id glob 'etag:*' or id glob 'task:*'")
+        remove(c,'matchCheck73');remove(c,'matchScan73')
     put(c,'health',dict(state='Connecting',reason='Checking access'))
     for name in ('fixtures','featured'):enqueue(c,name,[],now,1,True)
     if since:enqueue(c,'history',[day(now)[:7]],now,6)
@@ -179,12 +180,26 @@ def enqueue(c,k,args,at,priority=3,force=False):
     if job and not force and job['due']<=at:return
     put(c,code,dict(k=k,args=args,tries=(job or {}).get('tries',0),due=at),at,priority)
 def state(c,**kv):put(c,'health',dict(get(c,'health',{}),**kv))
+def historical73(c,mid,t):
+    if get(c,'past72:'+mid):return True
+    v=get(c,'summary:'+mid,{})
+    return v.get('status')=='Completed' and v['start']<t-86400
+
+def match_hold73(c):
+    if get(c,'cap:match')!='Denied':return ''
+    last=get(c,'matchCheck73',{})
+    return 'Match detail on hold · '+last.get('result','old HTTP 403 · waiting for an eligible fixture')
+
 def status(c):
     try:s=scope(c)
     except sqlite3.OperationalError:return {'state':'Waiting for signed migration'}
     if not s:return dict(state='Waiting for credentials',mode='Waiting for match',cap=None)
     now=time.time()
     h=get(c,'health',{});account=get(c,'account',{})
+    h.update(matchCheck73=get(c,'matchCheck73',{}),historyHeld73=bool(get(c,'cap:history')=='Denied' or get(c,'cap:archiveMatch73')=='Denied'))
+    reason=match_hold73(c)
+    if reason and allowed(s,now) and active_term(s,now):
+        h.update(state='Needs attention',reason=reason)
     if not s['included']:h.update(reason='Save & Connect to start the included feed.')
     if s['end'] and now>=s['end']:h.update(state='Needs attention',reason='Collection term ended')
     if s['paused']:h.update(state='Paused')
@@ -332,9 +347,7 @@ def request(c,s,k,args,token=None,headers=None):
         cat='discovery' if k in ('fixtures','featured') else 'reference'
         if k=='history':cat='history'
         if k in ('match','balls','commentary','winning','subscribe','unsubscribe'):
-            meta=get(c,'summary:'+args[0],{})
-            cat='history' if (get(c,'past72:'+args[0]) or
-                    meta.get('status')=='Completed' and meta.get('start',t)<t-86400) else 'live'
+            cat='history' if historical73(c,args[0],t) else 'live'
         add(c,'traffic.'+cat)
         add(c,'traffic.'+day(t)[:7]+'.'+cat)
     try:
@@ -358,7 +371,19 @@ def request(c,s,k,args,token=None,headers=None):
                 account[name]=val
         if code==429 or 'retry-after' in h:account['retry']=retry(h.get('retry-after'),now)
         put(c,'account',account)
-        if code in (403,404) and k!='auth':put(c,'cap:'+k,'Denied' if code==403 else 'Unavailable for requested resource')
+        if code in (403,404) and k!='auth':
+            lane='archiveMatch73' if k=='match' and cat=='history' else k
+            if code==403 or get(c,'cap:'+lane)!='Denied':
+                put(c,'cap:'+lane,'Denied' if code==403 else 'Unavailable for requested resource')
+            if k=='match' and code==403:
+                # Never persist error bodies, project IDs, provider URLs or tokens.
+                reason='HTTP 403'
+                if re.search(rb'(?<![A-Za-z0-9])A-403-0(?![A-Za-z0-9])',b[:8192]):reason+=' · A-403-0'
+                put(c,'archiveCheck73' if cat=='history' else 'matchCheck73',
+                    dict(at=now,result=reason+' · check plan or allowance'))
+            if code==404 and k=='rankings':
+                until=min(bound(s,now),now+86400)
+                put(c,'rankMiss73:'+digest(args),until,until)
     if code==304:return None,h
     if code!=200 and not (k in ('subscribe','unsubscribe') and code==201):raise Hold('HTTP '+str(code))
     data=json.loads(b)

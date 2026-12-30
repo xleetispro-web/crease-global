@@ -65,7 +65,7 @@ def cards(c,s,k,args,d,t):
         except (KeyError,TypeError,ValueError,AttributeError):add(c,'skippedFixtures');continue
         valid+=1
         mid=m['mid'];dist=m['start']-t
-        if k=='history' and dist<-86400 and m['status']=='Completed':put(c,'past72:'+mid,True,r.bound(s,t))
+        if dist<-86400 and m['status']=='Completed':put(c,'past72:'+mid,True,r.bound(s,t))
         if m['status']!='Completed':watch(c,s,m,t)
         if k=='history' and (m['start']<s['since'] or dist>0):continue
         if -7*86400<=dist<=31*86400 and not get(c,'summary:'+mid):
@@ -368,7 +368,8 @@ def accept(c,s,k,args,d,t):
             put(c,'rank:'+digest(args),d,r.bound(s,t))
             bundle(c,s,'rankings',d,t)
     else:ok=over(c,s,k,args,d,t)
-    if ok:put(c,'cap:'+k,'Data received')
+    lane='archiveMatch73' if k=='match' and r.historical73(c,args[0],t) else k
+    if ok:put(c,'cap:'+lane,'Data received')
     elif not get(c,'cap:'+k):put(c,'cap:'+k,'Empty or unconfirmed')
     return bool(ok)
 def interval(c,k,args,t):
@@ -395,12 +396,61 @@ def permitted(s,k,t):
     return (r.active_term(s,t)
         and (k!='winning' or s.get('forecast')) and (k!='rankings' or s['rankings']) and (k!='history' or s['since'] and s['transfer'])
         and (k!='commentary' or s['commentary'] and s['transfer']))
-def perform(c,s,code,job,priority,t):
+def denied73(c,k,args,t):
+    if k=='rankings' and get(c,'rankMiss73:'+digest(args),0)>t:return True
+    if k in ('match','balls','commentary','winning') and (get(c,'cap:archiveMatch73')=='Denied' or get(c,'cap:history')=='Denied'):
+        if r.historical73(c,args[0],t):return True
+        # If provenance has aged out, do not guess that a leftover job is live.
+        if not get(c,'fixture:'+ev.ident(args[0])) and not get(c,'summary:'+args[0]):return True
+        if k=='match' and get(c,'cap:archiveMatch73')=='Denied':
+            current=get(c,'fixture:'+ev.ident(args[0])) or get(c,'summary:'+args[0],{})
+            if current.get('status')=='Completed':return True
+    return get(c,'cap:'+k)=='Denied'
+
+def one_check73(c,s,t):
+    # One compatibility check for the unscoped flag written by <=20.72.
+    # Only a previously successful, still retained, in-window MG100 match can qualify.
+    if (get(c,'cap:match')!='Denied' or get(c,'matchCheck73') or not s.get('rolling68')
+            or not s.get('display') or not r.active_term(s,t) or not r.allowed(s,t)
+            or get(c,'matchScan73',0)>t or r.bound(s,t)<=t):return False
+    options=[]
+    for _,m,_,end,_ in listing(c,'fixture:'):
+        if (end<=t or m.get('status') not in ('Upcoming','Live') or m.get('group')!='MG100'
+                or m.get('format') not in ('T20','ODI')):continue
+        mid=m['mid'];delta=m['start']-t
+        if not (-10800<=delta<=21600) or get(c,'finished:'+mid) or r.historical73(c,mid,t):continue
+        if get(c,'terminal72:'+mid,0)>t:continue
+        code='task:'+digest(['match',[mid]])
+        if get(c,'etag:'+code,{}).get('next',0)>t or get(c,code,{}).get('due',0)>t:continue
+        row=c.execute("select v_body from cg_ext_roanuz66 where id=? and v_end>?",('summary:'+mid,t)).fetchone()
+        if not row:continue
+        prev=r.unpack(row[0])
+        if (prev.get('mid')!=mid or not prev.get('revision') or prev.get('group')!='MG100'
+                or prev.get('status')=='Completed' or prev.get('ids')!=m.get('ids')
+                or prev.get('start')!=m['start'] or prev.get('received',0)>t-60):continue
+        options.append((m['status']!='Live',abs(delta),mid,code))
+    if not options:
+        with c:put(c,'matchScan73',t+120)
+        return False
+    _,_,mid,code=min(options)
+    with r.LOCK,c:
+        if r.scope(c)!=s or get(c,'matchCheck73') or get(c,'cap:match')!='Denied':return False
+        # Commit before I/O. A restart may not spend a second match request.
+        put(c,'matchCheck73',dict(at=t,result='Check started · no confirmation yet'))
+        if get(c,'cap:archiveMatch73')!='Data received':put(c,'cap:archiveMatch73','Denied')
+        remove(c,code)
+    perform(c,s,code,dict(k='match',args=[mid],tries=0),0,t,check73=True)
+    return True
+
+def perform(c,s,code,job,priority,t,*,check73=False):
     k,args=job['k'],job['args']
     meta=get(c,'etag:'+code,{})
     probe=k=='fixtures' and not args and not get(c,'probe:'+s['pin'])
     if not permitted(s,k,t) and not probe:return
-    if get(c,'cap:'+k)=='Denied':return
+    if check73:
+        check(k=='match' and len(args)==1 and get(c,'cap:match')=='Denied'
+              and get(c,'matchCheck73',{}).get('at')==t and not r.historical73(c,args[0],t))
+    elif denied73(c,k,args,t):return
     if k in ('subscribe','unsubscribe'):
         import rz_push72
         rz_push72.subscription(c,s,k,args[0],t)
@@ -428,11 +478,25 @@ def perform(c,s,code,job,priority,t):
             if card.get('expires',0)<=t or card.get('revision')!=old.get('revision'):
                 validator=None
         started=time.time()
-        data,h=r.fetch(c,s,k,args,validator)
+        if check73:
+            # Use normal account/quota controls but no conditional 304 and no 401 retry.
+            data,h=r.request(c,s,k,args,r.auth(c,s))
+            checked=ev.summary(data['data'])
+            previous=get(c,'summary:'+args[0],{})
+            check(checked['mid']==args[0] and checked['ids']==previous.get('ids') and
+                  checked['group']=='MG100' and checked['format']==previous.get('format') and
+                  checked['start']==previous.get('start') and checked['status'] in ('Live','Upcoming'))
+        else:data,h=r.fetch(c,s,k,args,validator)
         now=time.time()
         with r.LOCK,c:
             if s!=r.scope(c) or not r.allowed(s,now):return
             remove(c,code)
+            if check73:
+                put(c,'cap:match','Data received')
+                put(c,'matchCheck73',dict(at=now,result='HTTP 200 · verified match'))
+                remove(c,'seed72')
+                r.state(c,state='Connected',reason='',lastSuccess=now)
+                add(c,'matchRecovered73')
             if k=='match' and get(c,'socket:'+args[0],{}).get('accepted',0)>started:
                 # A newer full push won the race while this GET was in flight.
                 enqueue(c,k,args,now+60,1);add(c,'supersededResponses');return
@@ -475,7 +539,11 @@ def perform(c,s,code,job,priority,t):
             what=str(exc) if isinstance(exc,r.Hold) else type(exc).__name__
             add(c,'failedJobs')
             account=get(c,'account',{})
-            if what in ('HTTP 403','HTTP 404','HTTP 400','HTTP 402') or job['tries']>=6 and priority>=3:
+            if check73:
+                put(c,'cap:match','Denied')
+                if what!='HTTP 403' or '403' not in get(c,'matchCheck73',{}).get('result',''):
+                    put(c,'matchCheck73',dict(at=time.time(),result=what+' · no automatic retry'))
+            if check73 or what in ('HTTP 403','HTTP 404','HTTP 400','HTTP 402') or job['tries']>=6 and priority>=3:
                 remove(c,code)
                 if k=='match' and what in ('HTTP 400','HTTP 404'):put(c,'terminal72:'+args[0],t+3600,t+3600)
                 if what=='HTTP 402':
@@ -520,12 +588,13 @@ def step(c):
     if acc.get('retry',0)>t or r.remaining(s,acc,t)==0:
         with c:r.state(c,state='Needs attention',reason='Allowance exhausted' if r.remaining(s,acc,t)==0 else 'Provider backoff')
         return 30
+    if one_check73(c,s,t):return .3
     late=get(c,'health',{}).get('overdue')
     backlog=bool(late or pressure(c))
     with c:
         for code,b,n in c.execute("select id,v_body,v_count from cg_ext_roanuz66 where id glob 'task:*' and v_end<=? order by v_count,v_end limit 24",(t,)).fetchall():
             job=r.unpack(b);k=job['k']
-            if (not permitted(s,k,t) and not(k=='fixtures' and not job['args'] and not get(c,'probe:'+s['pin']))) or get(c,'cap:'+k)=='Denied':
+            if (not permitted(s,k,t) and not(k=='fixtures' and not job['args'] and not get(c,'probe:'+s['pin']))) or denied73(c,k,job['args'],t):
                 remove(c,code);continue
             if backlog and n>=4:continue
             break
