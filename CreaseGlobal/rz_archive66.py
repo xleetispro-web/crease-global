@@ -81,9 +81,11 @@ def server_tick(c,cfg,t):
     out=get(c,'flight')
     try:ack=wire.receive('receipt66',cfg)
     except ValueError:ack=None
+    import profiles83
+    ctrl=profiles83.control(c,s,ack,t,keep) if trial_signal(c,t) else None
     if ack:
         _,a=ack
-        if a.get('ticket')==get(c,'delivered') and a['report']['at']>get(c,'receipt',{}).get('at',0):
+        if a.get('ticket') and a.get('ticket')==get(c,'delivered') and a['report']['at']>get(c,'receipt',{}).get('at',0):
             with c:put(c,'receipt',a['report'],min(keep,ack[0]['expires']))
         if out and a.get('ticket')==out['ticket'] and a.get('rows')==len(out['hashes']):
             with c:
@@ -104,8 +106,7 @@ def server_tick(c,cfg,t):
                         if not m or not isinstance(value,dict) or value.get('scope')!=mx.cohort(m):continue
                         until=min(lease,value['until'])
                         if until>t:
-                            import career82
-                            career82.receive(c,mid,value,until,t)
+                            value.pop('library82',None) # Bios only advance under their own sequence.
                             put(c,'facts69:'+mid,dict(value,until=until),until)
                     except (ValueError,TypeError,KeyError):
                         add(c,'invalidContext')
@@ -128,7 +129,9 @@ def server_tick(c,cfg,t):
         n=len(wire.enc(item))
         if size+n>12*1024**2:break
         parts[name[6:]]=item;size+=n
-    if not parts:return 'No eligible batch waiting'
+    if not parts:
+        profiles83.advertise(cfg,ctrl,t)
+        return 'No eligible batch waiting'
     until=min(r.bound(s,t),keep,min(v['keep'] for v in parts.values()))
     ticket=digest(parts)
     # Aggregate telemetry only. Never send auth settings, tokens or raw response logs.
@@ -145,7 +148,7 @@ def server_tick(c,cfg,t):
         import evidence79
         health['fixtures79']=evidence79.transfer(c,t)
     health['rank79']=[v for _,v,_,expiry,_ in listing(c,'rankFail79:') if expiry>t] if s.get('rankings') else []
-    wire.release('roan66',dict(ticket=ticket,items=parts,usage69=health,want72=sense72.needed(c,s,t,queued=True)),cfg,until)
+    wire.release('roan66',dict(ticket=ticket,items=parts,usage69=health,control83=ctrl,want72=sense72.needed(c,s,t,queued=True)),cfg,until)
     with c:put(c,'flight',dict(ticket=ticket,hashes=list(parts),until=until),until)
     return 'Encrypted channel staged. Waiting for laptop receipt'
 def server(stop):
@@ -368,13 +371,13 @@ def laptop(cfg):
     finally:
         if cfg.get('role')=='Laptop' and not (r.core.DATA/'server35.flag').exists():
             try:
-                import history82
-                if route(cfg) and wire.exchange_path(cfg,'roan66').exists():
-                    source=wire.receive('roan66',cfg)
-                    if source and source[1].get('usage69',{}).get('archivePaused82'):return_after=True
-                    else:return_after=False
-                else:return_after=False
-                if not return_after:history82.refresh(r.core.ROOT,seconds=7)
+                import history82,profiles83
+                source=profiles83.read('roan66',cfg) if cfg.get('transfer') and route(cfg) else None
+                signal=source[1] if source else {}
+                if not (signal.get('usage69',{}).get('archivePaused82') or (signal.get('control83') or {}).get('paused')):
+                    history82.refresh(r.core.ROOT,seconds=7)
+                    if source and signal.get('control83'):
+                        with contextlib.closing(connect()) as c:profiles83.pump(c,cfg,source,time.time())
             except (ValueError,TypeError,KeyError,AttributeError,OSError,sqlite3.Error) as exc:
                 print('Archive projection deferred',type(exc).__name__)
 
@@ -387,6 +390,7 @@ def _laptop82(cfg):
         drop_expired(cfg,'receipt66',t)
         try:m=wire.receive('roan66',cfg) if route(cfg) else None
         except ValueError:m=None
+        if m and m[1].get('profileOnly83'):m=None
         if m:
             manifest,p=m
             previous=None
@@ -400,7 +404,7 @@ def _laptop82(cfg):
                 if channels_ready():run_learning(c)
                 if status!=get(c,'work',{}) or get(c,'lastReport')!=get(c,'work',{}):
                     entry=previous[1];entry['report'].update(at=t,fits71=learn.fits(c,t),**get(c,'work',{}))
-                    wire.release('receipt66',entry,cfg,manifest['expires'])
+                    wire.release('receipt66',entry,cfg,min(manifest['expires'],previous[0]['expires']))
                     with c:put(c,'lastReport',get(c,'work',{}),manifest['expires'])
                 return
             with c:
@@ -428,15 +432,12 @@ def _laptop82(cfg):
                     for packed,e in c.execute("select v_body,v_end from cg_ext_roanuz66 where id glob 'snap:*:match' and v_end>?",(t,)):
                         entry=r.unpack(packed)['value']
                         if entry['status']=='Live' or abs(entry['start']-t)<2*86400:candidates.append((entry,e))
-                    profile_end=time.monotonic()+15
+                    # Profile generation runs after the index refresh, independently of this ticket.
                     for match,until in sorted(candidates,key=lambda pair:(pair[0]['status']!='Live',abs(pair[0]['start']-t)))[:32]:
                         try:
                             info=mx.context(c,match,t)
                             if info:extras[match['mid']]=dict(info,until=until)
-                            if time.monotonic()<profile_end:
-                                import career82
-                                library=career82.cached(c,match,t)
-                                extras.setdefault(match['mid'],dict(scope=mx.cohort(match),until=until))['library82']=library
+                            # The raw receipt only carries short-lived match context.
                         except (sqlite3.Error,OSError,AttributeError,ValueError,KeyError,TypeError):continue
             # Commit + independent readback precede the acknowledgement.
             with contextlib.closing(connect()) as checkdb:
@@ -472,7 +473,7 @@ def _laptop82(cfg):
                     previous=wire.receive('receipt66',cfg)
                     if previous and previous[1].get('ticket')==p['ticket']:
                         entry=previous[1];entry['report'].update(at=time.time(),fits71=learn.fits(c,time.time()),**update)
-                        wire.release('receipt66',entry,cfg,manifest['expires'])
+                        wire.release('receipt66',entry,cfg,min(manifest['expires'],previous[0]['expires']))
                         with c:put(c,'lastReport',update,manifest['expires'])
         if m and route(cfg) and manifest['expires']>time.time():
             try:prepare_patterns81(c,time.time())

@@ -1401,6 +1401,10 @@
       else if(q.boundaries>=2)watch=say('Can '+bowl+' keep '+bat+' inside the rope?',bowl+' ab '+bat+' ki boundary rok paayenge?');
       else watch=say('Watch whether '+bat+' can rotate the strike against '+bowl+'.',bat+' aur '+bowl+' ke beech strike rotation par nazar rakhein.');
     }
+    const background=pair83(f),career=background?.rows?.find(v=>v[0]==='Career');
+    if(career&&bat&&bowl&&career[3]>0)facts.push(bat+' vs '+bowl+' · '+career[4]+' runs / '+career[3]+' legal balls · '+career[1]+' earlier matches');
+    if(bat&&bowl&&f.pattern83?.bowler===ids.bowler&&f.pattern83?.count>0)
+      facts.push(say('Commentary on ','Commentary · ')+bowl+' · '+f.pattern83.term+' × '+f.pattern83.count+say(' in the last 12 deliveries or fewer (context only)',' · haal ki gendein, sirf context'));
     const pair=bat&&bowl&&ids.striker&&ids.bowler&&f.history71&&f.comparison74?.scope;
     const direct=pair&&f.direct71?.[pair];
     if(direct&&direct.balls>0&&[direct.balls,direct.runs,direct.dismissals].every(z=>Number.isSafeInteger(z)&&z>=0))
@@ -1426,6 +1430,7 @@
       if(chase&&left>6)watch=watch.replace('A dot lifts', 'A dot from '+firstName(bowl)+' lifts').replace('Dot se',firstName(bowl)+' ki dot se');
       else if(!chase)watch=watch.replace('Next delivery · ',firstName(bowl)+' to '+firstName(bat)+' · ').replace('Agli ball par',firstName(bowl)+' ki agli ball par');
     }
+    if(watch&&!chase&&!outlook?.runs&&!/next|agli/i.test(watch))watch=say('Next delivery · ','Agli ball · ')+watch;
     const lead=duo||what||watch||facts[0];
     const next=watch&&watch!==lead?watch:evidence||facts.find(x=>x!==lead)||'';
     const lines=[...new Set([what,watch,...facts,evidence].filter(z=>z&&z!==lead))];
@@ -1456,6 +1461,21 @@
   function link69(p,name){
     return p?'<button type="button" class="name69" data-person69="'+escape(p)+'">'+escape(name)+'</button>':escape(name)
   }
+  function pair83(f){
+    const x=f.history83,a=f.active69;
+    return x?.end>now()&&a?.striker&&a.bowler&&x.pair[0]===a.striker&&x.pair[1]===a.bowler?x:null
+  }
+  function evidence83(f){
+    const v=pair83(f);
+    if(!v)return '';
+    const lines=v.rows.map(([label,games,attempts,balls,runs,w])=>
+      hint(escape(label)+' · '+games+' matches · '+runs+' runs / '+balls+' legal balls · '+w+' out'));
+    const form=Object.entries(v.form||{}).map(([k,[n,r,b]])=>hint(escape(k)+' · '+n+' matches · '+r+' runs off '+b));
+    if(!form.length&&!lines.length)return '';
+    return hint('Before '+escape(v.before)+' · '+escape(f.format)+' · '+escape(v.circuit))+
+      (lines.length?lines.join(''):hint('Limited direct history'))+
+      (form.length?hint('Striker · prior form')+form.join(''):'');
+  }
   let lastPair71='';
   function matchup69(f){
     if(f.status!=='Live')return '';
@@ -1485,7 +1505,7 @@
     const badge=ready?(edge?.label||(recorded(q)&&d?.label)||'Limited data'):x.striker&&x.bowler?'Limited data':'Pair pending';
     const mark={'Batter edge':'🏏','Bowler edge':'◉','Closely matched':'⇄','Limited data':'◌'}[badge]||'◌';
     const figures=(cases.length&&f.history71?hint(escape(f.format)+' · since '+escape(f.history71.since)):'')+cases.map(([k,v])=>hint(escape(k)+' · '+line(v))).join('');
-    const extras=d?[['selected24','24 months'],['league','This competition'],['venue','This ground']].map(([k,l])=>recorded(d[k])?hint(l+' · '+line(d[k])):'').join(''):'';
+    const extras=evidence83(f)+(d?[['venue','This ground'],...(!pair83(f)?[['selected24','24 months'],['league','This competition']]:[])].map(([k,l])=>recorded(d[k])?hint(l+' · '+line(d[k])):'').join(''):'');
     const note=!ready?'Waiting for both current players.':edge?.why||d?.why||(cases.length?'Recorded meetings · limited evidence for an advantage.':'No verified same-format sample for these two players.');
     const non=ids.non_striker&&people69(f).find(v=>v.id===ids.non_striker);
     return '<section class="panel head69"><div class="face69'+(changed?' change71':'')+'">'+who('Striker','striker')+'<small>VS</small>'+who('Bowler','bowler')+'</div><div class="under69">'+(x.non_striker?'Non-striker · '+link69(non?.id,x.non_striker):'Partner pending')+'</div><details data-keep="pair69"><summary><span class="edge74">'+mark+' '+escape(badge)+'</span>'+(current?.balls?' · '+escape(edge?.scope||(cases.length===1?cases[0][0]:f.format))+' · '+line(current):' · Why?')+'</summary>'+hint(escape(note))+figures+extras+'</details></section>'
@@ -1553,7 +1573,7 @@
   }
   const books82=new Map(), waiting82=new Set();
   let prior82=null,section82='Recent',filter82=0;
-  const key82=(f,p)=>String(f.id)+'/'+p.id;
+  const key82=(f,p)=>String(f.id)+'/'+p.id+'/'+(f.edition83||'');
   function readBook82(f,p){
     const key=key82(f,p),cached=books82.get(key);
     if(cached&&cached.ttl>now())return cached;
@@ -1561,15 +1581,20 @@
       waiting82.add(key);
       const request=fetch('/guest/feed/'+encodeURIComponent(f.id)+'?player82='+p.id,{credentials:'omit',cache:'no-store',signal:window.AbortSignal?.timeout?.(12500)});
       request.then(async res=>{
-        if(res.status===404)return {ttl:now()+50,miss:true};
+        if(res.status===404)return {ttl:now()+20,miss:true};
         if(!res.ok)throw Error();
         const packet=await res.json(),row=packet.player82;
-        if(!row?.blocks||packet.person82!==p.id||packet.until82<=now())throw Error();
+        if(!row?.blocks||packet.person82!==p.id||packet.until82<=now()||(f.edition83&&packet.edition83!==f.edition83))throw Error();
         return {ttl:Math.min(packet.until82,packet.until,now()+300),row};
       }).catch(()=>({ttl:now()+30,error:true})).then(entry=>{
         waiting82.delete(key);books82.set(key,entry);
         if(books82.size>24)books82.delete(books82.keys().next().value);
-        if(player69===p.id&&f.id===data?.match?.id)paint();
+        if(player69===p.id&&f.id===data?.match?.id){
+          paint();
+          if(entry.miss||entry.error)setTimeout(()=>{
+            if(!document.hidden&&player69===p.id&&data?.match?.id===f.id&&books82.get(key)===entry&&entry.ttl<=now())paint()
+          },entry.miss?21000:31000)
+        }
       });
     }
     return null;
@@ -1981,7 +2006,8 @@
         requestAnimationFrame(()=>requestAnimationFrame(()=>{
           if(!document.hidden&&data?.match?.scoreRevision69===f.scoreRevision69){
             performance.clearMarks('crease-score74');
-            performance.mark('crease-score74',{detail:{received:f.received,revision:f.scoreRevision69}})
+            performance.mark('crease-score74',{detail:{received:f.timing83?.received??f.received,applied:f.timing83?.applied,
+              render:Date.now()/1000,published:f.forecast?.published,revision:f.scoreRevision69,state:f.state83}})
           }
         }))
       }

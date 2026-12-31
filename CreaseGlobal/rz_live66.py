@@ -40,6 +40,10 @@ def detail(c,s,mid,t):
     if not m or r.bound(s,m['received'])<=t or m['status']=='Completed' and t-m['start']>7*86400:return
     card=score(m,t)
     if m['status'] in ('Live','Upcoming'):card['lane52']='Score updates'
+    if m['status']=='Live':
+        mark=get(c,'timing83:'+m['mid'],{})
+        if mark.get('revision')==mx.identity(m) and mark['received']<=mark['applied']<=t:
+            card['timing83']=dict(received=mark['received'],applied=mark['applied'])
     if m.get('xi'):
         card['team60']=dict(confirmed=True,players=[dict(team=m['teams'][i],player=m['people'][pid]['name'],substitute=False)
             for i,side in enumerate(m['xi']) for pid in side])
@@ -147,6 +151,8 @@ def public(p,mid,query,t,old):
             packet=g._shared(('rz66-page',str(r.core.DATA),mid,s['saved'],tuple(v[0] for v in marker),int(t)),t,
                 lambda:detail(c,s,mid,t),1)
             if packet:
+                import profiles83
+                profiles83.viewed(mid,t)
                 card=dict(packet['match'])
                 if card.get('forecast') and card['forecast']['expires']<=t:card.pop('forecast')
                 return dict(match=card)

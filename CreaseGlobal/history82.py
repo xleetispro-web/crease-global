@@ -155,7 +155,7 @@ def lineups(doc,g,prior):
             stats[p].update(l)
             detail[p].append((ix,l['pos'],dismiss.get(p),l['r'],l['b'],l['legal'],l['cost'],l['w'],l['spells'],l['wd'],l['nb']))
     if count!=g['attempts'] or sequence!=[x[:4]for x in json.loads(g['innings'])]:issues.add('innings reconciliation')
-    missing=[k for k in info.get('missing',[]) if k not in ('umpires','player_of_match','match_referees','tv_umpires','reserve_umpires')
+    missing=[k for k in info.get('missing',[]) if k not in ('umpires','player_of_match','match_referees','tv_umpires','reserve_umpires','reviews')
              and not (isinstance(k,dict) and set(k)=={'powerplays'})]
     if not count or missing or prior['hold'] in ('Incomplete','irregular dismissals or innings','duplicate'):issues.add('incomplete source')
     cols='bat outs r b four six dots legal cost w bzero bd catch stump runout'.split()
@@ -165,17 +165,20 @@ def lineups(doc,g,prior):
 
 def add_game(c,g,old,doc,stamp):
     rows,periods,n,reason=lineups(doc,g,old)
+    # DRS reviews are separate from the independently reconciled delivery and roster fields.
+    gap=not reason and 'reviews' in doc['info'].get('missing',[])
+    stored_reason='DRS reviews unavailable' if gap else reason
     key=g['id'];prev=c.execute('select hash from fixture where id=?',(key,)).fetchone()
     if prev and prev[0]==old['sha']:
         old_reason=c.execute('select reason from fixture where id=?',(key,)).fetchone()[0]
-        if old_reason==reason:return 0
+        if old_reason==stored_reason:return 0
     if prev:
         c.execute('insert into changes values(?,?,?,?)',(key,prev[0],old['sha'],stamp))
         for table in ('period','line'):c.execute('delete from '+table+' where id=?',(key,))
     c.execute('insert or replace into fixture values('+','.join('?'*22)+')',
       (key,old['sha'],g['date'],g['end'],old['available'],g['format'],g['gender'],g['scope'],g['competition'],
        old['season'],g['vid'],g['venue'],g['team1'],g['team2'],g['result'],doc['info']['balls_per_over'],
-       n,old['hold'],'incomplete' if reason else 'indexed',reason,old['source_rev'],stamp))
+       n,old['hold'],'incomplete' if reason else 'indexed',stored_reason,old['source_rev'],stamp))
     c.executemany('insert into period values('+','.join('?'*14)+')',periods)
     c.executemany('insert into line values('+','.join('?'*20)+')',rows)
     c.execute('delete from review where id=?',(key,))
@@ -243,9 +246,11 @@ def refresh(root,cut=None,limit=None,seconds=9,only=None):
             if not value(dest,'cutoff'):put(dest,'cutoff',cut)
             registry(dest,root.parent/'Matchup history/Player54')
         known=dict(dest.execute('select id,hash from fixture union all select id,sha from review'))
-        upgrade=value(dest,'rules')!='2'
-        if upgrade:
+        previous_rules=value(dest,'rules')
+        if previous_rules not in ('2','3'):
             for k, in dest.execute("select id from fixture where reason like '%incomplete source%' or reason like '%reconciliation%'"):known.pop(k,None)
+        elif previous_rules=='2':
+            for k, in dest.execute("select id from fixture where reason='incomplete source' and hold not in ('Incomplete','irregular dismissals or innings','duplicate')"):known.pop(k,None)
         todo=[]
         for g in mat.execute('select id,sha,league,day,scope,fmt from game'):
             if only and g['id'] not in only or g['day']>=stamp:continue
@@ -280,6 +285,6 @@ def refresh(root,cut=None,limit=None,seconds=9,only=None):
             if (new+bad)%2000==0:print('Indexed',new,bad,round(time.monotonic()-start,1),flush=True)
         result=dict(state=state,added=new,review=bad,reused=skipped,attempts=n,pending=len(todo)-new-bad,
                     elapsed=round(time.monotonic()-start,2),refreshed=time.time())
-        if not only and state=='indexed':put(dest,'rules','2')
+        if not only and state=='indexed':put(dest,'rules','3')
         put(dest,'last',json.dumps(result));dest.commit()
         return result

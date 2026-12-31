@@ -70,7 +70,7 @@ def bind(f,phase):
                    (f.get('equation') or {}).get('target'),f.get('corrections'),f.get('batting_team')]
     return code([f['id'],f['teams'],f['start'],f['venue'],roster.get('players'),f.get('toss'),phase,
                  f.get('format'),f.get('gender'),f.get('league'),roster.get('confirmed'),roster.get('squad'),
-                 f.get('result'),f.get('innings'),situation])
+                 f.get('result'),f.get('innings'),situation,f.get('state83')])
 
 def packet(f,now):
     """Create a stable public evidence revision. Queue time, viewer and fetch time are not inputs."""

@@ -607,9 +607,10 @@ def filter_forecasts71(p,out,at):
             with _reader() as c:rz=roanuz_public71(c,p,at)
         return rz
     def visible(card):
-        if not (card.get('forecast') or card.get('outlook69')) or allowed(card):return card
+        if not (card.get('forecast') or card.get('outlook69') or card.get('edition83') or card.get('pattern83')) or allowed(card):return card
         safe=dict(card,locked=True)
         safe.pop('forecast',None);safe.pop('outlook69',None)
+        for k in ('edition83','history83','pattern83'):safe.pop(k,None)
         return safe
     if out.get('match') and not out.get('openData'):out=dict(out,match=visible(out['match']))
     if out.get('sections'):

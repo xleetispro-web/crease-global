@@ -144,7 +144,13 @@ def store_over(c,s,mid,p,raw,t):
             text[b['key']]=' '.join(re.sub(r'<[^>]*>|[\x00-\x1f]',' ',b['comment']).split())[:480]
     k='notes69:'+mid+':'+p['innings']+'_'+str(p['over'])
     if text:
-        put(c,k,dict(signature=digest(p['balls']),text=text),r.bound(s,t))
+        prior=get(c,k,{})
+        signature=digest(p['balls'])
+        if prior.get('signature')!=signature or prior.get('text')!=text:
+            put(c,k,dict(signature=signature,text=text,available=t),r.bound(s,t))
+            put(c,'bump69',True)
+    elif get(c,k):
+        r.remove(c,k);put(c,'bump69',True)
 def notes(c,m,s,t,offset=0):
     if not s.get('commentary') or not s.get('display') or not m.get('periods'):return []
     mid=m['mid'];pending=[];skip=offset;used=0
@@ -157,12 +163,14 @@ def notes(c,m,s,t,offset=0):
             p=get(c,'over:'+suffix);info=get(c,'notes69:'+suffix)
             if not p or sum(b['legal']for b in p['balls'])!=min(6,per['legal']-(num-1)*6):return pending
             if num==n and per['innings']==m.get('current') and m.get('last') and (not p['balls'] or p['balls'][-1]['id']!=m['last']):return pending
-            words=info['text'] if s.get('rolling68') and info and info['signature']==digest(p['balls']) else {}
+            words=info['text'] if s.get('rolling68') and info and info.get('available',0)<=t and info['signature']==digest(p['balls']) else {}
             for pos,b in reversed(list(enumerate(p['balls']))):
                 names=m['people'];x=names.get(b['bowler'],{}).get('name');y=names.get(b['batter'],{}).get('name')
                 legal=sum(int(i['legal']) for i in p['balls'][:pos+1])
                 pending.append(dict(tag=digest([mid,per['innings'],b['id']])[:20],over=str(num-1)+'.'+str(legal),
                     team=per['team'],runs=b['runs'],wide=b['wide'],nb=b['noball'],out=b['wicket'],boundary=b['boundary'],
+                    revision83=digest([b,words.get(b['id'])])[:20],available83=info.get('available') if words else None,
+                    bowler83=digest(['rz',b['bowler']])[:18],innings83=per['innings'],
                     words=words.get(b['id']) or ' to '.join(v for v in (x,y) if v) or 'Delivery',hasText=b['id'] in words))
             used+=1
             if used>=3:return pending
@@ -265,7 +273,10 @@ def decorate(c,s,m,x,t):
             x['preHold71']='Pre-match outlook held. Waiting for supported live evidence.'
     import match_weather49
     import insight61
-    return insight61.attach(match_weather49.attach(c,x,t,m),t)
+    import profiles83
+    x=match_weather49.attach(c,x,t,m)
+    profiles83.enrich(c,s,m,x,t)
+    return insight61.attach(x,t)
 def precompute(c,key):
     import match_forecast
     j=get(c,key);s=r.scope(c);m=get(c,'summary:'+j['mid']);t=time.time()

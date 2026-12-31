@@ -107,7 +107,9 @@ def duels(matrix,c,pid,opponents,fmt,gender,circuit,cut,league):
                 if not ok:continue
                 k=(other,label);buckets[k].update(dict(tries=tries,balls=balls,runs=runs,w=w));games[k].add(key)
         for (other,label),s in buckets.items():
-            rows.append([side,opponents[other],label,len(games[other,label]),s['tries'],s['balls'],s['runs'],s['w']])
+            person=opponents[other]
+            name,token=person if isinstance(person,tuple) else (person,None)
+            rows.append([side,name,label,len(games[other,label]),s['tries'],s['balls'],s['runs'],s['w'],token])
     return rows
 
 def eligible(c,m,t):
@@ -139,7 +141,7 @@ def books(c,m,t):
         for pid,(pp,side,end) in people.items():
             data=describe(idx,pid,m['gender'],m['format'],circuit,cut,stadium,comp)
             if not data:continue
-            opponents={other:m['people'][key]['name']for other,(key,otherSide,_)in people.items() if otherSide!=side}
+            opponents={other:(m['people'][key]['name'],r.digest(['rz',key])[:18]) for other,(key,otherSide,_)in people.items() if otherSide!=side}
             data['duels']=duels(matrix,idx,pid,opponents,m['format'],m['gender'],circuit,cut,comp)
             data['until']=min(t+86400,*[v[2]for v in people.values()])
             by[r.digest(['rz',pp])[:18]]=data
@@ -153,12 +155,15 @@ def profile(c,s,mid,token,t):
     if not m or r.bound(s,m['received'])<=t or m['status']=='Completed' and t-m['start']>7*86400:return
     roster=match71.roster(c,m,t)
     if not any(r.digest(['rz',p])[:18]==token for side in (roster.get('squad')or[])+(roster.get('xi')or[])for p in side):return
+    import profiles83
+    mark=r.get(c,'generation83:'+m['mid'],{})
+    if mark and (mark['policy']!=profiles83.policy(s) or mark['roster']!=profiles83.roster(m) or mark['until']<=t):return
     row=r.get(c,'bio82:'+m['mid']+':'+token,{})
     book=row.get('payload') or {}
     if not book or row.get('scope')!=mx.cohort(m) or row.get('until',0)<=t:return
     deadline=min(row['until'],r.bound(s,m['received']),s.get('end') or float('inf'))
     if book.get('before','9999')>r.day(min(m['start'],t)):return
-    return dict(player82=book,until82=deadline,person82=token)
+    return dict(player82=book,until82=deadline,person82=token,edition83=mark.get('id','')[:20])
 
 def receive(c,mid,facts,lease,t):
     # Keep full biographies off the hot match timeline.
@@ -175,7 +180,7 @@ def receive(c,mid,facts,lease,t):
     if aliases:r.put(c,'aliases82:'+mid,dict(scope=facts['scope'],by=aliases,until=deadline),deadline)
     else:r.remove(c,'aliases82:'+mid)
     # A single record for each player, superseding the previous version.
-    for key,_,_,_,_ in list(r.listing(c,'bio82:'+mid+':')):
+    for key, in c.execute("select id from cg_ext_roanuz66 where id glob ?",('bio82:'+r.key(mid)+':*',)).fetchall():
         if key.rsplit(':',1)[-1] not in aliases:r.remove(c,key)
 
 def cached(c,m,t):
@@ -186,9 +191,9 @@ def cached(c,m,t):
     links=eligible(c,m,t)
     with closing(h.open_index(file)) as idx:
         generation=h.value(idx,'projection',h.value(idx,'cutoff'))
-    stamp=r.digest([mx.cohort(m),r.day(t),links,m.get('squad'),m.get('xi'),generation])
+    stamp=r.digest(['identity83',mx.cohort(m),r.day(min(t,m['start'])),links,m.get('squad'),m.get('xi'),generation])
     entry=r.get(c,slot,{})
-    if entry.get('stamp')==stamp and entry.get('end',0)>t:return entry['data']
+    if entry.get('stamp')==stamp and entry.get('end',0)>t+300:return entry['data']
     block=books(c,m,t) or {}
     if block:
         end=min(x['until']for x in block.values())

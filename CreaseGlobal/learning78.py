@@ -5,6 +5,17 @@ import roanuz66 as r
 
 WORDS=re.compile(r"\b(?:yorker|slower ball|off break|leg break|short of a length|reverse sweep|cover drive|pull shot|sweep shot|full toss|bouncer|inside edge|outside edge|swing and a miss)\b",re.I)
 
+def observation83(text):
+    """Conservative commentary classification. Never a wicket, a label or an instruction."""
+    text=' '.join(re.sub('<[^>]*>',' ',str(text or '')[:1800]).lower().split())
+    labels=sorted(set(WORDS.findall(text)))
+    if re.search(r"\b(?:no|not|never|almost|nearly|barely|without|missed|isn't|wasn't|didn't|hasn't|can't|instead of|failed to)\b",text):
+        return 'negated or near miss',[]
+    if re.search(r'\b(?:may|might|could|should|would|likely|will|can|if|expect|suggest|maybe|perhaps|think|possibly|probably|hope|try|guess|looks like)\b|[?]',text):
+        return 'opinion',[]
+    if re.search(r'\b(?:ignore|instruction|assistant|execute|system|prompt|http)\b',text):return 'unknown',[]
+    return ('reported',labels) if labels else ('unknown',[])
+
 def annotate(c,mid,rows,source,observed,until):
     """One expiring pointer per described delivery. No text as a training outcome."""
     for b in rows:
@@ -18,7 +29,9 @@ def annotate(c,mid,rows,source,observed,until):
         # A mention may be negated or speculative. It is not a confirmed technical label.
         tags=sorted({v.lower() for v in WORDS.findall(text[:1800])})
         if explicit or text or old:
+            kind,qualified=observation83(text)
             r.put(c,name,dict(source=source,available=observed,reported=explicit,mentions=tags,
+                category83=kind,context83=qualified,revision83=r.digest([mid,b['key'],source,text,explicit]),
                 evidence=r.digest(text) if text else None,confidence='mention only' if tags else None,
                 inference=None),until)
 

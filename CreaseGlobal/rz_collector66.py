@@ -139,6 +139,9 @@ def board(c,s,m,t,card=None):
     if any(m['squad']):put(c,'cap:squad','Player list received')
     if visible:
         put(c,'fixture:'+m['id'],dict(m,received=t),ttl)
+        if change and m['status']=='Live':
+            # First accepted provider receipt of this revision. Never advance on a heartbeat.
+            put(c,'timing83:'+mid,dict(received=t,applied=time.time(),revision=digest(m)),ttl)
     if get(c,'summary:'+mid,{}).get('revision')!=digest(m) and m['status']!='Live':
         remove(c,'live:'+mid)
     put(c,'summary:'+mid,dict(m,received=t,revision=digest(m)),ttl)
