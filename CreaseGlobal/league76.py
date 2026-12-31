@@ -198,3 +198,165 @@ def shadow(profile,visitor):
     z=math.log(p/(1-p));a=fit['league'];b=fit['venue']
     return dict(base=p,leagueOnly=sig(z+a),venueOnly=sig(z+b),both=sig(z+a+b),fit=fit['fit'],
             before=profile['before'],weight=0,version='league-ground-76',status='Shadow')
+
+# Pattern memory v1. Only the laptop builds immutable seasons from audited
+# Cricsheet books. No provider payload or licensed row is written to this cache.
+def flow_key(phase,ordinal,wickets,remaining,required,series):
+    dots=sum(legal and not total for legal,total,bound,out in series)
+    boundaries=sum(bound for legal,total,bound,out in series)
+    lost=sum(out for legal,total,bound,out in series)
+    kind='wicket' if lost else 'burst' if boundaries>=2 else 'squeeze' if dots>=3 else 'boundary' if boundaries else 'rotation'
+    pressure='bat' if required is None else ('high' if required*6>10*remaining else 'mid' if required>remaining else 'low')
+    return '/'.join([str(ordinal),phase,str(min(wickets//3,2)),pressure,kind])
+
+def phase_flow(cap,n):
+    return 'early' if n<(36 if cap==120 else 60) else 'late' if cap-n<=(30 if cap==120 else 60) else 'middle'
+
+def past_flow(frames,cap):
+    """Disjoint over starts. The key is frozen before reading the following over."""
+    pairs=[]
+    if len(frames)!=2:return []
+    for order,(_,score,count,loss,balls) in enumerate(frames,1):
+        legal=runs=out=0;prev=None;part=[]
+        for row in balls:
+            ok,total,bound,gone=row[3],row[5],row[10],bool(row[8])
+            part.append((ok,total,bound,gone))
+            legal+=ok;runs+=total;out+=gone
+            if not ok or legal%6:continue
+            if prev:
+                pairs.append([prev,int(any(x[2] for x in part)),int(any(x[3] for x in part)),sum(x[1]for x in part)])
+            need=frames[0][1]+1-runs if order==2 else None
+            prev=flow_key(phase_flow(cap,legal),order,out,cap-legal,need,part)
+            part=[]
+        if (legal,runs,out)!=(count,score,loss) or legal>cap:return []
+    return pairs
+
+def permanent_flow(db,root,group,cap,eligible):
+    """Append only changed year partitions. Retain immutable older corrections."""
+    import memory37 as mm,gzip,os,tempfile,hashlib
+    if group not in ('T20/male','T20/female','ODI/male','ODI/female','List A/male','List A/female'):return {}
+    years=collections.defaultdict(list)
+    for row in db.execute("""select b.game,b.version,b.id,b.end,b.hash from books b join current37 a on a.id=b.id
+        where b.provider='Cricsheet' and b.g=? order by b.end,b.game""",(group,)):
+        if row['game'] in eligible and row['end']==eligible[row['game']][1]:
+            years[row['end'][:4]].append(tuple(row))
+    root.mkdir(parents=True,exist_ok=True)
+    if root.is_symlink() or root.is_junction():raise ValueError('Unsafe pattern memory directory')
+    for year,items in years.items():
+        stamp=mm.ident(['flow-v1',group,cap,items])
+        file=root/(group.replace('/','-')+'-'+year+'-'+stamp+'.gz')
+        if file.is_symlink():raise ValueError('Unsafe pattern memory file')
+        if file.exists():
+            raw=gzip.decompress(file.read_bytes())
+            if raw[:64]!=hashlib.sha256(raw[64:]).hexdigest().encode():raise ValueError('Damaged pattern index')
+            payload=json.loads(raw[64:])
+            if payload.get('stamp')!=stamp:raise ValueError('Pattern revision mismatch')
+            data=payload['data']
+        else:
+            data={}
+            for game,version,idx,_,_hash in items:
+                row=db.execute('select body,hash from books where id=? and version=?',(idx,version)).fetchone()
+                if not row:raise ValueError('Pattern revision moved')
+                frames=mm.decoded(row)
+                if len(frames)!=2 or frames[0][1]!=eligible[game][6] or int(frames[1][1]>frames[0][1])!=eligible[game][7]:continue
+                data[game]=past_flow(frames,cap)
+            raw=json.dumps(dict(stamp=stamp,data=data),separators=(',',':')).encode()
+            with tempfile.NamedTemporaryFile(dir=root,delete=False)as f:
+                f.write(gzip.compress(hashlib.sha256(raw).hexdigest().encode()+raw,compresslevel=3,mtime=0))
+            try:os.replace(f.name,file)
+            finally:
+                if os.path.exists(f.name):os.unlink(f.name)
+        for game,patterns in data.items():
+            if game in eligible:yield eligible[game],patterns
+
+def flow_tables(m,t,folder=None):
+    import world,roanuz66 as r,memory37 as mm,contextlib
+    fmt=m.get('format');gender=m.get('gender')
+    if fmt not in LIMIT or gender not in ('male','female'):return
+    source=mm.core.DATA/'memory37.db'
+    if not source.is_file() or (mm.core.DATA/'server35.flag').exists():return
+    cut=min(r.day(m['start']),r.day(t))
+    with contextlib.closing(mm.open_db(True)) as db:
+        revision=db.execute('select max(id) from revisions').fetchone()[0]
+    return _tables81(fmt,gender,cut,revision,folder,tuple(m.get(k) for k in ('league','tour','ground','venue','start')),tuple(m.get('ids') or []),tuple(m.get('teams') or []))
+
+@functools.lru_cache(maxsize=24)
+def _tables81(fmt,gender,cut,revision,folder,fields,ids,teams):
+    import world,roanuz66 as r,memory37 as mm,contextlib
+    m=dict(zip(('league','tour','ground','venue','start'),fields),format=fmt,gender=gender,ids=ids,teams=teams)
+    records=archive((str(world.ROOT),str(world.library())),fmt,gender,cut)[0]
+    name=league(m) or clean(m.get('league'))
+    scope=scope_for(m)
+    if not scope and '--icc--tour-' in (m.get('tour') or ''):scope='International'
+    if not scope and name:
+        observed={v[2] for v in records if v[3]==name}
+        if len(observed)==1:scope=next(iter(observed))
+    if scope not in ('International','Domestic'):return
+    site_id=site(m)[0]
+    if not site_id and m.get('venue') and not site(m)[1]:
+        seen={v[4] for v in records if v[2]==scope and v[5]==m['venue'] and v[4]}
+        if len(seen)==1:site_id=next(iter(seen))
+    allowed={v[8]:v for v in records if v[1]<cut}
+    buckets=collections.defaultdict(lambda:collections.defaultdict(lambda:[0]*5))
+    with contextlib.closing(mm.open_db(True)) as db:
+        for v,pairs in permanent_flow(db,folder or mm.core.DATA/'patterns81',fmt+'/'+gender,LIMIT[fmt],allowed):
+            if v[2]!=scope:continue
+            same=bool(name and v[3]==name)
+            here=bool(site_id and v[4]==site_id)
+            levels=(['scope'] if scope=='International' else [])+(['league'] if same else [])+(['venue'] if here else [])+(['home'] if here and same else [])
+            seen=set()
+            for key,boundary,out,total in pairs:
+                for level in levels:
+                    d=buckets[level][key]
+                    d[0]+=int(key not in seen);d[1]+=1;d[2]+=boundary;d[3]+=out;d[4]+=total
+                seen.add(key)
+    # One best supported comparison per state, never sum overlapping samples.
+    chosen={}
+    for level in ('home','league','venue','scope'):
+        for key,value in buckets[level].items():
+            if value[0]>=8 and key not in chosen:chosen[key]=[level,*value]
+    if chosen:return dict(before=cut,format=fmt,gender=gender,scope=scope,reference=r.digest([m.get(k) for k in ('tour','ground','league','start')]),samples=chosen)
+
+def live_flow(m,bb,rev):
+    """Only compute using the current, reconciled innings prefix. Illegal balls do not use up a legal ball."""
+    if not bb or not m.get('periods') or m.get('last')!=bb[-1]['id']:return
+    cur=m['periods'][-1]
+    if cur['innings']!=m.get('current') or cur['done']:return
+    seq=[];legal=0
+    for b in reversed(bb):
+        # reconcile() partitions entire pages by innings. Normalized balls have no innings field.
+        if legal==6 and b['legal']:break
+        if b.get('innings',cur['innings'])!=cur['innings']:return
+        seq.append(b);legal+=int(b['legal'])
+    if legal!=6:return
+    seq.reverse()
+    series=[(x['legal'],x['runs'],bool(x.get('boundary')),bool(x['wicket'])) for x in seq]
+    out=dict(rev=rev,innings=len(m['periods']),runs=sum(z[1]for z in series),
+             dots=sum(bool(z[0])and z[1]==0 for z in series),wickets=sum(z[3] for z in series),
+             boundaries=sum(z[2] for z in series),extras=sum(x['extras']for x in seq))
+    if m.get('striker') and m.get('bowler'):
+        faced=[b for b in seq if b.get('batter')==m['striker'] and b.get('bowler')==m['bowler'] and b['legal']]
+        if faced:
+            out['pair']=dict(balls=len(faced),bat=sum(b['bat'] for b in faced),dots=sum(not b['runs'] for b in faced))
+    cap=LIMIT.get(m.get('format'))
+    if (cap and len(m['periods'])<=2 and not m.get('reduced') and m.get('overs')==[cap//6,0]
+        and cap-cur['legal']>=6 and not (m.get('target') or {}).get('dl_applied')):
+        need=(m.get('target') or {}).get('runs') if out['innings']==2 else None
+        if out['innings']==1 or (type(need)is int and need>cur['runs'] and (m.get('target')or{}).get('balls',cap)==cap):
+            out['key']=flow_key(phase_flow(cap,cur['legal']),out['innings'],cur['wickets'],cap-cur['legal'],need-cur['runs'] if need else None,series)
+    return out
+
+def public_flow(m,x,table,t):
+    flow=x.get('flow81')
+    if not flow or not flow.get('key') or not table:return
+    if not x.get('revision52') or flow.get('rev')!=x['revision52'] or x['innings']!=flow.get('innings'):return
+    import roanuz66 as r
+    if (table['before']>min(r.day(m['start']),r.day(t))
+        or table['format']!=m['format'] or table['gender']!=m['gender']):return
+    if table['reference']!=r.digest([m.get(k)for k in ('tour','ground','league','start')]):return
+    a=table['samples'].get(flow['key'])
+    if not a or len(a)!=6:return
+    scope,games,n,boundary,wickets,total=a
+    if scope not in ('home','league','venue','scope') or not all(type(z)is int and z>=0 for z in a[1:]):return
+    if 8<=games<=n and max(boundary,wickets)<=n:
+        return dict(level=scope,scope=table['scope'],games=games,n=n,boundary=boundary,wickets=wickets,before=table['before'])

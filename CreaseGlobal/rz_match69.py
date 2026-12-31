@@ -94,6 +94,13 @@ def context(c,m,t):
         if pattern:more['pattern76']=pattern
     except (OSError,ValueError,KeyError,TypeError,ArithmeticError,AttributeError,league76.sqlite3.Error):
         r.add(c,'patternUnavailable76')
+    try:
+        entry=get(c,'historyFlow81:'+m['mid'],{})
+        if (entry.get('scope')==cohort(m) and entry.get('before')==day(t)
+            and entry.get('table') and len(r.enc(entry['table']))<=24000):
+            more['patterns81']=entry['table']
+    except (OSError,ValueError,KeyError,TypeError,ArithmeticError,AttributeError,league76.sqlite3.Error):
+        r.add(c,'flowUnavailable81')
     if a or ranks or any(more.values()):return dict(scope=cohort(m),ground=a,ranks=ranks,**more)
 def identity(m):
     return digest({k:v for k,v in m.items() if k not in ('revision','received')})
@@ -220,6 +227,12 @@ def decorate(c,s,m,x,t):
     pattern=ctx.get('pattern76')
     if pattern and s.get('forecast') and s.get('transfer') and pattern['before']<=min(day(m['start']),day(t)):
         x['pattern76']=dict(league76.public(pattern,m),until=ctx['until'])
+    if s.get('forecast') and s.get('transfer') and x.get('flow81') and ctx.get('patterns81'):
+        try:
+            match=league76.public_flow(m,x,ctx['patterns81'],t)
+            if match:x['similar81']=dict(match,until=ctx['until'])
+        except (ValueError,TypeError,KeyError,AttributeError,IndexError):
+            pass
     if g and t<g['until']:x['ground69']=g
     raw=get(c,'card:'+m['mid'],{})
     card=raw.get('value',{}) if raw.get('revision')==rev and raw.get('expires',0)>t else {}

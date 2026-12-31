@@ -410,6 +410,38 @@ def laptop(cfg):
                         entry=previous[1];entry['report'].update(at=time.time(),fits71=learn.fits(c,time.time()),**update)
                         wire.release('receipt66',entry,cfg,manifest['expires'])
                         with c:put(c,'lastReport',update,manifest['expires'])
+        if m and route(cfg) and manifest['expires']>time.time():
+            try:prepare_patterns81(c,time.time())
+            except (OSError,sqlite3.Error,ValueError,TypeError,IndexError,ArithmeticError,AttributeError,KeyError):
+                pass
+
+def prepare_patterns81(c,t):
+    """Run only on the laptop, after the durable receipt. No provider requests."""
+    import league76, memory37
+    if not (r.core.DATA/'memory37.db').is_file() or (r.core.DATA/'server35.flag').exists():return
+    with contextlib.closing(memory37.open_db(True)) as mem:
+        marker=mem.execute('select max(id) from revisions').fetchone()[0]
+    active=[]
+    for blob,end in c.execute("select v_body,v_end from cg_ext_roanuz66 where id glob 'snap:*:match' and v_end>?",(t,)):
+        v=r.unpack(blob)
+        if not isinstance(v,dict):continue
+        match=v.get('value')
+        if not isinstance(match,dict) or match.get('status') not in ('Live','Upcoming') or match.get('format') not in league76.LIMIT:continue
+        if not match.get('mid') or not match.get('start') or match['start']>t+172800:continue
+        active.append((match,end))
+    began=time.monotonic()
+    for match,until in sorted(active,key=lambda z:(z[0]['status']!='Live',z[0]['start'])):
+        if time.monotonic()-began>20:break
+        key='historyFlow81:'+r.key(match['mid'])
+        fingerprint=r.digest(['flow-v1',marker,mx.cohort(match),r.day(t)])
+        if get(c,key,{}).get('fingerprint')==fingerprint:continue
+        try:
+            value=league76.flow_tables(match,t)
+            if until<=time.time():continue
+            with c:put(c,key,dict(fingerprint=fingerprint,scope=mx.cohort(match),before=r.day(t),table=value),until)
+        except (OSError,sqlite3.Error,ValueError,TypeError,IndexError,ArithmeticError,AttributeError,KeyError):
+            continue
+
 def channels_ready():
     import channels44
     return channels44.training_ready()

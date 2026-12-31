@@ -9,9 +9,9 @@ SERIES='a-rz--cricket--icc--tour-fsafricablwkep-findiavlaxld-T20--2026-1eLX'
 VENUE='c__stadium__senwes_park__53594'
 NATIONS={'indw':('India Women','India'),'rsaw':('South Africa Women','South Africa')}
 NEWS=[
- ('2026-12-28','Shafali Verma finished the Benoni chase unbeaten on 61. India lead the T20I series 1â€“0.',
+ ('2026-12-28','Shafali Verma finished the Benoni chase unbeaten on 61. India lead the T20I series 1–0.',
   'https://www.icc-cricket.com/tournaments/icc-women-s-champions-trophy-2027/news/focus-on-champions-trophy-as-india-look-to-seal-south-africa-t20is'),
- ('2026-12-25','South Africa Â· Kayla Reyneke and Eliz-Mari Marx ruled out of the series. SunÃ© Luus and Caitlin Wyngaard joined the squad.',
+ ('2026-12-25','South Africa · Kayla Reyneke and Eliz-Mari Marx ruled out of the series. Suné Luus and Caitlin Wyngaard joined the squad.',
   'https://www.icc-cricket.com/news/south-africa-lose-duo-to-injury-on-eve-of-india-t20i-series')]
 def listed(m):
     return (m.get('tour')==SERIES and m.get('format')=='T20' and m.get('gender')=='female'
@@ -26,7 +26,7 @@ def news(m,t,c=None):
         entry=get(c,'bulletin72:'+m['mid'],{})
         if (entry and entry['at']<=t<entry['expires'] and entry['identity']==identity72(m)
             and entry['signature']==digest([m.get('squad'),m.get('xi'),m.get('toss')])):
-            rows.insert(0,dict(date=day(entry['at']),source='Roanuz Â· team update',text=entry['text'],
+            rows.insert(0,dict(date=day(entry['at']),source='Roanuz · team update',text=entry['text'],
                 at=entry['at'],link='',kind='squad'))
     return rows
 def identity72(m):
@@ -37,7 +37,7 @@ def bulletin(c,m,t,end):
     if xi and len(xi)==2 and len(set(xi[0]+xi[1]))==22 and all(len(v)==11 for v in xi):
         text.append('Playing XI confirmed for both teams.')
     elif len(sides)==2 and all(sides):
-        text.append('Squads listed Â· '+' Â· '.join(n+' '+str(len(set(p))) for n,p in zip(m['teams'],sides))+'. Playing XI not announced.')
+        text.append('Squads listed · '+' · '.join(n+' '+str(len(set(p))) for n,p in zip(m['teams'],sides))+'. Playing XI not announced.')
     if m.get('toss'):text.append(m['toss']+'.')
     if not text:return
     key='bulletin72:'+m['mid'];sig=digest([sides,xi,m.get('toss')]);prev=get(c,key,{})
@@ -65,7 +65,7 @@ def restore(m,w):
     return {k:(aliases.get(v,v) if k in ('team1','team2','chaser') else v) for k,v in w.items()}
 
 def shadow72(meta,balls,cur,held):
-    # Frozen Janâ€“Jun 2026 calibration. Research only. Audit existing held checkpoints once.
+    # Frozen Jan–Jun 2026 calibration. Research only. Audit existing held checkpoints once.
     if (held.get('reason')!='Large model disagreement' or held.get('status')!='Withheld'
         or meta.get('format')!='T20' or meta.get('gender')!='female' or meta.get('scope')!='International'
         or not meta.get('target') or cur['legal'] not in (12,30,44,60,90,108)

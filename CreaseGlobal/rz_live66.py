@@ -84,6 +84,9 @@ def detail(c,s,mid,t):
                 last.get('bowler')==current['bowler'] and not last.get('wide') and not last.get('noball')):
             current.pop('bowler',None)
             card.pop('crease64',None);card.pop('duel64',None)
+        if card.get('flow81') and not (s.get('forecast') and current.get('striker') and current.get('bowler')):
+            card['flow81'].pop('pair',None)
+        if not s.get('forecast'):card.pop('flow81',None)
         if not card.get('forecast'):
             card['reason']=('Test match · live score only. No validated Test forecast.' if m['format']=='Test'
                 else 'Scorecard coverage only. No ball-by-ball forecast.' if m.get('group')!='MG100'
@@ -309,9 +312,16 @@ def infer(c,mid):
     with r.LOCK,c:
         c.execute('begin immediate')
         if rev!=get(c,'complete:'+mid) or s!=r.scope(c) or m['revision']!=get(c,'summary:'+mid,{}).get('revision'):return
+        if (s.get('forecast') and m['status']=='Live' and m.get('phase')=='in_play'
+                and m.get('current') in seq and time.time()<m['received']+75):
+            try:
+                flow=mx.league76.live_flow(m,seq[m['current']],rev)
+                if flow:data.update(flow81=flow,revision52=rev)
+            except (TypeError,ValueError,KeyError,IndexError,ArithmeticError):
+                pass
         now=time.time();out=dict(data=data,rev=rev,summary=m['revision'],
             withheldRoles=unconfirmed_roles(m,seq.get(m.get('current'),[])))
-        if published and data and published['view']['expires']>now and s.get('forecast') and r.allowed(s,now):
+        if published and data.get('crease64') and published['view']['expires']>now and s.get('forecast') and r.allowed(s,now):
             # Returning to an identical revision may reuse its original still-valid view only.
             out['forecast']=published['view']
         if response and response.get('view') and response['view']['expires']>now and r.allowed(s,now):
