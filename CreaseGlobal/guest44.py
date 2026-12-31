@@ -212,6 +212,33 @@ def _fixtures(c,cfg,scores,history,sources):
         cards[key]=item
     return cards
 
+_TEAM80={'ind':'india','rsa':'south africa','sa':'south africa','aus':'australia',
+    'eng':'england','pak':'pakistan','wi':'west indies','nz':'new zealand','sl':'sri lanka',
+    'ban':'bangladesh','afg':'afghanistan','ina':'indonesia','phl':'philippines',
+    'str':'adelaide strikers','sta':'melbourne stars','ren':'melbourne renegades',
+    'sco':'perth scorchers','hea':'brisbane heat','hur':'hobart hurricanes',
+    'six':'sydney sixers','thu':'sydney thunder'}
+def _matches80(card,query):
+    def words(name):
+        return ' '.join(re.findall(r'[^\W_]+',name.casefold()))
+    q=words(query)
+    if not q:return False
+    if q.endswith(' s') and q[:-2].endswith(('women','men')):q=q[:-2]
+    gender=card.get('gender')
+    labels={'women':'female','w':'female','womens':'female','men':'male','mens':'male'}
+    pieces=q.split()
+    if pieces[-1] in labels:
+        if gender!=labels[pieces[-1]]:return False
+        q=' '.join(pieces[:-1])
+        if not q:return True
+    elif q.endswith('w') and q[:-1] in _TEAM80:
+        if gender!='female':return False
+        q=q[:-1]
+    if q in _TEAM80:
+        return any(words(name) in (_TEAM80[q],_TEAM80[q]+' women',_TEAM80[q]+' men') for name in card['teams'])
+    return (any(q in words(name) for name in card['teams']) or
+            len(q)>=3 and any(q in words(name) for name in card.get('_xi80',())))
+
 def _select(cards,query,history,now):
     if len(query)>512:raise ValueError()
     q=parse_qs(query,max_num_fields=9,strict_parsing=True)
@@ -242,7 +269,7 @@ def _select(cards,query,history,now):
         page=q.get(phase,['1'])[0]
         if not re.fullmatch('[1-9][0-9]{0,5}',page):raise ValueError()
         filtered=[r for r in items if r['status']==phase and (not fmt or r.get('format')==fmt)
-                  and (not team or any(team in name.casefold() for name in r['teams']))]
+                  and (not team or _matches80(r,team))]
         def order(r):
             start=r.get('start') or 0
             # A toss or near start must reach page one even during a full league season.
@@ -255,7 +282,7 @@ def _select(cards,query,history,now):
         count=len(filtered)
         pages=max(1,(count+_PAGE-1)//_PAGE)
         page=min(int(page),pages)
-        sections[phase]=dict(count=count,page=page,pages=pages,items=filtered[(page-1)*_PAGE:page*_PAGE])
+        sections[phase]=dict(count=count,page=page,pages=pages,items=[{k:v for k,v in item.items() if k!='_xi80'} for item in filtered[(page-1)*_PAGE:page*_PAGE]])
     return dict(sections=sections,formats=formats,leagues=leagues)
 
 def _detail(c,key,status,scores,forecasts,active,now,history=False):

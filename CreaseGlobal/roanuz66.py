@@ -4,6 +4,7 @@ from pathlib import Path
 import core,vault
 
 TABLE='cg_ext_roanuz66'
+INFERENCE_DUE80=threading.Event()
 BASE='api.sports.roanuz.com'
 CAPS=('fixtures','featured','match','winning','balls','commentary','rankings','lineup','squad','push',
       'history','player stats','team stats','venue stats','bulk export','news')
@@ -47,6 +48,8 @@ def put(c,k,v,end=0,n=0,at=None):
     check(len(data)<MAX)
     c.execute('insert or replace into cg_ext_roanuz66(id,v_body,v_at,v_end,v_count) values(?,?,?,?,?)',
               (k,data,time.time() if at is None else at,end,n))
+    # Wake the existing inference loop, never run a model on the collector thread.
+    if k.startswith('infer:'):INFERENCE_DUE80.set()
     # One indexed stream generation for every viewer. Never scan the fixture archive on a heartbeat.
     if k.startswith(('fixture:', 'view:', 'before69:', 'context69:', 'facts69:', 'duel:')):
         put(c,'bump69',True)

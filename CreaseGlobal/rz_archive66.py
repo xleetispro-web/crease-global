@@ -177,6 +177,7 @@ def archive(c,p,t):
                 r.key(mid);put(c,'prospective71:'+mid,True,end)
                 learn.invalidate(c,mid)
             if k in ('rankings','commentary','evaluation','issue71'):
+                if k in ('issue71','evaluation') and mid:put(c,'gradeChange80:'+mid,h,end)
                 put(c,k+':'+h,v,end);continue
             changed.add(r.key(mid))
             path='snap:'+mid+':'+k
@@ -385,7 +386,15 @@ def laptop(cfg):
             status=get(c,'work',{})
             verified=sum(bool(x.get('permanent')) for _,x,*_ in listing(c,'link:'))
             fits=learn.fits(c,t)
-            report=dict(at=t,verified=verified,fits71=fits,path=str(directory()),bytes=(directory()/'research.sqlite').stat().st_size,free=shutil.disk_usage(directory()).free,
+            scores=[]
+            if p['items']:
+                try:
+                    import ledger80
+                    scores=ledger80.refresh(c,t)
+                except (ValueError,TypeError,KeyError,IndexError,ArithmeticError,OSError,sqlite3.Error):
+                    # Keep the acknowledgement available. Never turn an audit failure into a score.
+                    scores=[]
+            report=dict(at=t,verified=verified,scores80=scores,fits71=fits,path=str(directory()),bytes=(directory()/'research.sqlite').stat().st_size,free=shutil.disk_usage(directory()).free,
                 eligible=c.execute("select coalesce(sum(v_count),0) from cg_ext_roanuz66 where id glob 'eligible:*'").fetchone()[0],**status)
             wire.release('receipt66',dict(ticket=p['ticket'],rows=len(p['items']),report=report,duels=pairs,context69=extras,counts72=sense72.export(p.get('want72') or [],t)),cfg,manifest['expires'])
             with c:put(c,'imported',p['ticket'],manifest['expires'])

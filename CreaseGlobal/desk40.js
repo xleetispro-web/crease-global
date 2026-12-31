@@ -407,7 +407,17 @@ export async function open(view,ui){
        'Subscription failures '+(m.subscriptionFailures||0),'Reconciliation '+(m.hookReconcile||0)].join(' · '))+
     N(['Last request '+(a.at?new Date(a.at*1000).toLocaleString():'unknown'),'HTTP '+(a.lastHTTP||'unknown'),'Last success '+(info.lastSuccess?new Date(info.lastSuccess*1000).toLocaleString():'unknown'),info.collectorError,info.lastError,info.subscriptionError,info.channel,y.reason].filter(Boolean).join(' · '))+
     N('Live and historical traffic are project totals. No extra daily cap. '+(info.retentionHours?'Encrypted rolling storage · '+info.retentionHours+' h.':'Storage follows the recorded grant.'))+'</details>':''
-   const display=status+line+issue+facts
+   const scored=(Array.isArray(y.scores80)?y.scores80:[]).filter(g=>g.until>Date.now()/1000)
+   const audit=scored.map(g=>{
+     const common=g.common||{},sample=common.Ensemble?.n||0
+     const grades=Object.entries(common).filter(([,v])=>v.n===sample&&Number.isFinite(v.brier))
+       .map(([name,v])=>name+' '+v.brier.toFixed(5)).join(' · ')
+     const timing=g.timing||{}
+     return '<details><summary>'+E('Match '+g.id+' · '+g.slots+'/'+g.attempts+' issued · '+g.n+' compared')+'</summary>'+
+       N('Publication records '+g.issued+' · Unique targets '+g.slots+' · Descriptive '+(timing.descriptive||0)+' · Timed, same source '+(timing['timed-single']||0)+' · Independent '+(timing.independent||0))+
+       N(sample?'Next-wicket Brier on '+sample+' common targets · lower is better · '+grades:'No common set yet')+'</details>'
+   }).join('')
+   const display=status+line+issue+facts+audit
    if(!full){
     const box=rzBox.querySelector('[data-rz-status]'),open=box.querySelector('details')?.open;
     box.innerHTML=display;if(open&&box.querySelector('details'))box.querySelector('details').open=true;

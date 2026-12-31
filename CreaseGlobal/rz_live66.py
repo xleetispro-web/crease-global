@@ -49,7 +49,8 @@ def detail(c,s,mid,t):
         if x and x['rev']==get(c,'complete:'+m['mid']) and x['summary']==mx.identity(m) and x['summary']==get(c,'summary:'+m['mid'],{}).get('revision'):
             card.update(x['data'])
             withheld=x.get('withheldRoles')
-            if s['forecast'] and x.get('forecast') and x['forecast']['expires']>t:
+            if (s['forecast'] and x.get('forecast') and x['forecast']['expires']>t
+                    and x['forecast'].get('reference52')==x['rev']==card.get('revision52')):
                 card.update(forecast=x['forecast'],lane52='Forecast published')
         if m.get('phase')=='in_play' and m.get('current')==m['periods'][-1]['innings'] and not m['periods'][-1]['done']:
             roles={'striker':m.get('striker'),'non_striker':m.get('partner'),'bowler':m.get('bowler')}
@@ -147,6 +148,9 @@ def public(p,mid,query,t,old):
             for _,v,_,e,_ in listing(c,'fixture:'):
                 if e<=t:continue
                 row=score(v,t)
+                # Index only the same confirmed XI names available on the public match page.
+                if v.get('xi'):
+                    row['_xi80']=tuple(v['people'][p]['name'] for side in v['xi'] for p in side if p in v.get('people',{}))
                 if row.get('status')=='Upcoming' or row.get('freshUntil',0)>t and not row.get('pause'):
                     win=mx.home(c,v,s,t)
                     if win:row['outlook69']=win
@@ -230,7 +234,20 @@ def model(m,seq,revision,c=None,s=None):
             if 'wicket' in sixth:votes.append(dict(sixth,name='Sixth Sense'))
         elif not sixth:sixth=dict(held='No eligible local cohort or model policy hold')
     except Exception as exc:sixth=dict(held=type(exc).__name__)
-    return dict(view=visitor,generated79=doc['generated_at'],shadow72=research,pattern76=pattern,feature='rz-prefix-66',version=core.MODEL,votes=votes,method=a['wicket_method'],us=trace.get('us'),
+    # A private, per-issue numerical receipt. Never recompute per guest or
+    # mistake a wicket voter's name for the ridge and cohort horizon models.
+    proof={}
+    for group in (a['expanded'],b):
+        for name,row in group['horizons'].items():
+            if name not in ('ball','current','next','2','3','5','6','10','12','15','innings','chase'):continue
+            alpha=row.get('prior_weight',0.)
+            proof[name]=dict(model=group.get('version'),names=group.get('names'),status=row.get('status'),
+                values=row.get('candidates'),output=row.get('value'),reason=row.get('reason'),prior=alpha,
+                weights=[(1-alpha)*w for w in row.get('weights') or []])
+    if not last['target']:
+        prob=doc.get('match') or {}
+        proof['first']={k:prob.get(k)for k in ('method','version','win1','win2','tie','status','reason')}
+    return dict(horizons80=proof,view=visitor,generated79=doc['generated_at'],shadow72=research,pattern76=pattern,feature='rz-prefix-66',version=core.MODEL,votes=votes,method=a['wicket_method'],us=trace.get('us'),
         sixth=(sixth or {}).get('held') or ('Shadow' if len(votes)>5 else 'Unavailable'),
         elapsedMs=(time.perf_counter()-mark)*1000)
 def record(c,s,m,seq,rev,t):
@@ -257,6 +274,7 @@ def record(c,s,m,seq,rev,t):
     else:item['reason']='No independent occurrence timestamp'
     import reliability78
     item.update(occurred=None,providerUpdated=e.get('updated'),comparison=reliability78.timing(item))
+    cx.link80(c,item,t)
     put(c,index,True,r.bound(s,t))
     put(c,'result:'+pending['rev'],item,r.bound(s,t));add(c,'unverifiedOutcomes')
     from rz_collector66 import bundle
@@ -265,7 +283,9 @@ def infer(c,mid):
     t=time.time();s=r.scope(c);m=get(c,'summary:'+mid)
     rev=get(c,'complete:'+mid)
     if not m or not rev or not r.allowed(s,t):
-        with c:remove(c,'infer:'+mid)
+        with r.LOCK,c:
+            c.execute('begin immediate')
+            if get(c,'complete:'+mid)==rev:remove(c,'infer:'+mid)
         return
     seq=ev.reconcile(m,[p for _,p,*_ in listing(c,'over:'+mid+':')])
     check(rev==digest([m['revision'],seq]))
@@ -323,6 +343,7 @@ def infer(c,mid):
 def run(stop):
     while not stop.is_set():
         delay=1
+        r.INFERENCE_DUE80.clear()
         try:
             with contextlib.closing(r.nowdb()) as c:
                 row=c.execute("select id from cg_ext_roanuz66 where id glob 'infer:*' order by v_at limit 1").fetchone()
@@ -330,9 +351,24 @@ def run(stop):
                     job=c.execute("select id from cg_ext_roanuz66 where id glob 'pre69:*' and v_end>? order by v_at limit 1",(time.time(),)).fetchone()
                     if job:mx.precompute(c,job[0]);delay=.1
                 if row:
+                    expected=get(c,row[0])
                     try:infer(c,row[0][6:]);delay=.05
                     except (ValueError,KeyError,TypeError,IndexError) as exc:
-                        with c:remove(c,row[0]);r.state(c,inferenceHold=type(exc).__name__);add(c,'invalidInputs')
+                        # A newer delivery can arrive while the failed worker was running.
+                        # Never drop its pending publication when clearing an older job.
+                        with r.LOCK,c:
+                            c.execute('begin immediate')
+                            if get(c,row[0])==expected:
+                                remove(c,row[0])
+                                if expected and expected.get('rev'):
+                                    from time import time as clock80
+                                    now=clock80();scope=r.scope(c)
+                                    if scope and r.allowed(scope,now):
+                                        put(c,'withheld71:'+expected['rev'],dict(mid=row[0][6:],observed=now,
+                                            reason='Worker failure: '+type(exc).__name__),r.bound(scope,now))
+                            r.state(c,inferenceHold=type(exc).__name__);add(c,'invalidInputs')
                 elif not r.scope(c):delay=10
         except Exception:delay=5
-        stop.wait(delay)
+        if delay==1:
+            if r.INFERENCE_DUE80.wait(1):stop.wait(.04)
+        else:stop.wait(delay)

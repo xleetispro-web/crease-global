@@ -107,7 +107,7 @@
   function filters47(){
     if(filters.hidden){
       filters.hidden=false;
-      filters.innerHTML='<div class="fields"><label>'+icon('search')+'<input type="search" id="team" maxlength="80" placeholder="Search teams" autocomplete="off" aria-label="Search teams"></label>'+
+      filters.innerHTML='<div class="fields"><label>'+icon('search')+'<input type="search" id="team" maxlength="80" placeholder="Team or confirmed XI" autocomplete="off" aria-label="Search teams or confirmed players"></label>'+
       ['league','format','division'].map(k=>'<select id="'+k+'" aria-label="'+k+'"></select>').join('')+'<button id="clear">Reset</button></div>';
       el('team').value=query.get('team')||'';
       el('team').oninput=()=>{clearTimeout(filterTimer);filterTimer=setTimeout(updateFilters,340)};
@@ -1444,7 +1444,7 @@
     if(!c)return '';
     return '<details class="panel audit71" data-keep="audit71"><summary>Forecast record · '+(c?c.issued+' issued':'Awaiting play')+'</summary>'+
       hint('Roanuz · '+(delayed(f)?'Last known state':'Last feed receipt')+' '+age53(f.received))+
-      (c?hint('Next delivery · '+c.observed+' observed after forecast / '+c.attempts+' deliveries · '+c.pending+' pending · '+c.missed+' missed · '+c.withdrawn+' withdrawn')+
+      (c?hint('Next delivery · '+c.observed+' distinct targets with a forecast / '+c.attempts+' deliveries · '+c.pending+' pending · '+c.missed+' missed · '+c.withdrawn+' withdrawn')+
         hint('Independent settlements not available in this feed.')+
         (c.n?hint('Wicket Brier · '+c.descriptive.toFixed(5)+' on '+c.n+' comparisons · lower is better. Timing unverified, descriptive only.'):hint('No scored sample yet.')):hint('Evaluation begins with supported deliveries.'))+
       '</details>'
