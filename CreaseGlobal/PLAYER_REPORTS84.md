@@ -9,3 +9,9 @@ The existing server collector prioritizes live tasks, then indexes in small chun
 Reference projections are encrypted in the existing Roanuz store and purged by its ordinary sweep. No personal contacts, legal names, dates of birth or credentials are projected. The host, project, account, display permissions, source leases and identifier checks remain in force. Status counters use the existing authenticated control message. The update introduces no public trigger for requests.
 
 Local verification used recorded match evidence, isolated provider contracts, mobile and desktop browser tests. An API contract test does not prove a particular subscription includes the resource. Verify actual HTTP counters and customer reports after deployment.
+
+## 20.85 player collector recovery
+
+The player queue uses its own retry clock. A bad player record no longer delays the tournament and team queues. Repeated malformed responses slow the individual lane after three failures. Shared authorization, quota and provider backoff still take precedence. The player must be explicitly identified in the response. All supplied player and tournament keys must agree. Empty or conflicting records never generate statistics.
+
+The encrypted control receipt includes cumulative categories and the last failure's permitted field names and types. No raw body, identifier value, provider error message, URL or header is included in this diagnostic. Verify the increase in accepted player statistics separately from biographies, team rosters and tournament leaderboards. Confirm an exact player's nonempty tournament row on the website before claiming live acceptance.

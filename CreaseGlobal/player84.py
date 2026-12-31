@@ -124,23 +124,54 @@ FIELDS={'batting':'matches innings not_outs runs balls fours sixes high_score av
         'fielding':'catches stumpings runouts runout_assists'.split()}
 def number(k,v):
     return type(v) in (float,int) and 0<=v<=1000000 and (k in ('average','economy','strike_rate') or int(v)==v)
+def signals(data,tour,pid):
+    # Fixed field names only. No URL, free text, identifiers or provider bodies.
+    known=('player','key','player_key','gender','tournament','tournament_key','stats','batting',
+           'bowling','fielding','matches','runs','wickets','player_stats','data_review')
+    def kind(v):
+        return 'object' if isinstance(v,dict) else 'list' if isinstance(v,list) else 'null' if v is None else 'scalar'
+    def schema(v):return {k:kind(v[k]) for k in known if k in v}
+    x=obj(data);player=obj(x.get('player'));stats=obj(x.get('stats'))
+    return dict(body=schema(x),player=schema(player),stats=schema(stats),
+                playerConfirmed=player.get('key')==pid or x.get('player_key')==pid or x.get('player')==pid,
+                tournamentConfirmed=x.get('tournament_key')==tour or obj(x.get('tournament')).get('key')==tour)
+
 def project(data,tour,pid,gender,t):
-    p=obj(data.get('player'))
-    check(p.get('key')==pid and p.get('gender') in (None,gender))
-    for ref in (data.get('tournament_key'),obj(data.get('tournament')).get('key')):
-        check(ref in (None,tour))
+    # Never infer attribution from the URL, player name, or batting record.
     stats=obj(data.get('stats'))
+    p=obj(data.get('player'))
+    ids=[];tours=[]
+    for row in (data,stats,*(obj(stats.get(role)) for role in FIELDS)):
+        if row.get('gender') not in (None,gender):raise r.PlayerPayload('Gender mismatch')
+        for field,refs in [('player',ids),('tournament',tours)]:
+            item=row.get(field)
+            if item is not None and not isinstance(item,(dict,str)):
+                raise r.PlayerPayload('Unexpected identity type')
+            if isinstance(item,dict):
+                refs.extend([item.get('key'),item.get(field+'_key')])
+                if item.get('gender') not in (None,gender):raise r.PlayerPayload('Gender mismatch')
+            else:refs.append(item)
+            refs.append(row.get(field+'_key'))
+        if row is stats and not any(k is not None for k in ids):
+            raise r.PlayerPayload('Missing player identity')
+    if any(k is not None and k!=pid for k in ids):raise r.PlayerPayload('Player mismatch')
+    if any(k is not None and k!=tour for k in tours):raise r.PlayerPayload('Tournament mismatch')
+    if p and p.get('key',p.get('player_key'))!=pid:p={}
+    if data.get('stats') is not None and not isinstance(data['stats'],dict):raise r.PlayerPayload('Unexpected stats type')
     result={}
     for role,fields in FIELDS.items():
         raw=obj(stats.get(role))
         row={k:raw[k] for k in fields if number(k,raw.get(k))}
         if row:result[role]=row
+    if not result and any(stats.get(k) for k in FIELDS):raise r.PlayerPayload('Unrecognized statistics')
     return dict(asof=t,bio=biography(p),stats=result)
 
 def telemetry(c):
     counters={k[6:]:n for k,n in c.execute("select id,v_count from cg_ext_roanuz66 where id in ('count:purpose.player stats','count:playerStats84','count:playerBio84','count:playerMiss84','count:playerErrors84')")}
     row=get(c,'status84',{})
     return dict(counters=counters,at=row.get('at'),result=row.get('result'),
+                problems={k.split('.',1)[-1]:n for k,n in c.execute("select id,v_count from cg_ext_roanuz66 where id glob 'count:playerFault84.*'")},
+                retry=get(c,'nextPlayer84',0),lastFault=get(c,'lastFault84',{}),
                 pending=c.execute("select count(*) from cg_ext_roanuz66 where id glob 'need84:*' and v_end>?",(time.time(),)).fetchone()[0],
                 access=get(c,'cap:player stats'),bulk={k[13:]:v for k,v,*_ in r.listing(c,'bulkStatus84:')})
 
@@ -360,14 +391,16 @@ def idle(c,s,t):
     left=r.remaining(s,acc,t)
     if acc.get('retry',0)>t or (left is not None and left<=max(2,(acc.get('limit') or 0)*.05)):return False
     if c.execute("select 1 from cg_ext_roanuz66 where id glob 'task:*' and v_count<=2 and v_end<? limit 1",(t+2,)).fetchone():return False
-    if get(c,'bulkTurn84',True) and bulk(c,s,t):
+    # A player response failure must not stall team rosters, leaderboard or match work.
+    player_ready=get(c,'cap:player stats')!='Denied' and get(c,'nextPlayer84',0)<=t
+    if (not player_ready or get(c,'bulkTurn84',True)) and bulk(c,s,t):
         with c:put(c,'bulkTurn84',False)
         return True
+    if not player_ready:return False
     if not get(c,'bulkTurn84',True):
         with c:put(c,'bulkTurn84',True)
-    if get(c,'cap:player stats')=='Denied':return False
     row=c.execute("select id,v_body,v_end from cg_ext_roanuz66 where id glob 'need84:*' and v_end>? order by v_count,v_at limit 1",(t,)).fetchone()
-    if not row:return False
+    if not row:return bulk(c,s,t)
     name,b,end=row;job=r.unpack(b)
     pid,tour=job['pid'],job['tour'];ref=identity(s,tour,pid)
     m=get(c,'fixture:'+job['id'])
@@ -375,15 +408,19 @@ def idle(c,s,t):
         or pid not in roster(listing(c,m,t),card_for(c,m,t)[0]) or get(c,'tournament84:'+ref,{}).get('until',0)>t):
         with c:r.remove(c,name)
         return False
-    result='Invalid player statistics';cool=60;payload=None;duration=3600
+    result='Request validation failed';cool=60;payload=None;duration=3600;fault=False;shape={}
     try:
         doc,h=r.fetch(c,s,'player stats',[tour,pid],None)
         at=time.time()
-        public=project(doc['data'],tour,pid,job['gender'],at)
+        result='Player projection failed'
+        data=r.player_data(doc)
+        shape=signals(data,tour,pid)
+        public=project(data,tour,pid,job['gender'],at)
         control=str(h.get('cache-control','')).lower()
         if 'no-store' in control or 'no-cache' in control:
             result='Non-cacheable';cool=10;duration=86400
         elif public['stats'] or public['bio']:
+            result='Invalid player expiry'
             until=lease(doc,h,s,at)
             if until>at:
                 payload=dict(public=public,gender=m['gender'],until=until)
@@ -396,12 +433,26 @@ def idle(c,s,t):
         else:result='Provider or budget hold'
         if result=='HTTP 404':duration=86400;cool=2
         elif result in ('HTTP 402','HTTP 403'):cool=5
-    except (AttributeError,ValueError,KeyError,TypeError,OverflowError,OSError):pass
+    except r.PlayerPayload as exc:
+        result=exc.reason;fault=True
+    except OSError:
+        result='Player transport failed';fault=True
+    except (AttributeError,ValueError,KeyError,TypeError,OverflowError):
+        fault=True
     now=time.time()
     with r.LOCK,c:
         if s!=r.scope(c) or not allowed(s,now):return True
         r.remove(c,name)
-        put(c,'next84',now+cool,now+cool)
+        if fault:
+            add(c,'playerFault84.'+result)
+            put(c,'lastFault84',dict(at=now,reason=result,fields=shape),min(end,now+3600))
+            failures=min(6,1+get(c,'playerFaultStreak84',0))
+            put(c,'playerFaultStreak84',failures,now+3600)
+            if failures>=3:cool=min(1800,300*2**(failures-3))
+        elif result in ('Statistics','Biography','No published figures','HTTP 404'):
+            r.remove(c,'playerFaultStreak84')
+        put(c,'nextPlayer84',now+cool,now+cool)
+        put(c,'next84',now+min(1,cool),now+min(1,cool))
         put(c,'status84',dict(at=now,result=result))
         if payload and payload['until']>now:
             put(c,'tournament84:'+ref,payload,payload['until'])

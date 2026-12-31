@@ -126,6 +126,87 @@ class Report(unittest.TestCase):
         self.assertEqual(item['bio']['country'],'India')
         self.m['format']='T20';self.save()
         self.assertNotIn('teamTournamentRuns',self.get()['summary84'])
+    def test_exact_references(self):
+        stats=dict(batting=dict(runs=37))
+        for obj in (dict(player='x',stats=stats),dict(player_key='x',stats=stats),
+                    dict(player=dict(player_key='x'),stats=stats),dict(stats=dict(stats,player_key='x'))):
+            self.assertEqual(p.project(obj,'domestic','x','female',self.t)['stats']['batting']['runs'],37)
+        for body in [dict(stats=stats),dict(stats=stats,player=dict(name='Player')),
+                     dict(player=dict(key='x'),player_key='other'),dict(player_key='x',stats=dict(stats,player_key='y')),
+                     dict(player='x',tournament='another'),dict(player='x',stats=dict(stats,tournament_key='another')),
+                     dict(player_key='x',player=dict(gender='male')),dict(player='x',stats=[]),
+                     dict(player_key='x',stats=dict(batting=dict(player='other',runs=11))),
+                     dict(player_key='x',stats=dict(batting=dict(gender='male',runs=11))),
+                     dict(stats=dict(batting=dict(player_key='x',runs=11))),
+                     dict(player='x',stats=dict(batting=dict(runs='37')))]:
+            with self.assertRaises(r.PlayerPayload):p.project(body,'domestic','x','female',self.t)
+    def test_wire_reason_is_safe(self):
+        import json
+        with self.c:r.put(self.c,'scope',self.s)
+        for raw,reason in [(b'<bad>private-project','Invalid player JSON'),
+                           (b'{"error":"private-project","data":{}}','Provider error envelope'),
+                           (b'{"data":null}','Empty player data'),
+                           (b'{"data":[]}','Unexpected data type'),
+                           (b'{"data":{"errors":["private-project"]}}','Player error envelope')]:
+            with patch.object(r,'http',return_value=(200,{},raw,len(raw))):
+                with self.assertRaises(r.PlayerPayload) as e:
+                    r.request(self.c,self.s,'player stats',['domestic','x'],'dummy')
+                self.assertEqual(str(e.exception),reason)
+        raw=json.dumps(dict(data=self.doc)).encode()
+        with patch.object(r,'http',return_value=(200,{},raw,len(raw))):
+            doc,h=r.request(self.c,self.s,'player stats',['domestic','x'],'dummy')
+            self.assertEqual(p.project(doc['data'],'domestic','x','female',self.t)['stats']['batting']['runs'],0)
+        self.assertNotIn('private-project',str(p.telemetry(self.c)))
+    def test_team_queue_independent_of_player_cooldown(self):
+        c,s,t=self.c,self.s,self.t
+        self.fetch.return_value=({'data':{'player':dict(name='private-placeholder'),'stats':self.doc['stats']}},{})
+        self.assertTrue(p.idle(c,s,t))
+        self.assertEqual(p.telemetry(c)['result'],'Missing player identity')
+        self.assertEqual(p.telemetry(c)['problems'],{'Missing player identity':1})
+        self.assertNotIn('private-placeholder',str(p.telemetry(c)))
+        self.assertNotIn('tournament',self.get()['summary84'])
+        with c:
+            r.remove(c,'cap:tournament details')
+            p.add_bulk(c,s,self.m,t+300,t)
+        self.fetch.return_value=({'data':{'tournament':{'key':'domestic','formats':['oneday']}}},{})
+        self.assertTrue(p.idle(c,s,t+3))
+        self.assertEqual(self.fetch.call_args.args[2],'tournament details')
+        self.assertFalse(p.idle(c,s,t+5))
+        self.assertEqual(self.fetch.call_count,2)
+        self.assertEqual(p.telemetry(c)['bulk']['tournament details']['result'],'Parsed')
+        self.fetch.return_value=({'data':dict(player_key='y',stats=dict(batting=dict(runs=11)))},{})
+        self.assertTrue(p.idle(c,s,t+62))
+        self.assertEqual(self.get('y')['summary84']['tournament']['stats']['batting']['runs'],11)
+        self.assertNotIn('tournament',self.get()['summary84'])
+        self.assertFalse(r.get(c,'playerFaultStreak84'))
+    def test_fault_backoff(self):
+        self.m['people'].update({name:dict(name=name) for name in 'zwq'})
+        self.m['squad'][0].extend('zwq')
+        self.save()
+        self.fetch.return_value=({'data':{'stats':{'batting':{'runs':0}}}}, {})
+        with patch.object(p.time,'time',return_value=self.t) as tick:
+            for delay in (0,61,122):
+                tick.return_value=self.t+delay
+                self.assertTrue(p.idle(self.c,self.s,self.t+delay))
+            tick.return_value=self.t+200
+            self.assertFalse(p.idle(self.c,self.s,self.t+200))
+            self.assertEqual(self.fetch.call_count,3)
+            self.assertAlmostEqual(p.telemetry(self.c)['retry'],self.t+422)
+    def test_no_identifiers_in_receipts(self):
+        data={'player':{'key':'sensitive-ref','name':'private-customer','gender':'female'},
+              'tournament_key':'otherref','otherref':True,'stats':{'batting':{'runs':99999}}}
+        flags=p.signals(data,'otherref','sensitive-ref')
+        self.assertTrue(flags['playerConfirmed'] and flags['tournamentConfirmed'])
+        self.assertEqual(flags['stats'],{'batting':'object'})
+        for private in ('sensitive-ref','otherref','private-customer','female','99999'):
+            self.assertNotIn(private,str(flags))
+        data['stats']['batting']['player_key']='other'
+        with self.assertRaises(r.PlayerPayload):p.project(data,'otherref','sensitive-ref','female',self.t)
+    def test_expiry_diagnostic(self):
+        self.fetch.return_value=({'data':self.doc,'cache':{'expires':'unexpected'}},{})
+        p.idle(self.c,self.s,self.t)
+        self.assertEqual(p.telemetry(self.c)['result'],'Invalid player expiry')
+        self.assertNotIn('tournament',self.get()['summary84'])
     def test_collector(self):
         with patch.object(col,'recover72'),patch.object(col,'one_check73',return_value=False),patch.object(col,'pressure',return_value=False),patch('rz_push72.apply_one',return_value=False),patch('rz_push72.maintain'):
             r.put(self.c,'swept',self.t)

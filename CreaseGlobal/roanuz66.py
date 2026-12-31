@@ -342,6 +342,24 @@ def owner(c,q):
 
 class Hold(Exception):pass
 
+class PlayerPayload(ValueError):
+    """Only fixed categories may cross the private diagnostic channel."""
+    def __init__(self,reason):
+        self.reason=reason
+        super().__init__(reason)
+
+def player_data(data):
+    if type(data) is not dict:raise PlayerPayload('Unexpected envelope')
+    if (data.get('error') or data.get('errors') or data.get('good',True) is not True
+        or data.get('success',True) is False):
+        raise PlayerPayload('Provider error envelope')
+    body=data.get('data')
+    if body is None:raise PlayerPayload('Empty player data')
+    if not isinstance(body,dict):raise PlayerPayload('Unexpected data type')
+    if body.get('error') or body.get('errors') or body.get('success') is False or body.get('good') is False:
+        raise PlayerPayload('Player error envelope')
+    return body
+
 def request(c,s,k,args,token=None,headers=None):
     t=time.time();account=get(c,'account',{})
     current=scope(c)
@@ -415,7 +433,10 @@ def request(c,s,k,args,token=None,headers=None):
                 put(c,'rankFail79:'+digest(args),dict(scope=list(args),why=evidence79.rank_error(b),at=now),until)
                 # A missing table does not invalidate other formats or disciplines.
                 if any(e>now for _,_,_,e,_ in listing(c,'rank:')):put(c,'cap:rankings','Partial coverage')
-    if code==304:return None,h
+    if code==304:
+        if k=='player stats' and not (headers or {}).get('If-None-Match'):
+            raise PlayerPayload('No unconditioned body')
+        return None,h
     if code==400 and k in ('subscribe','unsubscribe'):
         # Never retain/relay provider bodies, project identifiers or credentials.
         text=b[:16384].decode('utf8','ignore').lower()
@@ -440,7 +461,11 @@ def request(c,s,k,args,token=None,headers=None):
             check(row.get('match_key',args[0])==args[0] and row.get('matchkey',args[0])==args[0])
         return dict(queued75=True),h
     if code!=200 and not (k in ('subscribe','unsubscribe') and code==201):raise Hold('HTTP '+str(code))
-    data=json.loads(b)
+    try:data=json.loads(b)
+    except (ValueError,RecursionError):
+        if k=='player stats':raise PlayerPayload('Invalid player JSON') from None
+        raise
+    if k=='player stats':player_data(data)
     check(type(data)is dict and (isinstance(data.get('data'),dict) or (k in ('subscribe','unsubscribe') and data.get('data') is True)) and not data.get('error') and data.get('good',True) is True)
     return data,h
 
