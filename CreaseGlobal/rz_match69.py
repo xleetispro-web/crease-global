@@ -180,14 +180,20 @@ def notes(c,m,s,t,offset=0):
 def public_card(m,card,context,t):
     people=m['people'];ids={p:digest(['rz',p])[:18] for p in people}
     players=[];stats=card.get('players',{})
-    for i,side in enumerate(m['squad'] or m['xi']):
+    # A named substitute can bat/bowl before the provider amends its roster.
+    # Only a unique, innings-specific affiliation may fill that gap.
+    import player84
+    extra=player84.participants(m,card)
+    members=player84.roster(m,card)
+    for i,side in enumerate(m.get('squad') or m.get('xi') or [[],[]]):
         selected=m['xi'][i] if m.get('xi') else []
         roles=card.get('roles',{}).get('ab'[i],{})
-        more=[*roles.get('reserves74',[]),*roles.get('ruled74',[])]
+        more=[*roles.get('reserves74',[]),*roles.get('ruled74',[]),*extra[i]]
         other=set((m.get('xi') or [[],[]])[1-i]+(m.get('squad') or [[],[]])[1-i])
         side=list(dict.fromkeys([*selected,*side,*(p for p in more if p not in other)]))
         for p in side:
-            if p not in people:continue
+            side84=members.get(p)
+            if p not in people or side84 is None or (side84!=i and not (side84==-1 and i==0)):continue
             v=people[p];style=v.get('style')
             if isinstance(style,dict):style=' · '.join(label(style.get(k)).replace('_',' ') for k in ('arm','pace','bowling_type') if style.get(k))
             if isinstance(style,list):style=' / '.join(label(z) for z in style)
@@ -198,7 +204,7 @@ def public_card(m,card,context,t):
             values=v.get('role') or []
             skills=[k for k in ('keeper','all_rounder','batsman','batter','bowler')
                     if isinstance(values,list) and k in values]
-            players.append(dict(id=ids[p],side=i,name=v['name'],hand=label(v.get('bat')),style=label(style),
+            players.append(dict(id=ids[p],side=side84,name=v['name'],hand=label(v.get('bat')),style=label(style),
                 roles74=skills,sub74=p not in selected and p in roles.get('reserves74',[]),
                 out74=p not in selected and p in roles.get('ruled74',[]),
                 rank=rank,icc71=badges,form71=forms,selected71=(p in selected if selected else None),captain=p==roles.get('captain'),keeper=p==roles.get('keeper')))

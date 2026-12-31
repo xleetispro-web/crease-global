@@ -5,7 +5,7 @@ $root = Join-Path $base 'Training'
 $exe = Join-Path $root 'runtime\pythonw.exe'
 $scriptFile = Join-Path $PSScriptRoot 'laptop_cycle.py'
 if (!(Test-Path -LiteralPath $exe -PathType Leaf) -or !(Test-Path -LiteralPath $scriptFile -PathType Leaf) -or (Test-Path -LiteralPath "$root\private\server35.flag")) {throw 'Laptop installation required'}
-if ((Get-FileHash -LiteralPath "$root\FILES.sha256").Hash -ne 'bc649d45996c67bbe95c3d96a54823da07a4016dbb4e690c7f59f34ea693d205'){throw 'Review changes to the release first'}
+if ((Get-FileHash -LiteralPath "$root\FILES.sha256").Hash -ne 'e3a97e54cd6f89dfd40c676f6613f61ce865071ff8dc3f108e7f27385ea6e50f'){throw 'Review changes to the release first'}
 $identity = [Security.Principal.WindowsIdentity]::GetCurrent().Name
 $name = 'Crease Global - PC training and relay'
 $current = Get-ScheduledTask -TaskName $name -ErrorAction SilentlyContinue

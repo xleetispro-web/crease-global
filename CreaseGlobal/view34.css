@@ -855,5 +855,12 @@ html:not([data-motion=off]) .roster60 li:focus-within .role62{animation:gold62 .
 @media(max-width:540px){.tabs69{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}.tabs69 button{grid-column:span 2}.tabs69 button:nth-child(n+4){grid-column:span 3}.switch82{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}#board .profile82 .switch82 button{padding:8px 2px;font-size:12px;overflow-wrap:anywhere;min-height:44px}.numbers82 div{padding:9px}.bio71{padding:12px}}
 @media(prefers-reduced-motion:no-preference){.numbers82{animation:show82 .16s ease-out}@keyframes show82{from{opacity:.65;transform:translateY(3px)}to{opacity:1;transform:none}}}
 html[data-motion="off"] .numbers82{animation:none}
+.report84{margin:12px 0 18px;padding:clamp(12px,2vw,20px);border:1px solid var(--line);border-radius:16px;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 7%,transparent),transparent 72%);overflow-wrap:anywhere}
+.report84 .head84{display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:space-between}
+#board .report84 h3{margin:0;font-size:18px}.report84 h4{margin:14px 0 8px;font-size:14px}
+.report84 .head84 span{font-size:12px;color:var(--accent);border:1px solid var(--line);border-radius:18px;padding:5px 10px;font-weight:700}
+.report84 .origin84,.report84 .tour84{border-top:1px solid var(--line);padding-top:12px;margin-top:16px}
+#board .report84 p{margin:7px 0;line-height:1.45}.report84 .earlier84 time{font-size:12px;display:block}
+#board .bio71>.identity82 button{min-height:44px}.report84 .numbers82{grid-template-columns:repeat(auto-fit,minmax(min(41%,104px),1fr))}
 .bio71 details summary{cursor:pointer;line-height:2.6;font-size:14px;color:var(--accent)}
 @media(max-width:610px){#board:has(.bio71) .nav69{position:static}.profile82 select{font-size:16px}}

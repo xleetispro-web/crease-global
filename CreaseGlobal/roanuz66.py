@@ -72,6 +72,15 @@ def endpoint(project,kind,args):
         if not a:return base+'fixtures/'
         check(re.fullmatch(r'\d{4}-\d\d',a[0]))
         return base+('fixtures/date/'+a[0]+'/' if len(a)==1 else 'fixtures/mg/MG101/date/'+a[0]+'/page/'+a[1]+'/')
+    if kind in ('tournament details','tournament totals'):
+        check(len(a)==1)
+        return base+'tournament/'+a[0]+'/'+('stats/' if kind=='tournament totals' else '')
+    if kind=='team roster':
+        check(len(a)==2)
+        return base+'tournament/'+a[0]+'/team/'+a[1]+'/'
+    if kind=='player stats':
+        check(len(a)==2)
+        return base+'tournament/'+a[0]+'/player/'+a[1]+'/stats/'
     if kind=='rankings':
         check(len(a)==3 and a[0] in ('t20','oneday','test') and a[1] in ('male','female') and a[2] in ('batsman','bowler','all_rounder'))
         return base+'rankings/player-rankings/c__board__icc__c2ab7ee61/'+'/'.join(a)+'/'

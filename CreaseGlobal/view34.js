@@ -1584,28 +1584,98 @@
         if(res.status===404)return {ttl:now()+20,miss:true};
         if(!res.ok)throw Error();
         const packet=await res.json(),row=packet.player82;
-        if(!row?.blocks||packet.person82!==p.id||packet.until82<=now()||(f.edition83&&packet.edition83!==f.edition83))throw Error();
-        return {ttl:Math.min(packet.until82,packet.until,now()+300),row};
+        const report=packet.summary84;
+        if((!row?.blocks&&!report)||packet.person82!==p.id||!Number.isFinite(packet.until82)||packet.until82<=now()||(f.edition83&&packet.edition83!==f.edition83))throw Error();
+        return {ttl:Math.min(packet.until82,packet.until??Infinity,now()+(report?.tournament?300:60)),row,report};
       }).catch(()=>({ttl:now()+30,error:true})).then(entry=>{
         waiting82.delete(key);books82.set(key,entry);
         if(books82.size>24)books82.delete(books82.keys().next().value);
         if(player69===p.id&&f.id===data?.match?.id){
           paint();
-          if(entry.miss||entry.error)setTimeout(()=>{
+          setTimeout(()=>{
             if(!document.hidden&&player69===p.id&&data?.match?.id===f.id&&books82.get(key)===entry&&entry.ttl<=now())paint()
-          },entry.miss?21000:31000)
+          },Math.max(15000,(entry.ttl-now()+1)*1000))
         }
       });
     }
     return null;
   }
+  function report84(f,p,entry){
+    const src=entry?.report,book=entry?.row,league=src?.tournament;
+    const bio={...league?.bio,...src?.bio};
+    const unresolved=p.side<0,opponent=f.teams[unresolved?1:1-p.side],club=f.teams[unresolved?0:p.side];
+    const pill=book?'Career linked':league?.stats&&Object.keys(league.stats).length?'Tournament stats':'Match profile';
+    const num=(label,value)=>'<div><small>'+escape(label)+'</small><b>'+escape(String(value))+'</b></div>';
+    const group=(title,v,fields)=>{
+      const tiles=fields.filter(([k])=>Number.isFinite(v?.[k])).map(([k,label])=>num(label,Number(v[k].toFixed(2)))).join('');
+      return tiles?'<h4>'+escape(title)+'</h4><div class="numbers82">'+tiles+'</div>':'';
+    };
+    const line=({role,values:v})=>{
+      if(role==='batting'&&v.runs!=null)return v.runs+' runs'+(v.balls!=null?' ('+v.balls+' balls)':'');
+      if(role==='bowling'&&v.wickets!=null)return v.wickets+' wkt'+(v.runs!=null?' / '+v.runs+' runs':'');
+      if(role==='fielding')return ['catches','stumpings','runouts'].filter(k=>v[k]>0).map(k=>k+' '+v[k]).join(' · ');
+      return '';
+    };
+    const card=f.sheet69?.sheets||[],rows=[];
+    for(const [i,s] of card.entries()){
+      for(const k of ['bat','bowl']){
+        const v=s[k]?.find(a=>a.id===p.id);
+        if(v)rows.push({role:k==='bat'?'batting':'bowling',values:v,label:card.length>2?' · Innings '+(i+1):''});
+      }
+    }
+    const same=src&&src.revision===f.scoreRevision69;
+    if(same)for(const v of src.score||[]){
+      if(v.role==='fielding'||!rows.some(z=>z.role===v.role))rows.push(v);
+    }
+    const details=[bio.country,!(p.roles74?.length||p.keeper)&&bio.role,!p.hand&&bio.bat,!p.style&&bio.bowl].filter(Boolean);
+    const keyName=v=>String(v||'').toLowerCase().trim().replace(/\s+/g,' ');
+    const teamRow=!unresolved&&book?.format===f.format&&book.blocks?.Teams?.find(([label])=>keyName(label)===keyName(club))?.[1];
+    let teamHtml='';
+    if(!unresolved){
+      const totals=src?.team84;
+      const record=(n,inn,runs,balls)=>'<div class="numbers82">'+num('Runs',runs)+num('Innings',inn)+num('Matches',n)+(balls!=null?num('Balls faced',balls):'')+'</div>';
+      const coverage=teamRow?record(teamRow[0],teamRow[1],teamRow[3],teamRow[4])+hint('Cricsheet · covered matches before '+escape(book.before)):'';
+      const latest=totals?record(totals.matches,totals.innings,totals.runs,totals.balls)+hint('Roanuz · available batting cards · '+escape(totals.first)+(totals.last===totals.first?'':' – '+escape(totals.last))):'';
+      const known=Number.isFinite(src?.teamTournamentRuns)?'<div class="numbers82">'+num('Tournament runs',src.teamTournamentRuns)+'</div>'+hint(escape(f.league)+' · Roanuz team record'):'';
+      teamHtml='<section class="teamRuns84"><h4>'+escape(club)+' · '+escape(f.format==='ODI'&&f.scope50==='Domestic'?'One-day':f.format||'Format unconfirmed')+' · Team record</h4>'+
+        (known+latest+coverage||hint(entry?'Team batting total not reported.':'Checking team records…'))+
+        ([known,coverage,latest].filter(Boolean).length>1?hint('Separate samples · totals may overlap.'):'')+'</section>';
+    }
+    let body='<section class="report84" aria-label="Player report"><div class="head84"><h3>Match report</h3><span>'+pill+'</span></div>'+
+      (details.length?hint(escape(details.join(' · '))):'')+
+      '<p><b>'+escape(club)+'</b> vs '+escape(opponent)+'</p>'+
+      hint(escape([f.league,f.format,f.venue].filter(Boolean).join(' · ')))+
+      (f.start?hint(when(f.start)):'')+teamHtml;
+    const bat=[['runs','Runs'],['balls','Balls faced'],['strike_rate','Strike rate'],['fours','Fours'],['sixes','Sixes']];
+    const bowl=[['wickets','Wickets'],['runs','Conceded'],['balls','Balls bowled'],['economy','Economy']];
+    const field=[['catches','Catches'],['stumpings','Stumpings'],['runouts','Run-outs'],['runout_assists','Assists']];
+    const score=rows.map(v=>group(({batting:'Batting',bowling:'Bowling',fielding:'Fielding'})[v.role]+(v.label||''),v.values,v.role==='batting'?bat:v.role==='bowling'?bowl:field)).join('');
+    body+='<h4>This match</h4>'+(score||hint(unresolved?'Team awaiting confirmation.':p.out74?'Ruled out of this match.':p.sub74?'Named as a substitute.':p.selected71===false?'In the squad · Outside the starting XI.':f.status==='Upcoming'?'Match yet to begin.':p.selected71?'Confirmed XI · No individual figures supplied.':'Squad listed · Individual figures unavailable.'));
+    if(f.status==='Completed'&&f.result&&!f.awaiting50)body+=hint(escape(f.result));
+    if(src?.recent?.length){
+      body+='<h4>Earlier appearances · same tournament</h4>'+src.recent.map(a=>'<p class="earlier84">'+
+        escape('vs '+a.against)+' '+when(a.start)+hint(escape(a.score.map(line).filter(Boolean).join(' · ')||'Confirmed appearance'))+'</p>').join('');
+    }
+    if(league?.stats){
+      const v=league.stats,base=[['matches','Matches'],['innings','Innings']];
+      const totals=group('Tournament batting',v.batting,[...base,...bat,['not_outs','Not out'],['high_score','Best'],['average','Average'],['fifties','Fifties'],['hundreds','Hundreds']])+
+        group('Tournament bowling',v.bowling,[...base,...bowl,['average','Average'],['strike_rate','Strike rate'],['three_wickets','3 wkts'],['four_wickets','4 wkts'],['five_wickets','5 wkts']])+
+        group('Tournament fielding',v.fielding,field);
+      if(totals)body+='<section class="tour84"><h3>Tournament record</h3>'+hint('Current totals · Roanuz · '+when(league.asof))+totals+'</section>';
+    }
+    body+='<div class="origin84">'+(book?.since?hint('First in covered records · '+escape(book.since)):'')+
+      hint('Official debut · Not confirmed')+
+      (src?hint('Roanuz · '+(book?'Cricsheet career below':'Match & player records')):'')+'</div>';
+    return body+'</section>';
+  }
   function profile82(f,p){
     if(f.source66!=='Roanuz')return '';
     const entry=readBook82(f,p);
     const back='<button type="button" data-return82="1">← '+escape(prior82?.tab||'Squads')+'</button>';
-    if(!entry?.row)return back+hint(entry?.miss?'Detailed archive not linked for this player yet.':entry?.error?'Could not refresh player records. Try again shortly.':'Loading verified career records…');
+    const head='<div class="identity82">'+back+'<strong>Player intelligence</strong></div>'+report84(f,p,entry);
+    if(!entry?.row)return head+(!entry?hint('Checking player records…'):entry.error?hint('Additional records could not refresh.'):'');
     const v=entry.row,blocks=v.blocks,names=['Recent','Formats','Years','Seasons','Teams','Leagues','Appearances','Venues','Opponents'].filter(name=>blocks[name]?.length);
-    if(!names.length)return back+hint('No complete records for this player.');
+    if(!names.length)return head;
     if(v.duels?.length)names.push('Matchups');
     const part=names.includes(section82)?section82:names[0],duel=part==='Matchups';
     const sets=duel?v.duels.map(z=>[z[1]+' · '+z[0]+' · '+z[2],z]):blocks[part];
@@ -1644,7 +1714,7 @@
         if(v.dismissals.length)content+=hint(escape(v.dismissals.map(x=>x[0]+' '+x[1]).join(' · ')));
       }
     }
-    return '<div class="profile82"><div class="identity82">'+back+'<strong>Player intelligence</strong></div>'+
+    return '<div class="profile82">'+head+
       hint(escape((part==='Formats'?'Covered formats':v.format+' · '+v.circuit)+' · Before '+v.before))+
       '<div class="switch82" aria-label="Player record sections">'+names.map(n=>'<button type="button" data-part82="'+escape(n)+'" aria-pressed="'+(part===n)+'">'+escape(n)+'</button>').join('')+'</div>'+
       (sets.length>1?'<label>View record<select data-filter82="1">'+sets.map(([z],i)=>'<option value="'+i+'" '+(index===i?'selected':'')+'>'+escape(z)+'</option>').join('')+'</select></label>':'')+
@@ -1666,26 +1736,26 @@
       const symbols={keeper:'🧤 Keeper',batsman:'🏏 Batter',batter:'🏏 Batter',bowler:'◉ Bowler',all_rounder:'⇄ All-rounder'};
       return [...new Set([v.captain?'Ⓒ Captain':'',v.keeper?symbols.keeper:'',...(v.roles74||[]).map(k=>symbols[k])].filter(Boolean))].join(' · ')
     };
-    const chosen=v=>confirmed&&v.selected71===true?'✓ Playing XI':v.out74?'⊘ Ruled out':v.sub74?'↔ Substitute':'Squad';
+    const chosen=v=>v.side<0?'Team unconfirmed':confirmed&&v.selected71===true?'✓ Playing XI':v.out74?'⊘ Ruled out':v.sub74?'↔ Substitute':'Squad';
     const row=v=>'<button type="button" data-person69="'+escape(v.id)+'" class="roster71'+(confirmed&&v.selected71===true?' eleven74':'')+'"><span aria-hidden="true" class="monogram74">'+
       escape(v.name.split(/\s+/).slice(0,2).map(a=>a[0]).join(''))+'</span><span><b>'+escape(v.name)+'</b><small>'+escape([chosen(v),role(v)].filter(Boolean).join(' · '))+'</small>'+badges71(v,f.format)+'</span></button>';
     let details='';
     if(p){
       const at=p.id===f.active69?.striker?0:p.id===f.active69?.bowler?1:-1,hist=f.duel64?.windows69?.[at];
       const scope=f.history71;
-      details='<section class="panel sheet69 bio71" tabindex="-1"><small>'+escape(f.teams[p.side])+' · '+chosen(p)+'</small><h2>'+escape(p.name)+'</h2>'+hint(escape([role(p),p.hand?.replaceAll('_',' '),p.style?.replaceAll('_',' ')].filter(Boolean).join(' · ')))+
+      details='<section class="panel sheet69 bio71" tabindex="-1"><small>'+(p.side<0?'':escape(f.teams[p.side])+' · ')+chosen(p)+'</small><h2>'+escape(p.name)+'</h2>'+hint(escape([role(p),p.hand?.replaceAll('_',' '),p.style?.replaceAll('_',' ')].filter(Boolean).join(' · ')))+
         (badges71(p,f.format,true)?'<details><summary>ICC rankings · dated snapshots</summary>'+badges71(p,f.format,true)+'</details>':'')+
         profile82(f,p)+(books82.get(key82(f,p))?.row&&books82.get(key82(f,p)).ttl>now()?'':p.form71&&Object.keys(p.form71).length?
         '<h3>Recent form · '+escape(f.format)+' · '+escape(scope?.scope||'Same format')+'</h3>'+
         (scope?hint('Available matches from '+escape(scope.since)+' · before '+escape(scope.before)):'')+
         Object.values(p.form71).filter((v,i,a)=>!i||v.n!==a[i-1].n).map(v=>'<p>Last '+v.n+' · <b>'+v.runs+' runs</b> / '+v.balls+' balls'+(v.legal?' · <b>'+v.wickets+' wickets</b> / '+v.legal+' legal balls':'')+'</p>').join(''):
-        hist?[['5','Last 5'],['10','Last 10'],['20','Last 20'],['year','Year to date'],['24m','Last 24 months']].map(([k,l])=>hist[k]?.n?hint(l+' · '+hist[k].n+' matches · '+(at===0?hist[k].runs+' runs':hist[k].wickets+' wickets')):'').join(''):hint('No verified form sample for this player.'))+'</section>'
+        hist?[['5','Last 5'],['10','Last 10'],['20','Last 20'],['year','Year to date'],['24m','Last 24 months']].map(([k,l])=>hist[k]?.n?hint(l+' · '+hist[k].n+' matches · '+(at===0?hist[k].runs+' runs':hist[k].wickets+' wickets')):'').join(''):'')+'</section>'
     }
     return details+'<section class="panel sheet69 squad71"><h2>'+(confirmed?'Playing XI & squads':'Squads')+'</h2>'+hint(confirmed?'Confirmed players first':'Playing XI not announced')+
       '<div class="teams71">'+f.teams.map((team,i)=>{
         const group=rosterSide71(all,i);
         return '<section><h3 class="team62">'+crest(team)+escape(team)+'</h3>'+(group.map((v,j)=>(v.selected71===false&&group[j-1]?.selected71===true?'<h3>Other squad members</h3>':'')+row(v)).join('')||hint('Squad awaiting confirmation.'))+'</section>'
-      }).join('')+'</div></section>'
+      }).join('')+'</div>'+(all.some(v=>v.side<0)?'<h3>Team unconfirmed</h3>'+all.filter(v=>v.side<0).map(row).join(''):'')+'</section>'
   }
   function venue69(f){
     const g=f.ground69;

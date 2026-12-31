@@ -102,6 +102,11 @@ def support(d,m):
             if known:roles[label74]=list(dict.fromkeys(known))
     for pid,row in obj(d.get('players')).items():
         if not person(pid):continue
+        from player84 import biography
+        person_row=obj(obj(row).get('player'))
+        if person_row.get('key')==pid:
+            short=biography(person_row)
+            if short:card.setdefault('bio84',{})[pid]=short
         for n,parts in obj(obj(row).get('score')).items():
             if not re.fullmatch('[1-9][0-9]?',str(n)):continue
             a={}

@@ -123,11 +123,14 @@ def board(c,s,m,t,card=None):
         # No change to the score revision or model inputs for a commentary/card-only edit.
         stamp=digest(card)
         changed_card=stamp!=get(c,'cardHash:'+mid)
-        if changed_card or change:
+        if changed_card or change or get(c,'card:'+mid,{}).get('expires',0)<=t:
             put(c,'cardHash:'+mid,stamp,ttl)
             put(c,'card:'+mid,dict(value=card,revision=digest(m),observed=t,expires=ttl),ttl)
             add(c,'cardsExtracted')
         if s['commentary']:extra={'scorecard':card}
+    if change or changed_card:
+        import player84
+        player84.invalidate(c,mid)
     if s['transfer'] and (change or changed_card and extra):
         bundle(c,s,'match',m,t,mid,extra)
     watch(c,s,m,t)
@@ -628,7 +631,14 @@ def step(c):
             if backlog and n>=4:continue
             if (k=='history' or n>=5) and get(c,'pauseArchive82'):continue
             break
-        else:return 1
+        else:job=None
+    if (job is None or n>=5) and not backlog and not get(c,'pauseArchive82'):
+        import player84
+        try:
+            if player84.idle(c,s,t):return .32
+        except (KeyError,TypeError,ValueError,AttributeError,OverflowError,OSError):
+            with c:add(c,'playerErrors84');put(c,'delay84',t+60,t+60)
+    if job is None:return 1
     perform(c,s,code,job,n,t)
     return 0.3
 def enabled():

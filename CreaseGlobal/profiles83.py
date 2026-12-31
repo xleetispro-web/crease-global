@@ -82,15 +82,18 @@ def control(c,s,receipt,t,keep):
                 ack=dict(batch=payload['batch'],items=result,policy=policy(s),until=min(end,receipt[0]['expires']))
                 put(c,'applied83',ack,ack['until'])
     with _lock:priority=sorted(k for k,v in _focus.items() if t-v<120)
+    import player84
     return dict(ack=ack,project=digest(s['namespace']),policy=policy(s),until=end,priority=priority,
-                paused=bool(get(c,'pauseArchive82')))
+                stats84=player84.telemetry(c),paused=bool(get(c,'pauseArchive82')))
 
 def advertise(cfg,ctrl,t):
     if not ctrl or ctrl['until']<=t+2:return
     current=read('roan66',cfg)
     if current and current[0]['expires']>t+600:
         prior=current[1].get('control83') or {}
-        if all(prior.get(k)==v for k,v in ctrl.items() if k!='until'):return
+        # Avoid writing encrypted heartbeats for every statistical counter.
+        if all(prior.get(k)==v for k,v in ctrl.items() if k not in ('until','stats84')):
+            if prior.get('stats84')==ctrl.get('stats84') or t-current[0].get('stamp',0)<60:return
     wire.release('roan66',dict(profileOnly83=True,control83=ctrl),cfg,ctrl['until'])
 
 def reconcile(c,ctrl,t):

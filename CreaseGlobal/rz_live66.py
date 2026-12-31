@@ -137,9 +137,9 @@ def public(p,mid,query,t,old):
             if query:
                 person=re.fullmatch(r'player82=([0-9a-f]{18})',query)
                 if person:
-                    import career82
+                    import player84
                     if not g.roanuz_public71(c,p,t):return
-                    return career82.profile(c,s,mid,person[1],t)
+                    return player84.report(c,s,mid,person[1],t)
                 chunk=re.fullmatch(r'notes69=([1-9][0-9]{0,3})&at=([0-9a-f]{64})',query)
                 if not chunk or not s.get('commentary'):return old
                 m=get(c,'fixture:'+mid)
