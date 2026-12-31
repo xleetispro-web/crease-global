@@ -84,15 +84,23 @@ def shadow72(meta,balls,cur,held):
                     spread=full,activeSpread=max(active)-min(active),weight=0)
     except Exception as exc:return dict(error=type(exc).__name__,weight=0)
 
-def rankings(c,m,t):
+def rankings(c,m,t,history=None):
     # One most recent release per discipline. Do not resurrect a dropped player from older releases.
-    tables={}
+    tables={};dated={}
     for _,ds,_,ttl,_ in listing(c,'rankings:'):
         if ttl<=t or ds.get('gender')!=m['gender'] or ds.get('role') not in ('batsman','bowler','all_rounder'):continue
         fmt={'t20':'T20I','oneday':'ODI','test':'Test'}.get(ds.get('format'))
         if not fmt:continue
         at=r.epoch(ds['release_date']);k=(fmt,ds['role'])
+        if history is not None and at<=min(t,m['start']):dated[fmt,ds['role'],at]=(ttl,ds['ranks'])
         if at<=min(t,m['start']) and at>tables.get(k,(0,))[0]:tables[k]=(at,ttl,ds['ranks'])
+    if history is not None:
+        for (fmt,role,at),(ttl,rows) in sorted(dated.items(),key=lambda item:-item[0][2]):
+            if at>=tables[fmt,role][0]:continue
+            for x in rows:
+                p=x['player']['key']
+                if p in m['people'] and type(x['rank']) is int and x['rank']>0:
+                    history.setdefault(p,[]).append(dict(fmt=fmt,role=role,at=at,until=ttl,rank=x['rank']))
     out=defaultdict(list)
     for (fmt,role),(at,ttl,rows) in tables.items():
         for x in rows:
@@ -204,7 +212,10 @@ def history(c,m,t):
 
 def contextual(c,m,t):
     context={}
-    try:context['icc']=rankings(c,m,t)
+    try:
+        dated={}
+        context['icc']=rankings(c,m,t,dated)
+        if dated:context['dated86']=dated
     except (KeyError,TypeError,ValueError):pass
     if m['format'] in ('T20','ODI') and t-12*3600<=m['start']<=t+12*3600 and m['status'] in ('Upcoming','Live'):
         try:context['profile']=history(c,m,t)

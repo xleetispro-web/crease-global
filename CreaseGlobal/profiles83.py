@@ -14,7 +14,24 @@ def viewed(key,t):
         _focus[key]=t
 
 def roster(m):
-    return digest([m.get('id'),mx.cohort(m),m.get('squad'),m.get('xi')])
+    # A change of listing order is not a change of membership. Never merge sides.
+    def sides(k):return [sorted(side) for side in (m.get(k) or [])]
+    return digest([m.get('id'),mx.cohort(m),sides('squad'),sides('xi')])
+
+def matches(m,mark):
+    return mark.get('roster') in (roster(m),digest([m.get('id'),mx.cohort(m),m.get('squad'),m.get('xi')]))
+
+def missing(c,s,priority,t):
+    # A disk restore or a withdrawn edition may invalidate a former receipt.
+    requested=[]
+    for fid in priority[:24]:
+        m=get(c,'fixture:'+fid)
+        if not m or not (m.get('squad') or m.get('xi')):continue
+        mid=r.key(m['mid']);mark=get(c,'generation83:'+mid,{})
+        if (mark.get('until',0)<=t or mark.get('policy')!=policy(s) or not matches(m,mark)
+            or mark.get('count')!=c.execute("select count(*) from cg_ext_roanuz66 where id glob ? and v_end>?",('bio82:'+mid+':*',t)).fetchone()[0]):
+            requested.append(fid)
+    return requested
 
 def policy(s):
     return digest([s.get(k) for k in ('namespace','host','saved','end','transfer','display','forecast','included')])
@@ -83,7 +100,7 @@ def control(c,s,receipt,t,keep):
                 put(c,'applied83',ack,ack['until'])
     with _lock:priority=sorted(k for k,v in _focus.items() if t-v<120)
     import player84
-    return dict(ack=ack,project=digest(s['namespace']),policy=policy(s),until=end,priority=priority,
+    return dict(ack=ack,project=digest(s['namespace']),policy=policy(s),until=end,priority=priority,missing86=missing(c,s,priority,t),
                 stats84=player84.telemetry(c),paused=bool(get(c,'pauseArchive82')))
 
 def advertise(cfg,ctrl,t):
@@ -121,7 +138,7 @@ def reconcile(c,ctrl,t):
 
 def current(c,p,t):
     snap=get(c,'snap:'+p['mid']+':match')
-    if not snap or snap['keep']<=t or roster(snap['value'])!=p['roster']:return False
+    if p.get('contract')!=86 or not snap or snap['keep']<=t or roster(snap['value'])!=p['roster']:return False
     links=career.eligible(c,snap['value'],t)
     if digest(sorted((pid,pp,side) for pid,(pp,side,_) in links.items()))!=p['mapping']:return False
     with contextlib.closing(history.open_index(history.path(r.core.ROOT))) as idx:
@@ -161,9 +178,10 @@ def build(c,ctrl,t):
     for rank,delta,m,end,due in candidates(c,ctrl,t):
         mid=m['mid'];links=career.eligible(c,m,t)
         mapping=digest(sorted((pid,pp,side) for pid,(pp,side,_) in links.items()))
-        stamp=digest([version,generation,ctrl['policy'],roster(m),mapping,r.day(min(t,m['start']))])
+        stamp=digest([86,version,generation,ctrl['policy'],roster(m),mapping,r.day(min(t,m['start']))])
         sent=get(c,'sent83:'+mid,{})
-        if sent.get('stamp')==stamp and (sent.get('until',0)>t+300 or sent.get('until',0)>=end-1):continue
+        repair=m['id'] in ctrl.get('missing86',[]) and t-sent.get('received',0)>=300
+        if not repair and sent.get('stamp')==stamp and (sent.get('until',0)>t+300 or sent.get('until',0)>=end-1):continue
         if due.get('stamp')==stamp and due.get('retry',0)>t:continue
         since=due.get('since',t)
         if due.get('stamp')!=stamp:
@@ -181,7 +199,7 @@ def build(c,ctrl,t):
                     continue
                 until=min([end]+[b['until'] for b in books.values()])
                 if until<=t+90:continue
-                p=dict(mid=mid,fixture=m['id'],scope=mx.cohort(m),policy=ctrl['policy'],roster=roster(m),
+                p=dict(contract=86,mid=mid,fixture=m['id'],scope=mx.cohort(m),policy=ctrl['policy'],roster=roster(m),
                     generation=generation,mapping=mapping,seq=seq,created=t,until=until,stamp=stamp,books=books)
                 p['id']=digest(p)
                 size+=len(r.enc(p))
@@ -223,7 +241,7 @@ def enrich(c,s,m,x,t):
     bat=active.get('striker');bowl=active.get('bowler')
     mid=m['mid']
     mark=get(c,'generation83:'+mid,{}) if s.get('transfer') and s.get('forecast') else {}
-    if (mark.get('until',0)>t and mark.get('policy')==policy(s) and mark['roster']==roster(m)):
+    if (mark.get('until',0)>t and mark.get('policy')==policy(s) and matches(m,mark)):
         x['edition83']=mark['id'][:20]
         if bat and bowl:
             book=get(c,'bio82:'+mid+':'+bat,{})
@@ -234,12 +252,22 @@ def enrich(c,s,m,x,t):
                 x['history83']=dict(pair=[bat,bowl],rows=rows,form=form,before=p['before'],circuit=p['circuit'],end=mark['until'])
     notes=x.get('notes69') or []
     if s.get('forecast') and s.get('commentary') and bat and bowl and m.get('status')=='Live':
-        counts={}
+        counts={};seen=set();confirmed=[]
         for note in notes[:12]:
+            tag=note.get('tag')
+            if not tag or tag in seen:continue
+            seen.add(tag)
             if not (note.get('hasText') and note.get('bowler83')==bowl and note.get('innings83')==m.get('current')
                     and 0<(note.get('available83') or 0)<=t):continue
+            if (not any(note.get(k) for k in ('out','nb','wide')) and
+                    learning78.fact86(note['words'],note.get('runs'))):
+                confirmed.append(note['runs'])
+                continue
             _,labels=learning78.observation83(note['words'])
             for term in labels:counts.setdefault(term,set()).add(note['tag'])
+        if len(confirmed)>=2:
+            x['comment86']=dict(bowler=bowl,attempts=len(confirmed),zeros=confirmed.count(0),
+                revision=x.get('revision52'),weight=0)
         if counts:
             best=max(counts,key=lambda k:len(counts[k]))
             x['pattern83']=dict(term=best,count=len(counts[best]),bowler=bowl,weight=0)
@@ -249,4 +277,4 @@ def enrich(c,s,m,x,t):
     x['state83']=digest([mx.identity(m),x.get('revision52'),x.get('active69'),m.get('target'),
         x.get('edition83'),fc.get('version'),fc.get('id'),fc.get('reference52'),policy(s),
         [b.get('revision83') for b in notes],w.get('hours'),x.get('weatherNote69',{}).get('text'),
-        x.get('sheet69'),x.get('direct71'),x.get('pattern83')])
+        x.get('sheet69'),x.get('direct71'),x.get('pattern83'),x.get('comment86')])

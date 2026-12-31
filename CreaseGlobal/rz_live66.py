@@ -139,7 +139,9 @@ def public(p,mid,query,t,old):
                 if person:
                     import player84
                     if not g.roanuz_public71(c,p,t):return
-                    return player84.report(c,s,mid,person[1],t)
+                    import profiles83
+                    profiles83.viewed(mid,t)
+                    return player84.shared86(c,s,mid,person[1],t,g._shared)
                 chunk=re.fullmatch(r'notes69=([1-9][0-9]{0,3})&at=([0-9a-f]{64})',query)
                 if not chunk or not s.get('commentary'):return old
                 m=get(c,'fixture:'+mid)

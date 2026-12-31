@@ -48,12 +48,16 @@ def put(c,k,v,end=0,n=0,at=None):
     check(len(data)<MAX)
     c.execute('insert or replace into cg_ext_roanuz66(id,v_body,v_at,v_end,v_count) values(?,?,?,?,?)',
               (k,data,time.time() if at is None else at,end,n))
+    if k.startswith(_PROFILE86):add(c,'profiles86')
     # Wake the existing inference loop, never run a model on the collector thread.
     if k.startswith('infer:'):INFERENCE_DUE80.set()
     # One indexed stream generation for every viewer. Never scan the fixture archive on a heartbeat.
     if k.startswith(('fixture:', 'view:', 'before69:', 'context69:', 'facts69:', 'duel:')):
         put(c,'bump69',True)
-def remove(c,k):c.execute('delete from cg_ext_roanuz66 where id=?',(k,))
+_PROFILE86=('fixture:','card:','roster71:','generation83:','bio82:','scores84:','reference84:','tournament84:','appear84:')
+def remove(c,k):
+    deleted=c.execute('delete from cg_ext_roanuz66 where id=?',(k,)).rowcount
+    if deleted and k.startswith(_PROFILE86):add(c,'profiles86')
 def listing(c,prefix):
     for k,b,t,end,n in c.execute('select id,v_body,v_at,v_end,v_count from cg_ext_roanuz66 where id glob ? order by id',(prefix+'*',)):
         yield k,unpack(b),t,end,n

@@ -199,6 +199,7 @@ def public_card(m,card,context,t):
             if isinstance(style,list):style=' / '.join(label(z) for z in style)
             rank=[dict(role=k,rank=x['rank'],asof=day(x['at'])) for k,x in context.get('ranks',{}).get(p,{}).items() if x['until']>t]
             badges=[dict(fmt=a['fmt'],role=a['role'],rank=a['rank'],asof=day(a['at'])) for a in context.get('icc',{}).get(p,[]) if a['until']>t]
+            past=[dict(fmt=a['fmt'],role=a['role'],rank=a['rank'],asof=day(a['at'])) for a in context.get('dated86',{}).get(p,[]) if a['until']>t]
             profile=context.get('profile') or {}
             forms=profile.get('forms',{}).get(p) if profile.get('until',0)>t else None
             values=v.get('role') or []
@@ -207,7 +208,7 @@ def public_card(m,card,context,t):
             players.append(dict(id=ids[p],side=side84,name=v['name'],hand=label(v.get('bat')),style=label(style),
                 roles74=skills,sub74=p not in selected and p in roles.get('reserves74',[]),
                 out74=p not in selected and p in roles.get('ruled74',[]),
-                rank=rank,icc71=badges,form71=forms,selected71=(p in selected if selected else None),captain=p==roles.get('captain'),keeper=p==roles.get('keeper')))
+                rank=rank,icc71=badges,prior86=past,form71=forms,selected71=(p in selected if selected else None),captain=p==roles.get('captain'),keeper=p==roles.get('keeper')))
     names={k:v['name'] for k,v in people.items()}
     sheets=[]
     for per in m['periods']:

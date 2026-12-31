@@ -1,16 +1,60 @@
 """Canonical laptop scoring. Each target appears once. Never retain source payloads here."""
 from collections import defaultdict,Counter
 from statistics import mean
-import math
+import math,re
 import roanuz66 as r
 import rz_events66 as ev
 import reliability78 as rules
 
 def measure(values):
     if not values:return dict(n=0)
-    return dict(n=len(values),brier=mean((p-y)**2 for p,y in values),
+    groups=defaultdict(list)
+    for p,y in values:groups[min(int(10*p),9)].append((p,y))
+    gap=sum(abs(sum(p-y for p,y in group)) for group in groups.values())/len(values)
+    return dict(n=len(values),ece10=gap,brier=mean((p-y)**2 for p,y in values),
                 logloss=mean(-math.log(max(1e-15,p if y else 1-p)) for p,y in values),
                 events=sum(y for p,y in values),expected=sum(p for p,y in values))
+def outcome86(win,periods,order,target):
+    """Binary target is the second team's regulation win or its chase reaching the target."""
+    a,z=periods
+    if target!=a['runs']+1:return
+    if order=='2':
+        if win.get('chaser')!=z['team']:return
+        p=win.get('reach')
+    else:
+        if {win.get('team1'),win.get('team2')}!={a['team'],z['team']} or z['runs']==a['runs']:return
+        p=win.get('win1' if win['team1']==z['team'] else 'win2')
+    if type(p) in (float,int) and 0<=p<=1:return p,int(z['runs']>=target)
+
+
+def race86(bins,wicket):
+    """Laptop comparator. Stationary run distribution with absorbing target and last wicket.
+    Unknown 'other' bin omitted and the remaining probabilities renormalized. A wicket is
+    approximated as a zero-run ball. No claim that this baseline is calibrated."""
+    support=[(int(k),p) for k,p in bins.items() if k in ('0','1','2','3','4','6')]
+    mass=sum(p for _,p in support)
+    if not (mass>0 and 0<wicket<1 and all(0<=p<=1 for _,p in support)):raise ValueError('Invalid baseline')
+    law=[(k,(1-wicket)*p/mass) for k,p in support]
+    tables=[[[1.] for _ in range(11)]]
+    def answer(n,need,left):
+        if need<=0:return 1.
+        if n<=0 or left<=0 or need>6*n:return 0.
+        if n>120 or left>10:raise ValueError('T20 only')
+        while len(tables)<=n:
+            j=len(tables)
+            prior=tables[-1];width=6*j+1
+            this=[[1.]+[0.]*(width-1)]
+            for stocks in range(1,11):
+                a=prior[stocks]+[0.]*6
+                b=prior[stocks-1]+[0.]*6
+                row=[1.]+[wicket*v for v in b[1:]]
+                for k,p in law:
+                    tail=[1.]*k+a
+                    for i in range(1,width):row[i]+=p*tail[i]
+                this.append(row)
+            tables.append(this)
+        return min(1.,tables[n][left][need])
+    return answer
 
 def window(bb,n,count):
     runs=0
@@ -27,6 +71,7 @@ def audit(c,mid,t,baseline=None):
     final=(ev.standard(m) and rules.terminal(m,seq) and len(seq)==2
            and all(p['wickets']==10 or p['legal']==m['overs'][0]*6 or
                i==1 and p['runs']>=m['target']['runs'] for i,p in enumerate(m['periods']))
+           and not re.search(r'no result|abandon|cancel|dls|d/l|forfeit|awarded|super over',m.get('result') or '',re.I)
            and not m.get('resultStatus') and not m.get('reduced'))
     issues={}
     available=defaultdict(set)
@@ -52,7 +97,7 @@ def audit(c,mid,t,baseline=None):
         if isinstance(x['view'].get('wicket'),(float,int)):available['Ensemble'].add(k)
         if not o:skip['unlinked or superseded']+=1;continue
         if k in seen:skip['duplicate']+=1;continue
-        seen.add(k);b=bb[n];v=x['view'];pub=x['published']
+        b=bb[n];v=x['view'];pub=x['published']
         if min(o['entry'],o['received'])<=pub:skip['late or ambiguous']+=1;continue
         if not (pub==v['published']==o['published'] and o['revision']==rev==v['reference52']
                 and v['attempt']==n+1==o['attempt'] and o['innings']==inn and x['cutoff']<=pub
@@ -70,7 +115,10 @@ def audit(c,mid,t,baseline=None):
         votes['Ensemble']=v['wicket']
         if not all(type(p) in (int,float) and 0<=p<=1 for p in votes.values()):
             skip['invalid']+=1;continue
+        seen.add(k)
         records.append((x,o,b,votes))
+    diagnostic=(race86(baseline['bins'],baseline['wicket']) if m['format']=='T20' and baseline and
+                baseline.get('bins') and baseline.get('wicket') else None)
     def metrics(rows):
         errors=defaultdict(list);intervals=defaultdict(list);run=[];wins=defaultdict(list);by=defaultdict(list)
         common=defaultdict(list);timing=Counter();support=Counter()
@@ -116,13 +164,17 @@ def audit(c,mid,t,baseline=None):
                 if cat in q:run.append((sum((p-int(j==cat))**2 for j,p in q.items()),-math.log(max(q[cat],1e-15))))
             if not final:continue
             if v.get('inningsTotal'):error('innings',v['inningsTotal'],sum(a['runs']for a in bb))
-            a,z=m['periods'];win=v.get('win') or {}
-            p=win.get('reach') if win.get('chaser')==z['team'] else next((win['win'+j]for j in '12' if win.get('team'+j)==z['team']),None)
-            if p is not None and (order=='2' or a['runs']!=z['runs']):wins[order].append((p,int(z['runs']>a['runs'])))
+            result=outcome86(v.get('win') or {},m['periods'],order,m['target']['runs'])
+            if result:
+                wins[order].append(result)
+                if diagnostic and order=='2':
+                    value=diagnostic(state['remaining'],m['target']['runs']-state['runs'],10-state['wickets'])
+                    wins['shadow86'].append((value,result[1]))
             support[order]+=1
         return dict(n=len(rows),timing=timing,short=short,
                     baselineMAE={k:dict(n=len(a),mae=mean(a))for k,a in pace.items()},
-                    baselineWin={k:measure([(.5,y)for _,y in a]) for k,a in wins.items()},
+                    baselineWin={k:measure([(.5,y)for _,y in a]) for k,a in wins.items() if k!='shadow86'},
+                    shadowChase86=measure(wins.pop('shadow86',[])),
                     baselineRuns=dict(n=len(priorRuns),multiclassBrier=mean(p for p,_ in priorRuns),logloss=mean(q for _,q in priorRuns)) if priorRuns else None,
                     by={k:measure(g)for k,g in by.items()},
                     common={k:measure(g)for k,g in common.items()},win={k:measure(g)for k,g in wins.items()},
@@ -133,7 +185,13 @@ def audit(c,mid,t,baseline=None):
     for inn,bb in seq.items():
         for i in range(len(bb)):
             if (inn,i) not in slots:missing['opening' if not i else 'no recorded prefix']+=1
-    return dict(matches=1,final=final,versions=version,roles=roles,roleChanges=conflicts,
+    sub=defaultdict(list)
+    for row in records:
+        state=row[0]['state']
+        stage='early' if state['legal']<m['overs'][0]*6*.3 else 'middle' if state['remaining']>m['overs'][0]*6*.25 else 'late'
+        sub[str(state['ordinal'])+'/'+stage].append(row)
+    return dict(phases={k:measure([(v[3]['Ensemble'],int(v[2]['wicket'])) for v in a]) for k,a in sub.items()},
+                matches=1,final=final,versions=version,roles=roles,roleChanges=conflicts,
                 available={k:len(s) for k,s in available.items()},perInnings={inn:len(b) for inn,b in seq.items()},
                 verified={key:metrics([v for v in records if rules.timing(v[1])==key]) for key in ('timed-single','independent')},
                 attempts=sum(map(len,seq.values())),issues=len(issues),targets=len(slots),missed=missing,
@@ -168,7 +226,7 @@ def refresh(c,t):
         if not row[0]:continue
         expiry=min(row[2],index[2],card['keep'],closed['keep'])
         if expiry<=t:continue
-        stamp=r.digest([list(row),r.get(c,'gradeChange80:'+mid),closed['value']])
+        stamp=r.digest(['targets86',list(row),r.get(c,'gradeChange80:'+mid),closed['value']])
         key='scored80:'+mid;cached=r.get(c,key,{})
         if cached.get('stamp')==stamp and t<cached.get('until',0)<=expiry:
             summary.append(cached);continue

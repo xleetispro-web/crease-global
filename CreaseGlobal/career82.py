@@ -59,16 +59,18 @@ def describe(c,pid,gender,fmt,circuit,cut,venue,league):
     if t20:blocks['Formats'].append(['All T20 · unique games',vector(t20)])
     if current:
         blocks['Recent']=windows(current,cut)
-        for key,field,cap in [('Years','year',50),('Seasons','seasonName',32),('Teams','team',16),
-                              ('Leagues','competition',20),('Venues','ground',16),('Opponents','opponent',16)]:
+        # Group compact vectors on the laptop. The browser renders one chosen row.
+        for key,field,cap in [('Years','year',100),('Seasons','seasonName',160),('Teams','team',80),
+                              ('Leagues','competition',100),('Venues','ground',384),('Opponents','opponent',160)]:
             if part:=series(current,field,cap):blocks[key]=part
         for item in current:
             item['teamSeason']=item['team']+' · '+item['seasonName']
-        blocks['Appearances']=series(current,'teamSeason',48)
+        blocks['Appearances']=series(current,'teamSeason',192)
         for k,field,v in [('Here','site',venue),('This competition','competition',league)]:
             use=[x for x in current if v and x[field]==v]
             if use:blocks['Recent'].append([k,vector(use)])
     out=Counter();pos=Counter();spells=0;best=None;fifties=hundreds=hauls=0
+    best_bowl=None
     for row in current:
         for ix,no,how,score,_,legal,cost,w,n,wd,nb in json.loads(zlib.decompress(row['extra'])):
             if how:out[how]+=1
@@ -79,11 +81,14 @@ def describe(c,pid,gender,fmt,circuit,cut,venue,league):
                 fifties+=50<=score<100
                 hundreds+=score>=100
             hauls+=w>=5
+            if legal or w or wd or nb:
+                if best_bowl is None or (w,-cost)>(best_bowl[0],-best_bowl[1]):
+                    best_bowl=[w,cost,row['day'],row['opponent']]
     return dict(since=allrows[-1]['day'],last=allrows[0]['finish'],before=cut,
            canonical=h.stable('player',pid),format=fmt,circuit=circuit or 'Mixed circuits',
            blocks=blocks,positions=pos.most_common(3),dismissals=out.most_common(),spells=spells,
            aliases=[a[0]for a in c.execute("select alias from spelling where kind='player' and uid=? order by main desc,alias limit 4",(pid,))],
-           records=[best,fifties,hundreds,hauls],calendar=len(set(q['year']for q in current)))
+           records=[best,fifties,hundreds,hauls],bestBowling86=best_bowl,calendar=len(set(q['year']for q in current)))
 
 def duels(matrix,c,pid,opponents,fmt,gender,circuit,cut,league):
     if not opponents:return []
@@ -144,6 +149,17 @@ def books(c,m,t):
             opponents={other:(m['people'][key]['name'],r.digest(['rz',key])[:18]) for other,(key,otherSide,_)in people.items() if otherSide!=side}
             data['duels']=duels(matrix,idx,pid,opponents,m['format'],m['gender'],circuit,cut,comp)
             data['until']=min(t+86400,*[v[2]for v in people.values()])
+            # Preserve the core report for unusually large careers. Mark any clipped groups.
+            while len(r.enc(data))>129000:
+                pool={k:v for k,v in data['blocks'].items() if k not in ('Recent','Formats','Years') and len(v)>1}
+                if not pool:
+                    if len(data.get('duels',[]))<2:break
+                    data.setdefault('limited86',{}).setdefault('Matchups',len(data['duels']))
+                    del data['duels'][max(1,len(data['duels'])*3//4):]
+                    continue
+                key=max(pool,key=lambda k:len(r.enc(pool[k])))
+                data.setdefault('limited86',{}).setdefault(key,len(pool[key]))
+                del pool[key][max(1,len(pool[key])*3//4):]
             by[r.digest(['rz',pp])[:18]]=data
     if by:return by
 
@@ -157,11 +173,11 @@ def profile(c,s,mid,token,t):
     if not any(r.digest(['rz',p])[:18]==token for side in (roster.get('squad')or[])+(roster.get('xi')or[])for p in side):return
     import profiles83
     mark=r.get(c,'generation83:'+m['mid'],{})
-    if mark and (mark['policy']!=profiles83.policy(s) or mark['roster']!=profiles83.roster(m) or mark['until']<=t):return
+    if mark and (mark['policy']!=profiles83.policy(s) or not profiles83.matches(m,mark) or mark['until']<=t):return
     row=r.get(c,'bio82:'+m['mid']+':'+token,{})
     book=row.get('payload') or {}
     if not book or row.get('scope')!=mx.cohort(m) or row.get('until',0)<=t:return
-    deadline=min(row['until'],r.bound(s,m['received']),s.get('end') or float('inf'))
+    deadline=min(row['until'],mark.get('until',row['until']),r.bound(s,m['received']),s.get('end') or float('inf'))
     if book.get('before','9999')>r.day(min(m['start'],t)):return
     return dict(player82=book,until82=deadline,person82=token,edition83=mark.get('id','')[:20])
 
@@ -191,7 +207,7 @@ def cached(c,m,t):
     links=eligible(c,m,t)
     with closing(h.open_index(file)) as idx:
         generation=h.value(idx,'projection',h.value(idx,'cutoff'))
-    stamp=r.digest(['identity83',mx.cohort(m),r.day(min(t,m['start'])),links,m.get('squad'),m.get('xi'),generation])
+    stamp=r.digest(['identity86',mx.cohort(m),r.day(min(t,m['start'])),links,[sorted(x) for x in m.get('squad') or []],[sorted(x) for x in m.get('xi') or []],generation])
     entry=r.get(c,slot,{})
     if entry.get('stamp')==stamp and entry.get('end',0)>t+300:return entry['data']
     block=books(c,m,t) or {}

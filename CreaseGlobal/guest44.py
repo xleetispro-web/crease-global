@@ -668,14 +668,15 @@ def page(env,respond):
 
 def render(content,respond,local,interactive=False,members=False):
     link='' if local else '<span>Free match centre</span>'
-    script='<script src="/view34.js" defer></script>' if interactive else ''
+    from version44 import VERSION
+    script=f'<script src="/view34.js?v={VERSION}" defer></script>' if interactive else ''
     body=content or '<p role="status">Loading live matches, upcoming fixtures and recent results…</p><noscript>Enable JavaScript to see scores and forecasts.</noscript>'
     html='''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Cricket match centre · Crease Global</title>
 <meta name="description" content="Follow live cricket scores, upcoming fixtures, recent results and delivery forecasts for supported matches.">
 <meta name="theme-color" content="#081221">
-<link rel="stylesheet" href="/publicbase41.css"><link rel="stylesheet" href="/view34.css">'''+script+'''</head>
+<link rel="stylesheet" href="/publicbase41.css"><link rel="stylesheet" href="/view34.css?v='''+VERSION+'''">'''+script+'''</head>
 <body><a class="skip" href="#matches">Skip to matches</a>
 <header><div class="wrap top"><a class="brand" href="/">
 <svg viewBox="0 0 48 44" width="37" height="40" aria-hidden="true"><path d="M15 3H47L42 12H20L9 32L3 22Z M19 17H38L33 26H14Z M12 31H30L40 31L35 40H7Z" fill="currentColor"/></svg><strong>CREASE</strong><span>GLOBAL</span></a><div class="links47"><a href="/">Matches</a><a href="/?archive=1">Archive</a></div><a class="home" href="/">Match centre</a></div></header>

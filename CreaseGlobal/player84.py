@@ -75,6 +75,16 @@ def lines(card,pid):
             if line:data.append(dict(role=role,innings=raw.get('innings'),values=line))
     return data
 
+def shared86(c,s,mid,who,t,cache):
+    """After customer authorization only. No provider or model call on a cache miss."""
+    import profiles83
+    if not allowed(s,t):return
+    epoch=c.execute("select v_count,v_at from cg_ext_roanuz66 where id='count:profiles86'").fetchone()
+    cachekey=('player86',str(r.core.DATA),profiles83.policy(s),digest(s.get('pin')),mid,who,tuple(epoch or ()))
+    data=cache(cachekey,t,lambda:report(c,s,mid,who,t),3)
+    if data and data['until82']>t:return dict(data)
+    if data:return report(c,s,mid,who,t)
+
 def report(c,s,mid,who,t):
     import career82,profiles83,rz_match69 as mx
     if not allowed(s,t):return
@@ -92,7 +102,8 @@ def report(c,s,mid,who,t):
         if end<=t:return
     linked=career82.profile(c,s,mid,who,t) if side>=0 else None
     mark=get(c,'generation83:'+m['mid'],{})
-    edition=mark['id'][:20] if mark.get('until',0)>t and mark.get('policy')==profiles83.policy(s) and mark['roster']==profiles83.roster(m) else ''
+    edition=mark['id'][:20] if mark.get('until',0)>t and mark.get('policy')==profiles83.policy(s) and profiles83.matches(m,mark) else ''
+    if edition:end=min(end,mark['until'])
     x=linked or dict(person82=who,edition83=edition,until82=end)
     summary=dict(name=person['name'],team=full['teams'][side] if side>=0 else None,opponent=full['teams'][1-side] if side>=0 else None,
         league=m.get('league'),format=m.get('format'),venue=m.get('venue'),start=m['start'],
@@ -117,7 +128,7 @@ def report(c,s,mid,who,t):
             summary['recent'].append(dict(start=v['start'],against=v['against'],score=lines(score,pid)))
             end=min(end,lease,last)
         summary['recent']=sorted(summary['recent'],key=lambda a:-a['start'])[:5]
-    return dict(x,summary84=summary,until82=min(end,x['until82']),detail84='linked' if linked else 'match')
+    return dict(x,fixture86=mid,summary84=summary,until82=min(end,x['until82']),detail84='linked' if linked else 'match')
 
 FIELDS={'batting':'matches innings not_outs runs balls fours sixes high_score average strike_rate hundreds fifties'.split(),
         'bowling':'matches innings runs balls wickets average economy strike_rate three_wickets four_wickets five_wickets'.split(),
