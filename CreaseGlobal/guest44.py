@@ -402,7 +402,7 @@ def scheduled_match46(p,calendar,now):
     if packet and str(packet['match'].get('id'))==hits[0] and matches(packet['match']):return packet
 
 def read(p,key,query,now):
-    if key and query.startswith('notes69='):
+    if key and query.startswith(('notes69=','player82=')):
         import rz_live66
         return rz_live66.public(p,key,query,now,None)
     # Filtering a live calendar must use the same licensed source as its first page.

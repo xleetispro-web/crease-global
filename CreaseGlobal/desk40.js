@@ -417,10 +417,27 @@ export async function open(view,ui){
        N('Publication records '+g.issued+' · Unique targets '+g.slots+' · Descriptive '+(timing.descriptive||0)+' · Timed, same source '+(timing['timed-single']||0)+' · Independent '+(timing.independent||0))+
        N(sample?'Next-wicket Brier on '+sample+' common targets · lower is better · '+grades:'No common set yet')+'</details>'
    }).join('')
-   const display=status+line+issue+facts+audit
+   const book=y.archive82,tally=book?.last
+   const archive=info.saved?'<details class="rzMetrics72" id="history82"><summary>Cricket History &amp; Intelligence</summary>'+
+    (book?metrics({'Archive coverage':book.start+' – '+book.end,'Competition seasons':book.seasons,
+     'Indexed scorecards':book.verified+' / '+book.matches,'Incomplete':book.matches-book.verified,'Archive IDs':book.players,
+     'Match identity holds':book.identityHolds,'Current source links':y.verified,'Unresolved links':y.review82?.conflicts??'Unknown',
+     'Local projection':(book.size/1048576).toFixed(1)+' MiB','Last receipt':at(y.at),'Refresh':at(tally?.refreshed),
+     'Last batch':(tally?.added??0)+' updated · '+(tally?.reused??0)+' reused','Research':y.training||'Waiting'}):N('Waiting for a verified laptop receipt.'))+
+     N('Roanuz · '+(m.requests||0)+' requests · '+(m.embeddedOverHits||0)+' overs reused · '+(info.historyTasks82||0)+' lower-priority jobs. Reuse is not an exact count of avoided calls.')+
+     (book?.groups?.length?'<details><summary>View coverage · indexed / recorded</summary>'+book.groups.map(z=>N(z.slice(0,3).join(' · ')+' · '+z[4]+' / '+z[3])).join('')+N('Cricsheet coverage only. Not every scheduled fixture is recorded.')+'</details>':'')+
+     (y.review82?.names?.length?'<details><summary>Review unresolved identities</summary>'+N(y.review82.names.join(' · '))+'</details>':'')+
+     N('Pause affects historical requests here. Laptop indexing follows the next encrypted batch. Live play continues.')+
+     A(B('historyAction82',info.historyPaused82?'Resume backfill':'Pause backfill'))+'</details>':''
+   const display=status+line+issue+archive+facts+audit
+   function bindHistory(){
+    const b=rzBox.querySelector('[data-run="historyAction82"]')
+    if(b)b.onclick=()=>confirmAction('Change history backfill',current=>desk({op:'provider34',provider:'roanuz',
+      action:info.historyPaused82?'historyResume82':'historyStop82',current,confirm:true}),'',next=>provider66(next,true))
+   }
    if(!full){
-    const box=rzBox.querySelector('[data-rz-status]'),open=box.querySelector('details')?.open;
-    box.innerHTML=display;if(open&&box.querySelector('details'))box.querySelector('details').open=true;
+    const box=rzBox.querySelector('[data-rz-status]'),open=[...box.querySelectorAll('details')].map(v=>v.open);
+    box.innerHTML=display;box.querySelectorAll('details').forEach((v,i)=>v.open=!!open[i]);bindHistory();
     return
    }
    const secured=info.saved?'autocomplete="off" placeholder="Saved · leave blank to keep"':'autocomplete="off" required'
@@ -448,6 +465,7 @@ export async function open(view,ui){
      N('My plan allows public scores and forecasts, history, rankings, commentary and laptop training. Sync the encrypted feed for up to 72 hours. No paid extras.'),
      next=>provider66(next,true))
    })
+   bindHistory()
    on('hold66',()=>confirmAction('Change Roanuz collection',current=>desk({op:'provider34',provider:'roanuz',
      action:info.state==='Paused'?'resume':'pause',current,confirm:true}),'',next=>provider66(next,true)))
   }

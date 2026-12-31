@@ -224,6 +224,7 @@ def status(c):
              endpoint72='https://'+s['host']+rz_push72.PATH if s.get('host') else '',
              hookQueue=c.execute("select count(*) from cg_ext_roanuz66 where id glob 'webjob:*'").fetchone()[0],
              retentionHours=WINDOW68//3600 if s.get('rolling68') else None,
+             historyPaused82=bool(get(c,'pauseArchive82')),historyTasks82=c.execute("select count(*) from cg_ext_roanuz66 where id glob 'task:*' and v_count>=5").fetchone()[0],
              legacyAuto=get(c,'legacy72',False),saved=True,cap=None,scope={k:s[k] for k in (*FLAGS,'end','since','keep')},account=account,
              tokenEnd=get(c,'token',{}).get('expires'),metrics=counts,
              capabilities={k:caps.get(k,'Unverified') for k in CAPS},sync=get(c,'receipt',{}),
@@ -295,7 +296,7 @@ def owner(c,q):
     if q.get('action')=='status':
         activation.check(set(q)=={'op','action','provider'})
         return status(c)
-    activation.check(q.get('confirm') is True and q.get('action') in ('save','connect67','connect68','pause','resume','hookOn','hookOff','legacyOn','legacyOff'))
+    activation.check(q.get('confirm') is True and q.get('action') in ('save','connect67','connect68','pause','resume','hookOn','hookOff','legacyOn','legacyOff','historyStop82','historyResume82'))
     acct.reauth(c,q.get('current'))
     with LOCK,c:
         init(c)
@@ -322,6 +323,8 @@ def owner(c,q):
                     # Disabling ingestion must not keep receiving previously subscribed matches.
                     for _,v,*_ in listing(c,'websub:'):
                         if (v.get('ok') or v.get('pending75')) and v.get('pin')==s['pin']:enqueue(c,'unsubscribe',[v['mid']],time.time(),0)
+            elif q['action'] in ('historyStop82','historyResume82'):
+                put(c,'pauseArchive82',q['action']=='historyStop82')
             elif q['action'] in ('legacyOn','legacyOff'):put(c,'legacy72',q['action']=='legacyOn')
             else:put(c,'scope',dict(s,paused=q['action']=='pause'))
         result=status(c)

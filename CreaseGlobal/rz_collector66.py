@@ -623,6 +623,7 @@ def step(c):
             if (not permitted(s,k,t) and not(k=='fixtures' and not job['args'] and not get(c,'probe:'+s['pin']))) or denied73(c,k,job['args'],t):
                 remove(c,code);continue
             if backlog and n>=4:continue
+            if (k=='history' or n>=5) and get(c,'pauseArchive82'):continue
             break
         else:return 1
     perform(c,s,code,job,n,t)

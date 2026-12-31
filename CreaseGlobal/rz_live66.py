@@ -131,6 +131,11 @@ def public(p,mid,query,t,old):
         if not s:return old
         if mid:
             if query:
+                person=re.fullmatch(r'player82=([0-9a-f]{18})',query)
+                if person:
+                    import career82
+                    if not g.roanuz_public71(c,p,t):return
+                    return career82.profile(c,s,mid,person[1],t)
                 chunk=re.fullmatch(r'notes69=([1-9][0-9]{0,3})&at=([0-9a-f]{64})',query)
                 if not chunk or not s.get('commentary'):return old
                 m=get(c,'fixture:'+mid)
@@ -153,13 +158,19 @@ def public(p,mid,query,t,old):
                 row=score(v,t)
                 # Index only the same confirmed XI names available on the public match page.
                 if v.get('xi'):
-                    row['_xi80']=tuple(v['people'][p]['name'] for side in v['xi'] for p in side if p in v.get('people',{}))
+                    names=[v['people'][p]['name'] for side in v['xi'] for p in side if p in v.get('people',{})]
+                    if s.get('forecast') and s.get('transfer') and g.roanuz_public71(c,p,t):
+                        alias=get(c,'aliases82:'+v['mid'],{})
+                        if alias.get('scope')==mx.cohort(v) and alias.get('until',0)>t:
+                            for side in v['xi']:
+                                for pid in side:names.extend(alias['by'].get(r.digest(['rz',pid])[:18],[]))
+                    row['_xi80']=tuple(names)
                 if row.get('status')=='Upcoming' or row.get('freshUntil',0)>t and not row.get('pause'):
                     win=mx.home(c,v,s,t)
                     if win:row['outlook69']=win
                 cards[v['id']]=row
             return cards
-        items=g._shared(('rz66',str(r.core.DATA),s['saved'],bool(s.get('forecast')),int(t)),t,load,1)
+        items=g._shared(('rz66',str(r.core.DATA),s['saved'],bool(s.get('forecast')),g.roanuz_public71(c,p,t),int(t)),t,load,1)
         if not items:return old
         # Merge current snapshots before pagination, never publish held provider fields.
         pool={}

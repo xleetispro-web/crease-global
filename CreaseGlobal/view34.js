@@ -1551,6 +1551,90 @@
       String(a.id).localeCompare(String(b.id),'en'));
     return team.filter(v=>v.selected71===true).concat(rest);
   }
+  const books82=new Map(), waiting82=new Set();
+  let prior82=null,section82='Recent',filter82=0;
+  const key82=(f,p)=>String(f.id)+'/'+p.id;
+  function readBook82(f,p){
+    const key=key82(f,p),cached=books82.get(key);
+    if(cached&&cached.ttl>now())return cached;
+    if(!waiting82.has(key)&&f.source66==='Roanuz'&&/^[0-9a-f]{18}$/.test(p.id)){
+      waiting82.add(key);
+      const request=fetch('/guest/feed/'+encodeURIComponent(f.id)+'?player82='+p.id,{credentials:'omit',cache:'no-store',signal:window.AbortSignal?.timeout?.(12500)});
+      request.then(async res=>{
+        if(res.status===404)return {ttl:now()+50,miss:true};
+        if(!res.ok)throw Error();
+        const packet=await res.json(),row=packet.player82;
+        if(!row?.blocks||packet.person82!==p.id||packet.until82<=now())throw Error();
+        return {ttl:Math.min(packet.until82,packet.until,now()+300),row};
+      }).catch(()=>({ttl:now()+30,error:true})).then(entry=>{
+        waiting82.delete(key);books82.set(key,entry);
+        if(books82.size>24)books82.delete(books82.keys().next().value);
+        if(player69===p.id&&f.id===data?.match?.id)paint();
+      });
+    }
+    return null;
+  }
+  function profile82(f,p){
+    if(f.source66!=='Roanuz')return '';
+    const entry=readBook82(f,p);
+    const back='<button type="button" data-return82="1">← '+escape(prior82?.tab||'Squads')+'</button>';
+    if(!entry?.row)return back+hint(entry?.miss?'Detailed archive not linked for this player yet.':entry?.error?'Could not refresh player records. Try again shortly.':'Loading verified career records…');
+    const v=entry.row,blocks=v.blocks,names=['Recent','Formats','Years','Seasons','Teams','Leagues','Appearances','Venues','Opponents'].filter(name=>blocks[name]?.length);
+    if(!names.length)return back+hint('No complete records for this player.');
+    if(v.duels?.length)names.push('Matchups');
+    const part=names.includes(section82)?section82:names[0],duel=part==='Matchups';
+    const sets=duel?v.duels.map(z=>[z[1]+' · '+z[0]+' · '+z[2],z]):blocks[part];
+    const index=sets[filter82]?filter82:0,[label,line]=sets[index];
+    const metric=(title,val)=>'<div><small>'+escape(title)+'</small><b>'+escape(String(val))+'</b></div>';
+    const tile=(title,values)=>'<h3>'+escape(title)+'</h3><div class="numbers82">'+values.map(z=>metric(...z)).join('')+'</div>';
+    const rate=(a,b)=>b?(a/b).toFixed(1):'—';
+    let content='';
+    if(duel){
+      const [side,other,period,games,tries,balls,runs,wickets]=line;
+      content='<h3>'+escape(side+' · '+other)+'</h3>'+hint(escape(period+' · '+v.format+' · '+v.circuit))+
+       tile('Direct history',[['Games',games],['Attempts',tries],['Legal balls',balls],['Bat runs',runs],['Bowler wickets',wickets]])+
+       hint((games<3||balls<24?'Limited direct history. ':'')+'Only comparable archived deliveries. Run-outs are excluded from bowler wickets.');
+    }else{
+      const [games,innings,outs,runs,balls,fours,sixes,dots,legal,cost,w,dotB,bd,catches,stumps,runouts,bowled,dnb]=line;
+      const hundred=label.startsWith('Hundred')||(part!=='Formats'&&v.format==='Hundred');
+      content='<h3>'+escape(label)+'</h3>'+hint(games+' matches · '+innings+' batting innings · '+dnb+' without batting')+
+       (innings?tile('Batting',[['Runs',runs],['Balls',balls],['Not out',Math.max(0,innings-outs)],['Average',rate(runs,outs)],['Strike rate',rate(runs*100,balls)],['Fours / sixes',fours+' / '+sixes],['Zero bat runs',balls?rate(dots*100,balls)+'%':'—'],['Dismissals',outs]]):'')+
+       (legal||cost?tile('Bowling',[['Matches',bowled],['Wickets',w],[hundred?'Balls':'Overs',hundred?legal:Math.floor(legal/6)+'.'+legal%6],['Conceded',cost],['Average',rate(cost,w)],['Strike rate',rate(legal,w)],[hundred?'Per 5 balls':'Economy',rate(cost*(hundred?5:6),legal)],['Dots',dotB],['Boundaries',bd]]):'')+
+       tile('Fielding',[['Catches',catches],['Stumpings',stumps],['Run-outs',runouts]])+
+       (games<5?hint('Small sample · read with care.'):'');
+      if(part==='Years'&&balls>=60){
+        const ref=blocks.Recent[0][1],other=ref[4]-balls;
+        if(other>=120){
+          const diff=runs*100/balls-(ref[3]-runs)*100/other;
+          content+=hint('Strike rate '+(diff>0?'+':'')+diff.toFixed(1)+' versus other recorded years · '+other+' comparison balls. Descriptive only.');
+        }
+      }
+      if(part==='Recent'&&!index){
+        const pos=v.positions.map(x=>'No. '+x[0]+' × '+x[1]).join(' · ');
+        if(pos)content+=hint('Frequent batting positions · '+escape(pos));
+        if(v.records){
+          const [best,fifties,hundreds,hauls]=v.records;
+          content+=tile('Recorded highlights',[...(best!=null?[['Highest score',best],['50–99',fifties],['100+',hundreds]]:[]),...(legal?[['5+ wickets',hauls]]:[])]);
+        }
+        if(v.dismissals.length)content+=hint(escape(v.dismissals.map(x=>x[0]+' '+x[1]).join(' · ')));
+      }
+    }
+    return '<div class="profile82"><div class="identity82">'+back+'<strong>Player intelligence</strong></div>'+
+      hint(escape((part==='Formats'?'Covered formats':v.format+' · '+v.circuit)+' · Before '+v.before))+
+      '<div class="switch82" aria-label="Player record sections">'+names.map(n=>'<button type="button" data-part82="'+escape(n)+'" aria-pressed="'+(part===n)+'">'+escape(n)+'</button>').join('')+'</div>'+
+      (sets.length>1?'<label>View record<select data-filter82="1">'+sets.map(([z],i)=>'<option value="'+i+'" '+(index===i?'selected':'')+'>'+escape(z)+'</option>').join('')+'</select></label>':'')+
+      content+hint(escape('Cricsheet · '+v.since+' to '+v.last+' · covered matches only. Super overs excluded.'))+'</div>';
+  }
+  function return82(){
+    if(!prior82||!data?.match||prior82.match!==data.match.id)return;
+    const old=prior82;prior82=null;tab69=old.tab;innings69=old.innings;player69='';paint();
+    requestAnimationFrame(()=>{const link=board.querySelector('[data-person69="'+old.person+'"]');link?.focus({preventScroll:true});scrollTo({top:old.y,behavior:'instant'})});
+  }
+  window.addEventListener('popstate',()=>{if(prior82&&!history.state?.career82)return82()});
+  board.addEventListener('change',e=>{
+    if(!e.target.matches('[data-filter82]'))return;
+    filter82=Number(e.target.value);paint();board.querySelector('[data-filter82]')?.focus({preventScroll:true});
+  });
   function players69(f,overview=false){
     const all=people69(f),p=!overview&&all.find(x=>x.id===player69),confirmed=f.sheet69?.confirmed;
     const role=v=>{
@@ -1565,7 +1649,8 @@
       const at=p.id===f.active69?.striker?0:p.id===f.active69?.bowler?1:-1,hist=f.duel64?.windows69?.[at];
       const scope=f.history71;
       details='<section class="panel sheet69 bio71" tabindex="-1"><small>'+escape(f.teams[p.side])+' · '+chosen(p)+'</small><h2>'+escape(p.name)+'</h2>'+hint(escape([role(p),p.hand?.replaceAll('_',' '),p.style?.replaceAll('_',' ')].filter(Boolean).join(' · ')))+
-        badges71(p,f.format,true)+(p.form71&&Object.keys(p.form71).length?
+        (badges71(p,f.format,true)?'<details><summary>ICC rankings · dated snapshots</summary>'+badges71(p,f.format,true)+'</details>':'')+
+        profile82(f,p)+(books82.get(key82(f,p))?.row&&books82.get(key82(f,p)).ttl>now()?'':p.form71&&Object.keys(p.form71).length?
         '<h3>Recent form · '+escape(f.format)+' · '+escape(scope?.scope||'Same format')+'</h3>'+
         (scope?hint('Available matches from '+escape(scope.since)+' · before '+escape(scope.before)):'')+
         Object.values(p.form71).filter((v,i,a)=>!i||v.n!==a[i-1].n).map(v=>'<p>Last '+v.n+' · <b>'+v.runs+' runs</b> / '+v.balls+' balls'+(v.legal?' · <b>'+v.wickets+' wickets</b> / '+v.legal+' legal balls':'')+'</p>').join(''):
@@ -1584,12 +1669,13 @@
       (g.typical71?hint('Middle half · '+g.typical71.join('–')+' runs · '+g.wickets71+' wickets on average'):'')+hint(escape(g.start||g.first)+' – before '+escape(g.before||g.last)+' · covered games only'+(g.archive?' · Cricsheet':'')+(g.extra?' · Roanuz':'')):hint('No matching two-year sample available.'))
   }
   function premium69(f,a,route,toss,heading,extra,classic){
-    const names=['Overview','Scorecard','Squads','Commentary'];
+    const names=['Overview','Scorecard','Squads','Commentary','Insights'];
     const tabs='<nav class="tabs69 nav69" aria-label="Match views">'+names.map(v=>'<button data-view69="'+v+'" aria-pressed="'+(v===tab69)+'">'+v+'</button>').join('')+'</nav>';
     let body='';
     if(tab69==='Scorecard')body=score69(f);
     else if(tab69==='Commentary')body=notes69(f);
     else if(tab69==='Squads')body=players69(f);
+    else if(tab69==='Insights')body='<div class="hub69"><section class="stack">'+insight69(f,a)+matchup69(f)+league76(f,a)+'</section><aside class="stack">'+venue69(f)+spotlight71(f)+audit71(f)+'</aside></div>';
     else{
       const x=f.weatherNote69;
       const sky=f.weather49?weather49(f,null):zone('weather','Weather',x?'<strong>'+escape(x.text.replace('|',' · '))+'</strong>'+hint('Provider report received '+age53(x.received)+' · forecast time and dew unconfirmed'):hint('Match-hour forecast unavailable · dew unknown'));
@@ -1604,9 +1690,20 @@
   }
   board.addEventListener('click',async e=>{
     const b=e.target.closest('button');if(!b||!data?.match)return;const k=b.dataset,f=data.match;
+    if(k.return82){if(history.state?.career82)history.back();else return82();return}
+    if(k.part82){
+      section82=k.part82;filter82=0;paint();
+      [...board.querySelectorAll('[data-part82]')].find(el=>el.dataset.part82===section82)?.focus({preventScroll:true});return;
+    }
     if(k.view69||k.person69||k.inn69!==undefined||k.latest69){
-      if(k.person69){tab69='Squads';player69=k.person69}
-      if(k.view69){tab69=k.view69;player69=''}
+      if(k.person69){
+        if(!prior82){
+          prior82={match:f.id,tab:tab69,innings:innings69,person:k.person69,y:scrollY};
+          history.pushState({...history.state,career82:true},'',location.href);
+        }
+        tab69='Squads';player69=k.person69;filter82=0;section82='Recent'
+      }
+      if(k.view69){tab69=k.view69;player69='';if(prior82){prior82=null;history.replaceState(null,'',location.href)}}
       if(k.inn69!==undefined)innings69=Number(k.inn69);
       if(tab69==='Commentary'){reading69=null;older69=[];error69='';busy69=false}
       paint();const v=board.querySelector('[data-view69="'+tab69+'"]');v?.focus({preventScroll:true});

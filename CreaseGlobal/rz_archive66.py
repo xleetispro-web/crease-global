@@ -103,7 +103,10 @@ def server_tick(c,cfg,t):
                         m=get(c,'summary:'+r.key(mid))
                         if not m or not isinstance(value,dict) or value.get('scope')!=mx.cohort(m):continue
                         until=min(lease,value['until'])
-                        if until>t:put(c,'facts69:'+mid,dict(value,until=until),until)
+                        if until>t:
+                            import career82
+                            career82.receive(c,mid,value,until,t)
+                            put(c,'facts69:'+mid,dict(value,until=until),until)
                     except (ValueError,TypeError,KeyError):
                         add(c,'invalidContext')
                 for mid,value in a.get('duels',{}).items():
@@ -131,7 +134,7 @@ def server_tick(c,cfg,t):
     # Aggregate telemetry only. Never send auth settings, tokens or raw response logs.
     metrics={k[6:]:n for k,n in c.execute("select id,v_count from cg_ext_roanuz66 where id glob 'count:*'")
              if k[6:] in ('requests','unique','corrections','duplicates','embeddedOverHits','inlineCommentOvers','sharedFixturePages','forecasts','bytes','socketMessages','retries','failures','acked','unverifiedOutcomes','purpose.balls','purpose.match','purpose.winning','purpose.commentary','traffic.live','traffic.history','traffic.discovery','traffic.reference','webhookAccepted','hookFull','duePollsReplaced','hookDuplicates','hookInvalidFull','hookReconcile','subscribeOK','subscribeQueued75','confirmedHooks75','rejectedHooks76','subscriptionFailures','duplicateTransport74','coveredRefresh78','matchChanges','unchanged78','confirmedEnds78','hookApplied78','hookMillis78')}
-    health=dict(counts=metrics,observed=t,winning=get(c,'cap:winning','Unverified'))
+    health=dict(counts=metrics,observed=t,winning=get(c,'cap:winning','Unverified'),archivePaused82=bool(get(c,'pauseArchive82')))
     # Only non-sensitive server totals travel with an already authorized packet.
     from pathlib import Path
     src=Path(r.core.DATA)/'crease.db'
@@ -189,6 +192,37 @@ def archive(c,p,t):
                     learn.invalidate(c,mid)
                 put(c,path,{a:b for a,b in i.items() if a!='original'},end)
     return changed
+def resolve82(c,pid,t):
+    """Recompute a link from still authorized evidence after a revision."""
+    items=[x for _,x,_,lease,_ in listing(c,'map82:'+r.key(pid)+':') if lease>t]
+    slot='link:'+pid
+    if not items:remove(c,slot);return
+    expiry=min(x['end'] for x in items)
+    if len({x.get('permanent')for x in items})!=1 or any(x.get('conflict') for x in items):
+        put(c,slot,dict(conflict=True,reason='Conflicting exact role sequences',end=expiry),expiry)
+    else:
+        best=min(items,key=lambda x:x['asof'])
+        put(c,slot,dict(best,checked82=True,end=expiry),expiry)
+
+def retract82(c,mid,t):
+    source='basis82:'+mid
+    for pid in get(c,source,[]):
+        remove(c,'map82:'+pid+':'+mid)
+        resolve82(c,pid,t)
+    remove(c,source)
+
+def record82(c,m,mapped,match_id,end):
+    t=time.time();mid=r.key(m['mid'])
+    for pid,ref in mapped.items():
+        old=get(c,'link:'+pid)
+        if old and not old.get('checked82') and old.get('match')!=match_id:
+            lease=c.execute('select v_end from cg_ext_roanuz66 where id=?',('link:'+pid,)).fetchone()[0]
+            if lease>t:put(c,'map82:'+pid+':@prior',dict(old,end=lease),lease)
+        put(c,'map82:'+r.key(pid)+':'+mid,dict(permanent=ref,match=match_id,source=mid,
+            asof=day(m['start']),end=end,method='both innings, roles and all outcomes'),end)
+        resolve82(c,pid,t)
+    put(c,'basis82:'+mid,list(mapped),end)
+
 def links(c,m,seq,match_id,end):
     # An exact match of both innings, all attempts and role sequences is stronger than a name match.
     import world,archive29,features29,make_data
@@ -203,23 +237,26 @@ def links(c,m,seq,match_id,end):
                 pid=seen[provider];ref=given[local]
                 check(ref and mapped.setdefault(pid,ref)==ref and reverse.setdefault(ref,pid)==pid)
     check(len(mapped)>=6)
-    for pid,ref in mapped.items():
-        old=get(c,'link:'+pid)
-        if old and old.get('permanent')!=ref:
-            put(c,'link:'+pid,dict(conflict=True),max(end,old.get('end',end)))
-        else:put(c,'link:'+pid,dict(permanent=ref,match=match_id,end=end,asof=day(m['start'])),end)
+    record82(c,m,mapped,match_id,end)
 def duplicate(m,seq):
     import world
     lo,hi=[day(m['start']+d*86400) for d in (-1,1)]
     totals=[[x['runs'],x['wickets'],x['legal']] for x in m['periods']]
     with world.database() as src:
-        for g in src.execute('select id,innings,team1,team2 from games where date between ? and ? and format=? and gender=?',(lo,hi,m['format'],m['gender'])):
+        import league76
+        aliases=league76.names(m)
+        teams={aliases.get(team,team) for team in m['teams']}
+        choices=[];possible=False
+        for g in src.execute('select id,date,innings,team1,team2 from games where date between ? and ? and format=? and gender=?',(lo,hi,m['format'],m['gender'])):
             archive=[x[1:4] for x in json.loads(g['innings'])]
-            if archive==totals:return 'Archive overlap · '+str(g['id'])
-            if set(m['teams'])=={g['team1'],g['team2']}:return 'Possible archive revision'
-    return ''
+            same=teams=={g['team1'],g['team2']}
+            if same and archive==totals and g['date']==day(m['start']):choices.append(str(g['id']))
+            possible|=same or archive==totals
+        if len(choices)==1:return 'Archive overlap · '+choices[0]
+    return 'Possible archive revision' if possible else ''
 def materialize(c,mid,t):
     pre='snap:'+mid+':';summary=get(c,pre+'match');closed=get(c,pre+'closed')
+    retract82(c,mid,t)
     learn.invalidate(c,mid)
     if not summary or summary['keep']<=t:return
     m=summary['value'];end=summary['keep']
@@ -326,6 +363,22 @@ def duel(c,m):
     d['windows69']=[{k:v[k] for k in ('5','10','20','year','24m')} for v in forms]
     return dict(start=m['start'],keys=keys,duel=d)
 def laptop(cfg):
+    try:
+        return _laptop82(cfg)
+    finally:
+        if cfg.get('role')=='Laptop' and not (r.core.DATA/'server35.flag').exists():
+            try:
+                import history82
+                if route(cfg) and wire.exchange_path(cfg,'roan66').exists():
+                    source=wire.receive('roan66',cfg)
+                    if source and source[1].get('usage69',{}).get('archivePaused82'):return_after=True
+                    else:return_after=False
+                else:return_after=False
+                if not return_after:history82.refresh(r.core.ROOT,seconds=7)
+            except (ValueError,TypeError,KeyError,AttributeError,OSError,sqlite3.Error) as exc:
+                print('Archive projection deferred',type(exc).__name__)
+
+def _laptop82(cfg):
     check(cfg.get('role')=='Laptop' and cfg.get('transfer') and not (r.core.DATA/'server35.flag').exists())
     t=time.time()
     if not wire.exchange_path(cfg,'roan66').exists() and not (r.core.DATA/'roanuz66').exists():return
@@ -375,10 +428,15 @@ def laptop(cfg):
                     for packed,e in c.execute("select v_body,v_end from cg_ext_roanuz66 where id glob 'snap:*:match' and v_end>?",(t,)):
                         entry=r.unpack(packed)['value']
                         if entry['status']=='Live' or abs(entry['start']-t)<2*86400:candidates.append((entry,e))
-                    for match,until in sorted(candidates,key=lambda pair:(pair[0]['status'] not in ('Upcoming','Live'),pair[0]['format'] not in ('T20','ODI'),abs(pair[0]['start']-t)))[:32]:
+                    profile_end=time.monotonic()+15
+                    for match,until in sorted(candidates,key=lambda pair:(pair[0]['status']!='Live',abs(pair[0]['start']-t)))[:32]:
                         try:
                             info=mx.context(c,match,t)
                             if info:extras[match['mid']]=dict(info,until=until)
+                            if time.monotonic()<profile_end:
+                                import career82
+                                library=career82.cached(c,match,t)
+                                extras.setdefault(match['mid'],dict(scope=mx.cohort(match),until=until))['library82']=library
                         except (sqlite3.Error,OSError,AttributeError,ValueError,KeyError,TypeError):continue
             # Commit + independent readback precede the acknowledgement.
             with contextlib.closing(connect()) as checkdb:
@@ -396,6 +454,12 @@ def laptop(cfg):
                     scores=[]
             report=dict(at=t,verified=verified,scores80=scores,fits71=fits,path=str(directory()),bytes=(directory()/'research.sqlite').stat().st_size,free=shutil.disk_usage(directory()).free,
                 eligible=c.execute("select coalesce(sum(v_count),0) from cg_ext_roanuz66 where id glob 'eligible:*'").fetchone()[0],**status)
+            try:
+                import career82
+                report['archive82']=career82.report(r.core.ROOT)
+                bad=[k[5:] for k,v,_,ttl,_ in listing(c,'link:') if ttl>t and v.get('conflict')]
+                report['review82']=dict(conflicts=len(bad),names=bad[:15])
+            except (OSError,sqlite3.Error,ValueError,KeyError):pass
             wire.release('receipt66',dict(ticket=p['ticket'],rows=len(p['items']),report=report,duels=pairs,context69=extras,counts72=sense72.export(p.get('want72') or [],t)),cfg,manifest['expires'])
             with c:put(c,'imported',p['ticket'],manifest['expires'])
         if channels_ready():
