@@ -364,60 +364,42 @@ async function action(op){
  }catch(e){toast(e instanceof RangeError?'Please choose a valid IANA city.':'Could not save or run this check. Check your session, values and permissions before retrying.')}
  finally{pending=saving=false}
 }
-let ready=false,onReady,wasIntent=false;
-D.addEventListener('scores50',()=>{ready=true;onReady?.()});
+// Keep motion inside the masthead. The poster remains in place on slow or
+// metered connections and the scoreboard never waits for a video response.
+let wasIntent=false;
 function intro(manual=false){
- if(videoEnd||role==='signin'||(!manual&&(wasIntent||role==='account'||owner&&!site.adminIntro||prefs.introMode==='off'||D.hidden)))return;
- // Auto playback uses only the space beside the home heading. Match and sign-in
- // pages get the compact mark immediately. Explicit playback keeps full-size media.
- const home=visitor&&location.pathname==='/'&&one('#matches');
- if(!manual&&visitor&&!home)return;
- if(!manual&&ready&&home&&!one('.hero'))return;
- const session=prefs.introMode!=='once',k='crease.intro50.'+(owner?'admin':'public')+'.'+prefs.introMode;
- if(!manual&&(read(k,session)||!store(k,'1',session)))return;
- const box=D.createElement('aside'),embedded=dialog.open&&manual;
- box.className='intro50';box.setAttribute('aria-label','Crease Global intro');
- const vertical=matchMedia('(orientation:portrait),(max-width:600px)').matches;
- box.dataset.vertical=String(vertical);
- box.innerHTML='<img alt="Crease Global" src="'+base+(site.poster?'poster.png':'mark.svg')+'"><button type="button">'+(manual?'Close':'Skip')+'</button>';
- const autoHost=!manual&&(home||owner&&one('header'));
- if(autoHost){
-  box.classList.add('inline53');
-  if(owner)box.classList.add('owner53');
+ if(videoEnd||role==='signin'||(!manual&&(wasIntent||role==='account'||owner&&!site.adminIntro||prefs.introMode==='off'||still())))return;
+ const host=visitor&&!dialog.open&&one('.mast87 [data-film51]');
+ if(!manual&&visitor&&!host)return;
+ const session=prefs.introMode!=='once',key='crease.intro87.'+(owner?'admin':'public')+'.'+prefs.introMode;
+ if(!manual&&(read(key,session)||!store(key,'1',session)))return;
+ const box=D.createElement('aside');
+ if(host){
+  box.className='film87';box.setAttribute('aria-hidden','true');host.append(box);
+  host.setAttribute('aria-label','Stop Crease animation')
+ }else{
+  box.className='intro50 cinema51';box.setAttribute('aria-label','Crease Global intro');
+  box.innerHTML='<img alt="Crease Global" src="'+base+(site.poster?'poster.png':'crease87.webp')+'"><button type="button">Close</button>';
+  if(!manual)box.classList.add('inline53','owner53');
+  (dialog.open?dialog:!manual&&one('header')||D.body).append(box);
  }
- (embedded?dialog:autoHost||D.body).append(box);
- let v,timer,started=false,done=false,unavailable=false;
- const end=()=>{
-   if(done)return;
-   done=true;onReady=null;clearTimeout(timer);
-   if(v){v.onplaying=v.onerror=v.onended=v.ontimeupdate=null;v.pause();v.removeAttribute('src');v.load()}
-   box.remove();videoEnd=null
- };
- videoEnd=end;one('button',box).onclick=end;
- box.addEventListener('click',end);
- if(still()){if(!manual)box.classList.add('dock51');timer=setTimeout(end,manual?1700:850);return}
- box.classList.add('cinema51');
- v=D.createElement('video');v.muted=true;v.defaultMuted=true;v.playsInline=true;v.autoplay=true;v.disablePictureInPicture=true;
- v.setAttribute('aria-hidden','true');v.onended=end;
- // A score response may beat the first decoded frame. Only media time counts as playback.
- const fit=()=>{
-   if(manual||done||unavailable||!(ready||owner))return;
-   if(home&&!one('.hero'))return end();
-   box.classList.add('dock51')
- };
- onReady=fit;fit();if(done)return;
+ const v=D.createElement('video');
+ let timer,done=false;
+ function end(){
+  if(done)return;
+  done=true;clearTimeout(timer);v.onplaying=v.onended=v.onerror=null;
+  v.pause();v.removeAttribute('src');v.load();box.remove();videoEnd=null;
+  if(host){host.classList.remove('playing87');host.setAttribute('aria-label','Play Crease animation')}
+ }
+ videoEnd=end;box.addEventListener('click',end);
+ v.muted=true;v.defaultMuted=true;v.playsInline=true;v.disablePictureInPicture=true;
+ v.setAttribute('aria-hidden','true');v.onended=v.onerror=end;
  v.onplaying=()=>{
-   if(done||started||unavailable)return;
-   started=true;box.classList.add('playing50');clearTimeout(timer);
-   timer=setTimeout(end,11000);fit()
+  if(!box.isConnected)return end();
+  box.classList.add('playing50');if(host)host.classList.add('playing87');
  };
- const fallback=()=>{
-   if(done||unavailable)return;
-   unavailable=true;v.pause();v.hidden=true;box.classList.remove('cinema51','playing50');
-   clearTimeout(timer);timer=setTimeout(end,1000)
- };
- timer=setTimeout(fallback,6000);
- v.onerror=fallback;v.src=base+(vertical?'mobile':'desktop')+'.mp4';box.prepend(v);v.play().catch(fallback)
+ timer=setTimeout(end,9000);
+ v.src=base+'energy87.mp4';box.prepend(v);v.play().catch(end)
 }
 function adorn(scope){
  const labels=[[/all.rounder/,'allrounder'],[/rankings?/,'rank'],[/checkpoints?|phase/,'phase'],[/wicket|stumps/,'wicket'],[/humidity|dew/,'dew'],[/temperature/,'temperature'],[/wind/,'wind'],[/rain/,'rain'],[/weather/,'weather'],[/pitch/,'pitch'],[/boundary/,'boundary'],[/brier|calibration/,'brier'],[/matchpulse/,'pulse'],[/bowler/,'bowler'],[/batter/,'batter'],[/players|teams/,'people'],[/lineup/,'lineup'],[/news/,'news'],[/history|historical/,'history'],[/innings|runs/,'runs'],[/odds|probability/,'win'],[/chase|target/,'chase'],[/ground|stadium|venue/,'ground'],[/providers|api /,'api'],[/quota|budget/,'budget'],[/alerts/,'alerts'],[/validation/,'validation'],[/training|learning/,'retraining'],[/settings|configuration/,'settings'],[/security|access/,'secure'],[/members|customers|users/,'users'],[/subscriptions/,'subscriptions'],[/software|upgrade/,'updates'],[/engines|intelligence/,'engine'],[/delivery|next ball/,'ball'],[/audit/,'audit'],[/last update|latency/,'latency']];
@@ -427,20 +409,7 @@ function adorn(scope){
   if(type)node.insertAdjacentHTML('afterbegin',icon(type,node.matches('h2,h3')?20:16));
  }
 }
-// Keep the approved silhouette on every surface. Depth is drawn inside the mark.
-function brand53(){
- const mark=one('.brand>svg');if(!mark)return;
- const path='M15 3H47L42 12H20L9 32L3 22Z M19 17H38L33 26H14Z M12 31H30L40 31L35 40H7Z';
- mark.classList.add('emblem53');mark.setAttribute('aria-hidden','true');
- mark.innerHTML='<defs><linearGradient id="green53" x2="0.34" y2="1"><stop stop-color="#78f8ce"/><stop offset=".36" stop-color="#06b783"/><stop offset=".68" stop-color="#059b73"/><stop offset="1" stop-color="#01664d"/></linearGradient>'+
-  '<linearGradient id="gold53"><stop stop-color="#ffe6ae" stop-opacity="0"/><stop offset=".5" stop-color="#ffdf90"/><stop offset="1" stop-color="#ffeaaf" stop-opacity="0"/></linearGradient>'+
-  '<clipPath id="cut53"><path d="'+path+'"/></clipPath></defs>'+
-  '<path d="'+path+'" fill="#034437" transform="translate(0,2.2)"/><path d="'+path+'" fill="url(#green53)" stroke="#42dab2" stroke-width=".45"/>'+
-  '<path d="M15 4H45 M19 18H36 M13 32H38" stroke="#d6ffea" stroke-opacity=".64" stroke-width="1.25"/>'+
-  '<g clip-path="url(#cut53)"><path d="M-16 0H2L-9 44H-27Z" fill="url(#gold53)" class="goldRay53"/></g>';
-}
 function wire(){
- brand53();
  D.addEventListener('error',e=>{if(e.target.matches?.('img.mini50'))e.target.remove()},true);
  if(role==='signin'){motion();return}
  D.body.insertAdjacentHTML('beforeend','<svg aria-hidden="true" width="0" height="0" style="position:absolute"><defs><linearGradient id="metal50" x2=".5" y2="1"><stop stop-color="#fff"/><stop offset=".28" stop-color="#8699b2"/><stop offset=".53" stop-color="#fbfdff"/><stop offset=".72" stop-color="#8796af"/><stop offset="1" stop-color="#d6e5fc"/></linearGradient></defs></svg><dialog id="prefs50" aria-labelledby="label50"></dialog>');
@@ -456,11 +425,7 @@ function wire(){
  });
  dialog.onclose=()=>{videoEnd?.();if(preview)apply(preview);dialog.textContent='';revision++};
  if(visitor){
-  const film=()=>{const h=one('.heroCopy');if(h&&!one('[data-film51]',h))h.insertAdjacentHTML('beforeend','<button type="button" data-film51>'+icon('play',16)+'Play intro</button>')};
-  D.addEventListener('scores50',film);D.addEventListener('appearance50',()=>queueMicrotask(film));
-  const main=one('#board');
-  if(main)new MutationObserver(film).observe(main,{childList:true});
-  film();
+  D.addEventListener('scores50',()=>intro());
   one('.top')?.insertAdjacentHTML('beforeend','<button type="button" class="change50" title="Settings · Appearance" aria-label="Appearance / Theme">'+icon('paint',20)+'<span>Appearance</span></button>');
   one('.change50')?.addEventListener('click',()=>open())
  }
@@ -477,12 +442,12 @@ function wire(){
  const interact=()=>{wasIntent=true;videoEnd?.()};
  // Collapsing the inline film before pointerup can move a match tile out
  // from under the pointer. Dismiss once the click has a stable target.
- D.addEventListener('pointerdown',e=>{if(!e.target.closest?.('.intro50'))wasIntent=true},true);
- D.addEventListener('click',e=>{if(!e.target.closest?.('.intro50'))interact()},true);
+ D.addEventListener('pointerdown',e=>{if(!e.target.closest?.('.intro50,[data-film51]'))wasIntent=true},true);
+ D.addEventListener('click',e=>{if(!e.target.closest?.('.intro50,[data-film51]'))interact()},true);
  D.addEventListener('pointercancel',interact,true);
- D.addEventListener('keydown',e=>{if(!e.target.closest?.('.intro50'))interact()},true);
+ D.addEventListener('keydown',e=>{if(!e.target.closest?.('.intro50,[data-film51]'))interact()},true);
  D.addEventListener('wheel',interact,{passive:true});
- D.addEventListener('click',e=>{if(e.target.closest('[data-film51]')){videoEnd?.();intro(true)}});
+ D.addEventListener('click',e=>{if(e.target.closest('[data-film51]')){wasIntent=true;if(videoEnd)videoEnd();else intro(true)}});
  D.addEventListener('visibilitychange',()=>{if(D.hidden)videoEnd?.()});
  addEventListener('pagehide',()=>videoEnd?.());
  addEventListener('pageshow',e=>{if(e.persisted)sync()});

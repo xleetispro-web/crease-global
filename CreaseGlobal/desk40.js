@@ -216,17 +216,19 @@ export async function open(view,ui){
    g={...g,...await remote('check').catch(()=>({}))}
   }
   const target={tag:g.latest,digest:g.digest}
+  // Routing metadata belongs to the signed-update reader, not the changelog.
+  const notes=(g.notes||'').split(/\r?\n/).filter(line=>!/^CreaseBase [a-f0-9]{64} [A-Za-z0-9_.-]+\.zip\s*$/.test(line)).join('\n').trim()
   const blocked=pending||!g.configured||g.latest==='v'+g.version||g.busy||!g.compatible||!!g.schedule||!u.ok||!!u.approval
   const change=(action,label,fields={})=>confirmAction(label,current=>remote(action,{current,...fields}))
   const plan=g.schedule?N('Scheduled '+g.schedule.approved[0]+' · '+at(g.schedule.at))+B('cancelPlan','Cancel scheduled install'):
     inp('installAt','Optional installation time within 24 hours','','datetime-local')+B('schedule','Schedule this release',false,blocked)
   render('Software Updates',P('Installed release',metrics({'Crease Global':g.version,'Integrity':u.ok?'Verified':'Check files','Free space':fmt(u.free)+' MiB','Backup':u.backup||'Before update'})+more('Verify installation',table(['Check','Result'],Object.entries(runtime)))+N('Rollback · '+(u.rollback?'Available':'No verified rollback available')+' · '+(u.status==='Healthy'?'Healthy since '+at(u.at):u.status)))+
    P('GitHub releases',N('Latest · '+(g.latest||'Check required')+' · '+at(g.checked)+' · '+(g.latest==='v'+g.version?'Up to date':g.compatible?'Update available · signature checked before install':'No compatible release found'))+
-    N('Public releases can be checked without a token. '+(g.reader?'Private reader configured.':'Private releases need a read-only reader.'))+
+    N(g.compatible?'Confirm once to download, verify, back up and restart.':g.reader?'Private reader configured.':'Public releases are available without a token.')+
     (retry?N('Original version retained. Verify the backup issue below. Retry downloads a freshly verified release and keeps the previous staging copy.'):'')+
     '<output id="releaseProgress" role="status">'+E(g.progress==='Idle'?'':g.progress+' · ')+E(u.status==='No approved release'?'No install requested':u.status)+'</output>'+
-    A(B('check44','Check for updates',false,!g.configured||g.busy)+B('get44',retry?'Retry signed update':'Install update',true,blocked))+
-    '<pre style="white-space:pre-wrap">'+E(g.notes||'')+'</pre>'+
+    A(B('check44','Check for updates',false,!g.configured||g.busy)+B('get44',retry?'Retry signed update':'Install update'+(g.compatible&&g.latest?' '+g.latest:''),true,blocked))+
+    (notes?'<pre style="white-space:pre-wrap">'+E(notes)+'</pre>':'')+
     (g.configured?plan+A(B('auto44',g.auto?'Disable daily checks':'Enable daily checks')):'')+
     table(['Time','Update activity'],g.events.slice().reverse().map(x=>[at(x.at),x.message])))+
    P('Local recovery',(u.approval?N(u.available)+N(u.notes)+B('install','Install approved local package',true):'')+A(B('rollback','Rollback',false,!u.rollback)+B('refresh','Refresh status'))+N('Only signed, compatible packages may be applied. Training stays separate. Recovery runs if startup checks fail.'))+

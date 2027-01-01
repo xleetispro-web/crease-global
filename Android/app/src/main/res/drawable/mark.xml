@@ -1,5 +1,4 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#090b0c" android:pathData="M0,0H108V108H0Z"/>
-    <path android:fillColor="#f3d58b" android:pathData="M42,29H82L76,40H48L34,65L27,53Z"/>
-    <path android:fillColor="#d8b56a" android:pathData="M47,46H70L64,57H41Z M38,64H61L68,76H31Z"/>
-</vector>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/obsidian"/>
+    <foreground android:drawable="@drawable/crease_mark"/>
+</adaptive-icon>

@@ -103,8 +103,7 @@
       '<small class="meta87">'+(f.title?escape(f.title)+' · ':'')+matchDate(f)+'</small><div class="teams">'+score(f)+'</div>'+
       win69(f,null,true)+(f.status==='Live'||f.status==='Upcoming'?'<small class="time69">'+minute69(f)+'</small>':'')+
       (f.toss&&!f.scheduleOnly?'<small class="toss87">'+escape(f.toss)+'</small>':'')+
-      '<div class="bottom"><b>'+escape(f.result||f.venue||'Venue pending')+'</b><div>'+(f.result&&f.venue?escape(f.venue)+' · ':'')+
-      (f.received?'Received '+age53(f.received):'Update time unavailable')+'</div>'+icon('next')+'</div></a>';
+      '<div class="bottom"><b>'+escape(f.result||f.venue||'Venue pending')+'</b><div>'+(f.result&&f.venue?escape(f.venue):'')+'</div>'+icon('next')+'</div></a>';
   }
   function filters47(){
     if(!el('team')){
@@ -455,7 +454,7 @@
     const keys=key54(a),context=notes60(f),who=x?.roles,hasPair=who?.striker&&who?.bowler;
     if(!keys.length&&pre)keys.push(...key60(f));
     const block=(k,v)=>'<section><h3>'+k+'</h3>'+v+'</section>';
-    const date=live&&!replay?(f.periods?.length?'Score received '+age53(f.received):'Live score unavailable'):matchDate(f);
+    const date=live&&!replay?(f.periods?.length?delayed(f)?'Last score · '+age53(f.received):'Live score':'Live score unavailable'):matchDate(f);
     const pending=summaries54.get(f.id);
     const next64=a?.windows?.next;
     const read=read81(f);
@@ -751,8 +750,8 @@
     const items=(list,tab)=>list.map(f=>'<a class="row87" href="'+href87(f,tab)+'"><div><b>'+escape(f.teams?.join(' v ')||f.title)+'</b><small>'+join(f.league,f.format,f.result||f.displayStatus||f.pause||(delayed(f)?'Delayed':f.status))+'</small></div>'+icon('next')+'</a>').join('');
     const none=hint('No published fixtures in this selection.');
     if(active==='Settings')return back+pageTitle87('Settings & privacy',app87()?'Android · '+app87():'Web edition')+
-      zone('home','My Account',member?'<a href="/account">Open my account →</a>':hint('Guest viewing · account access is not enabled on this site.'))+
-      zone('globe','Your preferences','<button data-prefs87>Time zone & appearance</button>'+hint('Match favourites use this device. Alerts only run while this page is open. Licensed scores expire automatically.')+
+      zone('home','My Account',member?'<a href="/account">Open my account →</a>':hint('You’re browsing as a guest.'))+
+      zone('globe','Your preferences','<button data-prefs87>Time zone & appearance</button>'+hint('Match favourites use this device. Alerts only run while this page is open.')+
       '<button data-clear87>Clear saved matches</button><p role="status" id="cleared87"></p>'+(member?'<a href="/privacy">Privacy notice</a>':'')+
       (app87()&&centre.version?hint('Published version '+escape(centre.version)+' · Minimum supported '+escape(centre.minimum)):''));
     if(active==='Saved'){
@@ -765,12 +764,12 @@
     if(['Men','Women','Players'].includes(active)){
       const ranking=active!=='Players',team=ranking?rows.filter(f=>f.gender===(active==='Men'?'male':'female')):rows;
       return back+pageTitle87(ranking?'ICC Rankings · '+active:'Player history','Squads & records')+
-        (ranking?hint('A complete licensed ICC table is unavailable. Check player profiles for dated discipline and format rankings.'):hint('Choose a squad, then open a player for covered formats and history.'))+(items(team,'Squads')||none)
+        (ranking?hint('ICC rankings are unavailable. See player profiles for individual rankings.'):hint('Choose a squad, then open a player for covered formats and history.'))+(items(team,'Squads')||none)
     }
     if(active==='News'){
       const source=rows.map(summary54).filter(x=>x.news71?.length);
       return pageTitle87('Cricket news','Team updates')+(centre.news===false?hint('Team news is disabled.'):
-        (source.map(spotlight71).join('')||hint('No verified headlines in this snapshot. Open a match to check its team updates.'))+items(rows,'Overview'))
+        (source.map(spotlight71).join('')||hint('No new team news.'))+items(rows,'Overview'))
     }
     const key={Series:'league',Teams:'teams',History:'teams',Venues:'venue'}[active],groups=new Map();
     for(const f of rows)for(const name of [f[key]].flat().filter(Boolean)){
@@ -782,15 +781,8 @@
     return back+pageTitle87(active==='History'?'Team history':active,'In the current fixture list')+
       ([...groups].sort(([a],[b])=>a.localeCompare(b)).map(([name,v],i)=>'<details class="group87" data-keep="group'+i+'"><summary>'+name+' · '+v.length+'</summary>'+items(v,key==='league'?'Series':key==='teams'&&active!=='History'?'Squads':'Overview')+'</details>').join('')||none)
   }
-  // Original stitched ball, drawn once. No external artwork or unlicensed team marks.
-  const emblem87='<svg class="emblem87" viewBox="0 0 410 210" fill="none" aria-hidden="true"><defs>'+
-    '<radialGradient id="leather87" cx=".3" cy=".16" r=".81"><stop stop-color="#6f5632"/><stop offset=".29" stop-color="#382c1b"/><stop offset=".77" stop-color="#161512"/><stop offset="1" stop-color="#090a0b"/></radialGradient>'+
-    '<linearGradient id="stitch87" x2=".7" y2="1"><stop stop-color="#fff0bd"/><stop offset=".5" stop-color="#c69e59"/><stop offset="1" stop-color="#584324"/></linearGradient></defs>'+
-    '<g transform="translate(248 106) rotate(-32)" stroke="url(#stitch87)">'+
-    [104,126,161,195].map(r=>'<circle r="'+r+'" opacity=".22"/>').join('')+
-    '<circle r="81" fill="url(#leather87)" stroke-width="1.5"/><path d="M-80 0 Q-16 -49 80 0" stroke-width="2.5"/>'+
-    [-12,-8,-4,4,8,12].map(y=>'<path d="M-79 '+y+' Q-16 '+(y-49)+' 79 '+y+'" stroke-dasharray="4 3" stroke-linecap="round" stroke-width="1.4"/>').join('')+
-    '<path d="M-64 -39Q-3 -98 59 -46" opacity=".36"/><ellipse rx="210" ry="55" stroke-dasharray="360 330" opacity=".64"/><circle cx="105" cy="48" r="3" fill="#f3d58b"/></g></svg>';
+  const emblem87='<button type="button" class="emblem87" data-film51 aria-label="Play Crease animation">'+
+    '<img src="/guest/ui50/crease87.webp" alt="Crease" width="896" height="896" fetchpriority="high"></button>';
   function home47(){
     const s=data.sections,live=s.Live?.count||0,up=s.Upcoming,reported=data.openData?itemList(data.reported):s.Completed;
     const rows=[...(s.Live?.items||[]),...(up?.items||[]),...(reported?.items||[])].filter(visible87);
@@ -802,7 +794,7 @@
     }
     if(!['Featured','Intelligence'].includes(active))return browse87(rows);
     const ai=active==='Intelligence';
-    const head='<section class="mast87">'+emblem87+'<div><small>'+icon('live')+' CREASE GLOBAL</small><h1>'+(ai?'AI intelligence':'Match centre')+'</h1><p>'+(ai?'Open Sixth Sense for the evidence behind each forecast.':'Cricket intelligence · '+escape(CG50.zone.replaceAll('_',' ')))+'</p>'+
+    const head='<section class="mast87">'+emblem87+'<div><small>'+icon('live')+' CREASE GLOBAL</small><h1>'+(ai?'AI intelligence':'Match centre')+'</h1><p>'+(ai?'Open Sixth Sense for the evidence behind each forecast.':'Live scores, fixtures and results')+'</p>'+
       '<a href="#Live">Explore matches '+icon('next')+'</a><a href="#Series">Series</a></div></section>';
     const focus=homeGrid54(s,up,reported,live);
     const news=picks54.map(summary54).filter(x=>x.news71?.length).slice(0,2);
@@ -886,7 +878,7 @@
       '<div class="skyCells49">'+block('Humidity',val(s.humidity,'%'))+block('Wind',val(s.wind,' km/h')+(Number.isFinite(s.gust)?' · gust '+val(s.gust,' km/h'):''))+block('Rain chance',rainLabel)+'</div>'+
       '<div class="skyDew49 dew53"><span>'+dew62(s.rain>0?null:s.dew)+' Dew risk · estimate</span><b>'+(s.rain>0?'Rain · dew unclear':level)+'</b></div>'+share+
       hint((s.why?escape(s.why)+'. ':'')+(Number.isFinite(s.chance)?'':'Rain chance unavailable. ')+(Number.isFinite(s.rain)?'Forecast precipitation '+val(s.rain,' mm')+' · '+time(s.fromTime??s.valid)+'–'+time(s.end??(s.valid+3600))+'.':Number.isFinite(s.chance)?'Precipitation window '+time(s.fromTime??s.valid)+'–'+time(s.end??(s.valid+3600))+'.':''))+
-      hint((disconnected?'Offline · saved forecast. ':'')+'Forecast checked '+age53(g.checked)+'. '+(g.checkInterval===3600?'Hourly checks during play. ':'')+'No verified ground observation. Dew risk is qualitative.')+
+      hint((disconnected?'Offline · saved forecast. ':'')+'Forecast checked '+age53(g.checked)+'. '+'No verified ground observation. Dew risk is qualitative.')+
       explain('weather49','Dew point & sources',hint('Fetched '+full(s.fetched)+' · '+escape(tz))+hint('Dew point '+val(s.point,'°C')+' · cloud '+val(s.cloud,'%')+
       ' · '+(s.dawn?'near sunrise':s.day===true?'daylight':s.day===false?'night':'light unknown')+(personal&&s.slot===-1?' · recent precipitation ':' · previous 2h forecast precipitation ')+val(s.recentRain,' mm'))+
       hint('This estimate uses the temperature gap, wind, cloud and sunlight. It cannot confirm moisture on the grass or ball. No adjustment to the official prediction.')+
@@ -897,8 +889,8 @@
       '<small>'+(clock53?'My time · ':'Ground time · ')+escape(tz)+'</small>');
   }
   const stamp=f=>f.origin==='cricsheet'?(replay?'Historical replay':'Archived result')+' · '+matchDate(f):
-    f.origin?(f.scheduleOnly?'Calendar only':'Reported result')+' · '+(f.received?'Checked '+when(f.received):'Selected schedule'):
-    (delayed(f)?'Last known score · ':'Updated ')+when(f.received,!delayed(f)&&f.status==='Live');
+    f.origin?(f.scheduleOnly?'Calendar only':'Reported result')+' · '+matchDate(f):
+    delayed(f)&&f.received?'Last known score · '+when(f.received):matchDate(f);
   const outcome=v=>(v.wicket?'W':'')+(v.wide?'Wd':v.noball?'Nb':'')+(v.runs||(!v.wicket?'0':''));
   // Check both the HTTP snapshot and stream against the currently accepted score.
   function projected53(f){
@@ -917,10 +909,9 @@
     const description=b?join(pair,b.wicket?'Wicket':'',Number.isFinite(b.runs)?b.runs+' run'+(b.runs===1?'':'s'):'',b.extras?b.extras+' extras':'',b.wide?'Wide':b.noball?'No ball':''):'';
     // Age text updates in place. Do not rebuild a match DOM every second.
     const message=a?'Forecast issued '+age53(a.published):delayed(f)||disconnected?'Predictions paused':'';
-    const status=disconnected?'Reconnecting':delayed(f)?'Last score':stream?.readyState===1?'Live updates':'Auto-refresh';
+    const status=disconnected?'Reconnecting':delayed(f)?'Last score'+(f.received?' · '+age53(f.received):''):!f.periods?.length?'Awaiting the first score':'';
     return (description?'<div class="delivery53"><b>Last ball</b><span>'+description+'</span></div>':'')+
-      '<div class="fresh">'+icon('clock')+status+(f.source66==='Roanuz'?' · Roanuz':'')+' · '+(f.periods?.length?(delayed(f)?when(f.received)+' · ':'Received ')+age53(f.received):'Live score unavailable')+
-      ' <span class="inference53 '+(a?'ready53':'')+'">'+message+'</span></div>'
+      (status||message?'<div class="fresh">'+icon('clock')+status+(message?' <span class="inference53 '+(a?'ready53':'')+'">'+message+'</span>':'')+'</div>':'')
   }
   // The provider's current roles and the last ball describe different points in play.
   function roles54(a,f={}){
@@ -1170,12 +1161,9 @@
       return rows.length?hint('Forecast · '+when(w.valid)+' · '+join(...rows))+hint('Issued '+when(w.issued)+' · display only. Ground dew unknown.'):'';
     }).join('');
     const last=f.deliveries||[];
-    const clocks=f.lane52?explain('times53','Score and forecast times',hint('Received '+when(f.received)+' · provider update '+(f.stamp?when(f.stamp):'unavailable'))+
-       hint('Provider update time can be a correction. Delivery occurrence time is unverified.')+
-       (a?hint('Innings '+escape(f.innings)+' · next attempt '+escape(a.attempt)+' · forecast published '+when(a.published)):'')+hint('Times shown in '+escape(CG50.zone))):'';
     const info=hint(escape(f.venue||'Venue unavailable')+' · '+matchDate(f))+(f.toss?hint('Toss · '+escape(f.toss)):'')+
       (ground?hint('Cricsheet · median '+escape(ground.median)+' runs in '+escape(ground.n)+' first innings through '+escape(ground.latest)+' · '+(ground.division==='female'?'women’s':'men’s')+' T20 only.'):'')+
-      hint('No verified pitch report.')+clocks;
+      hint('No verified pitch report.');
     const x=a?.pulse?.id===a?.id?a?.pulse:null;
     const log=last.length?explain('balls','Recent deliveries · '+last.length,'<ol class="log">'+[...last].reverse().map(b=>'<li><b>'+escape(b.slot)+'</b><span>'+escape(b.bowler)+' to '+escape(b.batter)+'<small>'+escape(b.result)+'</small></span><strong>'+escape(outcome(b))+'</strong></li>').join('')+'</ol>'):'';
     const roster=players(f);
@@ -1213,9 +1201,9 @@
     const evidence=x?.facts?.find(v=>typeof v==='string'&&v.trim());
     if(evidence)return evidence;
     if(a&&check54(a))return joinSafe50(a.insight50,language==='hi');
-    if(f.status==='Live'&&(f.pause||f.revised||delayed(f)))return 'Waiting for a fresh, consistent score.';
+    if(f.status==='Live'&&(f.pause||f.revised||delayed(f)))return f.pause?'Forecast paused.':f.revised?'Revised target pending.':'Scores delayed.';
     if(f.status==='Upcoming')return f.toss||meeting60(f)||(xi60(f)?'Playing XIs received.':'Playing XI not announced');
-    return f.status==='Completed'?f.result||'Play complete.':'Waiting for a verified reading.'
+    return f.status==='Completed'?f.result||'Play complete.':'Forecast pending.'
   }
   function quick54(f,a,why){
     if(!a)return zone('clock','Forecast unavailable',hint(escape(why)),'held54');
@@ -1670,7 +1658,7 @@
     const required=eq.remaining>0&&Number.isInteger(eq.required)&&f.format!=='Hundred'?(6*eq.required/eq.remaining).toFixed(2):'';
     return '<div class="rates87">'+join(rate&&'CRR '+rate,required&&'RRR '+required,
       f.revised||f.allocation69?.revised?'Revised conditions':'')+
-      (f.timing83?.applied?' · Applied '+when(f.timing83.applied,true):'')+'</div>'
+      '</div>'
   }
   function matchTools87(f){
     const starred=star87().includes(String(f.id));
@@ -1782,10 +1770,10 @@
         (rz&&a?quick54(f,a,'')+numbers47(a,'')+over47(f,a)+ahead47(f,a):'')+classic;break;
       default:{
         const weather=f.weatherNote69;
-        const sky=f.weather49?weather49(f,null):zone('weather','Weather',weather?escape(weather.text)+hint('Received '+age53(weather.received)+' · dew unconfirmed'):hint('Weather and dew unavailable.'));
+        const sky=f.weather49?weather49(f,null):zone('weather','Weather',weather?escape(weather.text)+hint('Dew unconfirmed'):hint('Weather and dew unavailable.'));
         body=rz?'<div class="hub69"><div class="stack">'+win69(f,a)+insight69(f,a)+matchup69(f)+
           (a?quick54(f,a,'')+ahead47(f,a):'')+(centre.news===false?'':spotlight71(f))+'</div><aside class="stack">'+
-          toss+venue69(f)+sky+audit71(f)+'</aside></div>'+players69(f,true):classic;
+          toss+venue69(f)+sky+'</aside></div>'+players69(f,true):classic;
       }
     }
     return matchTools87(f)+scoreboard(f)+rates87(f)+heading+tabs+panel62(f)+'<div class="content87">'+body+'</div>'
@@ -1826,16 +1814,6 @@
   function spotlight71(f){
     const news=(f.news71||[]).filter(z=>z.kind==='squad'&&z.source==='Roanuz · team update'&&!z.link||z.link?.startsWith('https://www.icc-cricket.com/'));
     return '<section class="panel sheet69"><h2>Team news</h2>'+(news.map(z=>'<article class="note71"><small>'+escape(z.at?new Date(z.at*1000).toLocaleString():z.date)+' · '+escape(z.source)+'</small><p>'+escape(z.text)+'</p>'+(z.link?'<a rel="noopener noreferrer" target="_blank" href="'+escape(z.link)+'">Read at '+escape(z.source)+' ↗</a>':'')+'</article>').join('')||hint('No verified team update for this fixture yet.'))+hint('Reports are context. Selection follows the confirmed XI.')+'</section>'
-  }
-  function audit71(f){
-    const c=f.coverage71;
-    if(!c)return '';
-    return '<details class="panel audit71" data-keep="audit71"><summary>Forecast record · '+(c?c.issued+' issued':'Awaiting play')+'</summary>'+
-      hint('Roanuz · '+(delayed(f)?'Last known state':'Last feed receipt')+' '+age53(f.received))+
-      (c?hint('Next delivery · '+c.observed+' distinct targets with a forecast / '+c.attempts+' deliveries · '+c.pending+' pending · '+c.missed+' missed · '+c.withdrawn+' withdrawn')+
-        hint('Independent settlements not available in this feed.')+
-        (c.n?hint('Wicket Brier · '+c.descriptive.toFixed(5)+' on '+c.n+' comparisons · lower is better. Timing unverified, descriptive only.'):hint('No scored sample yet.')):hint('Evaluation begins with supported deliveries.'))+
-      '</details>'
   }
   // The provider may reorder reserves every refresh. Preserve the official
   // XI order and sort the remaining names without mutating shared match data.
@@ -2255,7 +2233,7 @@
     if (data.unavailable) {
       dismiss54();
       filters.hidden=true;
-      html=!id&&['More','Settings','Saved'].includes(active)?browse87([]):'<h1>Match centre</h1><p>Public fixture coverage is not available yet. This page checks for updates automatically.</p>'+
+      html=!id&&['More','Settings','Saved'].includes(active)?browse87([]):'<h1>Match centre</h1><p>No fixtures available right now.</p>'+
         '<button data-retry50="1">Check again</button>';
     } else if (id) {
       if(tab69==='Graphs'&&data.match&&centre.graphs!==false)loadCurve87(data.match);
@@ -2293,6 +2271,9 @@
     if(reuse)nextBio.replaceWith(prevBio);
     else if(nextBio)nextBio.render86=nextBio.innerHTML;
     const scroll87=board.querySelector('.nav69')?.scrollLeft||0;
+    // Keep a playing clip attached across a score repaint, including its current time.
+    const mark=board.querySelector('.emblem87'),slot=tree.content.querySelector('.emblem87');
+    if(mark&&slot)slot.replaceWith(mark);
     last=html;board.replaceChildren(tree.content);
     const strip=board.querySelector('.nav69'),chosen=strip?.querySelector('[aria-pressed=true]');
     if(chosen){strip.scrollLeft=scroll87;if(chosen.offsetLeft<scroll87||chosen.offsetLeft+chosen.offsetWidth>strip.clientWidth+scroll87)
@@ -2350,7 +2331,7 @@
     }
     const label=board.querySelector('[data-start50]');if(!label||!data)return;
     const n=Number(label.dataset.start50)-now();
-    label.textContent=n<=0?'Awaiting provider confirmation':Math.floor(n/3600)+'h '+Math.floor(n%3600/60)+'m to scheduled start';
+    label.textContent=n<=0?'Awaiting confirmation':Math.floor(n/3600)+'h '+Math.floor(n%3600/60)+'m to scheduled start';
     if(Math.abs(Date.now()/1000-now())>120)label.textContent+=' · Device clock differs from server'
   }
   let currentZone53=CG50.zone;
@@ -2488,7 +2469,7 @@
         retryFeed=performance.now()+wait;pauseDetail54=retryFeed;
         events(false);disconnected=true;
         if(data)paint();else board.innerHTML=last='';
-        alertText('Update limit reached. Retrying in '+Math.ceil(wait/1000)+' seconds.');return
+        alertText('Scores are temporarily unavailable. Reconnecting…');return
       }
       if ([401,403,404,503].includes(res.status)) {
         document.dispatchEvent(new Event('scores50'));

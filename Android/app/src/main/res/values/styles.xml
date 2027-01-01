@@ -1,4 +1,5 @@
 <resources>
+    <color name="obsidian">#050607</color>
     <style name="Obsidian" parent="android:style/Theme.Material.NoActionBar">
         <item name="android:windowBackground">#050607</item>
         <item name="android:colorAccent">#d8b56a</item>

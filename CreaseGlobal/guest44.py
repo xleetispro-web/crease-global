@@ -689,7 +689,7 @@ def render(content,respond,local,interactive=False,members=False):
 <link rel="stylesheet" href="/publicbase41.css"><link rel="stylesheet" href="/view34.css?v='''+VERSION+'''">'''+script+'''</head>
 <body><a class="skip" href="#matches">Skip to matches</a>
 <header><div class="wrap top"><a class="brand" href="/">
-<svg viewBox="0 0 48 44" width="37" height="40" aria-hidden="true"><path d="M15 3H47L42 12H20L9 32L3 22Z M19 17H38L33 26H14Z M12 31H30L40 31L35 40H7Z" fill="currentColor"/></svg><strong>CREASE</strong><span>GLOBAL</span></a><div class="links47"><a href="/">Matches</a><a href="/?archive=1">Archive</a></div><a class="home" href="/">Match centre</a></div></header>
+<i class="mark87" aria-hidden="true"></i><strong>CREASE</strong><span>GLOBAL</span></a><div class="links47"><a href="/">Matches</a><a href="/?archive=1">Archive</a></div><a class="home" href="/">Match centre</a></div></header>
 <main id="matches" class="wrap" tabindex="-1">
 <div id="notice" role="status" hidden></div><div id="filters" hidden></div>
 <div id="board">'''+body+'''</div></main>

@@ -85,8 +85,8 @@ def html():
     body=guest44.render('',lambda _,body,kind:body,False,True,False)
     with closing(sqlite3.connect(Path(scratch.name)/'crease.db')) as c, c:
         style50.init(c)
-        style50.put(c,'site',dict(style50.SITE,introMode='off',centre87=dict(banner='QA preview · Synthetic fixtures · No live feed')))
-    return style50.page(body,'visitor')
+        style50.put(c,'site',dict(style50.SITE,introMode='first-session'))
+    return style50.page(body,'visitor').replace(b'<title>',b'<title>Sample fixtures | ')
 
 class Preview(BaseHTTPRequestHandler):
     def log_message(self,*args):pass
@@ -94,6 +94,15 @@ class Preview(BaseHTTPRequestHandler):
         if self.headers.get('Host') not in (f'127.0.0.1:{self.server.server_port}',f'localhost:{self.server.server_port}'):return self.send_error(403)
         u=urlsplit(self.path)
         name=u.path.removeprefix('/guest/ui50/').lstrip('/')
+        if u.path.startswith('/guest/ui50/') and name in ('small87.webp','crease87.webp','energy87.mp4','manifest.json'):
+            def media_response(status,headers):
+                self.send_response(int(status[:3]))
+                for k,v in headers:self.send_header(k,v)
+                self.end_headers()
+            env={'PATH_INFO':u.path}
+            if 'Range' in self.headers:env['HTTP_RANGE']=self.headers['Range']
+            self.wfile.write(b''.join(style50.asset(env,media_response)))
+            return
         if name in ('publicbase41.css','view34.css','view34.js','look50.js','look50.css'):
             body=(ROOT/name).read_bytes()
             kind='text/javascript' if name.endswith('js') else 'text/css'

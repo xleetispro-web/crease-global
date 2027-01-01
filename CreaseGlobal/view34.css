@@ -904,7 +904,20 @@ body.centre87{margin:0;background:var(--bg);padding-bottom:env(safe-area-inset-b
 .dock87 [aria-current]:after{content:'';position:absolute;bottom:-11px;height:2px;left:5%;width:90%;background:var(--accent)}
 #board .mast87{margin:0 0 26px;padding:32px 4%;position:relative;overflow:hidden;border:1px solid var(--line);background:linear-gradient(110deg,var(--surface) 40%,var(--chip50));border-radius:18px;isolation:isolate}
 [data-crease-theme=obsidian-gold] #board .mast87{background:radial-gradient(ellipse at 85% 95%,#282116 0%,transparent 49%),linear-gradient(112deg,#101315,#0c0e10);border-color:#393429}
-#board .emblem87{position:absolute;right:0;top:0;width:55%;height:100%;pointer-events:none;z-index:-1}
+#board .emblem87{
+ position:absolute;inset:0 0 0 auto;display:block;width:51%;height:100%;padding:0;border:none;overflow:hidden;
+ background:transparent;box-shadow:none;cursor:pointer;mask-image:linear-gradient(90deg,transparent,#000 23%)
+}
+#board .emblem87:focus-visible{outline:2px solid var(--accent);outline-offset:-5px}
+.emblem87 img,.emblem87 video,.emblem87 .film87{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.emblem87 img{top:-32%;height:170%;background:#0e0e0b;mask-image:radial-gradient(ellipse at center,#000 40%,transparent 76%)}
+.emblem87 .film87{background:radial-gradient(ellipse,#16130d,#090908 76%);opacity:0}
+.emblem87 video{mask-image:linear-gradient(90deg,transparent,#000 15%,#000 85%,transparent)}
+.emblem87.playing87 .film87{opacity:1}
+.emblem87.playing87 img{opacity:0}
+@media(prefers-reduced-motion:no-preference){:root:not([data-motion=off]) .emblem87 :is(img,.film87){transition:opacity .25s}}
+#board .mast87 h1,#board .mast87 p{max-width:52%}
+#board .mast87 a{position:relative}
 #board .mast87 h1,#board .heading87 h1{letter-spacing:-.045em;color:var(--text);font-size:clamp(32px,4.3vw,54px);line-height:1.07;margin:12px 0 9px;font-weight:680}
 #board .mast87 small,.heading87 small{font-size:11px;letter-spacing:2.3px;font-weight:680;color:var(--accent);text-transform:uppercase}
 #board .mast87 p{margin:0 0 20px;color:var(--sub);font-size:15px}
@@ -1014,10 +1027,12 @@ body.centre87{margin:0;background:var(--bg);padding-bottom:env(safe-area-inset-b
  #board .grid,.directory87{grid-template-columns:1fr;gap:11px}
  #board .mast87{padding:20px 16px}
  #board .mast87 h1{font-size:clamp(25px,6vw,31px)}
- #board .mast87 p{max-width:62%;font-size:12px;margin-bottom:15px}
+ #board .mast87 p{max-width:54%;font-size:12px;margin-bottom:15px}
  #board .mast87 small{font-size:9px;letter-spacing:1.6px}
  #board .mast87 a{padding:0 12px;font-size:12px}
- #board .emblem87{width:258px;right:-61px;top:-15px;opacity:.82}
+ #board .emblem87{width:46%;height:66%;top:1%;mask-image:radial-gradient(ellipse,#000 65%,transparent 88%)}
+ #board .emblem87 img{width:138%;left:-19%;mask-image:none;background:transparent}
+ #board .emblem87 video{width:136%;left:-18%}
  #board .heading h2{font-size:18px}
  #board .heading{margin:17px 0 11px}
  #board .fixture{padding:14px}
@@ -1047,7 +1062,7 @@ body.centre87{margin:0;background:var(--bg);padding-bottom:env(safe-area-inset-b
  .grid87 text{font-size:20px}
 }
 @media(max-width:360px){
- #board .emblem87{width:211px;right:-56px}
+ #board .emblem87{width:44%}
  #board .mast87 h1{font-size:23px}
  .centre87 .dock87 a{font-size:9.5px;min-width:44px}
  .centre87 .top .brand span{font-size:10px}

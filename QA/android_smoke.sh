@@ -34,7 +34,7 @@ for i in $(seq 1 60); do
 done
 adb shell input keyevent 82
 adb reverse tcp:18786 tcp:18786
-adb install CreaseGlobal-1.0.0-qa.apk
+adb install CreaseGlobal-1.0.1-qa.apk
 app=com.creaseglobal.cricket.qa
 launch(){ adb shell am start -W -n "$app/com.creaseglobal.cricket.Centre"; sleep 4; }
 check(){

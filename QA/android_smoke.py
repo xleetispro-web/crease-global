@@ -1,9 +1,12 @@
 """Emulator-only customer DOM fixture. No data, provider or account access."""
-import json, time
+import json, sys, time
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from urllib.parse import urlsplit
 ROOT=Path(__file__).resolve().parents[1]/'CreaseGlobal'
+
+sys.path.insert(0,str(ROOT))
+import brand87
 
 class Shell(BaseHTTPRequestHandler):
     def do_GET(self):
@@ -28,15 +31,18 @@ class Shell(BaseHTTPRequestHandler):
               }
               setInterval(()=>{
                 const shown=s=>document.querySelector(s)?.getBoundingClientRect().width>0;
-                check('home',shown('.mast87 h1') && document.querySelector('.mast87 h1').textContent==='Match centre');
+                check('home',document.querySelector('.emblem87 img')?.naturalWidth>0 && shown('.mast87 h1') && document.querySelector('.mast87 h1').textContent==='Match centre');
                 check('more',shown('.directory87') && document.querySelector('.directory87').innerText.includes('Browse series'));
                 check('wide',shown('.directory87') && innerWidth>innerHeight);
-                check('version',navigator.userAgent.includes('CreaseGlobal/1.0.0-qa'));
+                check('version',navigator.userAgent.includes('CreaseGlobal/1.0.1-qa'));
               },250);
             </script></head>
-            <body><header><div class="wrap top"><a class="brand" href="/">Emulator QA</a></div></header>
+            <body><header><div class="wrap top"><a class="brand" href="/"><i class="mark87" aria-hidden="true"></i><strong>CREASE</strong><span>GLOBAL</span></a></div></header>
             <main class="wrap" id="matches"><div id="notice" hidden></div><div id="filters" hidden></div><div id="board"></div></main></body></html>'''
             kind='text/html'
+        elif path in ('/guest/ui50/crease87.webp','/guest/ui50/small87.webp'):
+            data=brand87.asset(path.split('/')[-1])
+            kind='image/webp'
         elif path=='/guest/feed':
             t=time.time()
             data=json.dumps(dict(now=t,until=t+120,sections={s:dict(items=[],count=0,pages=1,page=1) for s in ('Live','Upcoming','Completed')})).encode()

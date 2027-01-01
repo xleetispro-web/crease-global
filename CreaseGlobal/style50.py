@@ -184,8 +184,8 @@ def page(body,role):
     except (sqlite3.Error,ValueError,OSError):s=SITE
     config=html.escape(json.dumps(s,separators=(',',':')),quote=True)
     prefix='/guest/ui50/'
-    tags=('<link rel="icon" href="'+prefix+'mark.svg"><link rel="manifest" href="'+prefix+'manifest.json">'
-          '<meta property="og:image" content="'+prefix+'mark.svg"><link rel="stylesheet" href="'+prefix+'look50.css">'
+    tags=('<link rel="icon" href="'+prefix+'small87.webp"><link rel="manifest" href="'+prefix+'manifest.json">'
+          '<meta property="og:image" content="'+prefix+'crease87.webp"><link rel="stylesheet" href="'+prefix+'look50.css">'
           '<script src="'+prefix+'look50.js" data-surface="'+role+'" data-site="'+config+'"></script>')
     return body.replace(b'</head>',tags.encode()+b'</head>',1)
 
@@ -248,9 +248,11 @@ def asset(env,start):
         return send(status,data,typ+'; charset=utf-8',headers,300)
     if path=='manifest.json':
         return send(status,json.dumps(dict(name='Crease Global',short_name='Crease',start_url='/',display='standalone',
-             icons=[dict(src='/guest/ui50/mark.svg',sizes='any',type='image/svg+xml')])).encode(),'application/manifest+json',ttl=3600)
-    if path in ('mark.svg','favicon.ico'):
-        return send(status,b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 44"><path d="M15 3H47L42 12H20L9 32L3 22Z M19 17H38L33 26H14Z M12 31H30L40 31L35 40H7Z" fill="#00ae83"/></svg>','image/svg+xml',ttl=86400)
+             icons=[dict(src='/guest/ui50/small87.webp',sizes='320x320',type='image/webp')])).encode(),'application/manifest+json',ttl=3600)
+    if path in ('mark.svg','favicon.ico','small87.webp','crease87.webp'):
+        import brand87
+        name='crease87.webp' if path=='crease87.webp' else 'small87.webp'
+        return send(status,brand87.asset(name),'image/webp',ttl=604800)
     if path=='poster.png':
         with core.db() as c:
             sha=policy(c)['poster']
@@ -261,9 +263,12 @@ def asset(env,start):
                 except (TypeError,ValueError,sqlite3.Error):pass
         return empty()
     tag=path.removesuffix('.mp4') if path in ('mobile.mp4','desktop.mp4') else path if path.endswith('.webp') else ''
-    if tag not in MEDIA:return empty()
-    if tag not in cache:return empty()
-    data=cache[tag]
+    if path=='energy87.mp4':
+        import brand87
+        data=brand87.asset(path)
+    else:
+        if tag not in MEDIA or tag not in cache:return empty()
+        data=cache[tag]
     if tag.endswith('.webp'):return send(status,data,'image/webp',ttl=604800)
     headers=[('Accept-Ranges','bytes')]
     size=len(data)

@@ -1,6 +1,8 @@
 # Crease Global · Obsidian Gold review candidate
 
-Based on `a7bff4c594699b629a3ae82721d9de1539baf1ce` (source 20.86). The branch does not change the Windows application version, release channel or signed manifests. A publisher must assign a reviewed build identity before shipping, including a fresh client asset version.
+Based on `a7bff4c594699b629a3ae82721d9de1539baf1ce` (source 20.86). Windows candidate 20.87 uses the existing updater and the original publisher pin. The release notes in [QA/RELEASE-20.87.md](QA/RELEASE-20.87.md) restrict update discovery to the signed 20.86 base. Publish those notes only with a separately approved, sealed and rehearsed update through [RELEASE44](CreaseGlobal/RELEASE44.md). The Android workflow attests a review-only archive and the debug APK. Neither file is a Windows update.
+
+The supplied artwork is stored in `brand87.py` so the existing code-only delta can deliver all three files without a separate asset installation. The 11 KB mark is shared with the Android launcher. The home poster is about 57 KB. The 226 KB muted video runs inline with a still fallback. Custom member branding retains priority. Repeated automatic playback is suppressed by the current intro preference. The private owner can still inspect feed metrics. The customer page only flags delays, lost connections and relevant forecast timing.
 
 ## Change map
 
@@ -31,7 +33,7 @@ Use an isolated Windows checkout with the approved Windows runtime, matching Ope
 
 ```powershell
 Set-Location CreaseGlobal
-python -m unittest test_centre87 test_parity86 test_reports84 test_profiles83 test_closure80 test_experience53
+python -m unittest test_brand87 test_github44.ReleaseReader test_centre87 test_parity86 test_reports84 test_profiles83 test_closure80 test_experience53
 python -m unittest discover -p "test*.py"
 Set-Location ..
 python QA/preview.py --verify
