@@ -237,14 +237,24 @@ def _matches80(card,query):
     if q in _TEAM80:
         return any(words(name) in (_TEAM80[q],_TEAM80[q]+' women',_TEAM80[q]+' men') for name in card['teams'])
     return (any(q in words(name) for name in card['teams']) or
+            len(q)>=3 and any(q in words(str(card.get(k) or '')) for k in ('league','title','id')) or
             len(q)>=3 and any(q in words(name) for name in card.get('_xi80',())))
 
+def competition87(r):
+    if r.get('scope50') in ('Leagues','Domestic','International'):return r['scope50']
+    label=r.get('league') or ''
+    if re.search(r'\binternational\b|world cup|\btour of\b|\bt20i\b',label,re.I) or r.get('format') in ('T20I','Test','ODI'):return 'International'
+    if re.search(r'\bleague\b|big bash|\b(ipl|wpl|psl|bbl|wbbl|cpl)\b',label,re.I):return 'Leagues'
+    if re.search(r'\bdomestic\b|ranji|county|sheffield|vijay hazare|mushtaq',label,re.I):return 'Domestic'
+    return ''
 def _select(cards,query,history,now):
     if len(query)>512:raise ValueError()
-    q=parse_qs(query,max_num_fields=9,strict_parsing=True)
-    if set(q)-{'team','format','Live','Upcoming','Completed','division','league','days','zone'} or any(len(v)!=1 or len(v[0])>100 for v in q.values()):
+    q=parse_qs(query,max_num_fields=10,strict_parsing=True)
+    if set(q)-{'team','format','Live','Upcoming','Completed','division','league','days','zone','scope'} or any(len(v)!=1 or len(v[0])>100 for v in q.values()):
         raise ValueError()
     team=q.get('team',[''])[0].strip().casefold()
+    scope=q.get('scope',[''])[0]
+    if scope not in ('','International','Leagues','Domestic'):raise ValueError()
     fmt=q.get('format',[''])[0]
     league=q.get('league',[''])[0]
     category=q.get('division',[''])[0]
@@ -269,7 +279,7 @@ def _select(cards,query,history,now):
         page=q.get(phase,['1'])[0]
         if not re.fullmatch('[1-9][0-9]{0,5}',page):raise ValueError()
         filtered=[r for r in items if r['status']==phase and (not fmt or r.get('format')==fmt)
-                  and (not team or _matches80(r,team))]
+                  and (not scope or competition87(r)==scope) and (not team or _matches80(r,team))]
         def order(r):
             start=r.get('start') or 0
             # A toss or near start must reach page one even during a full league season.
@@ -402,7 +412,7 @@ def scheduled_match46(p,calendar,now):
     if packet and str(packet['match'].get('id'))==hits[0] and matches(packet['match']):return packet
 
 def read(p,key,query,now):
-    if key and query.startswith(('notes69=','player82=')):
+    if key and query.startswith(('notes69=','player82=','curve87=')):
         import rz_live66
         return rz_live66.public(p,key,query,now,None)
     # Filtering a live calendar must use the same licensed source as its first page.
@@ -672,14 +682,14 @@ def render(content,respond,local,interactive=False,members=False):
     script=f'<script src="/view34.js?v={VERSION}" defer></script>' if interactive else ''
     body=content or '<p role="status">Loading live matches, upcoming fixtures and recent results…</p><noscript>Enable JavaScript to see scores and forecasts.</noscript>'
     html='''<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cricket match centre · Crease Global</title>
 <meta name="description" content="Follow live cricket scores, upcoming fixtures, recent results and delivery forecasts for supported matches.">
-<meta name="theme-color" content="#081221">
+<meta name="theme-color" content="#050607">
 <link rel="stylesheet" href="/publicbase41.css"><link rel="stylesheet" href="/view34.css?v='''+VERSION+'''">'''+script+'''</head>
 <body><a class="skip" href="#matches">Skip to matches</a>
 <header><div class="wrap top"><a class="brand" href="/">
-<svg viewBox="0 0 48 44" width="37" height="40" aria-hidden="true"><path d="M15 3H47L42 12H20L9 32L3 22Z M19 17H38L33 26H14Z M12 31H30L40 31L35 40H7Z" fill="currentColor"/></svg><strong>CREASE</strong><span>GLOBAL</span></a><div class="links47"><a href="/">Matches</a><a href="/?archive=1">Archive</a></div><a class="home" href="/">Match centre</a></div></header>
+<i class="mark87" aria-hidden="true"></i><strong>CREASE</strong><span>GLOBAL</span></a><div class="links47"><a href="/">Matches</a><a href="/?archive=1">Archive</a></div><a class="home" href="/">Match centre</a></div></header>
 <main id="matches" class="wrap" tabindex="-1">
 <div id="notice" role="status" hidden></div><div id="filters" hidden></div>
 <div id="board">'''+body+'''</div></main>

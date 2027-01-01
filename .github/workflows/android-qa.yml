@@ -1,0 +1,61 @@
+name: Android QA
+on:
+  push:
+    branches: [feature/obsidian-gold-phase1]
+    paths: ['Android/**', 'CreaseGlobal/**', 'Operations/*.ps1', 'Operations/model_archive.py', '.github/workflows/android-qa.yml', 'QA/android*']
+permissions:
+  contents: read
+  id-token: write
+  attestations: write
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+          cache-disabled: true
+      - run: gradle -p Android --no-daemon :app:assembleDebug
+      - name: Verify install package
+        run: |
+          cp Android/app/build/outputs/apk/debug/app-debug.apk CreaseGlobal-1.0.1-qa.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose CreaseGlobal-1.0.1-qa.apk
+          sha256sum CreaseGlobal-1.0.1-qa.apk > SHA256SUMS.txt
+      - name: Export review sources separately from the Windows release channel
+        run: |
+          git archive --format=zip -o CreaseGlobal-20.87-review.zip HEAD -- \
+            CreaseGlobal/{brand87.py,customer41.html,desk40.js,github44.py,guest44.py,index.html,look50.css,look50.js,prepare44.py,release40.json,rz_live66.py,rz_match69.py,signin41.html,style50.py,version44.py,view34.css,view34.js} \
+            CreaseGlobal/{test_brand87.py,test_centre87.py,test_github44.py,RELEASE44.md} OBSIDIAN_QA.md QA/{RELEASE-20.87.md,updates87.cjs} \
+            Operations/{Connector.ps1,Enable-Laptop.ps1,model_archive.py}
+          sha256sum CreaseGlobal-20.87-review.zip >> SHA256SUMS.txt
+      - name: Attest QA APK and review sources
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            CreaseGlobal-1.0.1-qa.apk
+            CreaseGlobal-20.87-review.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CreaseGlobal-1.0.1-qa
+          path: |
+            CreaseGlobal-1.0.1-qa.apk
+            CreaseGlobal-20.87-review.zip
+            SHA256SUMS.txt
+          retention-days: 7
+      - name: Exercise the actual QA APK on API 34
+        timeout-minutes: 12
+        run: bash QA/android_smoke.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Android-smoke
+          path: '*.png'
+          retention-days: 7

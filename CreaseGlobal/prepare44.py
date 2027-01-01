@@ -75,6 +75,15 @@ def seal(folder,proof):
     (folder.parent/'SHA256SUMS-update.txt').write_bytes(f'{rel.digest(dest)}  {dest.name}\n'.encode())
 
 
+def release_notes(notes,base):
+    # Never advertise a single-base delta to an unrelated installed manifest.
+    rel.require(re.fullmatch(r'[a-f0-9]{64}',base))
+    route='CreaseBase '+base+' CreaseGlobal-update.zip'
+    rows=[line for line in notes.splitlines() if line.lstrip().startswith('CreaseBase')]
+    rel.require(not rows or rows==[route])
+    return (notes.rstrip() if rows else notes.rstrip()+'\n\n'+route)+'\n'
+
+
 def publish(repo,folder,proof,notes):
     """Run on the trusted publisher host after a successful rehearsal."""
     meta=json.loads(proof.read_bytes())
@@ -101,9 +110,20 @@ def publish(repo,folder,proof,notes):
         seal(copy,proof)
         rel.require(rel.digest(archive)==rel.digest(Path(tmp)/archive.name))
         rel.require(checksum.read_bytes()==(Path(tmp)/checksum.name).read_bytes())
-    subprocess.run(['gh','release','create',tag,str(archive),str(checksum),
-                    '--repo',target,'--target',commit,'--title','Crease Global '+tag,
-                    '--notes-file',str(notes)],check=True,timeout=300)
+    # Only the sealed, reviewed archive reaches Releases. A branch or a QA
+    # build is never treated as an update by the Windows reader.
+    with tempfile.TemporaryDirectory() as tmp:
+        body=Path(tmp)/'release.md'
+        body.write_bytes(release_notes(notes.read_text('utf-8-sig'),meta['base']).encode())
+        subprocess.run(['gh','release','create',tag,str(archive),str(checksum),
+                        '--repo',target,'--target',commit,'--title','Crease Global '+tag,
+                        '--notes-file',str(body),'--latest'],check=True,timeout=300)
+    check=json.loads(subprocess.check_output(['gh','api','repos/'+target+'/releases/latest'],
+                                             timeout=60))
+    rel.require(check['tag_name']==tag and not check['draft'] and not check['prerelease'])
+    assets={a['name']:a['digest'] for a in check['assets']}
+    rel.require(assets=={p.name:'sha256:'+rel.digest(p) for p in (archive,checksum)})
+    print('Latest release and asset digests verified',tag)
 
 
 if __name__=='__main__':

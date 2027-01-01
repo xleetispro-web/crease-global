@@ -51,6 +51,25 @@ def personal(c,key,q):
 def audit(c,op,detail):
     c.execute('insert into audit values(?,?,?,?)',(time.time(),'owner',op,json.dumps(detail,ensure_ascii=True)))
 
+def centre87(v):
+    # Display preferences only. These values are public. No HTML, hosts, URLs or secrets.
+    flags={'news','graphs','recent','upcoming','alerts'}
+    check(type(v)==dict and set(v)==flags|{'banner','maintenance','featured','hideMatches','hideLeagues','version','minimum'})
+    for key in flags:check(type(v[key])==bool)
+    for key in ('banner','maintenance'):
+        check(type(v[key])==str and v[key].isprintable() and len(v[key])<=150)
+    for key in ('featured','hideMatches','hideLeagues'):
+        items=v[key]
+        check(type(items)==list and len(items)<=12)
+        for x in items:
+            check(type(x)==str and 0<len(x)<=90 and x.isprintable() and x.strip()==x)
+            if key!='hideLeagues':check(bool(re.fullmatch('[a-z0-9]{1,32}',x)))
+        check(len(set(items))==len(items))
+    check(not set(v['featured']).intersection(v['hideMatches']))
+    for key in ('version','minimum'):
+        check(type(v[key])==str and re.fullmatch(r'(?:0|[1-9]\d{0,3})(?:\.(?:0|[1-9]\d{0,3})){2}',v[key]))
+    check(tuple(map(int,v['minimum'].split('.')))<=tuple(map(int,v['version'].split('.'))))
+
 def owner(c,q):
     import accounts40
     op=q['op']
@@ -82,7 +101,8 @@ def owner(c,q):
         v=dict(old,poster=sha)
     else:
         v=get(c,'undo') if op=='undo50' else q['value']
-    check(type(v)==dict and set(v)==set(SITE))
+    check(type(v)==dict and set(v) in (set(SITE),set(SITE)|{'centre87'}))
+    if 'centre87' in v:centre87(v['centre87'])
     check(type(v['disabled'])==list and len(v['disabled'])<=3 and all(i in THEMES[1:] for i in v['disabled']))
     check(type(v['motion'])==dict and set(v['motion'])==set(THEMES) and all(i in ('off','soft','full') for i in v['motion'].values()))
     check(type(v['reviewer'])==bool and type(v['adminIntro'])==bool)
@@ -164,8 +184,8 @@ def page(body,role):
     except (sqlite3.Error,ValueError,OSError):s=SITE
     config=html.escape(json.dumps(s,separators=(',',':')),quote=True)
     prefix='/guest/ui50/'
-    tags=('<link rel="icon" href="'+prefix+'mark.svg"><link rel="manifest" href="'+prefix+'manifest.json">'
-          '<meta property="og:image" content="'+prefix+'mark.svg"><link rel="stylesheet" href="'+prefix+'look50.css">'
+    tags=('<link rel="icon" href="'+prefix+'small87.webp"><link rel="manifest" href="'+prefix+'manifest.json">'
+          '<meta property="og:image" content="'+prefix+'crease87.webp"><link rel="stylesheet" href="'+prefix+'look50.css">'
           '<script src="'+prefix+'look50.js" data-surface="'+role+'" data-site="'+config+'"></script>')
     return body.replace(b'</head>',tags.encode()+b'</head>',1)
 
@@ -228,9 +248,11 @@ def asset(env,start):
         return send(status,data,typ+'; charset=utf-8',headers,300)
     if path=='manifest.json':
         return send(status,json.dumps(dict(name='Crease Global',short_name='Crease',start_url='/',display='standalone',
-             icons=[dict(src='/guest/ui50/mark.svg',sizes='any',type='image/svg+xml')])).encode(),'application/manifest+json',ttl=3600)
-    if path in ('mark.svg','favicon.ico'):
-        return send(status,b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 44"><path d="M15 3H47L42 12H20L9 32L3 22Z M19 17H38L33 26H14Z M12 31H30L40 31L35 40H7Z" fill="#00ae83"/></svg>','image/svg+xml',ttl=86400)
+             icons=[dict(src='/guest/ui50/small87.webp',sizes='320x320',type='image/webp')])).encode(),'application/manifest+json',ttl=3600)
+    if path in ('mark.svg','favicon.ico','small87.webp','crease87.webp'):
+        import brand87
+        name='crease87.webp' if path=='crease87.webp' else 'small87.webp'
+        return send(status,brand87.asset(name),'image/webp',ttl=604800)
     if path=='poster.png':
         with core.db() as c:
             sha=policy(c)['poster']
@@ -241,9 +263,12 @@ def asset(env,start):
                 except (TypeError,ValueError,sqlite3.Error):pass
         return empty()
     tag=path.removesuffix('.mp4') if path in ('mobile.mp4','desktop.mp4') else path if path.endswith('.webp') else ''
-    if tag not in MEDIA:return empty()
-    if tag not in cache:return empty()
-    data=cache[tag]
+    if path=='energy87.mp4':
+        import brand87
+        data=brand87.asset(path)
+    else:
+        if tag not in MEDIA or tag not in cache:return empty()
+        data=cache[tag]
     if tag.endswith('.webp'):return send(status,data,'image/webp',ttl=604800)
     headers=[('Accept-Ranges','bytes')]
     size=len(data)

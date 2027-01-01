@@ -95,7 +95,10 @@ def detail(c,s,mid,t):
             card['reason']=('Test match · live score only. No validated Test forecast.' if m['format']=='Test'
                 else 'Scorecard coverage only. No ball-by-ball forecast.' if m.get('group')!='MG100'
                 else 'Waiting for a supported, reconciled forecast.')
-    try:card=mx.decorate(c,s,m,card,t)
+    try:
+        card=mx.decorate(c,s,m,card,t)
+        if s.get('commentary') and card.get('notes69'):
+            card['publication87']=get(c,'complete:'+m['mid'])
     except (KeyError,TypeError,AttributeError,ValueError,sqlite3.Error):pass
     return dict(match=card)
 def overview72(c,s,t):
@@ -126,6 +129,40 @@ def grant(c,p,t):
     if (s and s['display'] and s['host']==p.get('primary') and r.active_term(s,t) and r.allowed(s,t)
         and r.bound(s,t)>t and p.get('guests') is True and p.get('online') is True and p.get('maintenance') is False and p.get('until',0)>t):
         return s
+def trajectory87(c,m,publication):
+    # No provider reads. Return only per-over totals for a fully reconciled publication.
+    hold=dict(hold87='Waiting for a complete, reconciled delivery sequence.')
+    try:
+        if not m.get('periods') or sum(p['legal'] for p in m['periods'])>3600:return hold
+        pages=[]
+        for p in m['periods']:
+            for i in range(1,(p['legal']+5)//6+1):
+                page=get(c,'over:'+m['mid']+':'+p['innings']+'_'+str(i))
+                if not page or page['over']!=i or page['innings']!=p['innings']:return hold
+                pages.append(page)
+        seq=ev.reconcile(m,pages)
+        if publication!=digest([mx.identity(m),seq]):return hold
+        if m.get('last') and m.get('current'):
+            last=seq.get(m['current'])
+            if not last or last[-1]['id']!=m['last']:return hold
+        lines=[]
+        for p in m['periods']:
+            balls=seq[p['innings']]
+            legal=runs=wickets=stand=0
+            points=[]
+            for i,b in enumerate(balls):
+                legal+=int(b['legal'])
+                runs+=b['runs']
+                wickets+=int(b['wicket'])
+                stand+=b['runs']
+                if b['wicket']:stand=0
+                if b['legal'] and legal%6==0 or i==len(balls)-1:
+                    points.append([legal,runs,wickets,stand])
+            lines.append(dict(team=p['team'],points=points))
+        return dict(curve87=lines,revision87=mx.identity(m))
+    except (KeyError,ValueError,TypeError,IndexError):
+        return hold
+
 def public(p,mid,query,t,old):
     import guest44 as g
     if query.startswith('archive=1') or mid and not (mid.startswith('8') and len(mid)==15 and mid.isdigit()):return old
@@ -142,6 +179,18 @@ def public(p,mid,query,t,old):
                     import profiles83
                     profiles83.viewed(mid,t)
                     return player84.shared86(c,s,mid,person[1],t,g._shared)
+                curve=re.fullmatch(r'curve87=1&at=([0-9a-f]{64})',query)
+                if curve:
+                    if not s.get('commentary'):return old
+                    m=get(c,'fixture:'+mid)
+                    if not m or r.bound(s,m['received'])<=t or m['start']<t-7*86400:return old
+                    if mx.identity(m)!=curve[1]:return dict(expired69=True)
+                    publication=get(c,'complete:'+m['mid'])
+                    if not publication:return dict(hold87='Waiting for a reconciled publication.')
+                    end=min(r.bound(s,m['received']),p['until'],t+90)
+                    packet=g._shared(('curve87',str(r.core.DATA),mid,s['saved'],curve[1],
+                        publication),t,lambda:trajectory87(c,m,publication),5)
+                    return dict(packet,curveUntil87=end,publication87=publication)
                 chunk=re.fullmatch(r'notes69=([1-9][0-9]{0,3})&at=([0-9a-f]{64})',query)
                 if not chunk or not s.get('commentary'):return old
                 m=get(c,'fixture:'+mid)

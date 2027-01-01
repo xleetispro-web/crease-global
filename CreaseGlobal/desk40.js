@@ -212,21 +212,26 @@ export async function open(view,ui){
   let g=await remote('status')
   const retry=u.status==='Blocked before deployment'
   const pending=['Requested','Switching','Verifying'].includes(u.status)
-  if(!pending&&!retry&&!g.busy&&!g.schedule&&!u.approval&&(!g.checked||Date.now()/1000-g.checked>900)&&!g.progress.startsWith('Stopped')){
+  // A visit should discover a newly published package without the old 15-minute delay.
+  // The reader shares its 30-second request guard between all owner tabs.
+  const canCheck=g.configured&&!pending&&!retry&&!g.schedule&&!u.approval
+  if(canCheck&&!g.busy&&!document.hidden&&g.checkReady&&!g.progress.startsWith('Stopped')){
    g={...g,...await remote('check').catch(()=>({}))}
   }
   const target={tag:g.latest,digest:g.digest}
+  // Routing metadata belongs to the signed-update reader, not the changelog.
+  const notes=(g.notes||'').split(/\r?\n/).filter(line=>!/^CreaseBase [a-f0-9]{64} [A-Za-z0-9_.-]+\.zip\s*$/.test(line)).join('\n').trim()
   const blocked=pending||!g.configured||g.latest==='v'+g.version||g.busy||!g.compatible||!!g.schedule||!u.ok||!!u.approval
   const change=(action,label,fields={})=>confirmAction(label,current=>remote(action,{current,...fields}))
   const plan=g.schedule?N('Scheduled '+g.schedule.approved[0]+' · '+at(g.schedule.at))+B('cancelPlan','Cancel scheduled install'):
     inp('installAt','Optional installation time within 24 hours','','datetime-local')+B('schedule','Schedule this release',false,blocked)
   render('Software Updates',P('Installed release',metrics({'Crease Global':g.version,'Integrity':u.ok?'Verified':'Check files','Free space':fmt(u.free)+' MiB','Backup':u.backup||'Before update'})+more('Verify installation',table(['Check','Result'],Object.entries(runtime)))+N('Rollback · '+(u.rollback?'Available':'No verified rollback available')+' · '+(u.status==='Healthy'?'Healthy since '+at(u.at):u.status)))+
    P('GitHub releases',N('Latest · '+(g.latest||'Check required')+' · '+at(g.checked)+' · '+(g.latest==='v'+g.version?'Up to date':g.compatible?'Update available · signature checked before install':'No compatible release found'))+
-    N('Public releases can be checked without a token. '+(g.reader?'Private reader configured.':'Private releases need a read-only reader.'))+
+    N(g.compatible?'Confirm once to download, verify, back up and restart.':g.reader?'Private reader configured.':'Public releases are available without a token.')+
     (retry?N('Original version retained. Verify the backup issue below. Retry downloads a freshly verified release and keeps the previous staging copy.'):'')+
     '<output id="releaseProgress" role="status">'+E(g.progress==='Idle'?'':g.progress+' · ')+E(u.status==='No approved release'?'No install requested':u.status)+'</output>'+
-    A(B('check44','Check for updates',false,!g.configured||g.busy)+B('get44',retry?'Retry signed update':'Install update',true,blocked))+
-    '<pre style="white-space:pre-wrap">'+E(g.notes||'')+'</pre>'+
+    A(B('check44','Check for updates',false,!g.configured||g.busy)+B('get44',retry?'Retry signed update':'Install update'+(g.compatible&&g.latest?' '+g.latest:''),true,blocked))+
+    (notes?'<pre style="white-space:pre-wrap">'+E(notes)+'</pre>':'')+
     (g.configured?plan+A(B('auto44',g.auto?'Disable daily checks':'Enable daily checks')):'')+
     table(['Time','Update activity'],g.events.slice().reverse().map(x=>[at(x.at),x.message])))+
    P('Local recovery',(u.approval?N(u.available)+N(u.notes)+B('install','Install approved local package',true):'')+A(B('rollback','Rollback',false,!u.rollback)+B('refresh','Refresh status'))+N('Only signed, compatible packages may be applied. Training stays separate. Recovery runs if startup checks fail.'))+
@@ -296,7 +301,49 @@ export async function open(view,ui){
     }
     setTimeout(poll,3000)
    }
-   setTimeout(poll,3000)
+   setTimeout(poll,1200)
+  }else if(canCheck&&!g.compatible){
+   // Check releases only while the owner is viewing this panel. Polling can
+   // discover an offer, never accept it. Keep drafts and password prompts intact.
+   const draft=()=>ui.ownerEditing?.()||root.querySelector('[name=installAt]')?.value||root.querySelector('#find53')?.value
+   const idle=()=>!document.hidden&&!draft()
+   let timer,inFlight=false,stopped=false,observing=false,lastTry=Date.now()
+   function dispose(){
+    stopped=true;clearTimeout(timer)
+    window.removeEventListener('focus',wake)
+    document.removeEventListener('visibilitychange',wake)
+   }
+   function wake(){
+    if(!inFlight&&idle()&&(observing||Date.now()-lastTry>=30000))check()
+   }
+   async function check(){
+    if(stopped||!output.isConnected)return dispose()
+    if(inFlight)return
+    clearTimeout(timer)
+    if(!idle()){timer=setTimeout(check,15000);return}
+    inFlight=true
+    try{
+     if(!observing)lastTry=Date.now()
+     const next=await remote(observing?'status':'check')
+     if(stopped||!output.isConnected)return dispose()
+     observing=!!next.busy
+     if(!idle()){observing=true;return}
+     if(!observing&&(next.latest!==g.latest||next.digest!==g.digest||next.compatible!==g.compatible||next.schedule)){
+      dispose();location.reload();return
+     }
+     output.textContent=next.progress
+    }catch{
+     observing=false
+     if(output.isConnected)output.textContent='Could not check GitHub. Retrying shortly.'
+    }finally{
+     inFlight=false
+     if(!stopped)timer=setTimeout(check,observing?1500:90000)
+    }
+   }
+   document.addEventListener('visibilitychange',wake)
+   window.addEventListener('focus',wake)
+   timer=setTimeout(check,document.hidden?15000:90000)
+   return {dispose}
   }
   return
  }
