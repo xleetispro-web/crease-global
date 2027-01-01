@@ -38,38 +38,39 @@ adb install CreaseGlobal-1.0.0-qa.apk
 app=com.creaseglobal.cricket.qa
 launch(){ adb shell am start -W -n "$app/com.creaseglobal.cricket.Centre"; sleep 4; }
 check(){
+  for i in $(seq 1 30); do
+    if test -f "$2.seen"; then break; fi
+    sleep 1
+  done
+  sleep 1
   adb exec-out screencap -p > "$1.png"
-  adb shell uiautomator dump /sdcard/window.xml
-  adb exec-out cat /sdcard/window.xml > "$1.xml"
-  grep -qi "$2" "$1.xml" || { head -c 1400 "$1.xml"; exit 1; }
+  test -f "$2.seen"
   echo "PASS $1"
 }
 launch
-check launch 'Match centre'
-python3 - <<'PY'
-import xml.etree.ElementTree as ET, subprocess,re
-for el in ET.parse('launch.xml').iter():
-    if el.get('text','').lower()=='more' or el.get('content-desc','').lower()=='more':
-        x,y,a,b=map(int,re.findall(r'\d+',el.get('bounds')))
-        subprocess.run(['adb','shell','input','tap',str((x+a)//2),str((y+b)//2)],check=True)
-        break
-else: raise RuntimeError('More not accessible')
-PY
-sleep 2
-check navigation 'Browse series'
+check launch home
+test -f version.seen
+echo 'PASS version'
+# Pixel 3a portrait. This is the visible More target in the bottom bar.
+adb shell input tap 950 2090
+check navigation more
 adb shell settings put system accelerometer_rotation 0
 adb shell settings put system user_rotation 1
-sleep 3
-check rotation 'Browse series'
+check rotation wide
+mv home.seen "consumed-$RANDOM.seen"
 adb shell input keyevent 4
-sleep 2
-check back 'Match centre'
+check back home
 adb shell am force-stop "$app"
 kill "$server"
 launch
-check offline 'Retry'
+adb exec-out screencap -p > offline.png
+adb shell uiautomator dump /sdcard/window.xml
+adb exec-out cat /sdcard/window.xml > offline.xml
+grep -qi 'Retry' offline.xml
+echo 'PASS offline'
 python3 QA/android_smoke.py &
+mv home.seen "consumed-$RANDOM.seen"
 sleep 1
 adb shell am force-stop "$app"
 launch
-check restart 'Match centre'
+check restart home

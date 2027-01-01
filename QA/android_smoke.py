@@ -8,13 +8,34 @@ ROOT=Path(__file__).resolve().parents[1]/'CreaseGlobal'
 class Shell(BaseHTTPRequestHandler):
     def do_GET(self):
         path=urlsplit(self.path).path
+        if path in ('/check/home','/check/more','/check/wide','/check/version'):
+            Path(path.rsplit('/',1)[1]+'.seen').touch()
+            self.send_response(204)
+            self.end_headers()
+            return
         if path=='/':
             data=b'''<!doctype html><html data-crease-theme="obsidian-gold" data-mode="dark">
             <head><meta name="viewport" content="width=device-width,initial-scale=1">
             <link rel="stylesheet" href="/view34.css"><link rel="stylesheet" href="/look50.css">
-            <script src="/view34.js" defer></script></head>
+            <script src="/view34.js" defer></script>
+            <script>
+              const sent=new Set();
+              function check(view,ok){
+                if(!ok){sent.delete(view);return}
+                if(sent.has(view))return;
+                sent.add(view);
+                fetch('/check/'+view);
+              }
+              setInterval(()=>{
+                const shown=s=>document.querySelector(s)?.getBoundingClientRect().width>0;
+                check('home',shown('.mast87 h1') && document.querySelector('.mast87 h1').textContent==='Match centre');
+                check('more',shown('.directory87') && document.querySelector('.directory87').innerText.includes('Browse series'));
+                check('wide',shown('.directory87') && innerWidth>innerHeight);
+                check('version',navigator.userAgent.includes('CreaseGlobal/1.0.0-qa'));
+              },250);
+            </script></head>
             <body><header><div class="wrap top"><a class="brand" href="/">Emulator QA</a></div></header>
-            <main class="wrap" id="matches"><div id="notice"></div><div id="filters" hidden></div><div id="board"></div></main></body></html>'''
+            <main class="wrap" id="matches"><div id="notice" hidden></div><div id="filters" hidden></div><div id="board"></div></main></body></html>'''
             kind='text/html'
         elif path=='/guest/feed':
             t=time.time()
