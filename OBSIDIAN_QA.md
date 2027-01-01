@@ -36,6 +36,7 @@ Set-Location CreaseGlobal
 python -m unittest test_brand87 test_github44.ReleaseReader test_centre87 test_parity86 test_reports84 test_profiles83 test_closure80 test_experience53
 python -m unittest discover -p "test*.py"
 Set-Location ..
+node QA/updates87.cjs
 python QA/preview.py --verify
 ```
 

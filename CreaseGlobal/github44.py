@@ -41,7 +41,9 @@ def report():
         data = config()
         if data.get('latest') and tuple(map(int,data['latest'][1:].split('.')))<=tuple(map(int,VERSION.split('.'))):
             data=dict(data,compatible=False)
-        return dict(version=VERSION, configured=True, reader=bool(data.get('app')), busy=BUSY,
+        # Evaluate freshness using the server clock, independent of browser clock skew.
+        check_ready=time.time()-max(data.get('checked') or 0,data.get('lastCheckRequest') or 0)>=30
+        return dict(version=VERSION, configured=True, reader=bool(data.get('app')), busy=BUSY,checkReady=check_ready,
                     progress=PROGRESS, digest=(data.get("asset") or [None])[-1], **{k:data.get(k) for k in
                     ('auto','schedule','events','latest','notes','checked','compatible','published53')})
 
@@ -65,6 +67,7 @@ def fetch(token, path, limit, binary=False):
     request = urllib.request.Request(API + path, headers={
         **({'Authorization':'Bearer ' + token} if token else {}),
         'Accept':'application/octet-stream' if binary else 'application/vnd.github+json',
+        'Cache-Control':'no-cache',
         'User-Agent':'CreaseGlobal-Updater'})
     try:
         response = opener.open(request, timeout=30)

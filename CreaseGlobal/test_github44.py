@@ -33,6 +33,25 @@ class OwnerAccess(unittest.TestCase):
 
 
 class ReleaseReader(unittest.TestCase):
+    def test_signed_release_notes(self):
+        import prepare44
+        digest='1'*64
+        route='CreaseBase '+digest+' CreaseGlobal-update.zip'
+        notes=prepare44.release_notes('New version',digest)
+        self.assertEqual(notes,'New version\n\n'+route+'\n')
+        self.assertEqual(prepare44.release_notes(notes,digest),notes)
+        for bad in (notes+'\n'+route,notes.replace(digest,'2'*64),notes.replace('update.zip','review.zip')):
+            with self.assertRaises(ValueError):prepare44.release_notes(bad,digest)
+
+    def test_owner_check_uses_server_clock(self):
+        data=dict(latest='v'+updater.VERSION,checked=900,lastCheckRequest=990,asset=None)
+        with patch.object(updater,'config',return_value=data),patch.object(updater.time,'time',return_value=1000):
+            self.assertFalse(updater.report()['checkReady'])
+            data.update(lastCheckRequest=970)
+            self.assertTrue(updater.report()['checkReady'])
+            data.update(checked=995)
+            self.assertFalse(updater.report()['checkReady'])
+
     def test_version_gate(self):
         for tag, expected in [('v20.23',False),('v20.24',False),('v20.25',False),('v20.26',False),('v20.27',False),('v20.28',False),('v20.29',False),('v'+updater.VERSION,False),(next_tag(),True)]:
             release=dict(tag_name=tag,draft=False,prerelease=False,assets=[

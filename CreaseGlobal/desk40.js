@@ -212,7 +212,10 @@ export async function open(view,ui){
   let g=await remote('status')
   const retry=u.status==='Blocked before deployment'
   const pending=['Requested','Switching','Verifying'].includes(u.status)
-  if(!pending&&!retry&&!g.busy&&!g.schedule&&!u.approval&&(!g.checked||Date.now()/1000-g.checked>900)&&!g.progress.startsWith('Stopped')){
+  // A visit should discover a newly published package without the old 15-minute delay.
+  // The reader shares its 30-second request guard between all owner tabs.
+  const canCheck=g.configured&&!pending&&!retry&&!g.schedule&&!u.approval
+  if(canCheck&&!g.busy&&!document.hidden&&g.checkReady&&!g.progress.startsWith('Stopped')){
    g={...g,...await remote('check').catch(()=>({}))}
   }
   const target={tag:g.latest,digest:g.digest}
@@ -298,7 +301,49 @@ export async function open(view,ui){
     }
     setTimeout(poll,3000)
    }
-   setTimeout(poll,3000)
+   setTimeout(poll,1200)
+  }else if(canCheck&&!g.compatible){
+   // Check releases only while the owner is viewing this panel. Polling can
+   // discover an offer, never accept it. Keep drafts and password prompts intact.
+   const draft=()=>ui.ownerEditing?.()||root.querySelector('[name=installAt]')?.value||root.querySelector('#find53')?.value
+   const idle=()=>!document.hidden&&!draft()
+   let timer,inFlight=false,stopped=false,observing=false,lastTry=Date.now()
+   function dispose(){
+    stopped=true;clearTimeout(timer)
+    window.removeEventListener('focus',wake)
+    document.removeEventListener('visibilitychange',wake)
+   }
+   function wake(){
+    if(!inFlight&&idle()&&(observing||Date.now()-lastTry>=30000))check()
+   }
+   async function check(){
+    if(stopped||!output.isConnected)return dispose()
+    if(inFlight)return
+    clearTimeout(timer)
+    if(!idle()){timer=setTimeout(check,15000);return}
+    inFlight=true
+    try{
+     if(!observing)lastTry=Date.now()
+     const next=await remote(observing?'status':'check')
+     if(stopped||!output.isConnected)return dispose()
+     observing=!!next.busy
+     if(!idle()){observing=true;return}
+     if(!observing&&(next.latest!==g.latest||next.digest!==g.digest||next.compatible!==g.compatible||next.schedule)){
+      dispose();location.reload();return
+     }
+     output.textContent=next.progress
+    }catch{
+     observing=false
+     if(output.isConnected)output.textContent='Could not check GitHub. Retrying shortly.'
+    }finally{
+     inFlight=false
+     if(!stopped)timer=setTimeout(check,observing?1500:90000)
+    }
+   }
+   document.addEventListener('visibilitychange',wake)
+   window.addEventListener('focus',wake)
+   timer=setTimeout(check,document.hidden?15000:90000)
+   return {dispose}
   }
   return
  }

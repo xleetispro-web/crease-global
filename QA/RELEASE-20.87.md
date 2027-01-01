@@ -4,6 +4,7 @@
 - The new Crease mark appears across the site. The short intro respects reduced motion and data saving. Scores remain visible throughout.
 - Delayed scores and connection loss remain visible. Routine refresh details are hidden.
 - The owner can manage announcements and match visibility in Branding and Experience.
+- Software Updates checks for new releases on opening and while visible. Installation still requires owner confirmation.
 
 Requires the verified Windows 20.86 base below. Apply outside live play with a verified backup. Retain existing provider permissions, Cricsheet attribution and data licensing. No model or database replacement. Android distribution is separate.
 
