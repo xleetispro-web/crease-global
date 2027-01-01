@@ -51,6 +51,25 @@ def personal(c,key,q):
 def audit(c,op,detail):
     c.execute('insert into audit values(?,?,?,?)',(time.time(),'owner',op,json.dumps(detail,ensure_ascii=True)))
 
+def centre87(v):
+    # Display preferences only. These values are public. No HTML, hosts, URLs or secrets.
+    flags={'news','graphs','recent','upcoming','alerts'}
+    check(type(v)==dict and set(v)==flags|{'banner','maintenance','featured','hideMatches','hideLeagues','version','minimum'})
+    for key in flags:check(type(v[key])==bool)
+    for key in ('banner','maintenance'):
+        check(type(v[key])==str and v[key].isprintable() and len(v[key])<=150)
+    for key in ('featured','hideMatches','hideLeagues'):
+        items=v[key]
+        check(type(items)==list and len(items)<=12)
+        for x in items:
+            check(type(x)==str and 0<len(x)<=90 and x.isprintable() and x.strip()==x)
+            if key!='hideLeagues':check(bool(re.fullmatch('[a-z0-9]{1,32}',x)))
+        check(len(set(items))==len(items))
+    check(not set(v['featured']).intersection(v['hideMatches']))
+    for key in ('version','minimum'):
+        check(type(v[key])==str and re.fullmatch(r'(?:0|[1-9]\d{0,3})(?:\.(?:0|[1-9]\d{0,3})){2}',v[key]))
+    check(tuple(map(int,v['minimum'].split('.')))<=tuple(map(int,v['version'].split('.'))))
+
 def owner(c,q):
     import accounts40
     op=q['op']
@@ -82,7 +101,8 @@ def owner(c,q):
         v=dict(old,poster=sha)
     else:
         v=get(c,'undo') if op=='undo50' else q['value']
-    check(type(v)==dict and set(v)==set(SITE))
+    check(type(v)==dict and set(v) in (set(SITE),set(SITE)|{'centre87'}))
+    if 'centre87' in v:centre87(v['centre87'])
     check(type(v['disabled'])==list and len(v['disabled'])<=3 and all(i in THEMES[1:] for i in v['disabled']))
     check(type(v['motion'])==dict and set(v['motion'])==set(THEMES) and all(i in ('off','soft','full') for i in v['motion'].values()))
     check(type(v['reviewer'])==bool and type(v['adminIntro'])==bool)

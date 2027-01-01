@@ -1,6 +1,6 @@
 /* Semantic palette also scopes each preview, with exactly one document theme. */
 [data-crease-theme="emerald-gold"]{--ink50:#071b19;--plate50:#102c28;--accent50:#37e2b1;--metal50:#ebc478;--type50:#f1fff9;--mute50:#b0cec6;--tint50:#104b40;--radius50:18px}
-[data-crease-theme="obsidian-gold"]{--ink50:#090a0f;--plate50:#171922;--accent50:#f0c678;--metal50:#f9dca5;--type50:#fcf7ee;--mute50:#cfc8bd;--tint50:#433427;--radius50:12px}
+[data-crease-theme="obsidian-gold"]{--ink50:#050607;--plate50:#101315;--accent50:#d8b56a;--metal50:#f3d58b;--type50:#f5f3eb;--mute50:#abada8;--tint50:#332c20;--lift87:#171a1b;--base87:#090b0c;--radius50:12px}
 [data-crease-theme="midnight-sapphire"]{--ink50:#08152d;--plate50:#122843;--accent50:#75caff;--metal50:#d9e8f7;--type50:#f2f8ff;--mute50:#b2cbe3;--tint50:#124671;--radius50:16px}
 [data-crease-theme="pearl-platinum"]{--ink50:#f3f6f6;--plate50:#fff;--accent50:#056d60;--metal50:#815921;--type50:#142736;--mute50:#465e6b;--tint50:#d2eee9;--radius50:20px}
 :root[data-crease-theme][data-mode],.swatches50 [data-crease-theme]{

@@ -157,11 +157,21 @@ function health(a){
 }
 
 
+const switches87={news:'Team news',graphs:'Graphs',recent:'Home results',upcoming:'Home schedule',alerts:'In-page score alerts'};
+function centre87(x={}){
+ const field=(k,label,v,n=150)=>'<label>'+label+'<input type="text" maxlength="'+n+'" name="cg87'+k+'" value="'+E(v??'')+'"></label>';
+ return '<details><summary>Website &amp; Android match centre</summary><p>Public display only. Comma-separated IDs or exact competition names, up to 12 each. Changes apply on next page load.</p>'+
+  field('banner','Public announcement',x.banner)+field('maintenance','Service notice',x.maintenance)+
+  field('featured','Featured match IDs',x.featured,400)+field('hideMatches','Unlist matches',x.hideMatches,400)+
+  field('hideLeagues','Unlist competitions',x.hideLeagues,1100)+
+  field('version','Published app version',x.version||'1.0.0',14)+field('minimum','Minimum version advisory',x.minimum||'1.0.0',14)+
+  Object.entries(switches87).map(([k,label])=>tick('cg87'+k,label,x[k]!==false)).join('')+'</details>';
+}
 function branding(a){
  const v=a.site;
  return '<h2>New visitor defaults</h2><p>Verified local media · '+a.media+'/7 <button type="button" data-x="media">Check files</button></p><p class="sub50">Preview with a swatch. Personal choices stay separate.</p>'+swatches(prefs.themeId)+
  '<div class="grid50">'+select('defaultId','Default theme',themes.map((k,i)=>[k,names[i]]),v.themeId)+select('introMode','Intro frequency',intros,v.introMode)+select('motionMode','Motion',motions,v.motionMode)+tick('adminIntro','Intro after owner sign-in',v.adminIntro)+tick('saveData','Data saver',v.saveData)+tick('compactView','Compact layout',v.compactView)+tick('reviewer','Show Sixth Sense reviews',v.reviewer)+'</div>'+
- '<p class="sub50">Review display only. Prediction integrity checks always run.</p>'+
+ centre87(v.centre87)+'<p class="sub50">Review display only. Prediction integrity checks always run.</p>'+
  themes.map((k,i)=>'<div class="grid50">'+(i?tick('enable'+i,names[i],!v.disabled.includes(k)):'<strong>Emerald Gold · fallback</strong>')+select('motion'+i,'Intensity',[['off','Off'],['soft','Soft'],['full','Full']],v.motion[k])+'</div>').join('')+
  '<div class="row50"><button type="button" data-x="preview">Preview intro</button><button type="button" data-x="compare">Compare published</button></div>'+
  '<details><summary>Poster and match news</summary><p>Approved PNG · up to 280 KB. No automatic publishing of private stories.</p><input aria-label="Approved poster" name="image" type="file" accept="image/png"><button type="button" data-x="poster">Publish poster only</button>'+tick('clearPoster','Restore canonical mark on publish',false)+
@@ -341,6 +351,12 @@ async function action(op){
     a.op='poster50';a.file=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result.split(',')[1]);r.onerror=reject;r.readAsDataURL(file)})
   }else if(op==='cite'||op==='remove')Object.assign(a,{op:'citation50',number:Number(v('citation')),rights:yes('rights'),fixture:v('fixture'),ref:v('reference'),until:Date.parse(v('expires')+'Z')/1000,revoke:op==='remove'});
   else a.value={...loaded.site,themeId:v('defaultId'),introMode:v('introMode'),motionMode:v('motionMode'),disabled:themes.filter((k,i)=>i&&!yes('enable'+i)),motion:Object.fromEntries(themes.map((k,i)=>[k,v('motion'+i)])),reviewer:yes('reviewer'),adminIntro:yes('adminIntro'),saveData:yes('saveData'),compactView:yes('compactView'),poster:yes('clearPoster')?'':loaded.site.poster};
+  if(a.value){
+   const raw=k=>v('cg87'+k).trim(),list=k=>raw(k).split(',').map(x=>x.trim()).filter(Boolean);
+   a.value.centre87={banner:raw('banner'),maintenance:raw('maintenance'),featured:list('featured'),
+     hideMatches:list('hideMatches'),hideLeagues:list('hideLeagues'),version:raw('version'),minimum:raw('minimum'),
+     ...Object.fromEntries(Object.keys(switches87).map(k=>[k,yes('cg87'+k)]))};
+  }
   if(f.elements.current)f.elements.current.value='';
   loaded=await call(a);site=loaded.site;
   apply(source||defaults());preview=prefs;f.innerHTML=pane==='review'?health(loaded):branding(loaded);
@@ -479,6 +495,6 @@ function wire(){
  }
  Promise.race([sync(),new Promise(r=>setTimeout(r,1400))]).then(()=>{if(!dialog.open)intro()})
 }
-window.CG50={adorn,icon,spark,time,open,observe,sync,logout,registry,timezone,get zone(){return zone},get settings(){return prefs},get active(){return site.reviewer}};
+window.CG50={get centre87(){return site.centre87||{}},adorn,icon,spark,time,open,observe,sync,logout,registry,timezone,get zone(){return zone},get settings(){return prefs},get active(){return site.reviewer}};
 D.addEventListener('DOMContentLoaded',wire,{once:true});
 })();

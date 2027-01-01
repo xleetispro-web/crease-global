@@ -171,6 +171,9 @@ def notes(c,m,s,t,offset=0):
                     team=per['team'],runs=b['runs'],wide=b['wide'],nb=b['noball'],out=b['wicket'],boundary=b['boundary'],
                     revision83=digest([b,words.get(b['id'])])[:20],available83=info.get('available') if words else None,
                     bowler83=digest(['rz',b['bowler']])[:18],innings83=per['innings'],
+                    batter87=y,bowler87=x,extra87=b.get('extras'),bat87=b.get('bat'),
+                    kind87=b.get('kind'),dismissed87=names.get(b.get('dismissed'),{}).get('name'),
+                    source87=b.get('updated') or b.get('entry'),legal87=b['legal'],
                     words=words.get(b['id']) or ' to '.join(v for v in (x,y) if v) or 'Delivery',hasText=b['id'] in words))
             used+=1
             if used>=3:return pending
