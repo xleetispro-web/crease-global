@@ -4,10 +4,15 @@ export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/c
 test -e /dev/kvm
 sudo chown "$(id -u)" /dev/kvm
 sdkmanager 'system-images;android-34;google_apis;x86_64'
-echo no | avdmanager create avd --force --device pixel_3a -n qa -k 'system-images;android-34;google_apis;x86_64'
+export ANDROID_USER_HOME="$RUNNER_TEMP/android"
+export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+mkdir -p "$ANDROID_AVD_HOME"
+echo no | avdmanager create avd --force --device pixel_3a -n qa --path "$ANDROID_AVD_HOME/qa.avd" -k 'system-images;android-34;google_apis;x86_64'
 python3 QA/android_smoke.py &
 server=$!
-df -h "$HOME"
+test -e "$ANDROID_AVD_HOME/qa.avd/config.ini"
+printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-34\n' "$ANDROID_AVD_HOME/qa.avd" > "$ANDROID_AVD_HOME/qa.ini"
+avdmanager list avd
 emulator -list-avds
 emulator -accel-check
 adb start-server
@@ -16,12 +21,6 @@ pid=$!
 for i in $(seq 1 36); do
   if ! kill -0 "$pid" 2>/dev/null; then
     tail -40 /tmp/avd.txt
-    if grep -qi 'disk space' /tmp/avd.txt; then
-      echo 'Use smaller emulator data partition on this ephemeral runner'
-      sed -i 's/^disk.dataPartition.size.*/disk.dataPartition.size=1600M/' "$HOME/.android/avd/qa.avd/config.ini"
-      emulator -avd qa -no-window -no-boot-anim -no-audio -gpu swiftshader -no-snapshot -cores 2 -memory 2048 > /tmp/avd.txt 2>&1 &
-      break
-    fi
     exit 1
   fi
   if adb devices | grep -q emulator; then break; fi
