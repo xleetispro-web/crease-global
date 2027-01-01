@@ -970,9 +970,9 @@ body.centre87{margin:0;background:var(--bg);padding-bottom:env(safe-area-inset-b
 #board .scoreboard .side .runs62{font-size:25px}
 #board .scoreboard .fresh{color:var(--sub)}
 #board .rates87{padding:10px}
-#board .nav69,.curve87 .tabs69{display:flex;position:relative;flex-wrap:nowrap;overflow-x:auto;gap:5px;padding:5px;border-radius:12px;background:var(--base87,var(--surface));scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+#board .nav69,#board .curve87 .tabs69{display:flex;justify-content:flex-start;align-items:center;position:relative;flex-wrap:nowrap;overflow-x:auto;gap:5px;padding:5px;border-radius:12px;background:var(--base87,var(--surface));scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 #board .curve87 .tabs69 button{flex:none;min-width:max-content}
-#board .nav69 button,#board .curve87 .tabs69 button{flex:auto;white-space:nowrap;padding:10px 14px;border-radius:9px;font-size:13px;min-height:44px;color:var(--sub);background:transparent;border:1px solid transparent}
+#board .nav69 button,#board .curve87 .tabs69 button{flex:none;min-width:max-content;white-space:nowrap;padding:10px 14px;border-radius:9px;font-size:13px;min-height:44px;color:var(--sub);background:transparent;border:1px solid transparent}
 #board .content87{margin-top:16px;min-width:0;display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
 #board .over87{padding:12px;width:100%;justify-content:space-between;flex-wrap:wrap;margin-bottom:6px;border-radius:10px}
 #board .over87 span{display:flex;flex-wrap:wrap;gap:5px}
@@ -1037,7 +1037,8 @@ body.centre87{margin:0;background:var(--bg);padding-bottom:env(safe-area-inset-b
  #board .scoreboard .fresh{font-size:11px}
  #board .tools87{gap:5px;font-size:12px}
  #board .tools87 button{padding:5px 9px}
- #board .nav69 button{flex:none;padding:8px 12px}
+ #board .nav69 button{flex:none;padding:8px 12px;white-space:nowrap}
+ #board .curve87 .tabs69 button{padding:8px 10px;min-width:max-content}
  #board .group87{padding:10px}
  #board .row87{padding:15px}
  #board .ball69{grid-template-columns:32px 33px minmax(0,1fr)}

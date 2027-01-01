@@ -4,12 +4,31 @@ export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/c
 test -e /dev/kvm
 sudo chown "$(id -u)" /dev/kvm
 sdkmanager 'system-images;android-34;google_apis;x86_64'
-echo no | avdmanager create avd -n qa -k 'system-images;android-34;google_apis;x86_64'
+echo no | avdmanager create avd --force --device pixel_3a -n qa -k 'system-images;android-34;google_apis;x86_64'
 python3 QA/android_smoke.py &
 server=$!
-emulator -avd qa -no-window -no-boot-anim -noaudio -gpu swiftshader_indirect -no-snapshot -cores 2 >/tmp/avd.txt 2>&1 &
+df -h "$HOME"
+emulator -list-avds
+emulator -accel-check
+adb start-server
+emulator -avd qa -no-window -no-boot-anim -no-audio -gpu swiftshader -no-snapshot -cores 2 -memory 2048 -partition-size 2048 > /tmp/avd.txt 2>&1 &
+pid=$!
+for i in $(seq 1 36); do
+  if ! kill -0 "$pid" 2>/dev/null; then
+    tail -40 /tmp/avd.txt
+    if grep -qi 'disk space' /tmp/avd.txt; then
+      echo 'Use smaller emulator data partition on this ephemeral runner'
+      sed -i 's/^disk.dataPartition.size.*/disk.dataPartition.size=1600M/' "$HOME/.android/avd/qa.avd/config.ini"
+      emulator -avd qa -no-window -no-boot-anim -no-audio -gpu swiftshader -no-snapshot -cores 2 -memory 2048 > /tmp/avd.txt 2>&1 &
+      break
+    fi
+    exit 1
+  fi
+  if adb devices | grep -q emulator; then break; fi
+  sleep 2
+done
 trap 'adb emu kill || true' EXIT
-timeout 150 adb wait-for-device
+timeout 120 adb wait-for-device || { tail -40 /tmp/avd.txt; exit 1; }
 for i in $(seq 1 60); do
   if [[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" == 1 ]]; then break; fi
   sleep 3
