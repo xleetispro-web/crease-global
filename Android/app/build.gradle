@@ -1,0 +1,31 @@
+plugins { id 'com.android.application' version '8.9.2' }
+
+// The publisher supplies the customer hostname at build time, never from an intent.
+def host = providers.gradleProperty('creaseHost').getOrElse('')
+if (host && !(host ==~ /(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}/))
+    throw new GradleException('Expected a lower-case public DNS hostname')
+android {
+    namespace 'com.creaseglobal.cricket'
+    compileSdk 35
+    buildFeatures { buildConfig true }
+    defaultConfig {
+        applicationId 'com.creaseglobal.cricket'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '1.0.0'
+        buildConfigField 'String', 'ORIGIN', '"https://' + host + '"'
+    }
+    buildTypes {
+        debug {
+            applicationIdSuffix '.qa'
+            versionNameSuffix '-qa'
+            if (!host) buildConfigField 'String', 'ORIGIN', '"http://127.0.0.1:18786"'
+        }
+    }
+}
+tasks.configureEach {
+    if (name == 'preReleaseBuild' && !host) doFirst {
+        throw new GradleException('Release requires the owner-approved -PcreaseHost DNS name')
+    }
+}
