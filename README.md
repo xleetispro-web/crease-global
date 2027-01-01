@@ -1,5 +1,7 @@
 # Crease Global
 
+[Obsidian Gold review candidate](OBSIDIAN_QA.md) · [Android QA build](ANDROID_QA.md). This branch requires isolated validation and a separate publisher release.
+
 Windows application source and tests for Crease Global. See the [PC training guide](Operations/README.md) for the local manager, three-day relay, scheduled worker, validation and recovery. The [signed Windows update](https://github.com/xleetispro-web/crease-global/releases/tag/v20.53) is versioned separately from these operations tools.
 
 [v20.53 changes and operating limits](CreaseGlobal/CANDIDATE53.md) · [Matchup Intelligence](CreaseGlobal/MATCHUP53.md) · [Stadium weather](CreaseGlobal/STADIUM53.md)
