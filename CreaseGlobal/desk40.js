@@ -1221,12 +1221,13 @@ export async function open(view,ui){
     N(files.state||'Only completed fits count as training.')+importHistory+details+table(['Digest','Fit per eligible engine','Calibration','Validation','Test'],Object.entries(files.used||{}).map(([k,v])=>[k.slice(0,12),v.fit,v.cal,v.validation,v.test])))+
    more('Source permissions, accuracy history & league profiles','<div id="legacy40"></div>'))
   for(const k in actions)on(k,()=>run(k==='auto'?m.automatic?'off':'on':k))
-  const relay=x.relay||{}, peer=relay.peer||{}, ack=relay.last_backup_ack,pc=x.pcFollow||{}
+  const relay=x.relay||{}, peer=relay.peer||{}, ack=relay.last_backup_ack,pc=x.pcFollow||{},live=x.pcDelivery||{}
   root.querySelector('.desk40').insertAdjacentHTML('afterbegin','<div id="connector50"></div>'+P('Connector',
    metrics({'Local key':m.paired?'Configured':'Unpaired','Peer contact':peer.at?at(peer.at):'Unconfirmed',
-     'Last verified transfer':relay.last_sync?at(relay.last_sync):'None','Awaiting receipt':relay.pending||0,
-     'Acknowledged':relay.acknowledged||0,'Over 72 hours':relay.overdue||0,'Two-way check':at(relay.roundtrip),'Laptop worker check':at(peer.check),'Latest archive':at(peer.archived),'Completed memory fits':peer.fits??'Unknown','Latest fit':at(peer.fit),'Last evaluation':at(peer.evaluation)})+
-   N(ack?'Archive and backup verified · '+ack.rows+' staging records cleared · '+at(ack.at)+' · '+ack.batch.slice(0,12):'No backed-up batch acknowledged yet.')+
+     'Other transfers':relay.last_sync?at(relay.last_sync):'None','Other rows waiting':relay.pending||0,
+     'Other rows acknowledged':relay.acknowledged||0,'Over 72 hours':relay.overdue||0,'Two-way check':at(relay.roundtrip),'Laptop worker check':at(peer.check),'Latest archive':at(peer.archived),'Completed memory fits':peer.fits??'Unknown','Latest fit':at(peer.fit),'Last evaluation':at(peer.evaluation)})+
+   (live.accepted!==undefined?metrics({'Roanuz received by laptop':fmt(live.accepted),'Roanuz waiting for receipt':fmt(live.pending),'Roanuz last receipt':at(live.at),'Eligible matches':live.eligible??'Checking','Laptop research':live.state||'Waiting'})+N(live.why||'Confirmed archive receipts are separate from completed training.'):'')+
+   N(ack?'Archive and backup verified · '+ack.rows+' staging records cleared · '+at(ack.at)+' · '+ack.batch.slice(0,12):'No other backed-up batches acknowledged yet.')+
    (relay.overdue||relay.held&&Object.keys(relay.held).length?N('Queue needs attention · '+Object.entries(relay.held||{}).map(([name,error])=>name+' · '+error).join(', ')+' · Unconfirmed rows stay queued within source retention limits.'):'')+
    (m.paired?B('probe50','Check connection'):'')+
    (m.paired&&pc.server?N('Signed laptop updates · '+(pc.enabled?'Automatic':'Off')+' · Server '+pc.server+' · Laptop '+(pc.laptop||'unconfirmed'))+

@@ -24,6 +24,31 @@ class PairedUpdate(unittest.TestCase):
             ctx=patch.object(obj,attr,val)
             ctx.start()
             self.addCleanup(ctx.stop)
+    def test_catchup_uses_only_new_verified_tickets(self):
+        import relay38
+        first=({},dict(ticket='A',rows=512))
+        second=({},dict(ticket='B',rows=20))
+        with patch.object(auto37,'disabled',return_value=False),patch.object(f.wire,'config',return_value=self.cfg),\
+             patch.object(f.wire,'receive',side_effect=[first,second,second,second]) as receive,\
+             patch.object(relay38,'tick',return_value=dict(roanuz='Checked')) as tick:
+            self.assertEqual(f.catch_up(self.server,dict(roanuz='Checked')),0)
+            self.assertEqual(f.catch_up(self.cfg,dict(roanuz='Paused')),0)
+            receive.assert_not_called()
+            self.assertEqual(f.catch_up(self.cfg,dict(roanuz='Checked')),1)
+            tick.assert_called_once_with()
+    def test_live_counts_separate_and_expiring(self):
+        import sqlite3,roanuz66 as rz
+        c=sqlite3.connect(':memory:')
+        self.addCleanup(c.close)
+        self.assertFalse(f.delivery(c,100))
+        c.execute("create table cg_ext_roanuz66(id text primary key,v_body blob,v_count integer,v_at real,v_end real)")
+        c.execute("insert into cg_ext_roanuz66 values('count:acked',null,512,90,0)")
+        c.executemany("insert into cg_ext_roanuz66 values(?,null,0,20,?)",[('batch:A',99),('batch:B',110)])
+        c.execute("insert into cg_ext_roanuz66 values('receipt',?,0,90,110)",(rz.pack(dict(eligible=0,training='Waiting',path='omit')),))
+        d=f.delivery(c,100)
+        self.assertEqual((d['accepted'],d['pending'],d['eligible'],d['state']),(512,1,0,'Waiting'))
+        self.assertNotIn('path',d)
+        self.assertIsNone(f.delivery(c,110)['eligible'])
     def test_only_fresh_higher_opted_in(self):
         self.assertEqual(f.requested(self.m,self.d,self.now),'v20.88')
         for fields in (dict(pcFollow=0),dict(pcMinor=87),dict(pcMinor=86),dict(pcMajor=18)):

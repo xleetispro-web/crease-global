@@ -195,6 +195,10 @@ def cycle(state):
     if cfg and cfg.get('transfer') is True:
         try:
             result=relay38.tick()
+            try:
+                import pc_follow
+                state['additionalReceipts']=pc_follow.catch_up(cfg,result)
+            except (OSError,ValueError,KeyError,TypeError):state['additionalReceipts']='Waiting for a compatible batch'
             state['relay']=str(result.get('status','Pending'))
             state['archived']=(relay38.report().get('last_archive') or {}).get('at')
             report=relay38.report()

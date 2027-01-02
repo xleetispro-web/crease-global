@@ -50,6 +50,7 @@ def summary(c,view):
         x['separate49']=instance49.separate()
         import pc_follow
         safe('pcFollow',pc_follow.report)
+        safe('pcDelivery',lambda:pc_follow.delivery(c,now))
         safe('relaySources',lambda:{k:k in relay38.rights(now)[0] for k in relay38.SOURCES})
     cost=live_costs.budget(c,core.DATA,now)
     if cost['estimated']>=cost['alert_inr']:alerts.append('Spending alert · check API commitments')

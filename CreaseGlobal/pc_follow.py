@@ -7,6 +7,29 @@ FILES=('model_archive.py','laptop_cycle.py','relay_learning.py','licensed_window
        'Connector.ps1','Enable-Laptop.ps1','network_watch47.py','Enable-WorkerWatch47.ps1','WORKERS47.md','PC-Workers47.proof.json')
 STATE=('No update requested','Waiting for signed files','Backup or install held','Restart checks passed','Worker busy','Already current')
 ASSET='CreaseGlobal-PC.json'
+def catch_up(cfg,result,limit_seconds=240):
+    """Drain authorized full tickets without opening provider connections or fitting on the VPS."""
+    import relay38,auto37
+    if cfg.get('role')!='Laptop' or not cfg.get('transfer') or result.get('roanuz')!='Checked':return 0
+    end=time.monotonic()+limit_seconds
+    done=set()
+    while time.monotonic()<end and not auto37.disabled():
+        receipt=wire.receive('receipt66',cfg)
+        if not receipt or receipt[1].get('rows')!=512:return len(done)
+        last=receipt[1]['ticket']
+        deadline=min(end,time.monotonic()+40)
+        while time.monotonic()<deadline:
+            packet=wire.receive('roan66',cfg)
+            if packet and packet[1].get('ticket')!=last:break
+            time.sleep(3)
+        else:break
+        ticket=packet[1].get('ticket')
+        if not ticket or ticket in done or wire.config()!=cfg or auto37.disabled():break
+        if relay38.tick().get('roanuz')!='Checked':break
+        received=wire.receive('receipt66',cfg)
+        if not received or received[1].get('ticket')!=ticket:break
+        done.add(ticket)
+    return len(done)
 def pref():return wire.local()/'follow.dpapi'
 def opt(cfg):
     return cfg.get('role')=='Server' and cfg.get('transfer') and pref().is_file() and vault.read(pref())==wire.sha(bytes.fromhex(cfg['key']))
@@ -39,6 +62,18 @@ def peer(cfg):
     fields=json.loads(raw)
     require(type(fields)==dict and all(type(v)==int and 0<=v<2**121 for v in fields.values()))
     return m,fields
+def delivery(c,now):
+    # Provider receipts have their own retention window. Never treat generic
+    # connector counters as an acknowledgement of these rows.
+    import roanuz66 as rz
+    if not c.execute("select 1 from sqlite_master where type='table' and name='cg_ext_roanuz66'").fetchone():return {}
+    row=c.execute("select v_count,v_at from cg_ext_roanuz66 where id='count:acked'").fetchone()
+    count=c.execute("select count(*) from cg_ext_roanuz66 where id glob 'batch:*' and v_end>?",(now,)).fetchone()[0]
+    expiry=c.execute("select v_end from cg_ext_roanuz66 where id='receipt'").fetchone()
+    report=rz.get(c,'receipt',{}) if expiry and expiry[0]>now else {}
+    if not row and not count and not report:return {}
+    return dict(accepted=row[0] if row else 0,at=row[1] if row else 0,pending=count,
+        eligible=report.get('eligible'),state=report.get('training'),why=report.get('reason'))
 def report():
     cfg=wire.config()
     out=dict(enabled=bool(opt(cfg)),server=gh.VERSION,status='No verified contact. Check direct transport and clocks.')
