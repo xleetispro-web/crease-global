@@ -97,4 +97,16 @@ def main():
             lines.append("{:2d}  {:23s} | {:12,d} processed | {:>19} | {}".format(w['i'],w['label'],w['processed'],stamp(w['last_ok']),w['error'] or w['missing'] or w['status']))
         write(HOME/'Worker-health.txt',('\r\n'.join(lines)+'\r\n').encode())
     return result
-if __name__=='__main__':raise SystemExit(main())
+def run_exclusive():
+    # This lock is outside Training/private. The backup must be able to read
+    # every byte under private, including the Training Manager lock file.
+    import msvcrt
+    p=OPS/'worker-update.lock'
+    if p.is_symlink() or p.is_junction():return 1
+    with p.open('a+b') as f:
+        f.seek(0)
+        try:msvcrt.locking(f.fileno(),msvcrt.LK_NBLCK,1)
+        except OSError:return 0
+        try:return main()
+        finally:f.seek(0);msvcrt.locking(f.fileno(),msvcrt.LK_UNLCK,1)
+if __name__=='__main__':raise SystemExit(run_exclusive())

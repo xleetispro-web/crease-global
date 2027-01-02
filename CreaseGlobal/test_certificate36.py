@@ -20,7 +20,9 @@ class CertificateChecks(unittest.TestCase):
             self.assertNotIn(b'disable_tlsalpn_challenge',config)
             self.assertEqual(b'http://' in config,redirect)
             self.assertNotIn(b'tls internal',config)
-            self.assertIn(b'format json',config)
+            self.assertIn(b'format filter',config)
+            self.assertIn(b'wrap json',config)
+            self.assertIn(b'request>headers>Rs-Api-Key delete',config)
             if os.getenv('CG_CADDY'):
                 result=subprocess.run([os.environ['CG_CADDY'],'validate','--config','-','--adapter','caddyfile'],
                                       input=config,capture_output=True,timeout=12)

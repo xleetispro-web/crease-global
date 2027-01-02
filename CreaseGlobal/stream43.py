@@ -198,7 +198,7 @@ class Hub:
         self.limit=0 if server.gateway.secure else MAX
         self.checked=0;self.listener=None;self.pending=0
         self.subs={};self.snapshots={};self.fresh=set()
-        self.visitors={};self.visitor_counts78=collections.Counter();self.last_change=None;self.last_probe=0.;self.last_ping=0.
+        self.play_topics={};self.visitors={};self.visitor_counts78=collections.Counter();self.last_change=None;self.last_probe=0.;self.last_ping=0.
     def limit_now(self):
         if not self.server.gateway.secure:return MAX
         import launch43
@@ -228,6 +228,9 @@ class Hub:
         self.closed=True
         if self.listener:self.listener.close()
         self.timer.cancel()
+        for group,task in list(self.play_topics.values()):
+            for writer in tuple(group):writer.close()
+            task.cancel()
         for writer in self.visitors:writer.close()
         for p in tuple(self.peers):self.drop(p)
         loop=asyncio.get_running_loop()
@@ -243,10 +246,13 @@ class Hub:
     async def accept(self,r,w):
         peer=None
         try:
-            if self.pending>=768 or len(self.peers)+len(self.visitors)>=self.limit:raise OverflowError()
+            if self.pending>=768 or len(self.peers)+len(self.visitors)+sum(len(v[0]) for v in self.play_topics.values())>=self.limit:raise OverflowError()
             self.pending+=1
             try:raw=await asyncio.wait_for(r.readuntil(b'\r\n\r\n'),4)
             finally:self.pending-=1
+            if raw.startswith(b'GET /play/change/'):
+                import playroute
+                return await playroute.stream(self,raw,r,w)
             if raw.startswith((b'GET /guest/events ',b'GET /guest/events?')):
                 return await self.visitor(raw,r,w)
             if self.server.gateway.secure and self.server.gateway.beta_host:
@@ -272,7 +278,7 @@ class Hub:
         finally:
             if peer:self.drop(peer)
             w.close()
-    def guest_access(self,env=None):
+    def website_access(self,env=None):
         import hosting44,viewer_edge34
         g=self.server.gateway
         if env is not None:
@@ -281,6 +287,9 @@ class Hub:
             p=hosting44.read()['policy']
         valid(p and viewer_edge34.ticket(g,p) and hosting44.key(p)==hosting44.RUNNING
               and not p['maintenance'] and p.get('guests') and p.get('online'))
+        return p
+    def guest_access(self,env=None):
+        p=self.website_access(env)
         import connections62
         p=connections62.effective(p)
         import guest44,rz_live66
@@ -321,7 +330,7 @@ class Hub:
               (env.get('HTTP_ORIGIN')=='https://'+g.beta_host or env.get('HTTP_SEC_FETCH_SITE')=='same-origin'))
         addr=str(ipaddress.ip_address(env.get('HTTP_X_CREASE_PEER','')))
         await asyncio.get_running_loop().run_in_executor(self.pool,self.guest_access,env)
-        if len(self.visitors)+len(self.peers)>=self.limit or self.visitor_counts78[addr]>=5:raise OverflowError()
+        if len(self.visitors)+len(self.peers)+sum(len(v[0]) for v in self.play_topics.values())>=self.limit or self.visitor_counts78[addr]>=5:raise OverflowError()
         key=env.get('crease.match52')
         if key:
             if key not in self.subs.values() and len(set(self.subs.values()))>=64:raise OverflowError()

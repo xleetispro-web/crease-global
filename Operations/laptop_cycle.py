@@ -298,6 +298,11 @@ def main():
     ctypes.windll.kernel32.SetPriorityClass(ctypes.c_void_p(-1),0x4000)
     state=json.loads(STATE.read_bytes()) if STATE.is_file() else {}
     try:
+        if sha((APP/'FILES.sha256').read_bytes())==PIN and not (APP/'private/server35.flag').exists():
+            import bootstrap
+            bootstrap.verify_app()
+            import pc_follow
+            if pc_follow.follow(OPS):return 0
         cycle(state)
         if not state.get('worker','').startswith(('Paused','Held')):
             state['last_success']=relay_status.stamp(time.time())
@@ -310,4 +315,16 @@ def main():
     status(state)
     if sys.stdout:print(state['worker'],state['relay'],state.get('archive',''))
     return 0
-if __name__=='__main__':raise SystemExit(main())
+def run_exclusive():
+    # This lock is outside Training/private. The backup must be able to read
+    # every byte under private, including the Training Manager lock file.
+    import msvcrt
+    p=OPS/'worker-update.lock'
+    if p.is_symlink() or p.is_junction():return 1
+    with p.open('a+b') as f:
+        f.seek(0)
+        try:msvcrt.locking(f.fileno(),msvcrt.LK_NBLCK,1)
+        except OSError:return 0
+        try:return main()
+        finally:f.seek(0);msvcrt.locking(f.fileno(),msvcrt.LK_UNLCK,1)
+if __name__=='__main__':raise SystemExit(run_exclusive())

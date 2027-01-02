@@ -9,7 +9,9 @@ import quality_players as qp,roles30,core,worker,policy29
 import adaptive30 as ad,archive29 as ar,study30,windows30,loop29,features29
 class Scorebook(TestCase):
     def test_counts(self):
-        d=study30.artifact()
+        d=study30.historical()
+        self.assertNotIn('candidate',d)
+        with self.assertRaisesRegex(ValueError,'Stale replay code'):study30.artifact()
         self.assertEqual(d['audit']['counts'],[10629737]*6)
         self.assertEqual(len(set(d['audit']['hashes'])),6)
         self.assertEqual(sum(v['n'] for g,v in d['proof'].items() if g in d['versions']),1006423)

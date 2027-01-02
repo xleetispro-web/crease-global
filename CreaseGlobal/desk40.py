@@ -48,6 +48,8 @@ def summary(c,view):
     if view=='Training':
         import instance49
         x['separate49']=instance49.separate()
+        import pc_follow
+        safe('pcFollow',pc_follow.report)
         safe('relaySources',lambda:{k:k in relay38.rights(now)[0] for k in relay38.SOURCES})
     cost=live_costs.budget(c,core.DATA,now)
     if cost['estimated']>=cost['alert_inr']:alerts.append('Spending alert · check API commitments')
@@ -331,6 +333,12 @@ def dispatch(c,q,env,gateway):
             if set(q)!={'op','key','current','transfer','confirm'}:
                 raise PairField('Check the pairing form fields and current owner password.')
         acct.reauth(c,q['current'])
+        if op=='followPC':
+            import pc_follow,browser48
+            check(browser48.local(env) and set(q)=={'op','enabled','current','confirm'})
+            pc_follow.enable(q['enabled'])
+            a.edit(c,'Paired laptop signed updates '+('on' if q['enabled'] else 'off'))
+            return dict(message='Saved. The next authenticated status will carry your choice.')
         if op=='auto38':
             import intel38
             check(set(q)=={'op','enabled','confirm','current'})

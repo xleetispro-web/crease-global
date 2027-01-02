@@ -90,7 +90,7 @@ public final class Centre extends Activity {
             } else if (e.getActionMasked() == MotionEvent.ACTION_UP && pull) {
                 float y = e.getY() - startY;
                 Uri uri = Uri.parse(String.valueOf(page.getUrl()));
-                if (allowed(uri) && ("/".equals(uri.getPath()) || uri.getPath().startsWith("/guest/match/"))
+                if (allowed(uri) && ("/".equals(uri.getPath()) || uri.getPath().startsWith("/guest/match/") || "/play".equals(uri.getPath()) || uri.getPath().startsWith("/play/"))
                     && !v.canScrollVertically(-1) && y > 110 * getResources().getDisplayMetrics().density
                     && y > 2 * Math.abs(e.getX() - startX)) {
                     page.evaluateJavascript("document.dispatchEvent(new Event('crease-refresh'))", null);

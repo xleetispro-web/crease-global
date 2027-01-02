@@ -88,6 +88,8 @@ def detail(c,s,mid,t):
                 last.get('bowler')==current['bowler'] and not last.get('wide') and not last.get('noball')):
             current.pop('bowler',None)
             card.pop('crease64',None);card.pop('duel64',None)
+        if not (s.get('commentary') and s.get('display') and current.get('striker') and current.get('bowler')):
+            card.pop('pairNow',None)
         if card.get('flow81') and not (s.get('forecast') and current.get('striker') and current.get('bowler')):
             card['flow81'].pop('pair',None)
         if not s.get('forecast'):card.pop('flow81',None)
@@ -350,6 +352,12 @@ def record(c,s,m,seq,rev,t):
     put(c,'result:'+pending['rev'],item,r.bound(s,t));add(c,'unverifiedOutcomes')
     from rz_collector66 import bundle
     bundle(c,s,'evaluation',dict(prediction=p,outcome=item),t,mid)
+def pair_line(m,bb):
+    # The caller reconciles the complete innings before this projection.
+    events=[b for b in bb if b['batter']==m['striker'] and b['bowler']==m['bowler']]
+    return dict(runs=sum(b['bat'] for b in events),legal=sum(int(b['legal']) for b in events),
+        dots=sum(b['legal'] and b['runs']==0 for b in events),attempts=len(events),
+        boundaries=sum(int(b.get('boundary',False)) for b in events))
 def infer(c,mid):
     t=time.time();s=r.scope(c);m=get(c,'summary:'+mid)
     rev=get(c,'complete:'+mid)
@@ -372,6 +380,7 @@ def infer(c,mid):
         delivery={k:last[k] for k in ('wicket','runs','extras','wide','noball')}
         delivery.update(batter=m['people'][last['batter']]['name'],bowler=m['people'][last['bowler']]['name'])
         data=dict(crease64=x,last52=dict(delivery,attempt=len(bb),legalCount=cur['legal']),revision52=rev)
+        if s.get('display') and s.get('commentary'):data['pairNow']=pair_line(m,bb)
         pair=get(c,'duel:'+mid)
         if pair and pair['keys']==[m['striker'],m['bowler']] and pair['start']==m['start']:data['duel64']=pair['duel']
         if not published:

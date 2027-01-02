@@ -12,6 +12,10 @@ PREFIX='sky49:'
 # Exact ground names in the public fixture ledger. Coordinates from the named
 # stadium pages, rounded to four decimals as required by Locationforecast.
 GROUNDS={
+ 'Dr PVG Raju ACA Sports Complex, Vizianagaram':(18.0654,83.4062,'Asia/Kolkata'),
+ 'ACA-VDCA Stadium, Visakhapatnam':(17.7974,83.3522,'Asia/Kolkata'),
+ 'Seddon Park, Hamilton':(-37.7867,175.2742,'Pacific/Auckland'),
+ 'Molyneux Park, Alexandra':(-45.2425,169.3843,'Pacific/Auckland'),
  'SuperSport Park, Centurion':(-25.8597,28.1953,'Africa/Johannesburg'),
  'Hagley Oval, Christchurch':(-43.5340,172.6190,'Pacific/Auckland'),
  'Senwes Park, Potchefstroom':(-26.6957,27.1008,'Africa/Johannesburg'),
@@ -37,12 +41,27 @@ GROUNDS={
  'Boland Park, Paarl':(-33.7413,18.9982,'Africa/Johannesburg'),
  "Lord's, London":(51.5294,-.1727,'Europe/London'),
 }
+# Only map reviewed provider tuples for the stadium forecast. Never infer
+# historical venue IDs or player records from a label.
+_RZ_ID={'Perth Stadium':'Perth Stadium, Perth','Adelaide Oval':'Adelaide Oval, Adelaide',
+        'Brisbane Cricket Ground':'The Gabba, Brisbane'}
+_RZ_NAMES={
+ 'Big Bash League':{'Manuka Oval':'Manuka Oval, Canberra','Sydney Showground':'Sydney Showground Stadium, Sydney',
+    'Sydney Showground Stadium':'Sydney Showground Stadium, Sydney','Sydney Cricket Ground':'Sydney Cricket Ground, Sydney',
+    'Docklands Stadium':'Docklands Stadium, Melbourne','Perth Stadium':'Perth Stadium, Perth',
+    'Melbourne Cricket Ground':'Melbourne Cricket Ground, Melbourne','Adelaide Oval':'Adelaide Oval, Adelaide',
+    'The Gabba':'The Gabba, Brisbane','Bellerive Oval':'Bellerive Oval, Hobart'},
+ 'Vijay Hazare Trophy':{'Dr PVG Raju Sports Complex':'Dr PVG Raju ACA Sports Complex, Vizianagaram',
+    'Dr. Y.S.Rajashekar Reddy Cricket Stadium':'ACA-VDCA Stadium, Visakhapatnam'}}
 def location(f):
-    if f.get('ground') and f.get('mid'):
+    if f.get('mid'):
         import rz_match69
-        site=rz_match69.SITES.get(f['ground'],(None,None))[1]
-        if site in GROUNDS:return site
-        return None
+        site=rz_match69.SITES.get(f.get('ground'),(None,None))[1]
+        if site:return _RZ_ID.get(site,site if site in GROUNDS else None)
+        league=str(f.get('league','')).split(',')[0]
+        import re
+        league=re.sub(r' [0-9]{4}[-/][0-9]{2,4}$','',league)
+        return _RZ_NAMES.get(league,{}).get(f.get('venue'))
     name=f.get('venue')
     if f.get('origin') in ('bbl','tour'):
         return name if name in GROUNDS else None
