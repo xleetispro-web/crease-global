@@ -10,13 +10,22 @@ def artifact():
     data=json.loads(gzip.decompress((root/'study30.json.gz').read_bytes()))
     if any(hashlib.sha256((root/k).read_bytes()).hexdigest()!=v for k,v in data['code'].items()):raise ValueError('Stale replay code')
     return data
+@lru_cache(1)
+def historical():
+    # Immutable 20.10 evaluation tables, display only. Never authorize a
+    # challenger or model with these records. artifact() still requires exact code.
+    raw=(Path(__file__).resolve().parent/'study30.json.gz').read_bytes()
+    if hashlib.sha256(raw).hexdigest()!='d603cc3e9e4922567a7972e7ed448a6c29c0318298261306ef99a901e4603207':
+        raise ValueError('Unknown scorebook')
+    d=json.loads(gzip.decompress(raw))
+    return {k:d[k] for k in ('cut','windows','proof','audit','versions')}
 def customer(state):
     try:
         group=f.key(state['format'],state['category'])
-        w=artifact()['windows']['groups'].get(group) or {}
+        w=historical()['windows']['groups'].get(group) or {}
         b=w.get('ball') or {}
         if b.get('n',0)<500:return {}
-        return dict(group=group,n=b['n'],hit=b['hit'],ece=b['ece'],through=artifact()['cut'],
+        return dict(group=group,n=b['n'],hit=b['hit'],ece=b['ece'],through=historical()['cut'],scope='Historical archive 20.10',
           errors={k:[v['mae'],v['n'],v['within5']] for k,v in w.items() if k in ('next','2','3','5','innings') and v.get('n',0)>=500})
     except (ValueError,KeyError,TypeError,OSError):return {}
 def challenger(doc,model,obs,s,site):

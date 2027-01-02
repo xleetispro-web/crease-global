@@ -1072,3 +1072,8 @@ body.centre87{margin:0;background:var(--bg);padding-bottom:env(safe-area-inset-b
  html:not([data-motion=off]) #board .content87{animation:change71 .2s ease-out both}
 }
 @media(prefers-reduced-motion:reduce){.centre87 *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+#board .recPair{display:grid;gap:5px;margin:10px 0;padding:10px 12px;background:color-mix(in srgb,var(--accent) 7%,transparent);border-radius:13px;font-variant-numeric:tabular-nums}
+#board .recPair>div{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;justify-content:space-between}
+#board .recPair small{font-weight:650;color:var(--accent)}
+#board .head69>.face69{padding-top:12px}

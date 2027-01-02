@@ -1221,17 +1221,24 @@ export async function open(view,ui){
     N(files.state||'Only completed fits count as training.')+importHistory+details+table(['Digest','Fit per eligible engine','Calibration','Validation','Test'],Object.entries(files.used||{}).map(([k,v])=>[k.slice(0,12),v.fit,v.cal,v.validation,v.test])))+
    more('Source permissions, accuracy history & league profiles','<div id="legacy40"></div>'))
   for(const k in actions)on(k,()=>run(k==='auto'?m.automatic?'off':'on':k))
-  const relay=x.relay||{}, peer=relay.peer||{}, ack=relay.last_backup_ack
+  const relay=x.relay||{}, peer=relay.peer||{}, ack=relay.last_backup_ack,pc=x.pcFollow||{},live=x.pcDelivery||{}
   root.querySelector('.desk40').insertAdjacentHTML('afterbegin','<div id="connector50"></div>'+P('Connector',
    metrics({'Local key':m.paired?'Configured':'Unpaired','Peer contact':peer.at?at(peer.at):'Unconfirmed',
-     'Last verified transfer':relay.last_sync?at(relay.last_sync):'None','Awaiting receipt':relay.pending||0,
-     'Acknowledged':relay.acknowledged||0,'Over 72 hours':relay.overdue||0,'Two-way check':at(relay.roundtrip),'Laptop worker check':at(peer.check),'Latest archive':at(peer.archived),'Completed memory fits':peer.fits??'Unknown','Latest fit':at(peer.fit),'Last evaluation':at(peer.evaluation)})+
-   N(ack?'Archive and backup verified · '+ack.rows+' staging records cleared · '+at(ack.at)+' · '+ack.batch.slice(0,12):'No backed-up batch acknowledged yet.')+
-   (relay.overdue||relay.held&&Object.keys(relay.held).length?N('Queue needs attention · '+Object.values(relay.held||{}).join(', ')+' · Unconfirmed rows stay queued within source retention limits.'):'')+
+     'Other transfers':relay.last_sync?at(relay.last_sync):'None','Other rows waiting':relay.pending||0,
+     'Other rows acknowledged':relay.acknowledged||0,'Over 72 hours':relay.overdue||0,'Two-way check':at(relay.roundtrip),'Laptop worker check':at(peer.check),'Latest archive':at(peer.archived),'Completed memory fits':peer.fits??'Unknown','Latest fit':at(peer.fit),'Last evaluation':at(peer.evaluation)})+
+   (live.accepted!==undefined?metrics({'Roanuz received by laptop':fmt(live.accepted),'Roanuz waiting for receipt':fmt(live.pending),'Roanuz last receipt':at(live.at),'Eligible matches':live.eligible??'Checking','Laptop research':live.state||'Waiting'})+N(live.why||'Confirmed archive receipts are separate from completed training.'):'')+
+   N(ack?'Archive and backup verified · '+ack.rows+' staging records cleared · '+at(ack.at)+' · '+ack.batch.slice(0,12):'No other backed-up batches acknowledged yet.')+
+   (relay.overdue||relay.held&&Object.keys(relay.held).length?N('Queue needs attention · '+Object.entries(relay.held||{}).map(([name,error])=>name+' · '+error).join(', ')+' · Unconfirmed rows stay queued within source retention limits.'):'')+
    (m.paired?B('probe50','Check connection'):'')+
+   (m.paired&&pc.server?N('Signed laptop updates · '+(pc.enabled?'Automatic':'Off')+' · Server '+pc.server+' · Laptop '+(pc.laptop||'unconfirmed'))+
+    N(pc.status+(pc.at?' · '+at(pc.at):'')+(pc.last?' · '+pc.last+' '+at(pc.lastAt):''))+
+    B('followPC',pc.enabled?'Pause laptop updates':'Update laptop automatically'):'')+
    more('Connect another server or move files manually',N('On the laptop open Connector. Use your existing unsaved key or generate a separate key for a new server. Keep the form open until the same key is entered on both devices. Open Home → Add connector on that server. Use matching signed versions and one active server at a time.')+N('Link only the two private Exchange folders. For a manual check copy disk38-Server.cg35 to the laptop, run Sync now, return disk38-Laptop.cg35, then check again. Copy authorized move38 packets and return ack38 receipts the same way. Never copy keys, applications or databases. A folder alone is not a link.'))+
    N(Object.entries(x.relaySources||{}).map(([k,v])=>k+' · '+(v?'scope present':'no transfer grant')).join(' / '))+
    (x.separate49&&!m.paired?B('pair49','Add connector'):'')+N('Only authenticated messages are counted. Local configuration alone cannot confirm delivery.')))
+  if(m.paired&&pc.server)on('followPC',()=>confirmAction(pc.enabled?'Pause automatic laptop updates':'Keep the paired laptop on this server version',
+   current=>desk({op:'followPC',current,confirm:true,enabled:!pc.enabled}),
+   N('Only after a healthy server install and current signed contact. The laptop checks the publisher and backs up before a compatible update. No firewall or data permissions change.')))
   on('probe50',async()=>{const a=await desk({op:'probe50'});ui.toast(a.message);setTimeout(()=>location.reload(),2200)})
   if(x.separate49&&!m.paired)on('pair49',()=>confirmAction('Pair laptop',
    (current,q)=>{

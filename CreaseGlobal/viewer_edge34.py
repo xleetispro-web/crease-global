@@ -172,6 +172,18 @@ def config(p,proof,port,host):
     if members44.grant(p):
         # Cookies and the client marker are required only for these exact customer requests.
         proxy=upstream(port).replace('header_up -Cookie','').replace('header_down -Set-Cookie','').replace('header_up -X-Crease-Client','')
+        members+=f"""
+ @playMembers {{
+  method GET POST
+  path /api/play/v1
+ }}
+ handle @playMembers {{
+  request_body {{
+   max_size 65536
+  }}
+  {proxy}
+ }}
+"""
         for method,paths in [('GET',members44.READ),('POST',members44.WRITE)]:
             members+=f"""
  @members{method} {{
@@ -223,14 +235,14 @@ https://{h} {{
  }}
  @changes {{
   method GET
-  path /guest/events
+  path /guest/events /play/change/*
  }}
  handle @changes {{
   {upstream(port+1)}
  }}
 {members} @pages {{
   method GET
-  path / /robots.txt /sitemap.xml /guest/* /view34.js /view34.css /favicon.ico /Inter.ttf /publicbase41.css
+  path / /play /play/* /api/play/v1 /robots.txt /sitemap.xml /guest/* /view34.js /view34.css /favicon.ico /Inter.ttf /publicbase41.css
  }}
  handle @pages {{
   {upstream(port)}

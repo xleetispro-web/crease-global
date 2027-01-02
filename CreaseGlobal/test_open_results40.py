@@ -44,8 +44,9 @@ class Public(unittest.TestCase):
             env={'crease.site':p,'PATH_INFO':path,'QUERY_STRING':q,'REQUEST_METHOD':'GET'}
             self.assertTrue(edge.allowed(env))
             return guest44.page(env,lambda code,obj:(code,obj))
+        # Exercise the explicit archive route. Unprefixed filters select the live calendar since v20.87.
         with patch.object(guest44,'_reader',side_effect=AssertionError('Private connection')):
-            code,data=page('/guest/feed','team=India&format=T20')
+            code,data=page('/guest/feed','archive=1&team=India&format=T20')
             self.assertEqual(code,'200 OK')
             self.assertEqual(data['sections']['Live']['count'],0)
             first=data['sections']['Completed']['items'][0]
@@ -58,9 +59,9 @@ class Public(unittest.TestCase):
                 self.assertNotIn('"'+field+'"',json.dumps([data,doc]))
             self.assertEqual(page('/guest/feed/cwi_201706')[0],'200 OK')
             self.assertIn('404',page('/guest/feed/123')[0])
-            self.assertIn('400',page('/guest/feed','format=ODI&format=T20')[0])
+            self.assertIn('400',page('/guest/feed','archive=1&format=ODI&format=T20')[0])
             with patch.object(archive,'files',side_effect=ValueError()):
-                self.assertTrue(page('/guest/feed')[1]['archiveHeld'])
+                self.assertTrue(page('/guest/feed','archive=1')[1]['archiveHeld'])
     def test_innings(self):
         g=dict(id='123',date='x',end='x',format='Test',gender='male',team1='A',team2='B',competition='',venue='',result='A',
                innings='[["A",350,4,600,false,true],["B",7,1,6,true,false]]')

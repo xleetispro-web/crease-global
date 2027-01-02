@@ -137,7 +137,11 @@ class ArtifactTests(unittest.TestCase):
                 self.assertEqual(set(prediction["horizons"]),set(h.HORIZONS))
                 json.dumps(prediction,allow_nan=False)
                 for label,stat in prediction["horizons"].items():
-                    self.assertEqual(stat["status"]=="Enabled",report[review][label]["passed"])
+                    single=(sum(w>0 and stat['prior_weight']<1 for w in stat['weights'])+int(stat['prior_weight']>0)<2)
+                    permitted=report[review][label]["passed"] and not (single and label!='chase')
+                    self.assertEqual(stat["status"]=="Enabled",permitted)
+                    if single and report[review][label]["passed"] and label!='chase':
+                        self.assertEqual(stat['reason'],'Insufficient contributing estimates')
                     if stat["status"]=="Withheld":
                         self.assertIsNone(stat["value"])
                         self.assertEqual(stat["candidates"],[])

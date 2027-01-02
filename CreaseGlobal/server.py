@@ -193,7 +193,7 @@ def kernel(env,start):
         if gateway.secure:extra.append(('Strict-Transport-Security','max-age=86400'))
         if not env.get('crease.index'):extra.append(('X-Robots-Tag','noindex, nofollow'))
         if status=='200 OK' and not env.get('crease.private') and kind not in ('image/png','application/json','text/html','text/plain','application/xml'):
-            _,etag=static(path[1:])
+            _,etag=static({'/play/app.css':'playapp.css','/play/app.js':'playapp.js'}.get(path,path[1:]))
             cache='private, max-age=86400' if kind in ('image/jpeg','font/ttf') else 'private, no-cache'
             extra.append(('ETag',etag))
             if env.get('HTTP_IF_NONE_MATCH')==etag:status,data='304 Not Modified',b''
@@ -225,6 +225,9 @@ def kernel(env,start):
         return accounts40.notify(env,respond)
     env['crease.match54']=('server','headers')
     if not private and env.get('HTTP_AUTHORIZATION'):return respond('403 Forbidden',{})
+    if path in ('/play','/api/play/v1') or path.startswith('/play/'):
+        import playroute
+        return playroute.handle(sys.modules[__name__],env,respond)
     if env['REQUEST_METHOD']=='GET':
         if path.startswith('/guest/ui50/') or path=='/favicon.ico':
             import style50

@@ -694,5 +694,8 @@ def render(content,respond,local,interactive=False,members=False):
 <div id="notice" role="status" hidden></div><div id="filters" hidden></div>
 <div id="board">'''+body+'''</div></main>
 <footer class="wrap"><span>Crease Global · Cricket forecasts are estimates, never guarantees.</span>'''+link+'''</footer></body></html>'''
+    import playdb
+    if playdb.show_link(core.DATA/'play.db'):
+        html=html.replace('<div class="links47">','<a class="playEntry" href="/play">🏏 Play</a><div class="links47">')
     if members and not local:html=html.replace('<a class="home" href="/">Match centre</a>','<a class="home" href="/account">My account</a>')
     return respond('200 OK',html.encode(),'text/html')

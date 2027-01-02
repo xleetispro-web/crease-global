@@ -581,6 +581,10 @@ def storage(c,cfg,now,reply=False):
                     until=rz_archive66.trial_signal(private,now)
                 if until:meter['rzUntil67']=until
             except Exception:pass
+        try:
+            import pc_follow
+            meter.update(pc_follow.stamp(cfg))
+        except Exception:pass
         wire.release(local,meter,cfg,now+AGE)
         with c:
             setmark(c,'disk_at',now)
@@ -592,7 +596,7 @@ def storage(c,cfg,now,reply=False):
         import receipt48
         metrics={k:v for k,v in d.items() if k in receipt48.KEYS}
         check(not metrics or (role=='Server' and receipt48.valid(metrics)))
-        check({'free','bytes','pending','nonce','echo','archived'}<=set(d)-set(metrics)<={'free','bytes','pending','nonce','echo','archived','check','fit','evaluation','fits','rzUntil67'} and all(type(v)==int and 0<=v<2**121 for v in d.values()))
+        check({'free','bytes','pending','nonce','echo','archived'}<=set(d)-set(metrics)<={'free','bytes','pending','nonce','echo','archived','check','fit','evaluation','fits','rzUntil67','pcMajor','pcMinor','pcState','pcTime','pcFollow'} and all(type(v)==int and 0<=v<2**121 for v in d.values()))
         if meta['stamp']>get(c,'peer',{}).get('at',0):
             if role=='Laptop' and d.get('rzUntil67',0)>now and d.get('echo')==get(c,'nonce') and now-1800<meta['stamp']<=now+60:
                 try:

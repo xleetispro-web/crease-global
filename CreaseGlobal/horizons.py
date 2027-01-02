@@ -269,7 +269,11 @@ def forecast(m,balls):
                     active=[v for v,w in zip(votes,spec['weights'],strict=True) if w*(1-spec['alpha'])>0]
                     anchor=dict(zip(BINS,prior)) if j==0 else prior+offset
                     if spec['alpha']>0:active.append(anchor)
-                    if len(active)<2:raise ValueError('Insufficient contributing estimates')
+                    if len(active)<2:
+                        stats.update(status='Withheld',value=None,low=None,high=None,candidates=[],
+                            reason='Insufficient contributing estimates',warning='')
+                        answer['horizons'][name]=stats
+                        continue
                     stats.update(full_range78=spread,anchor78=anchor,span78=span)
                     if j==0:
                         spread=max(sum(abs(a[k]-b[k]) for k in BINS)/2 for a in active for b in active)

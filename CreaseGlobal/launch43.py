@@ -143,6 +143,9 @@ def run(gateway,env,start,serve_request):
         if ticket['mode']!='viewer' or not settings.get('stream'):return unavailable(start,'403 Forbidden')
         import rz_push72
         if rz_push72.route(env):env.pop('HTTP_COOKIE',None)
+        elif env['PATH_INFO'] in ('/play','/api/play/v1') or env['PATH_INFO'].startswith('/play/'):
+            import playroute
+            if not playroute.route(env,settings):return unavailable(start,'403 Forbidden')
         elif viewer_edge34.allowed(env):env.pop('HTTP_COOKIE',None)
         elif members44.route(settings,env):
             settings=dict(settings,registration=env['crease.members44']['registration'])
